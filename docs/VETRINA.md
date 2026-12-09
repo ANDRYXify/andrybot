@@ -412,3 +412,14 @@ resto della vetrina.
 Da qui viene anche la dieta della pagina: la vetrina non carica piu' `app.js` ne'
 il suo contorno, e le sue risorse sono quelle elencate in `RISORSE_VETRINA`.
 Numeri, verso della regola e cancello in `docs/VELOCITA.md`.
+
+## La strada principale, in apertura
+
+Sotto ai tasti di registrazione ci sono «Prova la demo» e «Scopri cosa puoi
+importare» (al manuale dei comandi, «Porta qui quello che hai già»), con una riga
+che dice cosa si porta e che prima si vede l'anteprima. Accanto al titolo, una
+riga dice che scrivere col tuo nome si sceglie e si spegne dal pannello, e che il
+bot fa solo quello che i permessi consentono. Il riquadro «Solo Discord» è subito
+dopo «Una serata, con il bot acceso»; OSify resta in «In arrivo». Lo tengono
+`test/contratto/solo-discord.test.mjs` e `scripts/verifica-primo-minuto.mjs`.
+

@@ -77,3 +77,30 @@ che nella demo crea un contatore dal banco e lo cerca sulla tela.
   il testo dell'editor arriva pulito come al salvataggio.
 - Il cancello delle porte: la porta è nell'elenco delle pubbliche e aperta nel cancello.
 - Nel browser: nella demo l'anteprima delle tre pagine ha la pagina dentro, non il nero.
+
+## Il primo minuto
+
+Quello che fa chi arriva, dalla pagina iniziale in poi, lo tiene
+`scripts/verifica-primo-minuto.mjs` (col suo `--selftest`).
+
+- **L'import mostra quello che si incolla.** L'anteprima la fa il lettore vero
+  del ponte (`src/features/importacomandi.js`, docs/PONTE.md), servito al browser
+  come `/js/importacomandi.js` senza commenti, come le regole dell'economia: solo
+  testo dentro e anteprima fuori, senza database e senza rete. Prima la demo
+  rispondeva sempre con un esempio fisso (5 comandi, 2 timer, 1 contatore, 3
+  saldi), qualunque cosa si fosse incollata. Riquadro vuoto e formato non
+  riconosciuto danno gli stessi messaggi del server; un comando che c'è già nella
+  demo si legge «sostituisce quello che hai». «Carica un esempio» mette l'esempio
+  nel riquadro, dove si vede. «Importa» nella demo non scrive niente e lo dice.
+  Nightbot, Fossabot, Moobot e StreamElements nella demo restano esempi fissi, e
+  il riquadro lo dichiara: da fuori non si legge niente.
+- **La lingua.** Il link della pagina iniziale porta sempre `?lang=`, anche in
+  italiano: senza, il pannello sceglieva dalla lingua del browser. Cambiando
+  lingua dentro la demo si rifanno il banner e i nomi della ricerca. Il tasto del
+  banner è «Registrati gratis» e porta a «Per cominciare» della pagina iniziale
+  (`#comincia`), dove ci sono tutte le strade di registrazione: OAuth e ritorni non
+  cambiano.
+- **La scena dello Studio.** La demo parte dall'overlay «Per cominciare»: alert,
+  chat e il contatore Morti. «Overlay principale» resta da scegliere, con tutto
+  acceso. Il link dell'overlay nella demo è d'esempio e non apre niente.
+

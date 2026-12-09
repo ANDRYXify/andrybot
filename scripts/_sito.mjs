@@ -19,7 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { guscioVetrina, guscioPannello, indirizzoHome } from '../src/web/vetrina-vista.js';
 import { disegnoPerIlBrowser, CARATTERI_AMMESSI, CARTELLA_CARATTERI } from '../src/features/carta-servita.js';
-import { regolePerIlBrowser, giroPerIlBrowser, comuniPerIlBrowser } from '../src/features/economia-servita.js';
+import { regolePerIlBrowser, giroPerIlBrowser, comuniPerIlBrowser, importPerIlBrowser } from '../src/features/economia-servita.js';
 import { catalogoPubblico } from '../src/features/lanci.js';
 import { serieSmart, provaSmart } from '../src/features/avvisi-smart.js';
 import { tmpdir } from 'node:os';
@@ -206,6 +206,10 @@ export async function apriSito({ api = () => ({}), kick = true, youtube = false,
     if (q === '/js/giro-regole.js') {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
       return res.end(giroPerIlBrowser());
+    }
+    if (q === '/js/importacomandi.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });
+      return res.end(importPerIlBrowser());
     }
     if (q === '/js/regole-comuni.js') {
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' });

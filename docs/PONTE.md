@@ -454,3 +454,12 @@ Nel browser, `scripts/verifica-import-se.mjs` con l'autoprova: anche i tre
 tasti, ognuno sulla sua rotta, e «Dopo Importa» con Fossabot (uno da rivedere
 resta fuori, e lo dice) e Moobot (solo da rivedere: niente «era gia' tutto
 qui», l'anteprima resta, con la spunta entrano).
+
+## Nella demo
+
+La demo usa lo stesso lettore, nel browser: `anteprima()` non importa niente e
+non tocca database né rete, quindi il server lo serve com'è (senza commenti) in
+`/js/importacomandi.js`. Vedi docs/DEMO.md, «Il primo minuto». In Comandi, la
+scorciatoia «Importa da un altro bot» nella carta «Comando rapido» porta a questo
+riquadro: lo apre se era ridotto e ci mette il fuoco. Il flusso d'import resta uno.
+

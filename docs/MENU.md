@@ -249,3 +249,25 @@ fa i gesti: stella, nascondi, ordine, barra del telefono, righe fitte in 768,
 ritorno al menu di serie; con `--selftest` rompe la funzione e pretende il
 rosso.
 
+## La barra in basso di serie
+
+Chi non ha scelto la sua barra in «Sistema il menù» trova cinque voci: Stato,
+Comandi, Regia, Overlay (lo Studio) e Altro. Sono le pagine del primo minuto di
+uno streamer, e ognuna porta dritta alla sua pagina, non a un gruppo. Prima la
+barra di serie era Stato / Il bot / Chat / In diretta / Altro: tre gruppi, e per
+arrivare all'Overlay Studio servivano tre tocchi (Altro, Scena e overlay,
+Overlay Studio).
+
+- Una barra scelta a mano non si tocca: vale quella (`menuMio().barra`).
+- Una voce che il canale non può usare non compare: Regia è solo di Twitch, e
+  per un moderatore una pagina bloccata resta fuori (`schedaNonUsabile`).
+- Se restano meno di tre voci, o il canale è solo Discord (o solo mail), la
+  barra torna quella a gruppi: una barra di due voci dirette e «Altro» direbbe
+  meno di quella a gruppi.
+- La voce accesa ha `aria-current="page"`, oltre al colore.
+
+Le preferenze del menù stanno sul server, e non c'è un segno affidabile che
+distingua un canale nuovo da uno che la barra non l'ha mai cambiata: la barra di
+serie nuova vale per tutti quelli che non ne hanno scelta una. La prova sta in
+`scripts/verifica-primo-minuto.mjs`.
+

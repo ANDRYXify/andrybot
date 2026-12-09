@@ -41,6 +41,24 @@ questa non è una cosa da ricordarsi: il cancello boccia una riga pubblica senza
 traduzione, una traduzione staccata dalla sua riga, o una che dice numeri e
 comandi diversi da quelli della riga italiana.
 
+## 2026-12-09
+
+- Nella demo, «Guarda cosa succede» mostra davvero quello che hai incollato, anche un comando solo; l'esempio si carica col tasto «Carica un esempio». Niente viene salvato. [vai: moduli]
+  en: In the demo, «See what happens» now really shows what you pasted, even a single command; the example loads with «Load an example». Nothing is saved.
+  es: En la demo, «Mira qué pasa» muestra de verdad lo que pegaste, aunque sea un solo comando; el ejemplo se carga con «Carga un ejemplo». No se guarda nada.
+- In Comandi, «Importa da un altro bot» in cima porta dritto al riquadro dell'import; la ricerca di «importa», «migrazione» o «Nightbot» lo trova prima degli importi delle donazioni. [vai: moduli]
+  en: In Commands, «Import from another bot» at the top takes you straight to the import box; searching «import», «migration» or «Nightbot» finds it before donation amounts.
+  es: En Comandos, «Importa desde otro bot» arriba lleva directo al recuadro de importación; buscar «importar», «migración» o «Nightbot» lo encuentra antes que los importes de donaciones.
+- Sul telefono la barra in basso porta dritta a Stato, Comandi, Regia e Overlay. Se l'hai già scelta tu in «Sistema il menù», resta la tua.
+  en: On the phone the bottom bar goes straight to Status, Commands, Control room and Overlay. If you already chose your own in «Arrange the menu», yours stays.
+  es: En el teléfono la barra inferior lleva directo a Estado, Comandos, Realización y Overlay. Si ya elegiste la tuya en «Ordena el menú», se queda la tuya.
+- Overlay Studio sul telefono in verticale: oltre a «Gira il telefono» ora vedi la scena com'è. Per spostare gli elementi resta il telefono di lato. [vai: alert]
+  en: Overlay Studio on an upright phone: besides «Turn your phone» you now see the scene as it is. Moving elements still needs the phone sideways.
+  es: Overlay Studio con el teléfono en vertical: además de «Gira el teléfono» ahora ves la escena tal como está. Para mover elementos sigue haciendo falta ponerlo de lado.
+- La demo resta nella lingua della pagina da cui la apri, anche cambiandola dentro, e il suo tasto porta alla registrazione.
+  en: The demo stays in the language of the page you open it from, even when you switch inside it, and its button takes you to sign-up.
+  es: La demo se queda en el idioma de la página desde la que la abres, aunque lo cambies dentro, y su botón lleva al registro.
+
 ## 2026-11-23
 
 - Gli aggiornamenti del bot ora arrivano da soli, entro un quarto d'ora, e mai durante una diretta: il server aspetta che finisca.

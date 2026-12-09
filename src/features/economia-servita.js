@@ -31,3 +31,8 @@ export const giroPerIlBrowser = () => servito('giro-regole.js');
 // E le attese uguali per tutti i giochi (regole-comuni.js): il pannello dice
 // quali attese valgono davvero in ogni gioco con la funzione del bot.
 export const comuniPerIlBrowser = () => servito('regole-comuni.js');
+// E il lettore del ponte (importacomandi.js, docs/PONTE.md): la demo fa
+// l'anteprima di quello che si incolla col lettore vero, nel browser, senza
+// chiedere niente al server e senza scrivere niente. Il file non importa
+// nient'altro: solo testo dentro, anteprima fuori.
+export const importPerIlBrowser = () => servito('importacomandi.js');

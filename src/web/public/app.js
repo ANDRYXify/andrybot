@@ -1169,42 +1169,29 @@ const IMPORT_DEMO_TESTO = `{"commands":[
 ]}`;
 
 function _demoImport(corpo) {
-  const v = {
-    formato: 'json', totale: 5, troncato: false, posti: 97,
-    buoni: [
-      { nome: 'discord', risposta: 'Entra nel Discord: discord.gg/andryx', originale: 'Entra nel Discord: discord.gg/andryx', attivo: true, sovrascrive: false, uguale: false, avvisi: [] },
-      { nome: 'ciao', risposta: 'Ciao $user, benvenuto!', originale: 'Ciao $(user), benvenuto!', attivo: true, sovrascrive: false, uguale: false, avvisi: [] },
-      { nome: 'morti', risposta: 'Oggi sono morto $count(morti) volte', originale: 'Oggi sono morto $(count) volte', attivo: true, sovrascrive: false, uguale: false, avvisi: [], conti: [{ nome: 'morti', op: 'incrementa' }] },
-      { nome: 'so', risposta: 'Andate a seguire $touser!', originale: 'Andate a seguire $(touser)!', attivo: true, sovrascrive: true, uguale: false, avvisi: [], condizioni: { tier: 'mod', cooldown: 10 }, gradino: 'mod' },
-    ],
-    daRivedere: [
-      { nome: 'meteo', risposta: '$(urlfetch https://api.meteo.example/$args)', originale: '$(urlfetch https://api.meteo.example/$(query))', attivo: true, sovrascrive: false, uguale: false,
-        avvisi: [{ tipo: 'non-tradotto', pezzo: '$(urlfetch …)', cosa: L('una chiamata a un indirizzo esterno', 'a call to an external address', 'una llamada a una dirección externa'), dove: L('le azioni «webhook» dei Moduli', 'the Modules «webhook» actions', 'las acciones «webhook» de los Módulos') }] },
-    ],
-    scartati: [],
-  };
-  v.timer = {
-    totale: 2, troncato: false, daRivedere: [], scartati: [],
-    buoni: [
-      { nome: 'social', testo: 'Seguimi anche su Instagram: @andryx', originale: 'Seguimi anche su Instagram: @andryx', minuti: 15, minMessaggi: 2, ancheOffline: true, soloOffline: false, attivo: true, sovrascrive: false, uguale: false, avvisi: [], note: [] },
-      { nome: 'discord', testo: 'Entra nel Discord: discord.gg/andryx', originale: '!discord', minuti: 60, minMessaggi: 5, ancheOffline: true, soloOffline: false, attivo: true, sovrascrive: false, uguale: false, avvisi: [],
-        note: [L('scrive la risposta di !discord', 'writes the reply of !discord', 'escribe la respuesta de !discord')] },
-    ],
-  };
-  const tasso = Math.max(1, Math.floor(Number(corpo?.tasso) || 1));
-  const gia = { giada: 140 };
-  const voci = [['marco_gioca', 12450], ['giada', 8300], ['lucia_rs', 2710]].map(([utente, punti]) => {
-    const monete = Math.floor(punti / tasso), prima = gia[utente] || 0;
-    return { utente, punti, monete, prima, dopo: prima + monete, nuovo: !prima };
+  const testo = String(corpo?.testo || '').slice(0, 1_500_000);
+  if (!testo.trim()) return Promise.reject(new Error(L('non c\'è niente da importare', 'there is nothing to import', 'no hay nada que importar')));
+  return import('/js/importacomandi.js').then((I) => {
+    const gia = _demoGet('/api/streamer/moduli')?.moduli || [];
+    const conti = _demoGet('/api/contatori')?.contatori || [];
+    const v = I.anteprima(testo, {
+      esistenti: gia, posti: Math.max(0, 100 - gia.length), tasso: corpo?.tasso, saldi: new Map(),
+      proprietario: { p: 'twitch', id: '', login: 'andryxdemo', nome: 'AndryxDemo' },
+      contatoriQui: new Map(conti.map((c) => [c.comando, c.valore])),
+    });
+    if (!v.formato) throw new Error(L('non riconosco questo formato: incolla l\'export del tuo bot, un CSV, o un elenco scritto a mano («!comando risposta», «ogni 15 minuti: messaggio», «nome 1200»)', 'I do not recognise this format: paste your bot export, a CSV, or a hand-written list («!command reply», «every 15 minutes: message», «name 1200»)', 'no reconozco este formato: pega la exportación de tu bot, un CSV o una lista escrita a mano («!comando respuesta», «cada 15 minutos: mensaje», «nombre 1200»)'));
+    const anteprima = { ...v, punti: v.punti ? { ...v.punti, voci: undefined, soloProprietario: false } : null };
+    if (!corpo?.applica) return { ok: true, anteprima };
+    const con = !!corpo.includiDaRivedere;
+    const cmd = [...v.buoni, ...(con ? v.daRivedere : [])].filter((x) => !x.uguale);
+    const tim = [...v.timer.buoni, ...(con ? v.timer.daRivedere : [])].filter((x) => !x.uguale);
+    const pu = v.punti || {};
+    return { ok: true, demo: true,
+      importati: cmd.filter((x) => !x.sovrascrive).length, aggiornati: cmd.filter((x) => x.sovrascrive).length, senzaPosto: 0, falliti: [],
+      timer: { importati: tim.filter((x) => !x.sovrascrive).length, aggiornati: tim.filter((x) => x.sovrascrive).length },
+      punti: v.punti ? { nuovi: pu.nuovi || 0, aggiornati: Math.max(0, (pu.cambiano || 0) - (pu.nuovi || 0)), invariati: pu.invariati || 0 } : null,
+      contatori: (v.contatori?.voci || []).filter((x) => x.entra).length, anteprima };
   });
-  v.punti = {
-    letti: 3, tasso, cambiano: 3, nuovi: 2, invariati: 0, zero: 0,
-    entrano: voci.reduce((a, x) => a + x.monete, 0), top: voci,
-    scartati: [], scartatiTotale: 0, troncato: false, oreFuori: false, soloProprietario: false,
-  };
-  v.contatori = { voci: [{ nome: 'morti', valore: 41, qui: null, entra: true, uguale: false }] };
-  if (corpo?.applica) return { ok: true, importati: 3, aggiornati: 1, senzaPosto: 0, falliti: [], timer: { importati: 2, aggiornati: 0 }, punti: { nuovi: 2, aggiornati: 1, invariati: 0 }, contatori: 1, anteprima: v };
-  return { ok: true, anteprima: v };
 }
 
 function _demoImportBot(bot, corpo) {
@@ -1801,7 +1788,7 @@ function apiDemo(percorso, opzioni = {}) {
     { testo: 'ti porterò in un brodificio', autore: 'andryxify', data: '2024-06-17' },
   ] });
   if (via === '/api/streamer/citazioni/importa') return Promise.resolve({ ok: true, aggiunte: 2, saltate: 0 });
-  if (via === '/api/streamer/comandi/importa') return Promise.resolve(_demoImport(opzioni.body));
+  if (via === '/api/streamer/comandi/importa') return _demoImport(opzioni.body);
   if (via === '/api/streamer/comandi/importa/streamelements') return Promise.resolve(_demoImportSE(opzioni.body));
   if (via.startsWith('/api/streamer/comandi/importa/da/')) return Promise.resolve(_demoImportBot(via.split('/').pop(), opzioni.body));
   if (via === '/api/streamer/libreria/importa') {
@@ -2492,6 +2479,8 @@ function _demoGet(via) {
       ],
     },
     '/api/streamer/overlays': { overlays: [
+      { id: 'ovinizio', nome: 'Per cominciare', mostra: { alert: true, chat: true, cont: true, 'cont:morti': true, tempi: false, pubblicita: false, 'cont:tentativi': false, boss: false, bit: false, treno: false, subregole: false, subathon: false, timer: false, musica: false, goal: false, ws: false, wf: false, walkon: false, scritta: false, etichetta: false, pen: false, pew: false, effetti: false, arena: false, muro: false },
+        xy: { alert: { x: 50, y: 42 }, chat: { x: 16, y: 76 } }, css: '', stile: null, url: 'https://socialbot.live/o/andryx_demo/per-cominciare' },
       { id: 'principale', nome: 'Overlay principale', mostra: { alert: true, chat: true, wf: true, ws: true, effetti: true },
         xy: { alert: { x: 50, y: 14 }, chat: { x: 16, y: 78 }, wf: { x: 86, y: 62 }, ws: { x: 86, y: 82 }, subathon: { x: 84, y: 34 }, subregole: { x: 14, y: 42 } },
         css: '', stile: null, url: 'https://socialbot.live/o/andryx_demo/overlay-principale' },
@@ -2834,19 +2823,22 @@ function _demoGet(via) {
 function montaDemo() {
   const cont = document.querySelector('.contenuto');
   const header = document.getElementById('pagina-testata');
-  if (!cont || document.getElementById('demo-barra')) { aggiornaSpiegazioneDemo(); return; }
-
-  const barra = document.createElement('div');
-  barra.id = 'demo-barra';
+  if (!cont) return;
+  let barra = document.getElementById('demo-barra');
+  if (!barra) {
+    barra = document.createElement('div');
+    barra.id = 'demo-barra';
+    cont.insertBefore(barra, header);
+  }
+  barra.setAttribute('role', 'region');
+  barra.setAttribute('aria-label', L('Demo di SocialBot', 'SocialBot demo', 'Demo de SocialBot'));
   barra.innerHTML =
-    `<span class="demo-punto"></span>
+    `<span class="demo-punto" aria-hidden="true"></span>
      <span class="demo-testo"><strong>${L('Demo di SocialBot', 'SocialBot demo', 'Demo de SocialBot')}</strong> — ${L('stai esplorando la dashboard con dati d\'esempio. Puoi cliccare ovunque; niente viene salvato.', 'you’re exploring the dashboard with sample data. Click anywhere; nothing is saved.', 'estás explorando el panel con datos de ejemplo. Puedes hacer clic en cualquier sitio; no se guarda nada.')}</span>
      <span class="demo-azioni">
-       <a class="btn mini" href="https://andryxify.it">${L('Attiva su andryxify.it', 'Activate on andryxify.it', 'Actívalo en andryxify.it')}</a>
-       <a class="btn mini secondario" href="/">${L('Esci dalla demo', 'Exit demo', 'Salir de la demo')}</a>
+       <a class="btn mini" href="${VIA_LINGUA[LINGUA] || '/'}#comincia">${L('Registrati gratis', 'Sign up free', 'Regístrate gratis')}</a>
+       <a class="btn mini secondario" href="${VIA_LINGUA[LINGUA] || '/'}">${L('Esci dalla demo', 'Exit demo', 'Salir de la demo')}</a>
      </span>`;
-  cont.insertBefore(barra, header);
-
 }
 
 function aggiornaSpiegazioneDemo() {  }
@@ -3294,6 +3286,7 @@ function cambiaLingua(l) {
   try { window.SB_CERCA && window.SB_CERCA.invalida(); } catch (e) {  }
   pieInLingua();
   ridisegna();
+  if (DEMO) montaDemo();
 }
 
 function selettoreLingua(cls) {
@@ -5707,6 +5700,7 @@ const T_GIU = {
 };
 const _icoAltro = _ico('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>');
 
+const BARRA_DI_SERIE = ['stato', 'moduli', 'regia', 'alert'];
 function barraGiuHtml() {
   const gruppi = elencoGruppi();
   const voce = (chiave, ico, attivo, attr, nome) =>
@@ -5719,6 +5713,16 @@ function barraGiuHtml() {
       const attivo = voceAttiva(id, schedaAttiva);
       if (attivo) coperta = true;
       out += voce(id, ICONA[id] || '', attivo, `data-scheda="${id}"`, voceDelMenu(id));
+    }
+    return out + voce('altro', _icoAltro, !coperta, 'data-apri-menu="1"');
+  }
+  const dirette = senzaDiretta() ? [] : BARRA_DI_SERIE.filter((id) => schedaValida(id) && !schedaNonUsabile(id) && (!SOLO_ADMIN.has(id) || stato?.isAdmin));
+  if (dirette.length >= 3) {
+    let coperta = false, out = '';
+    for (const id of dirette) {
+      const attivo = voceAttiva(id, schedaAttiva);
+      if (attivo) coperta = true;
+      out += voce(id, ICONA[id] || '', attivo, `data-scheda="${id}"${attivo ? ' aria-current="page"' : ''}`, id === 'stato' ? L(...T_GIU.stato) : id === 'alert' ? L('Overlay', 'Overlay', 'Overlay') : voceDelMenu(id));
     }
     return out + voce('altro', _icoAltro, !coperta, 'data-apri-menu="1"');
   }
@@ -16268,6 +16272,7 @@ function pannelloAlert() {
       <span class="gira-ico">${_bIco('<rect x="5" y="2" width="14" height="20" rx="2.4"/><path d="M11 18.5h2"/>')}</span>
       <h2>${L('Gira il telefono', 'Turn your phone', 'Gira el teléfono')}</h2>
       <p>${L('Il banco di regia lavora in orizzontale: mettilo di lato e la tela si apre a tutto schermo. Su computer è la stessa cosa, con più spazio.', 'The studio works in landscape: turn your phone sideways and the canvas opens full width. On a computer it is the same, with more room.', 'La mesa de mezclas trabaja en horizontal: pon el teléfono de lado y el lienzo se abre a pantalla completa. En el ordenador es lo mismo, con más espacio.')}</p>
+      <p class="suggerimento">${L('Anche così, qui sotto vedi la scena com’è adesso, e più giù ci sono le carte che funzionano in verticale: testi e suoni degli alert, come metterlo nella diretta. Spostare, ridimensionare e mettere davanti o dietro gli elementi si fa di lato.', 'Even like this, below you see the scene as it is now, and further down are the cards that work upright: alert texts and sounds, how to put it in your stream. Moving, resizing and layering elements is done sideways.', 'Aun así, abajo ves la escena tal como está ahora, y más abajo están las tarjetas que funcionan en vertical: textos y sonidos de las alertas, cómo ponerlo en el directo. Mover, redimensionar y ordenar los elementos se hace de lado.')}</p>
     </div>
 
     <div class="carta banco-vero" data-parte="banco">
@@ -20989,6 +20994,7 @@ function caricaAlert() {
     if (b) vaiAScheda(b.dataset.vaiScheda);
   });
   _g('btn-apri-overlay')?.addEventListener('click', () => {
+    if (DEMO) { toast(L('Nella demo il link è d’esempio e non apre niente: l’anteprima è la tela qui sopra.', 'In the demo the link is an example and opens nothing: the preview is the canvas above.', 'En la demo el enlace es de ejemplo y no abre nada: la vista previa es el lienzo de arriba.')); return; }
     const u = _g('inp-overlay-url')?.value;
     if (!u) { toast(L('URL non ancora pronto, riprova tra un attimo.', 'URL not ready yet, try again in a moment.', 'URL no lista todav\u00eda, prueba dentro de un momento.')); return; }
     window.open(u, '_blank', 'noopener');
@@ -29512,6 +29518,7 @@ function pannelloModuli() {
     <div class="carta">
       <h2>${_hIco(ICO.fulmine)}${L('Comando rapido', 'Quick command', 'Comando rápido')}</h2>
       <p>${L('Il modo più veloce: scrivi il', 'The fastest way: type the', 'La forma más rápida: escribe el')} <strong class="primo-piano">${L('nome', 'name', 'nombre')}</strong> ${L('e', 'and', 'y')} <strong class="primo-piano">${L('cosa deve rispondere', 'what it should reply', 'qué debe responder')}</strong>. ${L('Fatto: niente altro da compilare.', 'Done: nothing else to fill in.', 'Listo: nada más que rellenar.')}</p>
+      <p><button type="button" class="btn secondario mini" id="imp-scorciatoia" data-cerca="importa importare import importar migrazione migrare migration migración trasloco mudanza altro bot another bot otro bot nightbot streamelements fossabot moobot">${_bIco(ICO.pacco)}${L('Importa da un altro bot', 'Import from another bot', 'Importa desde otro bot')}</button></p>
       <p class="suggerimento"><a href="/manuale/moduli" target="_blank" rel="noopener">${L('Manuale dei moduli', 'Modules manual', 'Manual de módulos')}</a>: ${L('inneschi, condizioni, azioni e variabili, uno per uno.', 'triggers, conditions, actions and variables, one by one.', 'disparadores, condiciones, acciones y variables, uno por uno.')}</p>
       <div class="riga-flessibile">
         <span class="prefisso-cmd">!</span>
@@ -29590,13 +29597,14 @@ function pannelloModuli() {
     </div>
 
     <div class="carta">
-      <h2>${_hIco(ICO.pacco)}${L('Porta qui quello che hai già', 'Bring over what you already have', 'Trae lo que ya tienes')}</h2>
+      <h2 data-cerca="importa importare import importar migrazione migrare migration migración trasloco mudanza altro bot another bot otro bot nightbot streamelements fossabot moobot">${_hIco(ICO.pacco)}${L('Porta qui quello che hai già', 'Bring over what you already have', 'Trae lo que ya tienes')}</h2>
       <p>${L('Vieni da', 'Coming from', 'Vienes de')} <strong>Nightbot</strong>, <strong>StreamElements</strong>, <strong>Fossabot</strong> ${L('o altro? Qui portano comandi, timer e punti del tuo pubblico. Incolla quello che riesci a copiare:', 'or elsewhere? Commands, timers and your viewers\' points come over here. Paste whatever you can copy:', 'u otro? Aquí llegan comandos, temporizadores y los puntos de tu público. Pega lo que puedas copiar:')}
       ${L("l'export del tuo bot, un CSV, o un elenco con una riga per cosa:", 'your bot export, a CSV, or a list with one line per item:', 'la exportación de tu bot, un CSV o una lista con una línea por cosa:')} <code>!comando risposta</code>, <code>${L('ogni 15 minuti: messaggio', 'every 15 minutes: message', 'cada 15 minutos: mensaje')}</code>, <code>${L('nome 1200', 'name 1200', 'nombre 1200')}</code>.
       ${L('Le variabili vengono tradotte', 'Variables are translated', 'Las variables se traducen')} (<code>$(user)</code> → <code>$user</code>) ${L('e prima di scrivere qualsiasi cosa ti mostro esattamente cosa succede.', 'and before writing anything I show you exactly what happens.', 'y antes de escribir nada te muestro exactamente qué pasa.')}</p>
       <textarea aria-label="${esc(L('Incolla qui…', 'Paste here…', 'Pega aquí…'))}" id="imp-testo" class="campo-largo" rows="6" spellcheck="false" placeholder="${L('Incolla qui…', 'Paste here…', 'Pega aquí…')}"></textarea>
       <p class="spazio-sopra">
         <button class="btn secondario" id="imp-vedi">${_bIco(ICO.occhio)}${L('Guarda cosa succede', 'See what happens', 'Mira qué pasa')}</button>
+        ${DEMO ? `<button class="btn secondario" id="imp-esempio" type="button">${_bIco(ICO.pacco)}${L('Carica un esempio', 'Load an example', 'Carga un ejemplo')}</button>` : ''}
         <label class="btn secondario" for="imp-file">${_bIco(ICO.carica)}${L('Apri un file', 'Open a file', 'Abre un archivo')}</label>
         <input type="file" id="imp-file" accept=".json,.csv,.txt,text/plain,application/json" hidden>
       </p>
@@ -39281,6 +39289,7 @@ function attivaPiattaforma() {
     const c = d.conti || {};
     return `<div class="riquadro-info spazio-sopra">
       <strong>${L('Da', 'From', 'Desde')} ${esc(d.nome || '')}: ${esc(d.canale?.nome || '')}</strong>.
+      ${DEMO ? `<br><em>${L('Nella demo questo è un esempio fisso: non leggo niente da fuori e non uso il tuo canale.', 'In the demo this is a fixed example: I do not read anything from outside and do not use your channel.', 'En la demo esto es un ejemplo fijo: no leo nada de fuera ni uso tu canal.')}</em>` : ''}
       ${L('I timer da fuori non si vedono: scrivili nel riquadro qui sopra, una riga per timer.', 'Timers are not visible from outside: write them in the box above, one line per timer.', 'Los temporizadores no se ven desde fuera: escríbelos en el recuadro de arriba, una línea por temporizador.')}
       ${d.bot === 'moobot' ? `<br>${L('Moobot non dice chi poteva usare i comandi: sono da rivedere, e li porti spuntando «Importa lo stesso quelli da rivedere». Entrano solo per te, finché non scegli in «Per chi».', 'Moobot does not say who could use the commands: they need review, and you bring them over by ticking “Import the ones to review anyway”. They come in for you only, until you choose in “For whom”.', 'Moobot no dice quién podía usar los comandos: son para revisar, y los traes marcando «Importa igual los que hay que revisar». Entran solo para ti, hasta que elijas en «Para quién».')}` : ''}
       ${c.saltati ? `<br>${L(`${impN(c.saltati, 'comando di serie', 'comandi di serie')} di ${esc(d.nome)} (come !uptime) ${c.saltati === 1 ? 'resta' : 'restano'} là: qui ci sono quelli di SocialBot.`, `${impN(c.saltati, 'built-in command', 'built-in commands')} of ${esc(d.nome)} (like !uptime) ${c.saltati === 1 ? 'stays' : 'stay'} there: here SocialBot has its own.`, `${impN(c.saltati, 'comando de serie', 'comandos de serie')} de ${esc(d.nome)} (como !uptime) se ${c.saltati === 1 ? 'queda' : 'quedan'} allí: aquí están los de SocialBot.`)}` : ''}
@@ -39293,6 +39302,7 @@ function attivaPiattaforma() {
     const c = se.conti || {};
     return `<div class="riquadro-info spazio-sopra">
       <strong>${L('Da StreamElements', 'From StreamElements', 'Desde StreamElements')}: ${esc(se.canale?.nome || '')}</strong>.
+      ${DEMO ? `<br><em>${L('Nella demo questo è un esempio fisso: non leggo niente da fuori e non uso il tuo canale.', 'In the demo this is a fixed example: I do not read anything from outside and do not use your channel.', 'En la demo esto es un ejemplo fijo: no leo nada de fuera ni uso tu canal.')}</em>` : ''}
       ${L('I comandi nascosti e i timer non si vedono senza la chiave.', 'Hidden commands and timers are not visible without the key.', 'Los comandos ocultos y los temporizadores no se ven sin la clave.')}
       ${c.puntiTotali > c.punti ? `<br>${L(`Su StreamElements ci sono ${impNum(c.puntiTotali)} persone coi punti: portiamo le prime ${impNum(c.punti)}, quelle con più punti.`, `StreamElements has ${impNum(c.puntiTotali)} people with points: we bring the top ${impNum(c.punti)}, the ones with the most.`, `En StreamElements hay ${impNum(c.puntiTotali)} personas con puntos: traemos las primeras ${impNum(c.punti)}, las que tienen más.`)}` : ''}
       ${c.puntiSpenti ? `<br>${L('I punti su StreamElements sono spenti: non ce n’è da portare.', 'Points are switched off on StreamElements: there are none to bring.', 'Los puntos en StreamElements están apagados: no hay que traer.')}` : ''}
@@ -39420,6 +39430,16 @@ function attivaPiattaforma() {
         mostraAnteprimaImport(r.anteprima, r.streamelements || r.da);
         return;
       }
+      if (r.demo) {
+        b.disabled = false; b.innerHTML = tasto;
+        const conti = [];
+        if (r.importati) conti.push(impN(r.importati, L('comando nuovo', 'new command', 'comando nuevo'), L('comandi nuovi', 'new commands', 'comandos nuevos')));
+        if (r.aggiornati) conti.push(impN(r.aggiornati, L('comando aggiornato', 'command updated', 'comando actualizado'), L('comandi aggiornati', 'commands updated', 'comandos actualizados')));
+        if (r.timer?.importati) conti.push(impN(r.timer.importati, L('timer nuovo', 'new timer', 'temporizador nuevo'), L('timer nuovi', 'new timers', 'temporizadores nuevos')));
+        if (r.contatori) conti.push(impN(r.contatori, L('contatore', 'counter', 'contador'), L('contatori', 'counters', 'contadores')));
+        toast(L('Nella demo non si salva niente.', 'Nothing is saved in the demo.', 'En la demo no se guarda nada.') + (conti.length ? ' ' + L('Nel tuo canale entrerebbero: ', 'In your channel this would bring in: ', 'En tu canal entrarían: ') + conti.join(', ') : ''));
+        return;
+      }
       const pezzi = [];
       if (r.importati) pezzi.push(impN(r.importati, L('comando nuovo', 'new command', 'comando nuevo'), L('comandi nuovi', 'new commands', 'comandos nuevos')));
       if (r.aggiornati) pezzi.push(impN(r.aggiornati, L('comando aggiornato', 'command updated', 'comando actualizado'), L('comandi aggiornati', 'commands updated', 'comandos actualizados')));
@@ -39465,7 +39485,6 @@ function attivaPiattaforma() {
     if (_impFonte === 'se') return vediDaSE();
     if (IMP_BOT[_impFonte]) return vediDaBot(_impFonte);
     const campo = document.getElementById('imp-testo');
-    if (DEMO && !(campo.value || '').trim()) campo.value = IMPORT_DEMO_TESTO;
     const testo = (campo?.value || '').trim();
     if (!testo) { toast(L('Incolla prima qualcosa.', 'Paste something first.', 'Pega algo antes.'), 'errore'); return; }
     const r = await api('/api/streamer/comandi/importa', { method: 'POST', body: { testo, tasso: impTasso() } });
@@ -39547,6 +39566,24 @@ function attivaPiattaforma() {
   document.getElementById('imp-da-fossabot')?.addEventListener('click', prendiDa('fossabot'));
   document.getElementById('imp-da-moobot')?.addEventListener('click', prendiDa('moobot'));
   document.getElementById('imp-vedi')?.addEventListener('click', () => conErrore(async () => { _impFonte = 'testo'; await vediImport(); }));
+  document.getElementById('imp-scorciatoia')?.addEventListener('click', () => {
+    const carta = document.getElementById('imp-testo')?.closest('.carta');
+    if (!carta) return;
+    if (_cartaPiegata(carta)) _piegaCarta(carta, true);
+    const h2 = carta.querySelector(':scope > h2');
+    if (h2 && !h2.hasAttribute('tabindex')) h2.setAttribute('tabindex', '-1');
+    carta.scrollIntoView({ block: 'start', behavior: _menoMoto ? 'auto' : 'smooth' });
+    h2?.focus({ preventScroll: true });
+  });
+  document.getElementById('imp-esempio')?.addEventListener('click', () => {
+    const campo = document.getElementById('imp-testo');
+    if (!campo) return;
+    campo.value = IMPORT_DEMO_TESTO;
+    _impTesto = ''; _impFonte = 'testo'; _impDa = null;
+    document.getElementById('imp-esito').innerHTML = '';
+    campo.focus();
+    toast(L('Esempio caricato nel riquadro: premi «Guarda cosa succede» per l’anteprima.', 'Example loaded in the box: press «See what happens» for the preview.', 'Ejemplo cargado en el recuadro: pulsa «Mira qué pasa» para la vista previa.'));
+  });
   document.getElementById('imp-testo')?.addEventListener('input', () => {
     if (!_impTesto && _impFonte === 'testo') return;
     _impTesto = '';

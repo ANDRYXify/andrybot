@@ -1543,7 +1543,13 @@ body.banco-on .pagina-testata > .guida-scheda .guida-corpo { max-height: 30vh; o
 
 @media (max-width: 620px) and (orientation: portrait) {
   .gira-telefono { display: flex; flex-direction: column; }
-  .carta.banco-vero { display: none; }
+  .carta.banco-vero .carta-corpo-in > :not(.ovl-scena) { display: none; }
+  .carta.banco-vero .ovl-scena > :not(.ovl-tela) { display: none; }
+  .carta.banco-vero .ovl-tela { pointer-events: none; }
+  .carta.ovl-banco.banco-vero { height: auto; min-height: 0; }
+  .carta.ovl-banco.banco-vero .ovl-scena { flex: none; }
+  .carta.ovl-banco.banco-vero .ovl-tela { position: relative; inset: auto; padding: 8px; }
+  .carta.banco-vero #ovl-piede { display: none; }
 }
 
 @media (max-height: 560px) and (orientation: landscape) {

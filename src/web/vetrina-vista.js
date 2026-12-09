@@ -101,7 +101,7 @@ export function indirizzoHome(percorso, cerca = '') {
 
 // La demo nella lingua della pagina da cui la si apre: chi arriva in inglese
 // non deve ritrovarsi il pannello in italiano.
-export const demoVia = (l) => (l === 'it' ? '/?demo=1' : `/?demo=1&amp;lang=${l}`);
+export const demoVia = (l) => `/?demo=1&amp;lang=${LINGUE.includes(l) ? l : 'it'}`;
 
 // La testa della pagina iniziale, lingua per lingua: titolo, descrizione,
 // anteprime per i social. La leggono il server che compone i gusci e i dati
@@ -399,13 +399,15 @@ function datiConto(L, piani) {
   };
 }
 
-// IL RIQUADRO «SOLO DISCORD», sotto ai tasti di registrazione.
+// IL RIQUADRO «SOLO DISCORD», subito dopo «Una serata, con il bot acceso».
 //
-// Sta li' e non in fondo alla pagina per una ragione sola: chi arriva cercando
-// un bot per il suo Discord decide nei primi cinque secondi, e in fondo alla
-// pagina non ci arriva. E' un riquadro a se' e non un quinto tasto in fila
-// perche' non e' la stessa cosa degli altri: gli altri ti registrano come
-// streamer, questo apre un prodotto piu' stretto — e va detto prima, non dopo.
+// Stava sotto ai tasti di registrazione. Li' rubava l'apertura a chi arriva
+// per la strada principale (registrarsi, provare la demo, vedere cosa si
+// importa), che e' quasi tutti. Ora viene dopo il racconto della serata: il
+// primo punto della pagina in cui chi cerca un bot solo per il suo Discord si
+// chiede «e io?». E' un riquadro a se' e non un tasto in fila perche' non e'
+// la stessa cosa degli altri: gli altri ti registrano come streamer, questo
+// apre un prodotto piu' stretto.
 function soloDiscordHtml(L) {
   return `<div class="vt-dcbox">
     <span class="vt-dcbox-eti">${L('Solo Discord', 'Discord only', 'Solo Discord')}</span>
@@ -660,6 +662,7 @@ function corpo(L, l, kick, youtube, dirette, piani, recensioni) {
       <span class="vt-occhiello"><i class="vivo"></i>${L('Per Twitch e Kick · di andryxify.it', 'For Twitch and Kick · by andryxify.it', 'Para Twitch y Kick · de andryxify.it')}</span>
       <h1 class="vt-titolo">${L('Il bot che in chat scrive', 'The bot that writes in chat', 'El bot que en el chat escribe')} <em>${L('con il tuo nome', 'under your own name', 'con tu nombre')}</em></h1>
       <p class="vt-frase">${L('Chat, alert, donazioni e pagina link in un posto solo, con un accesso solo.', 'Chat, alerts, donations and your link page in one place, with one login.', 'Chat, avisos, donaciones y página de enlaces en un solo sitio, con un solo acceso.')}</p>
+      <p class="vt-nota">${L('Scrivere col tuo nome si sceglie dal pannello e si spegne quando vuoi; il bot fa solo quello che i permessi che gli dai consentono.', 'Writing under your name is chosen in the panel and switched off whenever you like; the bot only does what the permissions you give it allow.', 'Escribir con tu nombre se elige en el panel y se apaga cuando quieras; el bot solo hace lo que permiten los permisos que le das.')}</p>
       <div class="vt-azioni">
         <a class="vt-btn vt-btn-primo" href="/entra?nuovo=1">${L('Registrati con Twitch', 'Sign up with Twitch', 'Regístrate con Twitch')}</a>
         <a class="vt-btn" href="/ingresso">${L('Accedi', 'Log in', 'Entrar')}</a>
@@ -668,8 +671,12 @@ function corpo(L, l, kick, youtube, dirette, piani, recensioni) {
           ? `<a class="vt-btn" href="/accedi/youtube">${L('Registrati con YouTube', 'Sign up with YouTube', 'Regístrate con YouTube')}</a>`
           : `<span class="vt-btn vt-btn-spento" aria-disabled="true">${L('YouTube · in arrivo', 'YouTube · coming soon', 'YouTube · muy pronto')}</span>`}
       </div>
-      <p class="vt-sotto">${L(`L’<b>Essenziale è gratis per sempre</b> · nessuna carta richiesta · <a href="${demoVia(l)}">guarda la demo</a>`, `The <b>Essenziale plan is free forever</b> · no card needed · <a href="${demoVia(l)}">see the demo</a>`, `El <b>plan Essenziale es gratis para siempre</b> · sin tarjeta · <a href="${demoVia(l)}">mira la demo</a>`)}</p>
-      ${soloDiscordHtml(L)}
+      <p class="vt-sotto">${L('L’<b>Essenziale è gratis per sempre</b> · nessuna carta richiesta', 'The <b>Essenziale plan is free forever</b> · no card needed', 'El <b>plan Essenziale es gratis para siempre</b> · sin tarjeta')}</p>
+      <div class="vt-azioni vt-prova">
+        <a class="vt-btn vt-btn-prova" href="${demoVia(l)}">${L('Prova la demo', 'Try the demo', 'Prueba la demo')}</a>
+        <a class="vt-btn" href="/manuale/moduli#porta-qui-quello-che-hai-gia">${L('Scopri cosa puoi importare', 'See what you can import', 'Descubre qué puedes importar')}</a>
+      </div>
+      <p class="vt-sotto vt-prova-nota">${L('Comandi, timer e punti da Nightbot, StreamElements, Fossabot o da un elenco: nella demo li provi senza account, e prima di importare vedi sempre l’anteprima.', 'Commands, timers and points from Nightbot, StreamElements, Fossabot or a list: try it in the demo without an account, and you always see the preview before importing.', 'Comandos, temporizadores y puntos de Nightbot, StreamElements, Fossabot o una lista: lo pruebas en la demo sin cuenta, y antes de importar siempre ves la vista previa.')}${l === 'it' ? '' : ` <span class="vt-lingua">(${L('', 'in Italian', 'en italiano')})</span>`}</p>
       ${heroAnteprima(L)}
       ${fasciaLive(L, l, dirette)}
       ${recensioniHtml(L, l, recensioni)}
@@ -682,6 +689,10 @@ function corpo(L, l, kick, youtube, dirette, piani, recensioni) {
       <ol class="vt-serata">
         ${SERATA.map(([t, testo]) => `<li><time>${t}</time><p>${testo}</p></li>`).join('')}
       </ol>
+    </section>
+
+    <section class="vt-sez vt-sez-dc">
+      ${soloDiscordHtml(L)}
     </section>
 
     <section class="vt-sez">
@@ -711,7 +722,7 @@ function corpo(L, l, kick, youtube, dirette, piani, recensioni) {
       </div>
     </section>
 
-    <section class="vt-fine">
+    <section class="vt-fine" id="comincia">
       <h2 class="vt-tit">${L('Per cominciare', 'To get started', 'Para empezar')}</h2>
       <p class="vt-testo">${L(`Serve solo l’account con cui streammi, su ${conChi(' o ')}. Entri, il piano Essenziale è già attivo, e quello che ti manca lo aggiungi quando ti manca davvero.`, `All you need is the account you stream with, on ${conChi(' or ')}. You log in, the Essenziale plan is already on, and whatever you are missing you add when you actually miss it.`, `Solo hace falta la cuenta con la que haces directo, en ${conChi(' o ')}. Entras, el plan Essenziale ya está activo, y lo que te falte lo añades cuando te falte de verdad.`)}</p>
       <div class="vt-azioni">

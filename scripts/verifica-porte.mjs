@@ -66,6 +66,7 @@ const PUBBLICHE = new Map([
   ['GET /js/economia-regole.js', 'un file statico come gli altri del sito: i conti dell\'economia delle monete, senza commenti e senza dati di nessuno. Lo importa il pannello, anche nella demo'],
   ['GET /js/giro-regole.js', 'un file statico come gli altri del sito: i conti del giro dei giochi automatici, senza commenti e senza dati di nessuno. Lo importa il pannello, anche nella demo'],
   ['GET /js/regole-comuni.js', 'un file statico come gli altri del sito: le attese uguali per tutti i giochi, senza commenti e senza dati di nessuno. Lo importa il pannello, anche nella demo'],
+  ['GET /js/importacomandi.js', 'un file statico come gli altri del sito: il lettore del ponte, solo testo dentro e anteprima fuori, senza commenti e senza dati di nessuno. Lo importa la demo per l\'anteprima di quello che si incolla'],
   ['GET /font/:file', 'i caratteri della carta: solo i tre nomi dell\'elenco, e sono file gia\' pubblici per licenza. Li carica l\'editor della carta, anche nella demo'],
   ['GET /instagram/cancellazione', 'dove Meta manda chi ha chiesto di cancellare i dati: riconosce solo i codici firmati da noi, e non mostra niente di nessuno'],
   ['GET /pubblici/:nome', 'l\'immagine della settimana mentre Instagram la scarica: nome casuale da 128 bit, cancellata appena pubblicata'],
@@ -224,7 +225,7 @@ if (SELFTEST) {
     + "  app.get(['/api/pubblico', '/api/nascosto'], (req, res) => res.json({ tutto: 1 }));\n"
     + "  app.get(VIA_NASCOSTA, (req, res) => res.json({ tutto: 1 }));\n"
     + "  app.get('/health',");
-  sorgente = sorgente.replace("guscio.pagina('index.html', '/js/economia-regole.js', '/js/giro-regole.js', '/js/regole-comuni.js', '/js/carta-disegno.js');", '')
+  sorgente = sorgente.replace("guscio.pagina('index.html', '/js/economia-regole.js', '/js/giro-regole.js', '/js/regole-comuni.js', '/js/carta-disegno.js', '/js/importacomandi.js');", '')
     .replace(/guscio\.porta\('\/font\/:file'[^\n]*/, '');
 }
 

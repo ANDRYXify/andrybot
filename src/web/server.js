@@ -74,7 +74,7 @@ import { risolviCanaleId } from '../features/youtube.js';
 import * as abbonamenti from '../features/abbonamenti.js';
 import * as presenze from '../features/presenze.js';
 import * as economia from '../features/economia.js';
-import { regolePerIlBrowser, giroPerIlBrowser, comuniPerIlBrowser } from '../features/economia-servita.js';
+import { regolePerIlBrowser, giroPerIlBrowser, comuniPerIlBrowser, importPerIlBrowser } from '../features/economia-servita.js';
 import * as giroRegole from '../features/giro-regole.js';
 import * as arriviRegola from '../features/arrivi-regola.js';
 import { htmlAnteprima, anteprimaDemo } from './anteprima-pagine.js';
@@ -1204,7 +1204,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
   // public/, e questi non sono file: li compone il server. Senza dichiararli,
   // a chi e' senza sessione il cancello rispondeva 404, e nella demo i conti
   // delle monete restavano vuoti e l'editor della carta non si apriva.
-  guscio.pagina('index.html', '/js/economia-regole.js', '/js/giro-regole.js', '/js/regole-comuni.js', '/js/carta-disegno.js');
+  guscio.pagina('index.html', '/js/economia-regole.js', '/js/giro-regole.js', '/js/regole-comuni.js', '/js/carta-disegno.js', '/js/importacomandi.js');
   app.get('/js/economia-regole.js', (req, res) => {
     if (!REGOLE_ECONOMIA_JS) return notFound(res);
     res.set('Content-Type', 'application/javascript; charset=utf-8')
@@ -1221,6 +1221,13 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
     if (!REGOLE_COMUNI_JS) return notFound(res);
     res.set('Content-Type', 'application/javascript; charset=utf-8')
       .set('Cache-Control', 'public, max-age=3600').send(REGOLE_COMUNI_JS);
+  });
+  // Il lettore del ponte, per l'anteprima della demo (docs/DEMO.md).
+  const LETTORE_IMPORT_JS = importPerIlBrowser();
+  app.get('/js/importacomandi.js', (req, res) => {
+    if (!LETTORE_IMPORT_JS) return notFound(res);
+    res.set('Content-Type', 'application/javascript; charset=utf-8')
+      .set('Cache-Control', 'public, max-age=3600').send(LETTORE_IMPORT_JS);
   });
   app.get('/js/carta-disegno.js', (req, res) => {
     if (!DISEGNO_JS) return notFound(res);

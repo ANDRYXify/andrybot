@@ -240,7 +240,7 @@
 
   var _dyn = [];
   var _cache = null;
-  function invalida() { _cache = null; }
+  function invalida() { _cache = null; nomi(); }
 
   function baseIndice() {
     var A = window.SB_APP; if (!A) return [];
@@ -289,6 +289,7 @@
     });
     v._app = (m.p[chiaveDi(v)] || []).slice();
     v._tutto = v._lab + ' ' + testoCh;
+    v._parole = ' ' + v._tutto + ' ';
     v._set = Object.create(null);
     var i;
     for (i = 0; i < v._labR.length; i++) v._set[v._labR[i]] = 3;
@@ -336,7 +337,7 @@
 
   function extraNodo(el) {
     if (!el.querySelectorAll) return '';
-    var e = el.querySelectorAll('.tenue, .suggerimento'), out = '';
+    var e = el.querySelectorAll('.tenue, .suggerimento'), out = el.getAttribute ? String(el.getAttribute('data-cerca') || '') : '';
     for (var i = 0; i < e.length; i++) out += ' ' + e[i].textContent;
     return out.replace(/\s+/g, ' ').trim();
   }
@@ -556,9 +557,16 @@
       if (!tot) continue;
       var copertura = presi / espansi.length;
       var punti = tot * (0.42 + 0.58 * copertura);
+      var lab = ' ' + v._lab + ' ';
+      for (var ui = 0; ui < t.utili.length; ui++) {
+        var u = ' ' + t.utili[ui] + ' ';
+        if (lab.indexOf(u) >= 0) punti += 40;
+        else if (v._parole && v._parole.indexOf(u) >= 0) punti += 22;
+      }
       if (qn) {
         if (v._lab === qn) punti += 240;
-        else if (v._lab.indexOf(qn) >= 0) punti += 96;
+        else if ((' ' + v._lab + ' ').indexOf(' ' + qn + ' ') >= 0 || qn.length < 5) { if (v._lab.indexOf(qn) >= 0) punti += 96; }
+        else if (v._lab.indexOf(qn) >= 0) punti += 40;
         else if (v._tutto.indexOf(qn) >= 0) punti += 26;
       }
       var kv = chiaveDi(v);
@@ -640,10 +648,21 @@
 
   var ov, inp, lista, filtriBox, filtro = '', sel = 0, correnti = [], _deb = null, _radAttuali = [], _daDove = null;
 
+  function nomi() {
+    var lancia = document.getElementById('cerca-lancia');
+    if (lancia) lancia.setAttribute('aria-label', L('Cerca tutto', 'Search everything', 'Buscar todo'));
+    if (!ov) return;
+    var box = ov.querySelector('.cerca-box');
+    if (box) box.setAttribute('aria-label', L('Cerca nel pannello', 'Search the panel', 'Buscar en el panel'));
+    if (inp) {
+      inp.setAttribute('aria-label', L('Cerca nel pannello', 'Search the panel', 'Buscar en el panel'));
+      inp.setAttribute('placeholder', L('Chiedi come ti viene… «come blocco i bot», «alert su obs»', 'Ask however you like… “how do I block bots”, “alerts on obs”', 'Pregunta como quieras… «cómo bloqueo los bots», «avisos en obs»'));
+    }
+  }
+
   function costruisci() {
     var lancia = document.createElement('button');
     lancia.id = 'cerca-lancia'; lancia.type = 'button';
-    lancia.setAttribute('aria-label', L('Cerca tutto', 'Search everything', 'Buscar todo'));
     lancia.innerHTML = SVG_LENTE;
     lancia.addEventListener('click', apri);
     document.body.appendChild(lancia);
@@ -660,6 +679,7 @@
       '</div>';
     document.body.appendChild(ov);
     inp = ov.querySelector('#cerca-input');
+    nomi();
     filtriBox = ov.querySelector('.cerca-filtri');
     lista = ov.querySelector('.cerca-corpo');
 

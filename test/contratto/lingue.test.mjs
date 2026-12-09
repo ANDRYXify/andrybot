@@ -125,10 +125,13 @@ test('la testa e\' nella lingua della pagina', () => {
 });
 
 test('la demo si apre nella lingua della pagina', () => {
-  assert.ok(pagina('it').includes('href="/?demo=1"'));
-  assert.ok(pagina('en').includes('href="/?demo=1&amp;lang=en"'));
-  assert.ok(pagina('es').includes('href="/?demo=1&amp;lang=es"'));
-  assert.ok(!pagina('en').includes('href="/?demo=1"'), 'nessuna demo senza lingua nella pagina inglese');
+  // anche l'italiano la dice: senza, il pannello sceglieva dalla lingua del
+  // browser, e chi arrivava dalla pagina italiana con un browser inglese
+  // trovava la demo in inglese.
+  for (const l of LINGUE) {
+    assert.ok(pagina(l).includes(`href="/?demo=1&amp;lang=${l}"`), `${l}: la demo porta la lingua`);
+    assert.ok(!pagina(l).includes('href="/?demo=1"'), `${l}: nessuna demo senza lingua`);
+  }
 });
 
 test('i dati strutturati dicono quello che la pagina mostra, nella sua lingua', () => {

@@ -107,7 +107,7 @@ test('la vetrina porta alle guide, ai manuali e alle novità', () => {
   // Si prova quel che ESCE, non dove sta scritto: cosi' spostare la vetrina di
   // file non fa finta che il collegamento sia sparito.
   const h = vetrinaHtml('it');
-  for (const via of ['/guide', '/manuale', '/novita', '/?demo=1']) {
+  for (const via of ['/guide', '/manuale', '/novita', '/?demo=1&amp;lang=it']) {
     assert.ok(h.includes(`href="${via}"`), `dalla vetrina si arriva a ${via}`);
   }
 });

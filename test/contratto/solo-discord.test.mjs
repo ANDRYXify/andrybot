@@ -91,10 +91,13 @@ test('sul sito pubblico c\'e\' il tasto, e dice cosa NON vedra\'', async () => {
   assert.match(h, /delle dirette non ti importa/, 'e la domanda e\' quella che si fa chi arriva');
   assert.match(h, /tutto quello che parla di dirette non lo vedi nemmeno/,
     'e si dice PRIMA cosa non vedra\', invece di fargli cercare le schede che mancano');
-  // Sta SOTTO AI TASTI, non in fondo alla pagina: chi cerca un bot per il suo
-  // Discord decide nei primi secondi, e in fondo non ci arriva.
-  assert.ok(h.indexOf('vt-dcbox') > h.indexOf('vt-azioni'), 'il riquadro non e\' attaccato ai tasti');
-  assert.ok(h.indexOf('vt-dcbox') < h.indexOf('class="vt-sez"'), 'il riquadro e\' finito dopo l\'apertura');
+  // Sta DOPO LA STRADA PRINCIPALE (registrarsi, provare la demo, vedere cosa
+  // si importa, la serata col bot acceso) e prima di «Cosa c'e' dentro»: non
+  // ruba l'apertura, e non finisce in fondo dove chi lo cerca non arriva.
+  const serata = h.indexOf('Una serata, con il bot acceso'), dentro = h.indexOf('Cosa c’è dentro');
+  assert.ok(serata > 0 && dentro > serata, 'la pagina ha la serata e poi «Cosa c\'e\' dentro»');
+  assert.ok(h.indexOf('vt-dcbox') > h.indexOf('Prova la demo'), 'il riquadro ruba l\'apertura alla demo');
+  assert.ok(h.indexOf('vt-dcbox') > serata && h.indexOf('vt-dcbox') < dentro, 'il riquadro non e\' subito dopo la serata');
   assert.equal((h.match(/accedi\/discord/g) || []).length, 1, 'il tasto e\' in due posti: uno di troppo');
 });
 

@@ -80,6 +80,7 @@ export default {
       'Serve a chi arriva da Nightbot, StreamElements, Fossabot o un altro bot. Porta qui i comandi, i timer e i punti del tuo pubblico. Incolla l\'export del tuo bot (JSON), un CSV o quello che copi da un foglio di calcolo, oppure un elenco con una riga per cosa: <code>!social I miei social sono…</code> per un comando, <code>ogni 15 minuti: Seguimi su Instagram</code> per un timer, <code>marco 1200</code> per i punti di una persona. Con <strong>«Apri un file»</strong> scegli un file .json, .csv o .txt fino a 1,5 MB.',
       '<strong>«Guarda cosa succede»</strong> non scrive niente: ti mostra cosa entrerebbe. In cima leggi «Ho letto…» con quanti comandi, timer, contatori e saldi ha trovato; se i posti dei moduli non bastano, anche quanti ne restano. Sotto c\'è una parte per ognuno. Se cambi il testo, l\'anteprima sparisce e la rifai: si importa solo quello che hai visto.',
       'Se il pannello risponde che non riconosce il formato, incolla l\'export così com\'è, oppure riscrivi le righe nella forma dell\'elenco qui sopra.',
+      'In cima alla scheda, nella carta «Comando rapido», il tasto <strong>«Importa da un altro bot»</strong> porta qui: apre il riquadro se era ridotto. Nella <a href="/?demo=1&amp;lang=it">demo</a> l\'anteprima legge quello che incolli, «Carica un esempio» mette un export d\'esempio nel riquadro, e «Importa» non salva niente.',
     ] },
     { tabella: [
       ['Parte', 'Cosa c\'è dentro'],
