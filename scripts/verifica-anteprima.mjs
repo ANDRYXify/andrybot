@@ -43,7 +43,7 @@ const ROTTURE = [
     'il grassetto dei contatori ha il ripiego al contrario'],
   ['src/web/public/riquadro.js', "    var k = Math.min((w / 100) * t.w / W, (h / 100) * t.h / H);", "    var k = (w / 100) * t.w / W;",
     'il riquadro guarda solo la larghezza: un alert alto trabocca'],
-  ['src/web/public/overlay-app.js', "  if (chatBox.classList.contains('riquadro')) window.SB_RIQUADRO.ritaglia(chatBox);\n", '',
+  ['src/web/public/overlay-app.js', "  while (chatBox.children.length > max) chatBox.firstChild.remove();\n  if (chatBox.classList.contains('riquadro')) window.SB_RIQUADRO.ritaglia(chatBox);\n", "  while (chatBox.children.length > max) chatBox.firstChild.remove();\n",
     'in diretta la chat nel riquadro non taglia dall\'alto'],
   ['src/web/public/overlay-app.js', "  if (window.PLAYER_VARS) window.PLAYER_VARS.applica(el, cfg);\n", '',
     'in diretta il player ignora le misure scelte pezzo per pezzo'],
@@ -79,7 +79,7 @@ const ROTTURE = [
     'nell\'anteprima del caricamento lo sfondo non si toglie'],
   ['src/web/public/app.js', "    if (chk.checked && _prima.prima && _prima.grezza && _prima.grezza.width) {", "    if (false) {",
     'spuntando la casella il colore da togliere non si prende dall\'angolo'],
-  ['src/web/public/app.js', "    const tr = dec.tracks.selectedTrack;", "    const tr = null;",
+  ['src/web/public/app.js', "    if (!tr || !tr.animated || tr.frameCount < 2 || _prima.media !== m) { dec.close(); return false; }", "    if (true) { dec.close(); return false; }",
     'nell\'anteprima un PNG animato resta fermo'],
   ['src/web/public/app.js', "  _prima.togli = file.type !== 'image/avif';", "  _prima.togli = true;",
     'da un AVIF il pannello fa togliere uno sfondo che in onda resterebbe'],
@@ -105,8 +105,15 @@ if (_selftest) {
     if (filtro && !che.includes(filtro)) continue;
     const via = join(RAD, file);
     const orig = readFileSync(via, 'utf8');
-    if (!orig.includes(da)) {
-      console.log(`  ?  ${che}  → non so piu' come romperlo: l'autoprova e' scaduta`);
+    // Il testo da rompere deve esserci UNA volta sola: se qualcuno ne scrive
+    // una copia altrove, la rottura colpirebbe la prima che trova, magari in
+    // un'altra funzione, e il cancello direbbe di vedere una cosa mai rotta.
+    // Successo due volte qui: una funzione nuova aveva copiato la riga giusta.
+    const volte = orig.split(da).length - 1;
+    if (volte !== 1) {
+      console.log(volte
+        ? `  ?  ${che}  → il testo da rompere c'e' ${volte} volte: non so quale rompere`
+        : `  ?  ${che}  → non so piu' come romperlo: l'autoprova e' scaduta`);
       cieche++;
       continue;
     }

@@ -50,7 +50,7 @@ const ROTTURE = [
   ['src/ai/brain.js', 'return scelte.sort((a, b) => (b.fissata - a.fissata) || (b.p - a.p));', 'return scelte;', 'la conoscenza torna a uscire in ordine di data'],
   ['src/ai/brain.js', "if ((quando === 'live' && !live) || (quando === 'offline' && live)) continue;", '', 'il «quando» smette di filtrare'],
   ['src/ai/brain.js', "streamers.get(channel)?.settings?.frasi", "[]/*", 'le frasi scritte a mano non arrivano piu\' allo stile'],
-  ['src/web/public/app.js', "{ caricaConoscenza(); caricaQuaderno(); }", '{ caricaConoscenza(); }', 'il quaderno non si carica piu\' aprendo la scheda'],
+  ['src/web/public/app.js', "{ caricaConoscenza(); caricaQuaderno(); caricaRetePanoramica(); }", '{ caricaConoscenza(); caricaRetePanoramica(); }', 'il quaderno non si carica piu\' aprendo la scheda'],
   ['src/ai/brain.js', 'const esito = checkRisposta(testo,', 'const esito = checkMessage(testo,', 'le parole da bloccare smettono di essere controllate'],
   ['src/ai/brain.js', 'return this._finalizza(dati.channel, await this._rispostaGrezza(dati), dati.streamer);', 'return this._rispostaGrezza(dati);', 'una risposta puo\' uscire senza passare dai controlli'],
   ['src/features/handler.js', 'const esito = checkMessage(text, streamer.settings);', 'const esito = checkRisposta(text, streamer.settings);', 'le parole dello streamer si mettono a moderare gli utenti'],
@@ -74,7 +74,10 @@ if (process.argv.includes('--selftest')) {
   for (const [file, da, a, che] of ROTTURE) {
     const via = join(RAD, file);
     const orig = readFileSync(via, 'utf8');
-    if (!orig.includes(da)) { console.log(`  ?  ${che}  → non so piu' come romperlo: l'autoprova e' scaduta`); cieche++; continue; }
+    // Il testo da rompere deve esserci UNA volta sola: con una copia altrove la
+    // rottura colpirebbe la prima, magari in un'altra funzione.
+    const volte = orig.split(da).length - 1;
+    if (volte !== 1) { console.log(`  ?  ${che}  → ${volte ? `il testo da rompere c'e' ${volte} volte: non so quale rompere` : "non so piu' come romperlo: l'autoprova e' scaduta"}`); cieche++; continue; }
     writeFileSync(via, orig.replace(da, a));
     let rosso = false;
     try { execFileSync(process.execPath, [io], { cwd: RAD, stdio: 'pipe' }); } catch { rosso = true; }
@@ -113,8 +116,21 @@ for (const c of CAMPI) {
 const brainjs = senzaCommentiJs(leggi('src/ai/brain.js'));
 const brainpy = senzaCommentiJs(leggi('src/ai/brainpy.js'));
 const serverjs = senzaCommentiJs(leggi('src/web/server.js'));
-dice((brainjs.match(/scheda: this\._scheda\(channel\)/g) || []).length >= 3,
-  'la scheda parte da tutti i punti pubblici del bot',
+// I punti pubblici sono le richieste al cervello che dicono `via:` (per chi
+// risponde in chat): ognuna porta la scheda. Si contano dal codice, non con un
+// numero scritto qui: col «almeno 3» un quarto punto arrivato dopo lasciava
+// verde il cancello anche se a uno dei quattro la scheda mancava.
+const richieste = [];
+for (let i = brainjs.indexOf('brainpy.rispondi({'); i >= 0; i = brainjs.indexOf('brainpy.rispondi({', i + 1)) {
+  const da = brainjs.indexOf('{', i);
+  let liv = 0, j = da;
+  for (; j < brainjs.length; j++) { if (brainjs[j] === '{') liv++; else if (brainjs[j] === '}' && !--liv) break; }
+  richieste.push(brainjs.slice(da, j + 1));
+}
+const pubbliche = richieste.filter((r) => /\bvia:/.test(r));
+const senza = pubbliche.filter((r) => !/scheda: this\._scheda\(channel\)/.test(r));
+dice(pubbliche.length > 0 && !senza.length,
+  `la scheda parte da tutti i punti pubblici del bot (${pubbliche.length - senza.length} su ${pubbliche.length})`,
   'qualche risposta pubblica non sa piu\' chi e\' lo streamer');
 // nel CORPO della richiesta, non nella firma: `scheda` fra i parametri accettati
 // e poi dimenticata nel JSON e' esattamente il difetto che questo cancello cerca.
@@ -219,18 +235,21 @@ dice(/if \(!p \|\| p\.attiva === false\)/.test(brainjs),
 // Ogni manuale sta nel suo file, in src/web/manuali/it/: si leggono tutti.
 const manualejs = readdirSync(join(RAD, 'src/web/manuali/it')).filter((f) => f.endsWith('.js')).sort()
   .map((f) => leggi(`src/web/manuali/it/${f}`)).join('\n');
+// Una carta si spiega con una SEZIONE sua (il titolo), non col nome detto di
+// passaggio: l'introduzione nomina tutte e sei le carte, e bastava a far
+// passare un manuale senza la sezione del quaderno.
 const COPPIE = [
-  [() => CAMPI.length > 0, 'La tua scheda', 'la scheda dello streamer'],
+  [() => CAMPI.length > 0, /\{ h3: 'La tua scheda' \}/, 'la scheda dello streamer'],
   [() => /aggiungiColonna\('knowledge', 'fissata'/.test(dbjs), 'fissata', 'le voci fissate'],
   [() => /aggiungiColonna\('knowledge', 'quando'/.test(dbjs), 'solo quando sei in diretta', 'il «quando» delle voci'],
-  [() => /app\.get\('\/api\/streamer\/quaderno'/.test(serverjs), 'quaderno del bot', 'il quaderno'],
+  [() => /app\.get\('\/api\/streamer\/quaderno'/.test(serverjs), /\{ h3: 'Il quaderno del bot' \}/, 'il quaderno'],
   [() => /_vociDallaPagina\(channel\) \{/.test(brainjs), 'pagina link parla al bot', 'la pagina link letta viva'],
   [() => /export function checkRisposta\(/.test(modjs), 'Parole da bloccare', 'le parole da bloccare'],
   [() => /via: 'bot'/.test(brainjs), 'Chi risponde in chat pubblica', 'chi risponde in pubblico'],
 ];
 for (const [ceNelCodice, frase, cosa] of COPPIE) {
   if (!ceNelCodice()) continue;
-  dice(manualejs.includes(frase), `il manuale spiega ${cosa}`,
+  dice(frase instanceof RegExp ? frase.test(manualejs) : manualejs.includes(frase), `il manuale spiega ${cosa}`,
     `c'e' nel prodotto e non nel manuale: chi legge conclude che non esiste`);
 }
 
