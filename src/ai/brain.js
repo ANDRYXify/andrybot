@@ -12,6 +12,7 @@ import * as learn from './learn.js';
 import * as model from './model.js';
 import * as persona from './persona.js';
 import * as brainpy from './brainpy.js';
+import * as agente from '../features/agente.js';
 import { daAssistente } from './registro.js';
 import { aChi, chiedeLaDurata, chiedeIlGioco, soloUnaChiamata } from './destinatario.js';
 import { genereDi, scegliAccordando, istruzioneGenere } from './genere.js';
@@ -1059,7 +1060,7 @@ export class Brain {
   // da qui e passa per forza da _finalizza, che e' il solo punto in cui una
   // risposta diventa una cosa detta. Chi aggiunge un ramo qui dentro non puo'
   // dimenticarsi il controllo: non ha modo di saltarlo.
-  async _rispostaGrezza({ channel, user, display, text: grezzo, streamer, botLogin, ruolo = null, tags = null } = {}) {
+  async _rispostaGrezza({ channel, user, display, text: grezzo, streamer, botLogin, ruolo = null, tags = null, msg = null, esito = null } = {}) {
     try {
       if (!channel || !grezzo || !streamer) return null;
       // A CHI SI PARLA, prima di tutto. Fra due persone il bot non entra. E il
@@ -1239,8 +1240,14 @@ export class Brain {
         // E la conoscenza non c'entra comunque: se ci fosse stata una voce che
         // risponde davvero, saremmo usciti prima, al punto b.
         const web = menziona ? await this._cercaWeb(channel, text, 3000) : null;
+        // IL BOT CHE AGISCE (docs/AGENTE.md): i comandi che questa persona puo'
+        // far fare adesso, e quello che il cervello decide. `msg` e' chi ha
+        // scritto, con i suoi distintivi: senza, non si offre niente.
+        const offerti = msg ? agente.strumentiPer(channel, msg) : [];
+        const decisa = {};
         const risposta = await brainpy.rispondi({
           web,   // quello che ha trovato: materiale da dire con parole sue
+          strumenti: offerti, esito: decisa,
           via: 'bot',   // la chat pubblica è del BOT, non di Lei (nel repository del cervello)
           canale: streamer.display || channel, canaleId: channel,
           login: user, nome, testo: text, tono, conoscenza,
@@ -1251,6 +1258,12 @@ export class Brain {
           situazione: this._situazione(channel),   // com'è la diretta adesso (gioco/live/uptime)
           lineeGuida: guide.applicabili(channel, { piattaforma: 'twitch', privato: false, sonoIo: false }),   // regole valide in chat pubblica
         });
+        // HA DECISO DI TACERE: non e' «non ha risposto». Le riserve qui sotto
+        // sono per un cervello spento o lento; a uno che ha detto «meglio di no»
+        // non si mette in bocca una frase di riserva, ne' gli si fa fare niente.
+        if (decisa.decisione === 'taci') return null;
+        const comandi = agente.comandiDa(decisa.azioni, offerti);
+        if (esito) esito.comandi = comandi;
         if (risposta) {
           // IL MOTORE INTERNO E' RICORDARSI. Se la risposta e' nata da qualcosa
           // trovato fuori, la si scrive nel quaderno del canale: la seconda volta
@@ -1277,6 +1290,8 @@ export class Brain {
           } catch (e) { log.debug(`#${channel} insegnamento:`, e?.message || e); }
           return risposta;
         }
+        // Niente da dire ma qualcosa da fare: parla il comando, con la sua frase.
+        if (comandi.length) return null;
         // Il modello non ha risposto — spento, lento, in coda. Se pero' abbiamo
         // gia' in mano quello che serviva, dirlo e' meglio che tacere: la persona
         // ha fatto una domanda e la risposta ce l'abbiamo, solo non vestita bene.

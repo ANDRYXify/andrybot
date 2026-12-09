@@ -123,6 +123,7 @@ import { normalizza as normalizzaStudio, pesa as pesaStudio, LIMITI as LIMITI_ST
 import { seedStreamer } from '../features/seed.js';
 import { eDelKit } from '../features/seed.js';
 import { vivo as comandoVivo } from '../features/comandi-registro.js';
+import { catalogo as catalogoAgente, pulisci as pulisciAgente } from '../features/agente.js';
 import * as vip from '../features/vip.js';
 import * as telegram from '../features/telegram.js';
 import * as cartaLive from '../features/cartalive.js';
@@ -8236,6 +8237,8 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     if (b.internet !== undefined) out.internet = !!b.internet;
     // IA locale: risposte più naturali auto-addestrate (default accesa)
     if (b.iaLocale !== undefined) out.iaLocale = !!b.iaLocale;
+    // il bot che agisce: acceso o no, e i comandi che puo' scrivere per conto di chi chiede (docs/AGENTE.md)
+    if (b.agente !== undefined) out.agente = pulisciAgente(b.agente);
     // notifica live TikTok (rilevamento best-effort + annuncio)
     if (b.tiktok !== undefined) {
       const tk = b.tiktok || {};
@@ -11413,6 +11416,13 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   // ---------------------------------------------------------- GIOCHI personalizzati
   // TUTTO QUELLO CHE SI CHIAMA CON UN «!», come e' configurato QUI. L'elenco non
   // si scrive: e' il registro dei comandi letto con le scelte del canale sopra.
+  // IL BOT CHE AGISCE (docs/AGENTE.md): i comandi del canale che potrebbe
+  // scrivere per conto di chi chiede, e quelli che lo streamer ha spuntato.
+  app.get('/api/streamer/agente', requireLogin, wrap(async (req, res) => {
+    const login = currentUser(req).login;
+    res.json({ agente: pulisciAgente(streamers.get(login)?.settings?.agente), catalogo: catalogoAgente(login) });
+  }));
+
   app.get('/api/streamer/comandi-pronti', requireLogin, wrap(async (req, res) => {
     res.json({
       comandi: elencoComandi(currentUser(req).login),

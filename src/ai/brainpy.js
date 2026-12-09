@@ -70,6 +70,7 @@ const TIMEOUT_CHAT = Number(process.env.BRAIN_TIMEOUT_MS || '15000') || 15000;
 // sono nove e cambiarli tutti per un caso solo e' il modo di sbagliarne uno.
 // Non c'e' corsa: dal cervello passa un pensiero alla volta.
 let _insegna = null;
+const DECISIONI = ['rispondi', 'chiedi', 'taci', 'passa'];
 export const ultimaInsegna = () => _insegna;
 
 let pensando = 0;
@@ -77,7 +78,7 @@ let ultimaPersona = 0;                 // quando ha chiesto l'ultima persona
 const RISPETTO_MS = 60_000;            // per quanto il bot smette di rimuginare dopo
 export const staPensando = () => pensando > 0;
 
-export async function rispondi({ canale, canaleId, login, nome, testo, tono, conoscenza, scheda, stile, storia, situazione, timeoutMs, modo, nomeBot, spunto, lineeGuida, web, via, compito, ruolo, iniziativa, sfondo } = {}) {
+export async function rispondi({ canale, canaleId, login, nome, testo, tono, conoscenza, scheda, stile, storia, situazione, timeoutMs, modo, nomeBot, spunto, lineeGuida, web, via, compito, ruolo, iniziativa, sfondo, strumenti, esito } = {}) {
   if (!canale || !login || !testo) return null;
   // Il lavoro di sfondo si fa da parte anche quando NON c'e' nessuno che pensa
   // in questo istante: se una persona ha chiesto qualcosa nell'ultimo minuto, la
@@ -96,11 +97,11 @@ export async function rispondi({ canale, canaleId, login, nome, testo, tono, con
   _insegna = null;
   pensando++;
   try {
-    return await _rispondi({ canale, canaleId, login, nome, testo, tono, conoscenza, scheda, stile, storia, situazione, timeoutMs, modo, nomeBot, spunto, lineeGuida, web, via, compito, ruolo, iniziativa });
+    return await _rispondi({ canale, canaleId, login, nome, testo, tono, conoscenza, scheda, stile, storia, situazione, timeoutMs, modo, nomeBot, spunto, lineeGuida, web, via, compito, ruolo, iniziativa, strumenti, esito });
   } finally { pensando--; }
 }
 
-async function _rispondi({ canale, canaleId, login, nome, testo, tono, conoscenza, scheda, stile, storia, situazione, timeoutMs, modo, nomeBot, spunto, lineeGuida, web, via, compito, ruolo, iniziativa } = {}) {
+async function _rispondi({ canale, canaleId, login, nome, testo, tono, conoscenza, scheda, stile, storia, situazione, timeoutMs, modo, nomeBot, spunto, lineeGuida, web, via, compito, ruolo, iniziativa, strumenti, esito } = {}) {
   const rotta = via === 'bot' ? '/bot' : '/chat';
   const attesa = timeoutMs || TIMEOUT_CHAT;
   const ac = new AbortController();
@@ -116,6 +117,7 @@ async function _rispondi({ canale, canaleId, login, nome, testo, tono, conoscenz
         canale, canale_id: canaleId || String(canale).toLowerCase(), login, nome, testo, tono,
         conoscenza, scheda, stile, storia, situazione, modo, nome_bot: nomeBot, spunto,
         linee_guida: lineeGuida, web, compito: compito || undefined, ruolo: ruolo || undefined, iniziativa: iniziativa || undefined,
+        strumenti: strumenti?.length ? strumenti : undefined,   // i comandi che puo' far fare (docs/AGENTE.md)
         timeout_s: Math.max(2, Math.floor((attesa * 0.8) / 1000)),
       }),
       signal: ac.signal,
@@ -123,6 +125,14 @@ async function _rispondi({ canale, canaleId, login, nome, testo, tono, conoscenz
     if (!r.ok) return null;
     const d = await r.json().catch(() => null);
     _insegna = (d && d.insegna && d.insegna.domanda && d.insegna.risposta) ? d.insegna : null;
+    // COSA HA DECISO, oltre a cosa ha detto (docs/AGENTE.md). Torna dentro
+    // `esito`, l'oggetto di QUESTA chiamata: un «ultimo esito» globale da leggere
+    // subito dopo sarebbe giusto solo finche' nessun'altra chiamata parte in mezzo.
+    // Qui non si valida niente: le azioni le filtra chi le ha offerte.
+    if (esito && d) {
+      esito.decisione = DECISIONI.includes(d.decisione) ? d.decisione : null;
+      esito.azioni = Array.isArray(d.azioni) ? d.azioni.slice(0, 8) : [];
+    }
     return d && d.risposta ? String(d.risposta) : null;
   } catch (e) {
     log.debug('chat:', e?.message || e);

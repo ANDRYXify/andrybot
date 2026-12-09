@@ -190,6 +190,10 @@ export class ModulesEngine {
       for (const modulo of lista) {
         if (!modulo.attivo) continue;
         const tr = modulo.trigger || {};
+        // un comando scritto dal bot per conto di qualcuno (docs/AGENTE.md) fa
+        // scattare i Moduli-comando e basta: non e' una frase con parole dentro,
+        // e non e' il primo messaggio di nessuno.
+        if (msg.perConto && tr.tipo !== 'comando') continue;
         let ctx = null;
 
         if (tr.tipo === 'comando') {

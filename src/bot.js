@@ -62,7 +62,7 @@ import { Momenti } from './features/momenti.js';
 import * as motoreBattute from './features/battute-motore.js';
 import * as model from './ai/model.js';
 import * as brainpy from './ai/brainpy.js';
-import { createMessageHandler, attesaUmana } from './features/handler.js';
+import { createMessageHandler, attesaUmana, rispostaComandoSemplice } from './features/handler.js';
 import { voceKick } from './kick/voce.js';
 import { ChatYoutube } from './youtube/chat.js';
 import { voceYoutube } from './youtube/voce.js';
@@ -1175,6 +1175,7 @@ export class BotManager {
         const chat = new ChatBot({ auth: this.auth, login, kind: 'broadcaster' });
         const onMessage = createMessageHandler({
           chat, helix: this.helix, brain: this.brain, clips: this.clips, botLogin: login,
+          agisci: (m, testo) => this._comandoPerConto(login, m, testo, this.vocePer(m)),
         });
         chat.on('message', msg => this._gestisciMessaggio(login, msg, onMessage));
         // timeout, ban e messaggi cancellati: le monete che si perdono (docs/ECONOMIA.md)
@@ -1267,6 +1268,7 @@ export class BotManager {
     const parla = this.vocePer(msg);
     const onMessage = createMessageHandler({
       chat: { say: (_c, t, o) => parla(t, o) }, helix: this.helix, brain: this.brain, clips: this.clips, botLogin: login,
+      agisci: (m, testo) => this._comandoPerConto(login, m, testo, parla),
     });
     await this._gestisciMessaggio(login, msg, onMessage, parla);
   }
@@ -1566,6 +1568,17 @@ export class BotManager {
     // Il re dei Bit che torna a scrivere: una volta per regno.
     try { bit.salutaIlRe(msg, parla); } catch (e) { log.debug(`#${login} re dei Bit:`, e?.message || e); }
 
+    this._comandi(login, msg, parla);
+    // plugin operatore (opzionali): alimentiamo l'event-bus.
+    try { this.bus?.emit('message', msg); } catch (e) { log.debug('bus message:', e?.message || e); }
+  }
+
+  // LA STRADA DEI COMANDI: dal vaglio ai gestori, agli effetti e ai Moduli.
+  // Ci passa ogni messaggio (quasi tutti non sono comandi, e i gestori lo
+  // vedono da soli), e ci passa il comando che il bot scrive per conto di
+  // qualcuno (_comandoPerConto): una strada sola, cosi' il comando per conto
+  // incontra gli stessi spenti, riservati e attese di quello scritto a mano.
+  _comandi(login, msg, parla, { perConto = false } = {}) {
     // «Quello che ti sei costruito vince»: se questo e' un comando che lo
     // streamer ha gia' suo (comando semplice o Modulo), i comandi PRONTI non lo
     // vedono nemmeno. Un solo vaglio qui in cima, invece di una guardia dentro
@@ -1679,9 +1692,12 @@ export class BotManager {
     catch (e) { log.debug(`#${login} contatori:`, e?.message || e); }
     }
 
-    // Il conteggio automatico delle parole non e' un comando: gira sempre.
-    try { contatori.perParola(msg, (p) => this.effects?.emit?.(login, p)); }
-    catch (e) { log.debug(`#${login} conta-parole:`, e?.message || e); }
+    // Il conteggio automatico delle parole non e' un comando: gira sempre — su
+    // quello che qualcuno ha scritto, non su un comando scritto per conto suo.
+    if (!perConto) {
+      try { contatori.perParola(msg, (p) => this.effects?.emit?.(login, p)); }
+      catch (e) { log.debug(`#${login} conta-parole:`, e?.message || e); }
+    }
     // Gli effetti sono roba SUA, non un comando pronto: restano fuori dal vaglio.
     try { this.effects?.tryTrigger(msg, parla); }
     catch (e) { log.error(`#${login} effetti:`, e?.message || e); }
@@ -1689,8 +1705,24 @@ export class BotManager {
     // moduli: automazioni dello streamer (comando/parola/primo messaggio).
     try { this.modules?.onMessage(msg, parla); }
     catch (e) { log.error(`#${login} moduli:`, e?.message || e); }
-    // plugin operatore (opzionali): alimentiamo l'event-bus.
-    try { this.bus?.emit('message', msg); } catch (e) { log.debug('bus message:', e?.message || e); }
+  }
+
+  // UN COMANDO SCRITTO PER CONTO DI CHI L'HA CHIESTO (docs/AGENTE.md). La
+  // persona e' la stessa del messaggio (distintivi compresi), il testo e' il
+  // comando. Non e' un messaggio: non si registra come detto da lei, non da'
+  // monete, non torna al cervello — passa solo dalla strada dei comandi. Le
+  // emote del messaggio vero non c'entrano col testo nuovo: le loro posizioni
+  // indicherebbero altre lettere.
+  async _comandoPerConto(login, msg, testo, parla) {
+    if (!String(testo || '').startsWith('!')) return;
+    const tags = msg.tags ? { ...msg.tags } : msg.tags;
+    if (tags) { delete tags.emotes; delete tags['kick-emote']; }
+    const cmd = { ...msg, text: testo, testoScritto: undefined, tags, perConto: true };
+    try { if (await gamesbridge.tryGamesBridge(cmd, parla)) return; }
+    catch (e) { log.error(`#${login} giochi (per conto):`, e?.message || e); }
+    const semplice = rispostaComandoSemplice(cmd);
+    if (semplice) parla(semplice);
+    this._comandi(login, cmd, parla, { perConto: true });
   }
 
   // Pool degli ascolti live lato server. Per ogni streamer attivo che ha

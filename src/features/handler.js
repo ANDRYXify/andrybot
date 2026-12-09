@@ -15,6 +15,9 @@
 // sono funzioni che lo streamer sceglie e attiva, non "comandi builtin".
 import { memory, streamers, commands } from '../db.js';
 import { checkMessage } from './moderation.js';
+import { makeLog } from '../logger.js';
+
+const log = makeLog('handler');
 
 const COOLDOWN_MODERAZIONE = 30_000; // avviso moderazione: max uno ogni 30s per canale
 
@@ -78,17 +81,27 @@ function ruoloDi(msg) {
 // su Kick e YouTube il richiamo usciva a ogni parola vietata.
 const ultimoAvvisoMod = new Map(); // canale|piattaforma → ts dell'ultimo richiamo
 
-export function createMessageHandler({ chat, brain, botLogin }) {
+// La risposta di un comando semplice dello streamer (!discord → il suo testo), o
+// null. Sta fuori dal gestore perche' la usa anche il comando scritto per conto
+// di qualcuno (bot.js, _comandoPerConto): una frase, un posto.
+export function rispostaComandoSemplice(msg) {
+  const nome = (String(msg?.text || '').slice(1).trim().split(/\s+/)[0] || '').toLowerCase();
+  if (!nome) return null;                     // messaggio "!" e basta
+  const custom = commands.get(msg.channel, nome);
+  return custom ? custom.replaceAll('{user}', msg.display) : null;
+}
+
+// `agisci(msg, testo)` scrive un comando per conto di chi ha scritto
+// (docs/AGENTE.md). Chi crea il gestore lo passa con la voce giusta per la
+// piattaforma; senza, il bot risponde e basta.
+export function createMessageHandler({ chat, brain, botLogin, agisci = null }) {
 
   // -------------------------------------------------- comandi con la "!"
   // SOLO i comandi definiti dallo streamer. Se non esiste, silenzio: niente
   // risposte "di sistema", niente elenchi, niente comportamenti impliciti.
   function gestisciComando(msg) {
-    const { channel, display } = msg;
-    const nome = (msg.text.slice(1).trim().split(/\s+/)[0] || '').toLowerCase();
-    if (!nome) return;                        // messaggio "!" e basta
-    const custom = commands.get(channel, nome);
-    if (custom) chat.say(channel, custom.replaceAll('{user}', display));
+    const risposta = rispostaComandoSemplice(msg);
+    if (risposta) chat.say(msg.channel, risposta);
   }
 
   // -------------------------------------------------- handler principale
@@ -139,7 +152,8 @@ export function createMessageHandler({ chat, brain, botLogin }) {
     const tags = msg.tags || null;
     if (brain.shouldReply({ channel, botLogin, user, text, streamer, isSelf, tags })) {
       const t0 = Date.now();
-      const risposta = await brain.chatReply({ channel, user, display, text, streamer, botLogin, ruolo: ruoloDi(msg), tags });
+      const esito = {};
+      const risposta = await brain.chatReply({ channel, user, display, text, streamer, botLogin, ruolo: ruoloDi(msg), tags, msg, esito });
       if (risposta) {
         // Il tempo giusto lo decide attesaUmana (lunghezza + ritmo della chat).
         // Quello che il cervello ci ha già messo del suo si sconta: se ha
@@ -152,6 +166,14 @@ export function createMessageHandler({ chat, brain, botLogin }) {
         // apre la finestra di follow-up: se questa persona ribatte a breve, il bot
         // continua il filo (cooldown ridotto) invece di rispondere una volta sola.
         brain.segnaConversazione?.(channel, user);
+      }
+      // POI I COMANDI, dopo la frase che li annuncia. Il filtro delle parole
+      // vale come per un comando scritto a mano: quello che la persona non
+      // potrebbe scrivere, il bot non lo scrive al posto suo.
+      for (const comando of (agisci && esito.comandi) || []) {
+        if (!checkMessage(comando, streamer.settings).ok && !isMod && !isBroadcaster) continue;
+        try { await agisci(msg, comando); }
+        catch (e) { log.error(`#${channel} comando per conto di ${user}:`, e?.message || e); }
       }
     }
   };
