@@ -2828,17 +2828,23 @@ function montaDemo() {
   if (!barra) {
     barra = document.createElement('div');
     barra.id = 'demo-barra';
+    barra.setAttribute('role', 'region');
+    barra.innerHTML =
+      `<span class="demo-punto" aria-hidden="true"></span>
+       <span class="demo-testo"><strong data-demo="nome"></strong><span data-demo="frase"></span></span>
+       <span class="demo-azioni">
+         <a class="btn mini" data-demo="registrati"></a>
+         <a class="btn mini secondario" data-demo="esci"></a>
+       </span>`;
     cont.insertBefore(barra, header);
   }
-  barra.setAttribute('role', 'region');
+  const casa = VIA_LINGUA[LINGUA] || '/';
+  const metti = (k, testo, via) => { const el = barra.querySelector(`[data-demo="${k}"]`); if (!el) return; el.textContent = testo; if (via) el.setAttribute('href', via); };
   barra.setAttribute('aria-label', L('Demo di SocialBot', 'SocialBot demo', 'Demo de SocialBot'));
-  barra.innerHTML =
-    `<span class="demo-punto" aria-hidden="true"></span>
-     <span class="demo-testo"><strong>${L('Demo di SocialBot', 'SocialBot demo', 'Demo de SocialBot')}</strong> — ${L('stai esplorando la dashboard con dati d\'esempio. Puoi cliccare ovunque; niente viene salvato.', 'you’re exploring the dashboard with sample data. Click anywhere; nothing is saved.', 'estás explorando el panel con datos de ejemplo. Puedes hacer clic en cualquier sitio; no se guarda nada.')}</span>
-     <span class="demo-azioni">
-       <a class="btn mini" href="${VIA_LINGUA[LINGUA] || '/'}#comincia">${L('Registrati gratis', 'Sign up free', 'Regístrate gratis')}</a>
-       <a class="btn mini secondario" href="${VIA_LINGUA[LINGUA] || '/'}">${L('Esci dalla demo', 'Exit demo', 'Salir de la demo')}</a>
-     </span>`;
+  metti('nome', L('Demo di SocialBot', 'SocialBot demo', 'Demo de SocialBot'));
+  metti('frase', ' — ' + L('stai esplorando la dashboard con dati d\'esempio. Puoi cliccare ovunque; niente viene salvato.', 'you’re exploring the dashboard with sample data. Click anywhere; nothing is saved.', 'estás explorando el panel con datos de ejemplo. Puedes hacer clic en cualquier sitio; no se guarda nada.'));
+  metti('registrati', L('Registrati gratis', 'Sign up free', 'Regístrate gratis'), casa + '#comincia');
+  metti('esci', L('Esci dalla demo', 'Exit demo', 'Salir de la demo'), casa);
 }
 
 function aggiornaSpiegazioneDemo() {  }
@@ -19440,6 +19446,16 @@ function _rendiLivelli() {
   _seguiMisure();
 }
 
+function _chiudiAgg() {
+  const box = _g('ovl-agg');
+  if (!box || box.hidden || box._chiude) return;
+  _g('ovl-liv-aggiungi')?.setAttribute('aria-expanded', 'false');
+  const dura = window.SB_DISEGNO?.via?.(box) || 0;
+  if (!dura) { box.hidden = true; return; }
+  box.inert = true;
+  box._chiude = setTimeout(() => { box._chiude = 0; box.inert = false; box.hidden = true; }, dura);
+}
+
 function _riconciliaLivelli(box, voluti) {
   const presenti = new Map([...box.querySelectorAll(':scope > .ovl-liv:not(.esce)')].map((r) => [r.dataset.liv, r]));
   const restano = new Set(voluti.map(([k]) => k));
@@ -19961,7 +19977,9 @@ function collegaEditorOvl() {
     if (agg) {
       e.stopPropagation();
       const box = _g('ovl-agg');
-      if (box) { box.hidden = !box.hidden; agg.setAttribute('aria-expanded', String(!box.hidden)); }
+      if (!box) return;
+      if (box.hidden || box._chiude) { clearTimeout(box._chiude); box._chiude = 0; box.inert = false; box.hidden = false; agg.setAttribute('aria-expanded', 'true'); }
+      else _chiudiAgg();
       return;
     }
     const metti = e.target.closest('[data-metti]');
@@ -19970,8 +19988,7 @@ function collegaEditorOvl() {
     if (nuovo) {
       e.stopPropagation();
       const fam = nuovo.dataset.nuovo;
-      const box = _g('ovl-agg');
-      if (box) { box.hidden = true; _g('ovl-liv-aggiungi')?.setAttribute('aria-expanded', 'false'); }
+      _chiudiAgg();
       if (fam === 'cont') { nuovoContatoreQui(); return; }
       const dove = { cart: 'btn-agg-cart', goal: 'btn-agg-goal' }[fam];
       if (dove) { _g(dove)?.click(); _g(dove)?.scrollIntoView({ behavior: _menoMoto ? 'auto' : 'smooth', block: 'center' }); }
@@ -20008,8 +20025,7 @@ function collegaEditorOvl() {
     const box = _g('ovl-agg');
     if (!box || box.hidden) return;
     if (e.target.closest('#ovl-agg') || e.target.closest('#ovl-liv-aggiungi')) return;
-    box.hidden = true;
-    _g('ovl-liv-aggiungi')?.setAttribute('aria-expanded', 'false');
+    _chiudiAgg();
   });
 
   _g('ovl-annulla')?.addEventListener('click', annullaOvl);
@@ -20970,6 +20986,7 @@ function caricaAlert() {
   _g('ov-elimina')?.addEventListener('click', () => conErrore(() => eliminaOverlay()));
   _g('ovl-vivo')?.addEventListener('change', (e) => { if (e.target.checked) avviaVita(); else fermaVita(); });
   _g('ovl-aiuto')?.addEventListener('click', () => {
+    _chiudiAgg();
     const apri = !document.body.classList.contains('banco-guida');
     document.body.classList.toggle('banco-guida', apri);
     const g = document.querySelector('.pagina-testata .guida-scheda');
