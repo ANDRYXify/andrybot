@@ -94,6 +94,12 @@ function fuoriDallArea(aree, tw, th) {
   await p.waitForFunction(() => window.SB_APP, null, { timeout: 20000 });
   await p.evaluate(() => { document.getElementById('cookie-banner')?.remove(); window.SB_APP.vai('alert'); });
   await p.waitForFunction(() => (document.querySelector('.pannello-scheda.visibile') || {}).id === 'scheda-alert', null, { timeout: 20000 });
+  // La demo apre lo Studio su «Per cominciare», tre elementi (docs/DEMO.md): qui
+  // si prova il banco intero, quindi si sceglie la scena completa, come farebbe
+  // chi la cerca nel menu «Overlay».
+  await p.waitForFunction(() => !!document.querySelector('#ovl-quale option[value="principale"]'), null, { timeout: 20000 });
+  await p.evaluate(() => { const s = document.getElementById('ovl-quale'); s.value = 'principale'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await p.waitForFunction(() => document.getElementById('ovl-quale')?.value === 'principale' && document.querySelectorAll('#ovl-livelli .ovl-liv:not(.via)').length > 4, null, { timeout: 20000 });
   await p.waitForFunction(() => document.querySelectorAll('#ap-stage .ap-el').length > 4, null, { timeout: 20000 });
   await p.waitForFunction(() => (document.getElementById('ovl-preview')?.getBoundingClientRect().width || 0) > 100, null, { timeout: 20000 });
   await p.waitForTimeout(700);

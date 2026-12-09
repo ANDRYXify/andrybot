@@ -167,6 +167,12 @@ try {
   await ed.waitForFunction(() => window.SB_APP, null, { timeout: 20000 });
   await ed.evaluate(() => window.SB_APP.vai('alert'));
   await ed.waitForFunction(() => typeof aggiornaAnteprima === 'function' && document.getElementById('ap-stage'), null, { timeout: 20000 });
+  // La demo apre lo Studio su «Per cominciare», tre elementi (docs/DEMO.md): qui
+  // si prova il banco intero, quindi si sceglie la scena completa, come farebbe
+  // chi la cerca nel menu «Overlay».
+  await ed.waitForFunction(() => !!document.querySelector('#ovl-quale option[value="principale"]'), null, { timeout: 20000 });
+  await ed.evaluate(() => { const s = document.getElementById('ovl-quale'); s.value = 'principale'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await ed.waitForFunction(() => document.getElementById('ovl-quale')?.value === 'principale' && document.querySelectorAll('#ovl-livelli .ovl-liv:not(.via)').length > 4, null, { timeout: 20000 });
   await attesa(1200);
   const live = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   const erroriLive = [];

@@ -117,6 +117,12 @@ await p.goto(`http://127.0.0.1:${PORTA}/?demo=1&lang=it`, { waitUntil: 'domconte
 await p.waitForFunction(() => window.SB_APP, null, { timeout: 20000 });
 await p.evaluate(() => { document.getElementById('cookie-banner')?.remove(); window.SB_APP.vai('alert'); });
 await p.waitForFunction(() => (document.querySelector('.pannello-scheda.visibile') || {}).id === 'scheda-alert', null, { timeout: 20000 });
+// La demo apre lo Studio su «Per cominciare», tre elementi (docs/DEMO.md): qui
+// si prova il banco intero, quindi si sceglie la scena completa, come farebbe
+// chi la cerca nel menu «Overlay».
+await p.waitForFunction(() => !!document.querySelector('#ovl-quale option[value="principale"]'), null, { timeout: 20000 });
+await p.evaluate(() => { const s = document.getElementById('ovl-quale'); s.value = 'principale'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+await p.waitForFunction(() => document.getElementById('ovl-quale')?.value === 'principale' && document.querySelectorAll('#ovl-livelli .ovl-liv:not(.via)').length > 4, null, { timeout: 20000 });
 await p.waitForFunction(() => document.querySelectorAll('#ap-stage .ap-el').length > 4, null, { timeout: 20000 });
 await p.waitForTimeout(700);
 // SB_MINI deve collaudare il banco minificato davvero: e' gia' successo che
@@ -753,10 +759,19 @@ const marce = await p.evaluate(async () => {
 // gia' cosi', per obiettivi e contatori toglieva l'elemento da TUTTE le scene.
 // Una sessione di lavoro a meta' non e' una sessione.
 const occhiTrapelati = await p.evaluate(async () => {
-  if (overlays.length < 2) return ['servono due overlay per provarlo'];
-  const [primo, secondo] = [overlays[0].id, overlays[1].id];
-  const fuori = [];
+  // Servono due scene in cui obiettivi e contatori sono ACCESI: si scelgono per
+  // quello, non per posizione nell'elenco. La prima della demo e' «Per
+  // cominciare», dove quasi tutto e' spento apposta (docs/DEMO.md).
   const spegnibili = ELEMENTI().filter((e) => e.goal || e.cont).map((e) => e.k);
+  const accese = [];
+  for (const o of overlays) {
+    __scegli(o.id);
+    await new Promise((r) => setTimeout(r, 350));
+    if (spegnibili.every((k) => _inOverlay(k))) accese.push(o.id);
+  }
+  if (accese.length < 2) return [`servono due overlay con obiettivi e contatori accesi per provarlo (ce ne sono ${accese.length})`];
+  const [primo, secondo] = accese;
+  const fuori = [];
   __scegli(primo);
   await new Promise((r) => setTimeout(r, 350));
   for (const k of spegnibili) {
