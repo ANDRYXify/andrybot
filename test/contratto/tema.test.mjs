@@ -198,32 +198,5 @@ test('ogni pagina con dei campi carica campi.css dopo tema.css, e la home no', a
   }
 });
 
-// IL CONSENSO ALLA TRANSIZIONE FRA PAGINE STA IN CIMA, SCRITTO NELLA PAGINA.
-// Stava in tema.css. Il browser decide se la pagina nuova accetta la transizione
-// al primo calcolo dello stile, e quel calcolo può venire quando la pagina ha
-// letto solo le prime righe della testa (sessanta righe di meta, prima dei fogli):
-// la regola non c'era ancora, la transizione veniva annullata e la pagina si
-// ritrovava un errore che nessuno poteva raccogliere (2 volte su 16 entrando
-// nella demo dalla home; 0 su 80 con la regola in cima). Scritta subito dopo
-// il charset c'è dal primo byte, e non dipende da quando arriva un foglio.
+// Il consenso alla transizione fra pagine (vedi transizioni.test.mjs).
 const CONSENSO = '<style>@view-transition { navigation: auto; }</style>';
-
-test('ogni pagina che si veste con tema.css accetta la transizione dalla prima riga', async () => {
-  const { readdirSync } = await import('node:fs');
-  const dir = join(RAD, 'src/web/public');
-  let viste = 0;
-  for (const n of readdirSync(dir).filter((x) => x.endsWith('.html'))) {
-    const h = leggi('src/web/public/' + n);
-    if (!h.includes('tema.css')) continue;
-    viste++;
-    assert.match(h, /<meta charset="utf-8">\s*<style>@view-transition \{ navigation: auto; \}<\/style>/, `${n}: il consenso subito dopo il charset`);
-  }
-  assert.ok(viste >= 10, `le pagine col tema sono ${viste}`);
-  const { guscioVetrina, guscioPannello } = await import('../../src/web/vetrina-vista.js');
-  const guscio = leggi('src/web/public/index.html');
-  for (const [chi, h] of [['la vetrina', guscioVetrina(guscio, 'it')], ['il pannello', guscioPannello(guscio)]]) {
-    assert.ok(h.includes(CONSENSO) && h.indexOf(CONSENSO) < h.indexOf('<link'), `${chi} lo eredita, prima di ogni foglio`);
-  }
-  assert.doesNotMatch(leggi('src/web/public/tema.css'), /@view-transition\s*\{/, 'e tema.css non lo ripete: una fonte sola');
-});
-
