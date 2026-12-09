@@ -75,13 +75,36 @@ export const AZIONI = {
 //   · l'indirizzo `BASE + '/x'` si legge subito; `BASE + nome` dalla riga che
 //     assegna quel nome, se contiene solo indirizzi scritti per intero. Il resto
 //     (un template, un indirizzo costruito) non si sa leggere, ed e' rosso.
+//   · i commenti non sono codice: un apostrofo in un commento («puo'») non apre
+//     una stringa. Una stringa che non si chiude rende la chiamata illeggibile
+//     (null), non fa ricominciare la lettura da capo.
+function chiusa(src, q, da) {
+  for (let j = da; j < src.length; j++) {
+    if (src[j] === '\\') { j++; continue; }
+    if (src[j] === q) return j;
+  }
+  return -1;
+}
 function argomenti(src, da) {
   const args = [];
   let prof = 0, cur = '', i = da;
   for (; i < src.length; i++) {
     const c = src[i];
+    if (c === '/' && src[i + 1] === '/') {
+      const f = src.indexOf('\n', i);
+      if (f < 0) break;
+      i = f;
+      continue;
+    }
+    if (c === '/' && src[i + 1] === '*') {
+      const f = src.indexOf('*/', i + 2);
+      if (f < 0) return null;
+      i = f + 1;
+      continue;
+    }
     if (c === "'" || c === '"' || c === '`') {
-      const f = src.indexOf(c, i + 1);
+      const f = chiusa(src, c, i + 1);
+      if (f < 0) return null;
       cur += src.slice(i, f + 1);
       i = f;
       continue;
@@ -99,9 +122,11 @@ export function postDelPonte(src) {
   const trovate = [];
   let i = src.indexOf('fetch(');
   while (i >= 0) {
-    const [url = '', opzioni] = argomenti(src, i + 'fetch('.length);
+    const letti = argomenti(src, i + 'fetch('.length);
     const riga = src.slice(0, i).split('\n').length;
     i = src.indexOf('fetch(', i + 1);
+    if (!letti) { trovate.push({ riga, rotte: [], illeggibile: 'una stringa che non si chiude' }); continue; }
+    const [url = '', opzioni] = letti;
     if (opzioni === undefined) continue;
     if (!opzioni.startsWith('{')) { trovate.push({ riga, rotte: [], illeggibile: `opzioni ${opzioni}` }); continue; }
     const metodo = /method:\s*['"`]([A-Za-z]+)['"`]/.exec(opzioni);
@@ -175,6 +200,8 @@ if (process.argv.includes('--selftest')) {
     ['illeggibili', (t) => ({ ...t, ponte: t.ponte + "\nasync function y() { await fetch(`${BASE}/cresci`, { method: \"POST\" }); }\n" }), 'una POST scritta in un altro modo (template e virgolette doppie)'],
     ['illeggibili', (t) => ({ ...t, ponte: t.ponte + "\nasync function z(o) { await fetch(BASE + '/cresci', o); }\n" }), 'una chiamata con le opzioni in una variabile'],
     ['ignote', (t) => ({ ...t, ponte: t.ponte + "\nasync function w() { await fetch(BASE + '/cresci', { method: 'PUT' }); }\n" }), 'un altro metodo che cambia qualcosa'],
+    ['ignote', (t) => ({ ...t, ponte: t.ponte + "\nasync function v() { await fetch(BASE + '/cresci', { // l'ordine nascosto dietro un commento\n method: 'POST' }); }\n" }), 'una POST con un apostrofo in un commento fra gli argomenti'],
+    ['illeggibili', (t) => ({ ...t, ponte: t.ponte + "\nasync function u() { await fetch(BASE + '/cresci', { method: 'POST', nota: 'aperta }); }\n" }), 'una chiamata con una stringa che non si chiude'],
     ['azioni', (t) => ({ ...t, server: t.server.replace("'desiderio', 'ferma']", "'desiderio', 'autonomo', 'ferma']") }), '«autonomo» di nuovo fra le azioni dell\'ecosistema'],
     ['azioni', (t) => ({ ...t, server: t.server.replace("const consentite = ['congela'];", "const consentite = ['congela', 'passo'];") }), '«passo» di nuovo fra le azioni dell\'autoautorialita\''],
     ['azioni', (t) => ({ ...t, server: t.server.replace("const consentite = ['congela'];", "const consentite = ['congela', 'autoritratto'];") }), 'il proprietario che torna a scrivergli l\'autoritratto'],
