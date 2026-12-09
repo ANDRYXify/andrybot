@@ -39,8 +39,8 @@ test('con più di sei voci arriva quella che c’entra, non l’ultima scritta',
   // le dieci riempitive sono TUTTE più recenti: col vecchio ordinamento per data
   // la voce sul pc non entrava nemmeno fra le prime sei.
   const scelte = cervello._conoscenzaPertinente(CANALE, 'ma che pc usi per giocare?');
-  assert.equal(scelte.length, 6);
   assert.match(scelte[0], /Ryzen 7/, 'la voce pertinente deve essere la PRIMA, non una qualsiasi');
+  assert.ok(!scelte.some((x) => /argomento numero/.test(x)), 'e le riempitive, che non c’entrano, restano fuori');
 });
 
 test('una voce fissata entra comunque, anche se non c’entra niente', () => {
@@ -239,4 +239,44 @@ test('una pagina spenta non parla', () => {
   linkPage.salva(CANALE, { headline: 'Andry', attiva: false, blocchi: [{ tipo: 'faq', voci: [{ d: 'Domanda', r: 'Risposta' }] }] });
   const b = new Brain({});
   assert.deepEqual(b._vociDallaPagina(CANALE), []);
+});
+
+// IL CONTESTO CHE ARRIVA AL CERVELLO E' QUELLO DEL MOMENTO (src/ai/brain.js).
+
+test('a una domanda arrivano solo le voci che c’entrano, più le fissate', () => {
+  scrivi([
+    { domanda: 'regola del canale', risposta: 'niente spoiler', fissata: true },
+    { domanda: 'che pc usi', risposta: 'Ryzen 7 e una 4070' },
+    { domanda: 'orari delle dirette', risposta: 'ogni sera alle 21' },
+    { domanda: 'codice sconto', risposta: 'ANDRY10' },
+  ]);
+  const scelte = cervello._conoscenzaPertinente(CANALE, 'ma che pc usi?').join(' | ');
+  assert.match(scelte, /Ryzen 7/);
+  assert.match(scelte, /niente spoiler/, 'la fissata entra sempre');
+  assert.ok(!/ogni sera alle 21|ANDRY10/.test(scelte), `voci che non c'entrano nel contesto: ${scelte}`);
+});
+
+const CHAT = 'canalechat';
+const riga = (testo, minutiFa, { bot = false, chi = 'lucia' } = {}) =>
+  memory.logMessage(CHAT, bot ? 'bot' : chi, bot ? 'Bot' : chi, testo, bot, Date.now() - minutiFa * 60_000);
+
+test('il discorso in corso comincia dopo l’ultima pausa lunga, e non va oltre la mezz’ora', () => {
+  riga('di cosa parlavamo stamattina', 50);
+  riga('il boss del secondo livello', 22);
+  riga('stasera si prova il boss finale', 4);
+  riga('dici che ce la fa?', 1, { chi: 'marco' });
+  const storia = cervello._storiaRecente(CHAT, 'bot secondo te ce la fa?').map((x) => x.testo);
+  assert.deepEqual(storia, ['stasera si prova il boss finale', 'dici che ce la fa?'],
+    'le righe prima di una pausa di dieci minuti, o di mezz’ora fa, sono un altro discorso');
+});
+
+test('la riga del bot a cui si risponde arriva anche se è uscita dalle ultime', () => {
+  riga('consiglio: prendi lo scudo prima del ponte', 3, { bot: true });
+  for (let i = 0; i < 10; i++) riga(`riga di chat numero ${i}`, 2 - i / 10, { chi: `utente${i}` });
+  const padre = { testo: 'consiglio: prendi lo scudo prima del ponte', io: true };
+  const storia = cervello._storiaRecente(CHAT, 'sì ma dove lo trovo?', { padre });
+  assert.equal(storia.length, 8);
+  assert.deepEqual(storia[0], { nome: 'io', testo: padre.testo, io: true }, 'la riga a cui si risponde è in testa');
+  const ancora = cervello._storiaRecente(CHAT, 'ok', { padre: { testo: 'riga di chat numero 9', io: false } });
+  assert.equal(ancora.filter((x) => x.testo === 'riga di chat numero 9').length, 1, 'se c’è già non entra due volte');
 });

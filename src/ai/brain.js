@@ -26,6 +26,11 @@ const log = makeLog('brain');
 const COOLDOWN_RISPOSTA = 45_000;   // minimo tra due risposte del cervello per canale
 const COOLDOWN_FOLLOWUP = 15_000;   // cooldown ridotto mentre si continua un filo con la stessa persona
 const FOLLOWUP_MS = 120_000;        // per quanto resta "aperto" il filo dopo una risposta
+// Il discorso in corso (_storiaRecente): finisce dove la chat e' stata zitta per
+// dieci minuti, e non va piu' indietro di mezz'ora. Dieci e non meno: in un
+// canale piccolo fra una riga e l'altra passano minuti, e il discorso e' lo stesso.
+const DISCORSO_PAUSA_MS = 10 * 60_000;
+const DISCORSO_MAX_MS = 30 * 60_000;
 // Il freno della MENZIONE e' un'altra cosa dal respiro fra due chiacchiere
 // spontanee: qui qualcuno ti ha chiamato, e la risposta la sta aspettando.
 // Corti di proposito. Il modello ci mette comunque una decina di secondi a
@@ -525,12 +530,31 @@ export class Brain {
   // capire il DISCORSO in corso quando viene tirato in ballo — non solo l'ultima
   // frase. Compatta: niente comandi, righe corte, salta il messaggio attuale (già
   // passato come `testo`). Ritorna al massimo ~8 righe in ordine cronologico.
-  _storiaRecente(channel, testoCorrente) {
+  //
+  // IL DISCORSO IN CORSO HA UN INIZIO. Le ultime righe potevano essere di
+  // mezz'ora prima, e il cervello le leggeva come se fossero state dette adesso:
+  // tornava su un discorso chiuso da un pezzo. Un discorso finisce dove la chat
+  // e' stata zitta per DISCORSO_PAUSA_MS, e nessuna riga piu' vecchia di
+  // DISCORSO_MAX_MS ne fa parte.
+  //
+  // E SE SI RISPONDE A UNA MIA RIGA, QUELLA RIGA C'E'. Chi usa «rispondi» su una
+  // cosa detta dal bot sta parlando di quella; in una chat veloce pero' era gia'
+  // uscita dalle ultime otto, e il bot riceveva «sì, proprio quello» senza sapere
+  // cosa. `padre` e' la riga a cui si risponde: se nel discorso non c'e', entra in
+  // testa.
+  _storiaRecente(channel, testoCorrente, { padre = null, adesso = Date.now() } = {}) {
     try {
       const corr = this._norm(testoCorrente);
       const righe = memory.recentMessages(channel, 18) || [];
+      let da = 0;
+      for (let i = 0; i < righe.length; i++) {
+        const ts = Number(righe[i].ts) || 0;
+        const dopo = i + 1 < righe.length ? Number(righe[i + 1].ts) || 0 : adesso;
+        if (ts && adesso - ts > DISCORSO_MAX_MS) da = i + 1;
+        else if (ts && dopo - ts > DISCORSO_PAUSA_MS) da = i + 1;
+      }
       const out = [];
-      for (const r of righe) {
+      for (const r of righe.slice(da)) {
         const t = String(r.text || '').replace(/\s+/g, ' ').trim();
         if (!t || t.startsWith('!')) continue;                       // niente comandi
         if (!r.from_bot && this._norm(t) === corr) continue;         // è il messaggio attuale
@@ -543,7 +567,10 @@ export class Brain {
           io: !!r.from_bot,
         });
       }
-      return out.slice(-8);
+      const pt = padre ? String(padre.testo || '').replace(/\s+/g, ' ').trim() : '';
+      const ultime = out.slice(-8);
+      if (!pt || ultime.some((x) => this._norm(x.testo) === this._norm(pt.slice(0, 160)))) return ultime;
+      return [{ nome: padre.io ? 'io' : String(padre.nome || 'utente').slice(0, 24), testo: pt.slice(0, 160), io: !!padre.io }, ...out.slice(-7)];
     } catch { return []; }
   }
 
@@ -1042,6 +1069,10 @@ export class Brain {
       if (dest.a === 'altri') return null;
       const text = dest.testo || grezzo;
       const allaPersona = dest.a === 'streamer';
+      // la riga del bot a cui questa risponde (il «rispondi» di Twitch)
+      const padre = dest.a === 'bot' && tags?.['reply-parent-msg-id'] && tags?.['reply-parent-msg-body']
+        ? { testo: tags['reply-parent-msg-body'], io: true } : null;
+      const storia = () => this._storiaRecente(channel, text, { padre });
       const settings = streamer.settings || {};
       const iaOn = settings.iaLocale !== false;   // IA locale accesa (default sì)
       const tono = TONI.includes(settings.tono) ? settings.tono : 'scherzoso';
@@ -1147,7 +1178,7 @@ export class Brain {
             conoscenza: [daConoscenza],   // UNA cosa sola: qui deve dire questa, non divagare
             scheda: this._scheda(channel),
             stile: this._stileStreamer(channel),
-            storia: this._storiaRecente(channel, text),
+            storia: storia(),
             situazione: this._situazione(channel),
             lineeGuida: guide.applicabili(channel, { piattaforma: 'twitch', privato: false, sonoIo: false }),
             timeoutMs: 9000,
@@ -1200,7 +1231,8 @@ export class Brain {
         // divergono, e il primo che avevo scritto — «cerca solo se non ho
         // conoscenza» — non avrebbe fatto partire la ricerca mai. Perche'
         // _conoscenzaPertinente non ha nessuna soglia: restituisce fino a sei voci
-        // sempre, se il canale ne ha almeno una. Sarebbe stata una riga che sembra
+        // sempre, se il canale ne ha almeno una (oggi passa solo quelle con un
+        // aggancio, ma una soglia «c'entra» non e' «sa gia' rispondere»). Sarebbe stata una riga che sembra
         // fare qualcosa e non fa niente, scritta dentro la correzione dello stesso
         // difetto.
         //
@@ -1215,7 +1247,7 @@ export class Brain {
           ruolo,   // i distintivi di CHI ha scritto, per il modo (docs/MODO.md)
           scheda: this._scheda(channel),   // chi è lo streamer, deciso da lui (docs/CONOSCENZA.md)
           stile: this._stileStreamer(channel),   // la voce vera dello streamer (esempi di stile)
-          storia: this._storiaRecente(channel, text),   // il discorso in corso in chat (memoria a breve termine)
+          storia: storia(),   // il discorso in corso in chat (memoria a breve termine)
           situazione: this._situazione(channel),   // com'è la diretta adesso (gioco/live/uptime)
           lineeGuida: guide.applicabili(channel, { piattaforma: 'twitch', privato: false, sonoIo: false }),   // regole valide in chat pubblica
         });
@@ -1275,7 +1307,7 @@ export class Brain {
                 canale: streamer.display || channel, canaleId: channel,
                 login: user, nome, testo: text, tono, web, ruolo,
                 scheda: this._scheda(channel),
-                storia: this._storiaRecente(channel, text),
+                storia: storia(),
                 situazione: this._situazione(channel),
                 lineeGuida: guide.applicabili(channel, { piattaforma: 'twitch', privato: false, sonoIo: false }),
                 stile: this._stileStreamer(channel), timeoutMs: 12000,
@@ -1497,9 +1529,21 @@ export class Brain {
   }
 
   // Le righe di conoscenza da mettere nel prompt, già in ordine di importanza.
+  //
+  // A UNA DOMANDA SI PASSA QUELLO CHE C'ENTRA. Prima arrivavano sempre le prime
+  // sei voci, anche a punteggio zero: con un canale che ne ha venti, a «che pc
+  // usi?» il cervello leggeva anche gli orari, il codice sconto e il Discord, e
+  // con sei cose davanti di cui nessuno aveva chiesto finiva a parlare di quelle.
+  // Ora con un messaggio entrano le fissate (lo streamer ha detto che contano
+  // sempre) e le voci che hanno almeno un aggancio vero col messaggio. Senza un
+  // messaggio a cui agganciarsi non c'e' niente da misurare: restano le fissate
+  // e le più recenti, come prima.
   _conoscenzaPertinente(channel, testo, quante = 6) {
     try {
-      return this._vociConoscenza(channel, testo).slice(0, quante)
+      const conMessaggio = learn.normalizza(testo || '').length > 0;
+      return this._vociConoscenza(channel, testo)
+        .filter(({ p, fissata }) => !conMessaggio || fissata || p > 0)
+        .slice(0, quante)
         .map(({ voce }) => `${voce.domanda}: ${voce.risposta}`);
     } catch (e) { log.debug('conoscenza:', e?.message || e); return []; }
   }

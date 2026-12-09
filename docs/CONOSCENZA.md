@@ -38,6 +38,24 @@ ogni voce ha un **quando**.
 **4. Non c'era modo di dire «questo di me non dirlo».** Ora c'è, ed è nel blocco
 delle regole del canale — quello che nel prompt sovrasta tutto il resto.
 
+**5. Entravano anche le voci che non c'entravano.** Ordinate per pertinenza, le
+prime sei arrivavano lo stesso anche a punteggio zero: a «che pc usi?» il
+cervello leggeva anche orari, codice sconto e Discord, e a volte parlava di
+quelli. Ora, quando c'è un messaggio, entrano le fissate e le voci con almeno un
+aggancio vero; senza un messaggio restano le fissate e le più recenti.
+
+**6. Il discorso in corso non aveva un inizio.** Le ultime otto righe potevano
+essere di mezz'ora prima, e il bot riprendeva un discorso chiuso. Ora il
+discorso finisce dove la chat è stata zitta per dieci minuti, e non va oltre la
+mezz'ora (`DISCORSO_PAUSA_MS`, `DISCORSO_MAX_MS` in `src/ai/brain.js`).
+
+**7. La riga a cui si risponde si perdeva.** Chi usa «rispondi» su una riga del
+bot parla di quella; in una chat veloce era già uscita dalle ultime otto, e il
+bot riceveva «sì, proprio quello» senza sapere cosa. Ora quella riga, presa dal
+messaggio di Twitch, entra in testa al discorso se non c'è già.
+
+Le prove sono in `test/contratto/conoscenza.test.mjs`.
+
 ## La scheda
 
 Sei campi corti, sempre presenti nel prompt in un blocco loro. Non competono con

@@ -58,6 +58,9 @@ comandi diversi da quelli della riga italiana.
 - La demo resta nella lingua della pagina da cui la apri, anche cambiandola dentro, e il suo tasto porta alla registrazione.
   en: The demo stays in the language of the page you open it from, even when you switch inside it, and its button takes you to sign-up.
   es: La demo se queda en el idioma de la página desde la que la abres, aunque lo cambies dentro, y su botón lleva al registro.
+- Il bot in chat resta sul pezzo: a una domanda legge solo quello che sai e che c'entra, segue il discorso di adesso e non quello di mezz'ora fa, e se rispondi a una sua riga sa di quale parli.
+  en: The chat bot stays on topic: for a question it reads only what you know that is relevant, follows the current conversation, not one from half an hour ago, and knows which line you reply to.
+  es: El bot del chat va al grano: ante una pregunta lee solo lo que sabes y viene al caso, sigue la conversación de ahora y no la de hace media hora, y sabe a qué línea suya respondes.
 
 ## 2026-11-23
 
