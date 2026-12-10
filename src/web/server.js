@@ -101,6 +101,9 @@ import { montaWalkon } from './rotte-walkon.js';
 import { montaIngresso } from './rotte-ingresso.js';
 import { montaAiutoAccesso } from './rotte-aiuto-accesso.js';
 import { montaContatti } from './rotte-contatti.js';
+import * as perContoDb from '../features/per-conto.js';
+import { ritiraTutto } from '../features/revoca.js';
+import * as storiaImp from '../features/storia-impostazioni.js';
 import { daiSocial } from '../features/ingresso-aiuto.js';
 import { avvisoPer, legaLeSessioni, utenteAperto } from './rotte-ingresso.js';
 import { creaIngresso, contoApribile } from '../features/ingresso.js';
@@ -4133,6 +4136,12 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
   // e ha bisogno di poterle rileggere senza ricaricare tutto l'elenco.
   // DOVE SONO ARRIVATI GLI AVVISI: i recapiti del canale, posto per posto,
   // col nome del posto (il canale Discord, il gruppo Telegram) e non il suo id.
+  // Quello che il bot ha scritto per conto degli spettatori (features/per-conto.js).
+  app.get('/api/streamer/per-conto', requireOwner, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ voci: perContoDb.elenco(currentUser(req).login.toLowerCase()) });
+  });
+
   app.get('/api/streamer/recapiti', requireOwner, wrap(async (req, res) => {
     const login = currentUser(req).login.toLowerCase();
     const nome = (r) => (r.trasporto === 'telegram'
@@ -8121,7 +8130,10 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       if (c?.attivo && (c.voci || []).some((v) => v?.premio || v?.premioKick || v?.premioMisto) && !premiInCorso.has(x.login)) accodaPremi(x.login, c);
     }
   }, 60_000).unref?.();
-  app.post('/api/streamer/impostazioni', requireLogin, wrap(async (req, res) => {
+  // Il salvataggio delle impostazioni. Si tiene anche in una variabile perche' lo
+  // usa l'importazione: un file importato passa dalle stesse regole di un salvataggio.
+  let salvaImpostazioni = null;
+  app.post('/api/streamer/impostazioni', requireLogin, salvaImpostazioni = wrap(async (req, res) => {
     const user = currentUser(req);
     const s = streamers.get(user.login);
     if (!s) return res.status(404).json({ errore: 'streamer sconosciuto' });
@@ -8734,6 +8746,9 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       try { segnoInstagram.set(user.login, instagram.segnoDi(Date.now())); } catch { /* niente */ }
     }
 
+    // la storia (features/storia-impostazioni.js): il valore di prima di ogni chiave cambiata
+    try { storiaImp.annota(user.login, s.settings || {}, out, { chi: identitaDi(user), come: req.comeImpostazioni || 'salvato' }); }
+    catch (e) { log.debug('storia impostazioni: ' + (e?.message || e)); }
     streamers.setSettings(user.login, out);
     // i premi dei colpi si allineano al listino salvato, dopo: Twitch risponde
     // con calma, e il salvataggio non lo aspetta
@@ -8765,6 +8780,36 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     if (b.modalita !== undefined) sync();
     res.json(timerFine == null ? { ok: true } : { ok: true, timerFine });
   }));
+
+  // LA STORIA E «TORNA A COM'ERA» (features/storia-impostazioni.js). Il ritorno
+  // scrive le impostazioni com'erano per le sole chiavi di quel salvataggio, e
+  // resta in storia a sua volta: si annulla allo stesso modo.
+  app.get('/api/streamer/impostazioni/storia', requireLogin, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ voci: storiaImp.vista(currentUser(req).login) });
+  });
+  app.post('/api/streamer/impostazioni/ripristina', requireLogin, wrap(async (req, res) => {
+    const user = currentUser(req);
+    const s = streamers.get(user.login);
+    const voce = storiaImp.elenco(user.login).find((v) => v.id === String(req.body?.id || ''));
+    if (!s || !voce) return res.status(404).json({ errore: 'Questo salvataggio non è più in storia.' });
+    const nuove = storiaImp.comeEra(s.settings || {}, voce);
+    storiaImp.annota(user.login, s.settings || {}, nuove, { chi: identitaDi(user), come: 'ripristinato' });
+    streamers.setSettings(user.login, nuove);
+    try { effects.emit(user.login, { tipo: 'tema' }); } catch { /* l'overlay si aggiorna alla prossima */ }
+    sync();
+    res.json({ ok: true, chiavi: Object.keys(voce.prima) });
+  }));
+  // IMPORTARE il file esportato (o le sole impostazioni): passa dal salvataggio
+  // normale, quindi ogni valore e' controllato come se l'avessi scritto a mano.
+  app.post('/api/streamer/impostazioni/importa', requireLogin, (req, res, next) => {
+    const imp = storiaImp.daFile(req.body);
+    if (!imp) return res.status(400).json({ errore: 'Nel file non trovo le impostazioni: usa quello scaricato da «Scarica i tuoi dati».' });
+    for (const k of Object.keys(storiaImp.SEGRETI)) delete imp[k];
+    req.body = imp;
+    req.comeImpostazioni = 'importato';
+    return salvaImpostazioni(req, res, next);
+  });
 
   // conoscenza del bot
   app.get('/api/streamer/knowledge', requireLogin, wrap(async (req, res) => {
@@ -13147,6 +13192,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   const PRIMO_HTML = guscio.pagina('primo-ingresso.html', '/primo-ingresso');
   const AIUTO_HTML = guscio.pagina('aiuto-accesso.html', '/aiuto-accesso');
   const CONTATTI_HTML = guscio.pagina('contatti.html', '/contatti');
+  const CONFERMA_MAIL_HTML = guscio.pagina('conferma-mail.html', '/conferma-mail');
   const SBLOCCO_HTML = guscio.pagina('sblocca-accesso.html', '/sblocca-accesso');
   // «Sblocca con la passkey»: dove si apre l'app installata. La serve montaIngresso,
   // con le guardie delle altre pagine d'ingresso (docs/ACCESSO-SICURO.md, «L'app installata»).
@@ -13180,7 +13226,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       if (r.display) streamers.request(login, r.display, '');
     },
     abbonabile: () => !!config.stripe.attivo,
-    paginaPrimo: PRIMO_HTML, paginaSblocca: SBLOCCA_HTML,
+    paginaPrimo: PRIMO_HTML, paginaSblocca: SBLOCCA_HTML, paginaConferma: CONFERMA_MAIL_HTML, baseUrl: config.baseUrl,
     paginaIngresso: INGRESSO_HTML, paginaProva: PROVA_HTML, log,
   });
 
@@ -13433,9 +13479,12 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
         ? 'Hai un abbonamento attivo e adesso non riesco a disdirlo: scrivi ad andryxify prima di cancellare.'
         : 'Non riesco a disdire il tuo abbonamento su Stripe: non ho cancellato niente. Riprova fra poco.' });
     }
+    // i permessi presso Twitch, Kick e Google si ritirano PRIMA: dopo i token non ci sono piu'
+    const ritirati = await ritiraTutto(login).catch(() => ({}));
     let esito;
     try { esito = cancellaDati(login, { conferma: req.body?.conferma }); salotto.dimentica(login); }
     catch (e) { return res.status(400).json({ errore: e?.message || 'cancellazione non riuscita' }); }
+    esito = { ...esito, ritirati };
     // il bot esce dal canale al primo giro di sincronizzazione: la riga
     // streamers non c'e' piu', quindi non c'e' piu' niente a cui collegarsi.
     try { await manager.syncChannels?.(); } catch (e) {  }
@@ -13610,16 +13659,19 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       if (!confermaCancellazione(login, req.body?.conferma)) return res.status(400).json({ errore: 'la conferma non combacia' });
       const disdetta = await abbonamenti.disdiciPerSempre(subscriptions.get(login));
       if (!disdetta.ok) return res.status(409).json({ errore: 'Non riesco a disdire il suo abbonamento su Stripe: non ho cancellato niente.' });
+      const ritirati = await ritiraTutto(login).catch(() => ({}));
       let esito;
       try { esito = cancellaDati(login, { conferma: req.body?.conferma }); salotto.dimentica(login); }
       catch (e) { return res.status(400).json({ errore: e?.message || 'cancellazione non riuscita' }); }
       sync();
-      return res.json({ ok: true, ...esito });
+      return res.json({ ok: true, ...esito, ritirati });
     }
+    // va via solo l'accesso e il permesso Twitch: Kick e YouTube aspettano un ritorno
+    const ritirati = await ritiraTutto(login, { solo: ['twitch'] }).catch(() => ({}));
     streamers.remove(login);
     tokens.delete('broadcaster', login);
     sync();
-    res.json({ ok: true });
+    res.json({ ok: true, ritirati });
   }));
 
   // ── Gli accessi decisi a mano ──────────────────────────────────────────────

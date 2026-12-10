@@ -1012,7 +1012,7 @@ function pieDi(l) {
   for (const g of PIE_GUIDE) { const x = guide.find((y) => y.id === g[0]); if (x) voci.push(a(new URL(urlGuida(l, x.slug)).pathname, g[k])); }
   return {
     mano: `<aside class="pie-mano">\n${t.mano}\n</aside>`,
-    pie: `<footer class="pie">\n${t.voce}\n<p class="pie-guide">${voci.join(' · ')}</p>\n<p class="pie-legale">${a(v.privacy, t.privacy)} · ${a(v.termini, t.termini)} · ${a('/contatti?lang=' + l, t.contatti)} · <a href="https://andryxify.it" rel="noopener">andryxify.it</a></p>\n</footer>`,
+    pie: `<footer class="pie">\n${t.voce}\n<p class="pie-guide">${voci.join(' · ')}</p>\n<p class="pie-legale">${a(v.privacy, t.privacy)} · ${a(v.termini, t.termini)} · ${a('/contatti', t.contatti)} · <a href="https://andryxify.it" rel="noopener">andryxify.it</a></p>\n</footer>`,
     cookie: `<p>${t.cookie} <a href="${v.privacy}">${t.dettagli}</a></p>\n<button type="button" id="cookie-ok" class="btn">${t.ok}</button>`,
   };
 }

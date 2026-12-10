@@ -77,17 +77,20 @@ export const improntaMail = (mail) => impronta(normMail(mail), 'ingresso-mail');
 
 // Le parole della mail col codice, nella lingua di chi lo chiede.
 export const TESTI_MAIL = {
-  it: { oggetto: 'Il tuo codice per entrare in SocialBot', titolo: 'Il tuo codice', vale: 'Vale 10 minuti, una volta sola.', non: 'Se non sei stato tu, non fare niente: senza questo codice non entra nessuno.', piede: 'SocialBot · socialbot.live · questa mail arriva solo quando qualcuno chiede un codice.' },
-  en: { oggetto: 'Your code to get into SocialBot', titolo: 'Your code', vale: 'It works for 10 minutes, once.', non: 'If it was not you, do nothing: without this code nobody gets in.', piede: 'SocialBot · socialbot.live · this email only arrives when someone asks for a code.' },
-  es: { oggetto: 'Tu código para entrar en SocialBot', titolo: 'Tu código', vale: 'Vale 10 minutos, una sola vez.', non: 'Si no fuiste tú, no hagas nada: sin este código no entra nadie.', piede: 'SocialBot · socialbot.live · este correo solo llega cuando alguien pide un código.' },
+  it: { oggetto: 'Il tuo codice per entrare in SocialBot', titolo: 'Il tuo codice', vale: 'Vale 10 minuti, una volta sola.', non: 'Se non sei stato tu, non fare niente: senza questo codice non entra nessuno.', piede: 'SocialBot · socialbot.live · questa mail arriva solo quando qualcuno chiede un codice.', link: 'Oppure conferma con questo link, anche da un altro dispositivo:' },
+  en: { oggetto: 'Your code to get into SocialBot', titolo: 'Your code', vale: 'It works for 10 minutes, once.', non: 'If it was not you, do nothing: without this code nobody gets in.', piede: 'SocialBot · socialbot.live · this email only arrives when someone asks for a code.', link: 'Or confirm with this link, even from another device:' },
+  es: { oggetto: 'Tu código para entrar en SocialBot', titolo: 'Tu código', vale: 'Vale 10 minutos, una sola vez.', non: 'Si no fuiste tú, no hagas nada: sin este código no entra nadie.', piede: 'SocialBot · socialbot.live · este correo solo llega cuando alguien pide un código.', link: 'O confirma con este enlace, incluso desde otro dispositivo:' },
 };
-export function mailCodice(codice, lingua = 'it', posta = null) {
+// `link` (solo per l'iscrizione): lo stesso codice dentro un indirizzo, dopo
+// il #, che non arriva al server ne' a chi apre il link per l'anteprima.
+export function mailCodice(codice, lingua = 'it', posta = null, link = '') {
   const t = TESTI_MAIL[lingua] || TESTI_MAIL.it;
   const bello = codice.slice(0, 3) + ' ' + codice.slice(3);
-  const corpo = `<p style="margin:0 0 14px;font-size:30px;font-weight:bold;letter-spacing:.14em;">${bello}</p><p style="margin:0 0 10px;">${t.vale}</p><p style="margin:0;">${t.non}</p>`;
+  const conLink = link ? `<p style="margin:0 0 14px;">${t.link}<br><a href="${link.replace(/"/g, '%22')}">${link.replace(/[<>&"]/g, '')}</a></p>` : '';
+  const corpo = `<p style="margin:0 0 14px;font-size:30px;font-weight:bold;letter-spacing:.14em;">${bello}</p>${conLink}<p style="margin:0 0 10px;">${t.vale}</p><p style="margin:0;">${t.non}</p>`;
   return {
     oggetto: t.oggetto,
-    testo: `${t.titolo}: ${bello}\n${t.vale}\n${t.non}`,
+    testo: `${t.titolo}: ${bello}\n${link ? `${t.link}\n${link}\n` : ''}${t.vale}\n${t.non}`,
     html: posta?.guscioHtml ? posta.guscioHtml({ titolo: t.titolo, corpo, piede: t.piede }) : '',
   };
 }
@@ -234,10 +237,10 @@ export function creaIngresso({ store, identitaDi, passkeyQuante = () => 0, posta
   }
 
   // Il codice per mail: uno nuovo brucia quello di prima.
-  async function mandaCodice(login, indirizzo, scopo, lingua) {
+  async function mandaCodice(login, indirizzo, scopo, lingua, { link = null } = {}) {
     const codice = codiceMailNuovo();
     store.nuovoCodiceMail(login, scopo, improntaCodice('mail', login, codice), ora() + CODICE_MAIL_MS, ora());
-    const m = mailCodice(codice, lingua, posta);
+    const m = mailCodice(codice, lingua, posta, link ? link(codice) : '');
     await posta.invia({ a: indirizzo, oggetto: m.oggetto, testo: m.testo, html: m.html });
     return true;
   }

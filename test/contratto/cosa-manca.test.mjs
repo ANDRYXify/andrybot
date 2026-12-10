@@ -26,7 +26,9 @@ test('la lista la riceve solo il proprietario', () => {
   const di = rotta('const avvisiDi = (req, user) =>', 600);
   assert.match(di, /const proprietario = isOwner\(req\) && s\?\.status === 'approved';\n      if \(!proprietario\) return \[\];/);
   assert.ok(di.indexOf('if (!proprietario) return [];') < di.indexOf('fattiDelCanale('), 'e i fatti del canale si guardano solo per lui');
-  assert.match(rotta("app.get('/api/me'", 7000), /avvisi: avvisiDi\(req, user\),/);
+  // tutto il gestore di /api/me, fino alla sua chiusura: una finestra fissa si accorciava a ogni riga nuova
+  const da = SRV.indexOf("app.get('/api/me'");
+  assert.match(SRV.slice(da, SRV.indexOf('\n  }));\n', da)), /avvisi: avvisiDi\(req, user\),/);
   assert.match(SRV, /const isOwner = \(req\) => \{ const u = currentUser\(req\); return !!u && u\.role !== 'moderatore'; \};/,
     'e proprietario vuol dire non entrato da moderatore');
 });

@@ -61,7 +61,10 @@ famiglia del browser e del sistema (non la versione), e la rete abbreviata (un
 - **La mail** (nuovo): ci si registra con un indirizzo, che si conferma col
   link o col codice della posta del bot (`posta.attiva()`, docs/POSTA.md;
   senza posta, la registrazione con la mail non si offre: non si promette
-  quello che non si può dare). Poi si entra con:
+  quello che non si può dare). Il link (`/conferma-mail#<iscrizione>.<codice>`)
+  porta lo stesso codice dopo il `#`, che non arriva al server né a chi apre il
+  link per l'anteprima: conferma da qualunque dispositivo, solo col tasto della
+  pagina, una volta (`POST /api/ingresso/registra/link`). Poi si entra con:
   - una **passkey** (Face ID, impronta, Google, Samsung, iCloud, un
     portachiavi qualunque: WebAuthn, `webauthn.js` c'è già);
   - un **codice per mail** (6 cifre, 10 minuti, una volta sola);

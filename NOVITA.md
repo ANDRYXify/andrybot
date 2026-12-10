@@ -43,6 +43,24 @@ comandi diversi da quelli della riga italiana.
 
 ## 2026-12-10
 
+- In Personalità → Il bot agisce trovi cosa ha fatto il bot per conto degli spettatori: chi l’ha chiesto, con quali parole, il comando e com’è andata.
+  en: In Personality → The bot takes action you see what the bot did for viewers: who asked, in what words, the command and how it went.
+  es: En Personalidad → El bot actúa ves lo que hizo el bot por los espectadores: quién lo pidió, con qué palabras, el comando y cómo fue.
+- Se cancelli il tuo account, togliamo anche il permesso che avevi dato a SocialBot su Twitch, Kick e YouTube, e la conferma ti dice dove è andato a buon fine.
+  en: If you delete your account, we also remove the permission you gave SocialBot on Twitch, Kick and YouTube, and the confirmation tells you where it worked.
+  es: Si borras tu cuenta, también quitamos el permiso que diste a SocialBot en Twitch, Kick y YouTube, y la confirmación te dice dónde funcionó.
+- La mail per confermare l’iscrizione ha anche un link: conferma da qualunque dispositivo, non solo dal browser in cui ti sei iscritto.
+  en: The sign-up confirmation email also has a link: confirm from any device, not just the browser you signed up in.
+  es: El correo para confirmar el registro también tiene un enlace: confirma desde cualquier dispositivo, no solo desde el navegador donde te registraste.
+- [importante] In Account c’è «Torna a com’era»: ogni salvataggio del pannello si annulla con un tasto, e puoi importare le impostazioni dal file dei tuoi dati. [vai: account]
+  en: In Account there’s «Go back to how it was»: every panel save can be undone with one button, and you can import settings from your data file.
+  es: En Cuenta está «Volver a como estaba»: cada guardado del panel se deshace con un botón, y puedes importar los ajustes desde el archivo de tus datos.
+  > Un passo indietro, quando vuoi
+  > Hai cambiato qualcosa e non ti piace più? In Account → Torna a com’era trovi ogni salvataggio: un tasto e quello che aveva cambiato torna come prima, il resto non si muove. Le chiavi segrete restano quelle di adesso, e anche il ritorno si annulla.
+  en> A step back, whenever you want
+  en> Changed something and no longer like it? In Account → Go back to how it was you find every save: one button and what it changed goes back, nothing else moves. Secret keys stay as they are now, and the going back can be undone too.
+  es> Un paso atrás, cuando quieras
+  es> ¿Cambiaste algo y ya no te gusta? En Cuenta → Volver a como estaba encuentras cada guardado: un botón y lo que cambió vuelve a como estaba, lo demás no se mueve. Las claves secretas siguen como ahora, y la vuelta también se deshace.
 - C’è una pagina Contatti, raggiungibile da ogni piè di pagina: scrivi una domanda, un problema o una richiesta sui tuoi dati, e ti rispondiamo a mano sul contatto che lasci.
   en: There’s a Contact page, linked from every footer: write a question, a problem or a request about your data, and we reply by hand on the contact you leave.
   es: Hay una página de Contacto, enlazada en cada pie de página: escribe una pregunta, un problema o una solicitud sobre tus datos, y te respondemos a mano en el contacto que dejes.
@@ -55,7 +73,6 @@ comandi diversi da quelli della riga italiana.
 - Il benvenuto non dice più «è tutto pronto» se il bot non ha ancora il permesso di scrivere in chat: il primo passo è il tasto per darglielo.
   en: The welcome no longer says “everything is ready” when the bot can’t write in chat yet: the first step is the button to allow it.
   es: La bienvenida ya no dice «todo está listo» si el bot aún no puede escribir en el chat: el primer paso es el botón para permitirlo.
-- [privato] Il bot bloccato ma vivo si riavvia da solo (server/vigila.sh, al massimo tre volte l’ora) e un canale sempre in onda non ferma più gli aggiornamenti: dopo 48 ore si aggiorna nell’ora con meno dirette.
 - I titoli, i bottoni e le etichette del sito sono scritti con la calligrafia di chi fa SocialBot, lettera per lettera a mano. I testi lunghi restano nel carattere di prima, per leggerli bene.
   en: Titles, buttons and labels across the site are now in the handwriting of the person who makes SocialBot, drawn letter by letter. Long text keeps the old typeface so it stays easy to read.
   es: Los títulos, botones y etiquetas del sitio están escritos con la letra de quien hace SocialBot, letra a letra a mano. Los textos largos siguen con la tipografía de antes, para leerlos bien.
@@ -110,7 +127,6 @@ comandi diversi da quelli della riga italiana.
 - Se l'accesso con Kick, YouTube o Discord non va a buon fine, ora il motivo si vede invece di sparire.
   en: If logging in with Kick, YouTube or Discord fails, the reason now shows up instead of disappearing.
   es: Si el acceso con Kick, YouTube o Discord falla, ahora el motivo se ve en lugar de desaparecer.
-- [privato] Allarmi all'amministratore per backup, database e aggiornamenti automatici, detti una volta all'inizio e una alla fine; copia cifrata del backup fuori dal server (S3) e avviso a ogni richiesta di accesso.
 
 ## 2026-12-09
 

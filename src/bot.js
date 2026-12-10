@@ -65,6 +65,7 @@ import * as model from './ai/model.js';
 import * as brainpy from './ai/brainpy.js';
 import { createMessageHandler, attesaUmana, rispostaComandoSemplice } from './features/handler.js';
 import * as agente from './features/agente.js';
+import * as perConto from './features/per-conto.js';
 import { voceKick } from './kick/voce.js';
 import { ChatYoutube } from './youtube/chat.js';
 import { voceYoutube } from './youtube/voce.js';
@@ -1737,13 +1738,20 @@ export class BotManager {
     if (tags) { delete tags.emotes; delete tags['kick-emote']; }
     const cmd = { ...msg, text: testo, testoScritto: undefined, tags, perConto: true };
     let detto = false;
-    const voce = (...a) => { detto = true; return parla(...a); };
-    try { if (await gamesbridge.tryGamesBridge(cmd, voce)) return; }
+    const frasi = [];
+    const voce = (t, ...a) => { detto = true; frasi.push(String(t ?? '')); return parla(t, ...a); };
+    // la traccia nel pannello (features/per-conto.js), comunque sia andata
+    const traccia = () => {
+      try { perConto.registra(login, { chi: msg.user, nome: msg.display, piattaforma: msg.piattaforma, richiesta: msg.testoScritto || msg.text, comando: testo, detto: frasi.join(' · ') }); }
+      catch (e) { log.debug(`#${login} registro per conto: ${e?.message || e}`); }
+    };
+    try { if (await gamesbridge.tryGamesBridge(cmd, voce)) return traccia(); }
     catch (e) { log.error(`#${login} giochi (per conto):`, e?.message || e); }
     const semplice = rispostaComandoSemplice(cmd);
     if (semplice) voce(semplice);
     await Promise.allSettled(this._comandi(login, cmd, voce, { perConto: true }) || []);
-    if (!detto) parla(agente.confermaPer(login, msg.display || msg.user, testo));
+    if (!detto) { const c = agente.confermaPer(login, msg.display || msg.user, testo); frasi.push(c); parla(c); }
+    traccia();
   }
 
   // Pool degli ascolti live lato server. Per ogni streamer attivo che ha

@@ -34,8 +34,8 @@ for (const l of ['en', 'es']) {
   test(`${l}: ogni collegamento del piede porta a una pagina di quella lingua, o a una che non ha traduzione`, () => {
     const p = pezzi(guscioVetrina(GUSCIO, l, { kick: true, piani: [] }));
     const v = VIE[l];
-    // /contatti e' una pagina sola: la lingua gliela dice ?lang (ingresso-comune.js)
-    const ammessi = [v.home, v.guide, v.manuali, v.novita, v.privacy, v.termini, '/sostieni', '/contatti?lang=' + l, 'https://andryxify.it'];
+    // /contatti e' una pagina sola: parla la lingua del browser (ingresso-comune.js)
+    const ammessi = [v.home, v.guide, v.manuali, v.novita, v.privacy, v.termini, '/sostieni', '/contatti', 'https://andryxify.it'];
     for (const [, href] of p.matchAll(/href="([^"]+)"/g)) {
       assert.ok(ammessi.some((a) => href === a || href.startsWith(a + '/')), `${l}: ${href}`);
     }

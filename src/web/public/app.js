@@ -2798,6 +2798,14 @@ function _demoGet(via) {
       { trasporto: 'discord', posto: 'annunci', stato: 'mandato', errore: '', tentativi: 1, ts: Date.now() - 3_600_000, streamer: 'andryx_demo' },
       { trasporto: 'telegram', posto: 'Gruppo vecchio', stato: 'perso', errore: 'Forbidden: bot was kicked from the group chat', tentativi: 0, ts: Date.now() - 3_600_000, streamer: 'andryx_demo' },
     ] },
+    '/api/streamer/impostazioni/storia': { voci: [
+      { id: 'd1', ts: Date.now() - 600_000, chi: 'andryx_demo', come: 'salvato', chiavi: ['tono', 'frasi'] },
+      { id: 'd2', ts: Date.now() - 86_400_000, chi: 'lucaplays', come: 'salvato', chiavi: ['paroleVietate'] },
+    ] },
+    '/api/streamer/per-conto': { voci: [
+      { ts: Date.now() - 900_000, chi: 'mariorossi', nome: 'MarioRossi', piattaforma: 'twitch', richiesta: 'metti in coda bohemian rhapsody', comando: '!sr bohemian rhapsody', detto: 'In coda: Queen – Bohemian Rhapsody (3ª)' },
+      { ts: Date.now() - 2_400_000, chi: 'giuliag', nome: 'GiuliaG', piattaforma: 'twitch', richiesta: 'quante monete ho?', comando: '!monete', detto: 'GiuliaG, hai 1.250 monete' },
+    ] },
     '/api/moderatori/richieste': { richieste: [
       { id: 2, login: 'serachat', display: 'SeraChat', status: 'richiesto', piattaforma: 'twitch', nome: 'serachat', chiesto: Date.now() - 3600000, nota: 'sono la mod della sera', verificata: true },
     ] },
@@ -12887,6 +12895,15 @@ function pannelloAccount() {
         ? `<p class="suggerimento spazio-sopra">${L('Il file lo scarica il proprietario del canale: i dati sono suoi.', 'The channel owner downloads the file: the data is theirs.', 'El archivo lo descarga el propietario del canal: los datos son suyos.')}</p>`
         : `<p class="spazio-sopra"><a class="btn secondario" id="btn-esporta" href="/api/streamer/esporta" download title="${esc(L('Un file solo con tutto quello che è tuo: profilo, impostazioni, memoria. Non contiene le chiavi di accesso ai tuoi account', 'A single file with everything that is yours: profile, settings, memory. It does not contain your account keys', 'Un solo archivo con todo lo tuyo: perfil, ajustes, memoria. No contiene las claves de tus cuentas'))}">${_bIco(ICO.scarica)}${L('Scarica i miei dati', 'Download my data', 'Descargar mis datos')}</a></p>`}
     </div>
+    <div class="carta" id="carta-storia-imp">
+      <h2>${_hIco(ICO.orologio)}${L('Torna a com’era', 'Go back to how it was', 'Volver a como estaba')}</h2>
+      <p>${L('Ogni salvataggio dal pannello resta qui: se una modifica non ti piace, torni a com’era prima di quel salvataggio. Cambia solo quello che quel salvataggio aveva cambiato, e le chiavi segrete restano quelle di adesso.', 'Every save from the panel stays here: if you do not like a change, go back to how it was before that save. Only what that save changed goes back, and secret keys stay as they are now.', 'Cada guardado desde el panel queda aquí: si un cambio no te gusta, vuelves a como estaba antes de ese guardado. Solo vuelve lo que ese guardado cambió, y las claves secretas siguen como ahora.')}</p>
+      <div id="storia-imp" class="spazio-sopra">${attesaHtml('div')}</div>
+      <h3 class="spazio-sopra">${L('Importa da un file', 'Import from a file', 'Importar desde un archivo')}</h3>
+      <p class="suggerimento">${L('Il file di «Scarica i miei dati», anche di un altro canale tuo: ogni valore passa dagli stessi controlli di un salvataggio, e anche questo si può annullare qui sopra.', 'The «Download my data» file, even from another channel of yours: every value goes through the same checks as a save, and this too can be undone above.', 'El archivo de «Descargar mis datos», incluso de otro canal tuyo: cada valor pasa los mismos controles que un guardado, y esto también se puede deshacer arriba.')}</p>
+      <label class="campo" for="file-importa-imp">${L('Il file .json', 'The .json file', 'El archivo .json')}</label>
+      <input type="file" id="file-importa-imp" accept="application/json,.json">
+    </div>
     ${stato.ruolo === 'moderatore' ? '' : `<div class="carta">
       <h2>${_hIco(ICO.chiave)}${L('I tuoi collegamenti', 'Your connections', 'Tus conexiones')}</h2>
       <p>${L('Gli account che hai collegato, tutti qui: li scolleghi quando vuoi, qualunque sia il tuo piano.', 'The accounts you connected, all in one place: disconnect them whenever you like, whatever your plan.', 'Las cuentas que has conectado, todas aquí: las desconectas cuando quieras, sea cual sea tu plan.')}</p>
@@ -13197,6 +13214,9 @@ function pannelloPersonalita() {
       <label class="campo" for="ag-conferma">${L('Frase di conferma', 'Confirmation line', 'Frase de confirmación')}</label>
       <input type="text" id="ag-conferma" maxlength="160">
       <p class="spazio-sopra"><button class="btn" id="btn-salva-agente">${L('Salva', 'Save', 'Guardar')}</button></p>
+      <h3 class="spazio-sopra">${L('Cosa ha fatto per conto', 'What it did on their behalf', 'Qué hizo en su nombre')}</h3>
+      <p class="suggerimento">${L('Gli ultimi comandi che il bot ha scritto per qualcuno: chi l’ha chiesto, con quali parole, e come è andata.', 'The latest commands the bot typed for someone: who asked, in what words, and how it went.', 'Los últimos comandos que el bot escribió por alguien: quién lo pidió, con qué palabras y cómo fue.')}</p>
+      <div id="agente-traccia">${attesaHtml('p')}</div>
     </div>
     <div class="carta">
       <h2>${_hIco(ICO.righello)}${L('Linee guida', 'Guidelines', 'Directrices')}</h2>
@@ -13502,6 +13522,61 @@ async function caricaSpontanee() {
         <div class="meta">${esc(v.testo)}</div>
       </div>
     </li>`).join('');
+}
+
+async function caricaStoriaImpostazioni() {
+  const box = document.getElementById('storia-imp'); if (!box) return;
+  let r = null;
+  try { r = await api('/api/streamer/impostazioni/storia'); } catch { box.innerHTML = ''; return; }
+  const voci = r?.voci || [];
+  const COME = { salvato: () => L('Salvato', 'Saved', 'Guardado'), ripristinato: () => L('Tornato a com’era', 'Went back', 'Vuelto atrás'), importato: () => L('Importato da un file', 'Imported from a file', 'Importado de un archivo') };
+  box.innerHTML = voci.length ? `<ul class="lista-voci">${voci.map((v) => `<li><div class="testo-voce">
+    <span class="domanda">${(COME[v.come] || COME.salvato)()} · ${esc(new Date(v.ts).toLocaleString(localePannello(), { dateStyle: 'short', timeStyle: 'short' }))}${v.chi ? ` · ${esc(v.chi)}` : ''}</span>
+    <span class="meta">${L('Aveva cambiato', 'It changed', 'Había cambiado')}: ${v.chiavi.slice(0, 8).map((k) => `<code>${esc(k)}</code>`).join(', ')}${v.chiavi.length > 8 ? ` +${v.chiavi.length - 8}` : ''}</span>
+    <p><button type="button" class="btn secondario mini" data-ripristina="${esc(v.id)}">${L('Torna a com’era prima', 'Go back to before', 'Volver a como estaba antes')}</button></p>
+  </div></li>`).join('')}</ul>` : `<p class="vuoto">${L('Ancora nessun salvataggio da qui.', 'No saves from here yet.', 'Aún no hay guardados desde aquí.')}</p>`;
+  if (box.dataset.collegato) return;
+  box.dataset.collegato = '1';
+  box.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-ripristina]');
+    if (!b) return;
+    conErrore(async () => {
+      if (!(await chiediSe({ titolo: L('Torno a com’era?', 'Go back to how it was?', '¿Vuelvo a como estaba?'),
+        testo: L('Le impostazioni cambiate da quel salvataggio tornano come prima. Se poi ci ripensi, annulli anche questo da qui.', 'The settings changed by that save go back to before. If you change your mind, you can undo this too from here.', 'Los ajustes cambiados por ese guardado vuelven a como estaban. Si luego cambias de idea, deshaces esto también desde aquí.'),
+        si: L('Torna a com’era', 'Go back', 'Volver') }))) return;
+      await api('/api/streamer/impostazioni/ripristina', { method: 'POST', body: { id: b.dataset.ripristina } });
+      stato = await api('/api/me');
+      toast(L('Fatto: è tornato com’era ✓', 'Done: it is back to how it was ✓', 'Hecho: ha vuelto a como estaba ✓'));
+      await ridisegna();
+    });
+  });
+  document.getElementById('file-importa-imp')?.addEventListener('change', (ev) => conErrore(async () => {
+    const f = ev.target.files?.[0];
+    if (!f) return;
+    let j;
+    try { j = JSON.parse(await f.text()); } catch { ev.target.value = ''; throw new Error(L('Questo file non è un .json leggibile.', 'This file is not a readable .json.', 'Este archivo no es un .json legible.')); }
+    if (!(await chiediSe({ titolo: L('Importo queste impostazioni?', 'Import these settings?', '¿Importo estos ajustes?'),
+      testo: L('Prendono il posto di quelle di adesso, tranne le chiavi segrete. Se non ti piacciono, torni a com’era da qui.', 'They replace the current ones, except secret keys. If you do not like them, go back from here.', 'Sustituyen a los actuales, salvo las claves secretas. Si no te gustan, vuelves atrás desde aquí.'),
+      si: L('Importa', 'Import', 'Importar') }))) { ev.target.value = ''; return; }
+    await api('/api/streamer/impostazioni/importa', { method: 'POST', body: j });
+    ev.target.value = '';
+    stato = await api('/api/me');
+    toast(L('Impostazioni importate ✓', 'Settings imported ✓', 'Ajustes importados ✓'));
+    await ridisegna();
+  }));
+}
+
+async function caricaTracciaAgente() {
+  const box = document.getElementById('agente-traccia'); if (!box) return;
+  let r = null;
+  try { r = await api('/api/streamer/per-conto'); } catch { box.innerHTML = ''; return; }
+  const voci = r?.voci || [];
+  if (!voci.length) { box.innerHTML = `<p class="vuoto">${L('Ancora niente: quando il bot scrive un comando per qualcuno, lo trovi qui.', 'Nothing yet: when the bot types a command for someone, you find it here.', 'Nada todavía: cuando el bot escriba un comando por alguien, lo encontrarás aquí.')}</p>`; return; }
+  box.innerHTML = `<ul class="lista-voci">${voci.map((v) => `<li><div class="testo-voce">
+    <span class="domanda"><code>${esc(v.comando)}</code> ${L('per', 'for', 'para')} <strong>${esc(v.nome || v.chi)}</strong> · <span class="suggerimento">${esc(new Date(v.ts).toLocaleString(localePannello(), { dateStyle: 'short', timeStyle: 'short' }))}${v.piattaforma && v.piattaforma !== 'twitch' ? ' · ' + esc(_statPiattaforma(v.piattaforma)) : ''}</span></span>
+    ${v.richiesta ? `<span class="meta">${L('Aveva scritto', 'They wrote', 'Había escrito')}: «${esc(v.richiesta)}»</span>` : ''}
+    ${v.detto ? `<span class="meta">${L('Com’è andata', 'How it went', 'Cómo fue')}: ${esc(v.detto)}</span>` : ''}
+  </div></li>`).join('')}</ul>`;
 }
 
 let _agenteAltrove = [];
@@ -40331,7 +40406,7 @@ async function conErrore(fn) {
 function caricaDatiScheda(id) {
   if (schedaBloccata(id)) return;
   if (id === 'stato') caricaAdesso();
-  if (id === 'account') { caricaPasskey(); caricaSicurezza(); caricaModeratori(); caricaRichiesteMod(); caricaMieRichieste(); caricaPiattaforme(); caricaCodiciPosta(); caricaRecensione(); collegaCancella(); collegaAvvisiManca(); caricaCollegamenti(); caricaPreferenze(); }
+  if (id === 'account') { caricaStoriaImpostazioni(); caricaPasskey(); caricaSicurezza(); caricaModeratori(); caricaRichiesteMod(); caricaMieRichieste(); caricaPiattaforme(); caricaCodiciPosta(); caricaRecensione(); collegaCancella(); collegaAvvisiManca(); caricaCollegamenti(); caricaPreferenze(); }
   if (id === 'personalizza') { disegnaGenerali(); disegnaMenuMisura(); disegnaAspetto(); }
   if (id === 'avatar') caricaMente3d();
   if (id === 'promo') { collegaPromo(); caricaPromo(); }
@@ -40341,7 +40416,7 @@ function caricaDatiScheda(id) {
   if (id === 'pannelli') avviaPannelli();
   if (id === 'subathon') avviaSubathon();
   if (id === 'walkon') avviaWalkon();
-  if (id === 'personalita') { caricaGuide(); caricaSpontanee(); caricaFrasiBot(); caricaAgente(); }
+  if (id === 'personalita') { caricaGuide(); caricaSpontanee(); caricaFrasiBot(); caricaAgente(); caricaTracciaAgente(); }
   if (id === 'conoscenza') { caricaConoscenza(); caricaQuaderno(); caricaRetePanoramica(); }
   if (id === 'clip') caricaClip();
   if (id === 'musica') caricaSpotify();
@@ -45211,7 +45286,14 @@ function collegaCancella() {
   btn.addEventListener('click', () => conErrore(async () => {
     btn.disabled = true;
     const r = await api('/api/streamer/cancella', { method: 'POST', body: { conferma: inp.value.trim() } });
-    const addio = L('Fatto: non è rimasto niente di tuo. Adesso esci.', 'Done: nothing of yours is left. Signing out now.', 'Hecho: no queda nada tuyo. Ahora sales.');
+    const NOMI = { twitch: 'Twitch', kick: 'Kick', youtube: 'YouTube' };
+    const ritirati = Object.entries(r?.ritirati || {});
+    const fatti = ritirati.filter(([, e]) => e === 'ritirato').map(([p]) => NOMI[p] || p);
+    const restano = ritirati.filter(([, e]) => e !== 'ritirato').map(([p]) => NOMI[p] || p);
+    const addio = [L('Fatto: non è rimasto niente di tuo.', 'Done: nothing of yours is left.', 'Hecho: no queda nada tuyo.'),
+      fatti.length ? L(`Abbiamo tolto anche il permesso su ${fatti.join(', ')}.`, `We also removed the permission on ${fatti.join(', ')}.`, `También quitamos el permiso en ${fatti.join(', ')}.`) : '',
+      restano.length ? L(`Su ${restano.join(', ')} non ha risposto: toglilo tu dalle sue impostazioni, alla voce delle app collegate.`, `${restano.join(', ')} did not answer: remove it yourself from its settings, under connected apps.`, `${restano.join(', ')} no respondió: quítalo tú desde sus ajustes, en las apps conectadas.`) : '',
+      L('Adesso esci.', 'Signing out now.', 'Ahora sales.')].filter(Boolean).join(' ');
     try { await window.SB_NUVOLETTA.dillo(addio, { attenzione: true, bottone: L('Esci', 'Sign out', 'Salir') }); }
     catch (e) { await chiediScelta({ titolo: addio, azioni: [{ id: 'esci', testo: L('Esci', 'Sign out', 'Salir') }] }); }
     location.href = '/entra';

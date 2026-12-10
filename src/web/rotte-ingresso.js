@@ -28,7 +28,7 @@ const lingua = (x) => (LINGUE.includes(String(x || '')) ? String(x) : 'it');
 export function montaIngresso(app, d) {
   const { wrap, requireLogin, currentUser, identitaDi, ingresso, store, passkeys, webauthn, rp, posta, chiaveProva,
     porte = () => ({}), entraCome = () => false, creaConto = () => '', statoConto = () => '', motivoSospensione = () => '', risposteDi = () => ({}), salvaDomande = () => {},
-    abbonabile = () => false, paginaPrimo = '', paginaSblocca = '', paginaIngresso, paginaProva, ora = () => Date.now(), log = null } = d;
+    abbonabile = () => false, paginaPrimo = '', paginaSblocca = '', paginaConferma = '', baseUrl = '', paginaIngresso, paginaProva, ora = () => Date.now(), log = null } = d;
 
   const ip = (req) => String(req.ip || req.socket?.remoteAddress || '?');
   const inSecondaProva = (req) => (req.ingresso?.stato === 'attesa' && req.session?.user ? req.session.user : null);
@@ -145,16 +145,18 @@ export function montaIngresso(app, d) {
       return res.json({ ok: true });
     }
     store.nuovaIscrizione({ id, mail, impronta: imp, parola: chiara ? await calco(chiara) : '', lingua: l, scade: ora() + 3_600_000, ora: ora() });
-    ingresso.mandaCodice('iscr.' + id, mail, 'iscrivi', l).catch((e) => log?.warn?.('codice di registrazione non partito:', e?.passo || 'errore'));
+    const base = String(baseUrl || '').replace(/\/+$/, '');
+    ingresso.mandaCodice('iscr.' + id, mail, 'iscrivi', l, { link: base ? (c) => `${base}/conferma-mail#${id}.${c}` : null }).catch((e) => log?.warn?.('codice di registrazione non partito:', e?.passo || 'errore'));
     res.json({ ok: true });
   }));
-  app.post('/api/ingresso/registra/conferma', wrap(async (req, res) => {
-    if (!tetto('modulo|' + ip(req), 10, 60_000, ora())) return troppe(res);
-    const id = String(req.session?.iscrizione || '');
+  // Chiude l'iscrizione `id` col codice: dal browser in cui ci si e' iscritti
+  // (l'id sta nella sessione) o dal link della mail (l'id e' nel link, su
+  // qualunque dispositivo). Vale una volta: chiudiIscrizione.
+  async function chiudiCon(req, res, id, codice) {
     const isc = store.iscrizione(id, ora());
-    if (!isc || !ingresso.usaCodiceMail('iscr.' + id, 'iscrivi', req.body?.codice)) return sbagliato(res);
+    if (!isc || !ingresso.usaCodiceMail('iscr.' + id, 'iscrivi', codice)) return sbagliato(res);
     if (!store.chiudiIscrizione(id)) return sbagliato(res);
-    delete req.session.iscrizione;
+    if (req.session?.iscrizione === id) delete req.session.iscrizione;
     if (store.perMail(isc.impronta)) return no(res, 'presa', 409);
     const login = creaConto();
     ingresso.preparaMail(login, isc.mail);
@@ -163,7 +165,23 @@ export function montaIngresso(app, d) {
     store.annota(login, 'fattore', { nota: isc.parola ? 'mail e password' : 'mail' }, ora());
     req.session.conto = { login, ts: ora() };
     res.json({ ok: true, vai: '/primo-ingresso' });
+  }
+  app.post('/api/ingresso/registra/conferma', wrap(async (req, res) => {
+    if (!tetto('modulo|' + ip(req), 10, 60_000, ora())) return troppe(res);
+    return chiudiCon(req, res, String(req.session?.iscrizione || ''), req.body?.codice);
   }));
+  // Il link della mail: la pagina lo legge dal # e lo manda qui, col tasto.
+  // Aprirlo non lo usa (le anteprime di Telegram e della posta lo aprono da sole).
+  app.post('/api/ingresso/registra/link', wrap(async (req, res) => {
+    if (!tetto('modulo|' + ip(req), 10, 60_000, ora())) return troppe(res);
+    const [id, codice] = String(req.body?.chiave || '').split('.');
+    if (!id || !codice || id.length > 40) return sbagliato(res);
+    return chiudiCon(req, res, id, codice);
+  }));
+  if (paginaConferma) app.get('/conferma-mail', (req, res) => {
+    res.set('Cache-Control', 'no-store').set('Referrer-Policy', 'no-referrer');
+    res.sendFile(paginaConferma);
+  });
 
   // ── IL PRIMO INGRESSO: le domande, e l'attesa dell'approvazione ──────────
   // `contoInAttesa`: il conto nato con la mail che questa sessione ha appena

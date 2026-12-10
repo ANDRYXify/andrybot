@@ -49,7 +49,7 @@ app.set('trust proxy', true);
 const CHIAVE_COOKIE = 'chiave-di-prova-lunga-abbastanza';
 app.use(cookieSession({ name: 'andrybot', keys: [CHIAVE_COOKIE], maxAge: 30 * 86_400_000 }));
 app.use(express.json());
-const APERTE = ['/ingresso', '/seconda-prova', '/primo-ingresso', '/finto/entra', '/finto/me'];
+const APERTE = ['/ingresso', '/seconda-prova', '/primo-ingresso', '/conferma-mail', '/finto/entra', '/finto/me'];
 legaLeSessioni(app, { ingresso, aperto: (via) => via.startsWith('/api/ingresso/') || APERTE.some((a) => via.startsWith(a)) });
 const currentUser = utenteAperto;   // la stessa del server: test 'la guardia del server e\' questa'
 const requireLogin = (req, res, next) => (currentUser(req) ? next() : res.status(401).json({ errore: 'non autenticato' }));
@@ -79,7 +79,7 @@ montaIngresso(app, {
   statoConto: (login) => ({ pending: 'attesa', approved: 'approvato' }[streamers.get(login)?.status] || ''),
   risposteDi: (login) => { const s = streamers.get(login); const st = s?.settings || {}; return { nome: s?.display || '', argomento: st.scheda?.faccio || '', evita: st.scheda?.evita || '', tono: st.tono || '', genere: st.genere || '', community: st.voce?.community || '', lingua: st.preferenze?.lingua || '' }; },
   salvaDomande: (login, risposte) => { const s = streamers.get(login); const r = impostazioniDaDomande(s.settings, risposte, { schedaPulita, normVoce: voce.normVoce, toni: ['scherzoso', 'amichevole', 'serio'], generi: ['neutro', 'femminile', 'maschile'], lingue: ['it', 'en', 'es'] }); streamers.setSettings(login, r.settings); if (r.display) streamers.request(login, r.display, ''); },
-  abbonabile: () => true, paginaPrimo: new URL('../../src/web/public/primo-ingresso.html', import.meta.url).pathname,
+  abbonabile: () => true, baseUrl: 'https://socialbot.live/', paginaConferma: new URL('../../src/web/public/conferma-mail.html', import.meta.url).pathname, paginaPrimo: new URL('../../src/web/public/primo-ingresso.html', import.meta.url).pathname,
   paginaIngresso: new URL('../../src/web/public/ingresso.html', import.meta.url).pathname,
   paginaProva: new URL('../../src/web/public/seconda-prova.html', import.meta.url).pathname, ora: () => adesso,
 });
@@ -257,4 +257,40 @@ test('il pass del sito madre, dallo stesso browser, approva il conto che aspetta
   assert.ok(i > 0 && j > i, 'dopo che il pass e\' stato bruciato, e solo allora');
   assert.match(r, /streamers\.get\(contoMail\)\?\.status === 'pending'/, 'solo un conto in attesa');
   assert.match(src, /return contoApribile\(l, streamers\.get\(l\)\);/, 'e haAccesso usa la stessa regola delle prove');
+});
+
+// IL LINK DELLA MAIL (docs/ACCESSO-SICURO.md): la mail porta anche un link col
+// codice dopo il #, che conferma da qualunque dispositivo. Vale una volta, e un
+// codice sbagliato nel link conta come uno sbagliato scritto.
+test('la mail di iscrizione porta il link, e il link conferma da un altro dispositivo, una volta', async () => {
+  azzeraTetti();
+  const a = browser(UA_CHROME, '66.9.1.1');
+  const r = await a.chiama('/api/ingresso/registra', { metodo: 'POST', corpo: { mail: 'lino@esempio.it', password: PAROLA, lingua: 'en', ...(await provaDi(a, 'registra')) } });
+  assert.equal(r.stato, 200, r.testo);
+  const m = mandate.at(-1);
+  const link = /https:\/\/socialbot\.live\/conferma-mail#([\w-]+\.\d+)/.exec(m.testo);
+  assert.ok(link, 'nel testo della mail c\'e\' il link: ' + m.testo);
+  assert.match(m.testo, /even from another device/, 'nella lingua di chi si iscrive');
+  const { mailCodice } = await import('../../src/features/ingresso.js');
+  const html = mailCodice('123456', 'it', { guscioHtml: ({ corpo }) => corpo }, 'https://socialbot.live/conferma-mail#ab.123456').html;
+  assert.match(html, /<a href="https:\/\/socialbot\.live\/conferma-mail#ab\.123456">/, 'e nella versione html');
+  assert.ok(link[1].endsWith('.' + ultimoCodice()), 'il codice e\' lo stesso della mail');
+  const b = browser(UA_FIREFOX, '66.9.2.2');
+  const [id] = link[1].split('.');
+  assert.equal((await b.chiama('/api/ingresso/registra/link', { metodo: 'POST', corpo: { chiave: id + '.000000' } })).stato, 400, 'un codice sbagliato nel link non entra');
+  const c = await b.chiama('/api/ingresso/registra/link', { metodo: 'POST', corpo: { chiave: link[1] } });
+  assert.equal(c.dati.vai, '/primo-ingresso', c.testo);
+  assert.equal((await b.chiama('/api/ingresso/conto')).dati.conto.stato, 'attesa', 'il secondo dispositivo e\' dentro il conto nuovo');
+  assert.equal((await b.chiama('/api/ingresso/registra/link', { metodo: 'POST', corpo: { chiave: link[1] } })).stato, 400, 'una volta sola');
+  assert.equal((await a.chiama('/api/ingresso/registra/conferma', { metodo: 'POST', corpo: { codice: link[1].split('.')[1] } })).stato, 400, 'e il primo browser non lo riusa');
+});
+
+test('aprire la pagina del link non usa niente', async () => {
+  azzeraTetti();
+  const a = browser(UA_CHROME, '66.9.3.3');
+  await a.chiama('/api/ingresso/registra', { metodo: 'POST', corpo: { mail: 'pia@esempio.it', password: PAROLA, ...(await provaDi(a, 'registra')) } });
+  const g = await browser(UA_CHROME, '66.9.4.4').chiama('/conferma-mail');
+  assert.equal(g.stato, 200);
+  const c = await a.chiama('/api/ingresso/registra/conferma', { metodo: 'POST', corpo: { codice: ultimoCodice() } });
+  assert.equal(c.dati.vai, '/primo-ingresso', 'il codice vale ancora: la pagina aperta non l\'ha bruciato');
 });

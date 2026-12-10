@@ -112,7 +112,9 @@ test('una chiave del .env scritta storta la vede chi amministra, dove guarda', (
   assert.match(rotta("app.get('/api/instagram/stato'", 900), /storte: isAdmin\(currentUser\(req\)\) \? \(config\.instagramApp\?\.storte \|\| \[\]\) : \[\],/,
     'e nella scheda Instagram, solo a chi amministra il server');
   const APP = leggi('src/web/public/app.js');
-  const admin = APP.slice(APP.indexOf('function vistaAdminContenuto()'), APP.indexOf('function vistaAdminContenuto()') + 3000);
+  // la funzione intera, fino alla sua chiusura: una finestra fissa si accorciava a ogni carta nuova
+  const daAdmin = APP.indexOf('function vistaAdminContenuto()');
+  const admin = APP.slice(daAdmin, APP.indexOf('\n}\n', daAdmin));
   assert.match(admin, /const storte = stato\.storte\?\.length \?/);
   assert.match(admin, /\$\{avviso\}\$\{storte\}/);
   const ig = APP.slice(APP.indexOf('async function caricaInstagram()'), APP.indexOf('async function caricaTgLogin()'));
