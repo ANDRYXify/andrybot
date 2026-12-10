@@ -41,6 +41,18 @@ questa non è una cosa da ricordarsi: il cancello boccia una riga pubblica senza
 traduzione, una traduzione staccata dalla sua riga, o una che dice numeri e
 comandi diversi da quelli della riga italiana.
 
+## 2026-12-10
+
+- [importante] Il bot in chat fa quello che gli chiedono: scrive al posto di chi chiede i comandi che accendi tu, con i permessi di quella persona, e poi conferma. È spento finché non lo accendi. [vai: personalita]
+  en: The chat bot does what it's asked: it types the commands you switch on for whoever asks, with that person's permissions, then confirms. It stays off until you switch it on.
+  es: El bot del chat hace lo que le piden: escribe por quien lo pide los comandos que enciendas, con los permisos de esa persona, y luego confirma. Está apagado hasta que lo enciendas.
+  > Il bot che fa, non che spiega
+  > Apri Personalità → Il bot agisce, accendilo e scegli i comandi e chi può chiederli. «Metti in coda Bohemian Rhapsody» diventa la canzone in coda: il bot dice cosa fa, poi conferma. Lì scegli anche quanto sono lunghe le risposte e in che lingua.
+  en> A bot that does, not explains
+  en> Open Personality → The bot takes action, switch it on and pick the commands and who can ask for them. “Queue Bohemian Rhapsody” becomes the song in the queue: the bot says what it's doing, then confirms. There you also choose how long replies are and in which language.
+  es> Un bot que hace, no que explica
+  es> Abre Personalidad → El bot actúa, enciéndelo y elige los comandos y quién puede pedirlos. «Pon en cola Bohemian Rhapsody» se convierte en la canción en la cola: el bot dice lo que hace y luego confirma. Ahí eliges también qué tan largas son las respuestas y en qué idioma.
+
 ## 2026-12-09
 
 - Nella demo, «Guarda cosa succede» mostra davvero quello che hai incollato, anche un comando solo; l'esempio si carica col tasto «Carica un esempio». Niente viene salvato. [vai: moduli]
@@ -61,15 +73,6 @@ comandi diversi da quelli della riga italiana.
 - Il bot in chat resta sul pezzo: a una domanda legge solo quello che sai e che c'entra, segue il discorso di adesso e non quello di mezz'ora fa, e se rispondi a una sua riga sa di quale parli.
   en: The chat bot stays on topic: for a question it reads only what you know that is relevant, follows the current conversation, not one from half an hour ago, and knows which line you reply to.
   es: El bot del chat va al grano: ante una pregunta lee solo lo que sabes y viene al caso, sigue la conversación de ahora y no la de hace media hora, y sabe a qué línea suya respondes.
-- [importante] Il bot in chat può fare quello che gli chiedono: scrive al posto di chi chiede i comandi che spunti tu, con i permessi di quella persona. È spento finché non lo accendi. [vai: personalita]
-  en: The chat bot can do what it's asked: it types the commands you tick for whoever asks, with that person's permissions. It stays off until you switch it on.
-  es: El bot del chat puede hacer lo que le piden: escribe por quien lo pide los comandos que marques, con los permisos de esa persona. Está apagado hasta que lo enciendas.
-  > Il bot che fa, non che spiega
-  > Apri Personalità → Il bot agisce, accendilo e spunta i comandi. «Mi metti questa canzone?» diventa la canzone in coda, non «scrivi !sr». Un comando riservato ai moderatori resta riservato anche quando lo scrive il bot.
-  en> A bot that does, not explains
-  en> Open Personality → The bot takes action, switch it on and tick the commands. “Can you play this song?” becomes the song in the queue, not “type !sr”. A command reserved for moderators stays reserved when the bot types it too.
-  es> Un bot que hace, no que explica
-  es> Abre Personalidad → El bot actúa, enciéndelo y marca los comandos. «¿Me pones esta canción?» se convierte en la canción en la cola, no en «escribe !sr». Un comando reservado a los moderadores sigue reservado aunque lo escriba el bot.
 
 ## 2026-11-23
 

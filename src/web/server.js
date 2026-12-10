@@ -123,7 +123,7 @@ import { normalizza as normalizzaStudio, pesa as pesaStudio, LIMITI as LIMITI_ST
 import { seedStreamer } from '../features/seed.js';
 import { eDelKit } from '../features/seed.js';
 import { vivo as comandoVivo } from '../features/comandi-registro.js';
-import { catalogo as catalogoAgente, pulisci as pulisciAgente } from '../features/agente.js';
+import { catalogo as catalogoAgente, pulisci as pulisciAgente, confermaBase as confermaAgente, LIVELLI_AGENTE } from '../features/agente.js';
 import * as vip from '../features/vip.js';
 import * as telegram from '../features/telegram.js';
 import * as cartaLive from '../features/cartalive.js';
@@ -8237,8 +8237,10 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     if (b.internet !== undefined) out.internet = !!b.internet;
     // IA locale: risposte più naturali auto-addestrate (default accesa)
     if (b.iaLocale !== undefined) out.iaLocale = !!b.iaLocale;
-    // il bot che agisce: acceso o no, e i comandi che puo' scrivere per conto di chi chiede (docs/AGENTE.md)
-    if (b.agente !== undefined) out.agente = pulisciAgente(b.agente);
+    // il bot che agisce (docs/AGENTE.md): acceso o no, i comandi che puo' scrivere per conto
+    // di chi chiede, chi puo' chiederli, come risponde e la frase di conferma. Si fonde con
+    // quello che c'e': chi salva un pezzo solo non cancella gli altri.
+    if (b.agente !== undefined) out.agente = pulisciAgente({ ...(s.settings?.agente || {}), ...(b.agente && typeof b.agente === 'object' ? b.agente : {}) });
     // notifica live TikTok (rilevamento best-effort + annuncio)
     if (b.tiktok !== undefined) {
       const tk = b.tiktok || {};
@@ -11420,7 +11422,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   // scrivere per conto di chi chiede, e quelli che lo streamer ha spuntato.
   app.get('/api/streamer/agente', requireLogin, wrap(async (req, res) => {
     const login = currentUser(req).login;
-    res.json({ agente: pulisciAgente(streamers.get(login)?.settings?.agente), catalogo: catalogoAgente(login) });
+    res.json({ agente: pulisciAgente(streamers.get(login)?.settings?.agente), catalogo: catalogoAgente(login), livelli: LIVELLI_AGENTE, confermaBase: confermaAgente(login) });
   }));
 
   app.get('/api/streamer/comandi-pronti', requireLogin, wrap(async (req, res) => {

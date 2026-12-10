@@ -63,6 +63,7 @@ import * as motoreBattute from './features/battute-motore.js';
 import * as model from './ai/model.js';
 import * as brainpy from './ai/brainpy.js';
 import { createMessageHandler, attesaUmana, rispostaComandoSemplice } from './features/handler.js';
+import * as agente from './features/agente.js';
 import { voceKick } from './kick/voce.js';
 import { ChatYoutube } from './youtube/chat.js';
 import { voceYoutube } from './youtube/voce.js';
@@ -1578,7 +1579,13 @@ export class BotManager {
   // vedono da soli), e ci passa il comando che il bot scrive per conto di
   // qualcuno (_comandoPerConto): una strada sola, cosi' il comando per conto
   // incontra gli stessi spenti, riservati e attese di quello scritto a mano.
+  //
+  // Torna le chiamate ancora in corso (quelle che vanno in rete, come Spotify o
+  // Twitch): chi scrive per conto aspetta quelle prima di dire se il comando ha
+  // parlato. Chi passa di qui per un messaggio normale non le guarda.
   _comandi(login, msg, parla, { perConto = false } = {}) {
+    const attese = [];
+    const tieni = (p) => { if (p && typeof p.then === 'function') attese.push(p); return p; };
     // «Quello che ti sei costruito vince»: se questo e' un comando che lo
     // streamer ha gia' suo (comando semplice o Modulo), i comandi PRONTI non lo
     // vedono nemmeno. Un solo vaglio qui in cima, invece di una guardia dentro
@@ -1590,7 +1597,7 @@ export class BotManager {
     // nessuno, e uno riservato risponde dicendo a chi e' riservato invece di
     // tacere. Un posto solo, cosi' vale anche per le famiglie che verranno.
     const vaglio = suo ? null : registro.preparaComando(login, msg);
-    if (vaglio?.rifiuta) { aChi(msg, parla)(vaglio.messaggio); return; }
+    if (vaglio?.rifiuta) { aChi(msg, parla)(vaglio.messaggio); return attese; }
     if (!suo && !vaglio?.salta) {
     // Il testo scritto davvero resta accanto a quello tradotto: il tag delle
     // emote di Twitch conta i caratteri su quello, e un comando rinominato ne
@@ -1599,12 +1606,12 @@ export class BotManager {
     // lo scudo: !permetti nome, l'uscita dal trattenimento degli account nuovi.
     // Solo su Twitch, dove il trattenimento esiste.
     if (!msg.piattaforma || msg.piattaforma === 'twitch') {
-      this.antibot?.tryComando?.(cmdMsg, parla)?.catch((e) => log.error(`#${login} scudo:`, e?.message || e));
+      tieni(this.antibot?.tryComando?.(cmdMsg, parla)?.catch((e) => log.error(`#${login} scudo:`, e?.message || e)));
       // le modalita' della chat a tempo: !soloemote 5m, !messaggiunici, !soloabbonati
-      if (this.modalita) modalitaFeat.tryComando(this.modalita, cmdMsg, parla).catch((e) => log.error(`#${login} modalità:`, e?.message || e));
+      if (this.modalita) tieni(modalitaFeat.tryComando(this.modalita, cmdMsg, parla).catch((e) => log.error(`#${login} modalità:`, e?.message || e)));
     }
     // i premi a tempo: !tempi (cosa corre e quanto manca), !tempi stop per i mod
-    premiTempo.tryComando(this.premiTempo, cmdMsg, parla).catch((e) => log.error(`#${login} premi a tempo:`, e?.message || e));
+    tieni(premiTempo.tryComando(this.premiTempo, cmdMsg, parla).catch((e) => log.error(`#${login} premi a tempo:`, e?.message || e)));
     // minigiochi: !dado, !slot, !trivia, ...
     try { games.tryGame(cmdMsg, parla); }
     catch (e) { log.error(`#${login} giochi:`, e?.message || e); }
@@ -1639,8 +1646,8 @@ export class BotManager {
     catch (e) { log.error(`#${login} muro:`, e?.message || e); }
     // comandi base pronti (!so/!shoutout, !followage, !uptime): opt-out e mai
     // sopra ai comandi/Moduli creati dallo streamer (quelli vincono).
-    comandibase.tryComando(this.helix, cmdMsg, parla)
-      .catch((e) => log.error(`#${login} comandi base:`, e?.message || e));
+    tieni(comandibase.tryComando(this.helix, cmdMsg, parla)
+      .catch((e) => log.error(`#${login} comandi base:`, e?.message || e)));
     // minigiochi webcam (!mima/!nonridere/!reaction/!battaglia, !sfida): avviano
     // i giochi nell'overlay tracking. Deterministico; solo se il tracking è acceso.
     try { trackinggiochi.tryComando(this.effects, cmdMsg, parla); }
@@ -1649,19 +1656,19 @@ export class BotManager {
     try { comandichat.tryComando(cmdMsg, parla); }
     catch (e) { log.error(`#${login} comandi-chat:`, e?.message || e); }
     // comandi VIP (mod/streamer): !vip @nome [durata], !unvip, !viplista
-    vip.tryVipCommand(this.helix, cmdMsg, parla).catch((e) => log.error(`#${login} vip:`, e?.message || e));
+    tieni(vip.tryVipCommand(this.helix, cmdMsg, parla).catch((e) => log.error(`#${login} vip:`, e?.message || e)));
     // sondaggi & predizioni Twitch (mod/streamer) — add-on Effetti & Punti canale
-    sondaggi.trySondaggio(this.helix, cmdMsg, parla).catch((e) => log.error(`#${login} sondaggi:`, e?.message || e));
+    tieni(sondaggi.trySondaggio(this.helix, cmdMsg, parla).catch((e) => log.error(`#${login} sondaggi:`, e?.message || e)));
     // richieste musicali via Spotify (!sr, !song) — add-on Richieste Musicali
-    songrequest.trySongRequest(cmdMsg, parla).catch((e) => log.error(`#${login} songrequest:`, e?.message || e));
+    tieni(songrequest.trySongRequest(cmdMsg, parla).catch((e) => log.error(`#${login} songrequest:`, e?.message || e)));
     // il negozio del canale (!negozio, !compra, !borsa): si paga con le monete.
     // Gli servono Twitch, gli overlay e i Moduli per far partire quello che si
     // compra, e se il canale e' in onda su una piattaforma qualunque (la chat di
     // YouTube esiste solo in diretta, quindi da li' lo e' per costruzione).
-    negozio.tryComando(cmdMsg, parla, {
+    tieni(negozio.tryComando(cmdMsg, parla, {
       helix: this.helix, effetti: this.effects, moduli: this.modules,
       live: msg.piattaforma === 'youtube' ? true : this.inOnda(login),
-    }).catch((e) => log.error(`#${login} negozio:`, e?.message || e));
+    }).catch((e) => log.error(`#${login} negozio:`, e?.message || e)));
     // citazioni (!cita) — lo shoutout (!so) lo gestisce comandibase qui sopra
     try { quotes.tryQuoteCommand(msg, parla); } catch (e) { log.error(`#${login} citazioni:`, e?.message || e); }
     // Le battute: prima il serbatoio del canale, che e' istantaneo e sicuro. Il
@@ -1703,8 +1710,9 @@ export class BotManager {
     catch (e) { log.error(`#${login} effetti:`, e?.message || e); }
 
     // moduli: automazioni dello streamer (comando/parola/primo messaggio).
-    try { this.modules?.onMessage(msg, parla); }
+    try { tieni(this.modules?.onMessage(msg, parla)); }
     catch (e) { log.error(`#${login} moduli:`, e?.message || e); }
+    return attese;
   }
 
   // UN COMANDO SCRITTO PER CONTO DI CHI L'HA CHIESTO (docs/AGENTE.md). La
@@ -1713,16 +1721,25 @@ export class BotManager {
   // monete, non torna al cervello — passa solo dalla strada dei comandi. Le
   // emote del messaggio vero non c'entrano col testo nuovo: le loro posizioni
   // indicherebbero altre lettere.
+  //
+  // LA CONFERMA LA DA' IL BOT. Il cervello ha gia' detto l'intenzione («ok, ci
+  // provo»); quello che e' successo lo dice il comando con la sua frase («in
+  // coda: …», «e' riservato ai moderatori»). Se il comando, finite le sue
+  // chiamate, non ha detto niente, il bot scrive la sua riga: «ho scritto !x per
+  // te», vera per costruzione.
   async _comandoPerConto(login, msg, testo, parla) {
     if (!String(testo || '').startsWith('!')) return;
     const tags = msg.tags ? { ...msg.tags } : msg.tags;
     if (tags) { delete tags.emotes; delete tags['kick-emote']; }
     const cmd = { ...msg, text: testo, testoScritto: undefined, tags, perConto: true };
-    try { if (await gamesbridge.tryGamesBridge(cmd, parla)) return; }
+    let detto = false;
+    const voce = (...a) => { detto = true; return parla(...a); };
+    try { if (await gamesbridge.tryGamesBridge(cmd, voce)) return; }
     catch (e) { log.error(`#${login} giochi (per conto):`, e?.message || e); }
     const semplice = rispostaComandoSemplice(cmd);
-    if (semplice) parla(semplice);
-    this._comandi(login, cmd, parla, { perConto: true });
+    if (semplice) voce(semplice);
+    await Promise.allSettled(this._comandi(login, cmd, voce, { perConto: true }) || []);
+    if (!detto) parla(agente.confermaPer(login, msg.display || msg.user, testo));
   }
 
   // Pool degli ascolti live lato server. Per ogni streamer attivo che ha

@@ -270,7 +270,7 @@ test('il discorso in corso comincia dopo l’ultima pausa lunga, e non va oltre 
     'le righe prima di una pausa di dieci minuti, o di mezz’ora fa, sono un altro discorso');
 });
 
-test('la riga del bot a cui si risponde arriva anche se è uscita dalle ultime', () => {
+test('la riga a cui si risponde sta sempre in testa, anche se è uscita dalle ultime o se c’è già', () => {
   riga('consiglio: prendi lo scudo prima del ponte', 3, { bot: true });
   for (let i = 0; i < 10; i++) riga(`riga di chat numero ${i}`, 2 - i / 10, { chi: `utente${i}` });
   const padre = { testo: 'consiglio: prendi lo scudo prima del ponte', io: true };
@@ -279,4 +279,6 @@ test('la riga del bot a cui si risponde arriva anche se è uscita dalle ultime',
   assert.deepEqual(storia[0], { nome: 'io', testo: padre.testo, io: true }, 'la riga a cui si risponde è in testa');
   const ancora = cervello._storiaRecente(CHAT, 'ok', { padre: { testo: 'riga di chat numero 9', io: false } });
   assert.equal(ancora.filter((x) => x.testo === 'riga di chat numero 9').length, 1, 'se c’è già non entra due volte');
+  assert.equal(ancora[0].testo, 'riga di chat numero 9', 'e anche se c’è già, sta in testa: il cervello prende quella come la riga a cui ci si riferisce');
+  assert.equal(ancora.length, 8);
 });

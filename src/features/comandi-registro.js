@@ -83,7 +83,11 @@ export const MODULI = {
 //                               attese, a testa e per tutti, sono quelle vere
 //     spegnibile: false,        non si puo' spegnere (si puo')
 //     rinominabile: false,      non si puo' rinominare (si puo')
-//     riservabile: false }      resta al livello di serie (si puo' alzare)
+//     riservabile: false,       resta al livello di serie (si puo' alzare)
+//     argomenti: { canzone: 'testo, max 100' } }
+//                               i limiti di quello che segue la parola, per il
+//                               bot che agisce (docs/AGENTE.md); {} se non ne
+//                               legge (di serie un testo facoltativo)
 //
 // Poi servono due cose sole, e i cancelli te le ricordano:
 //   · un gestore che conosca quell'id nel file della famiglia;
@@ -241,7 +245,7 @@ export const COMANDI = [
     cosa: ['Dice una battuta del serbatoio del canale. Mod e streamer le aggiungono con !battuta aggiungi.',
       'Tells a joke from the channel\'s bank. Mods and streamer add them with !battuta aggiungi.',
       'Cuenta un chiste del depósito del canal. Mods y streamer los añaden con !battuta aggiungi.'], attesa: 5 },
-  { id: 'so', modulo: 'base', nomi: ['so', 'shoutout'], titolo: ['Shoutout', 'Shoutout', 'Shoutout'], chi: 'mod',
+  { id: 'so', modulo: 'base', nomi: ['so', 'shoutout'], argomenti: { canale: 'utente' }, titolo: ['Shoutout', 'Shoutout', 'Shoutout'], chi: 'mod',
     cosa: ['Fa lo shoutout a un altro canale.', 'Gives a shoutout to another channel.', 'Hace un shoutout a otro canal.'] },
   { id: 'followage', modulo: 'base', nomi: ['followage', 'daquanto'], titolo: ['Da quanto segui', 'How long you\'ve followed', 'Desde cuándo sigues'],
     cosa: ['Dice da quanto tempo una persona segue il canale. Con un nome dopo il comando, lo dice di quella persona.', 'Says how long someone has followed the channel. With a name after the command, it says it about that person.', 'Dice desde cuándo una persona sigue el canal. Con un nombre después del comando, lo dice de esa persona.'],
@@ -256,7 +260,7 @@ export const COMANDI = [
     } },
   { id: 'prossima', modulo: 'base', nomi: ['prossima', 'next', 'schedule', 'proxima'], titolo: ['La prossima diretta', 'The next stream', 'El próximo directo'],
     cosa: ['Dice quando è la prossima diretta, dalla settimana o dal Programma di Twitch, come hai scelto nelle preferenze.', 'Says when the next stream is, from your week or from the Twitch Schedule, as you chose in your preferences.', 'Dice cuándo es el próximo directo, desde tu semana o desde el Programa de Twitch, como elegiste en tus preferencias.'] },
-  { id: 'uptime', modulo: 'base', nomi: ['uptime'], titolo: ['Da quanto sei in diretta', 'How long you\'ve been live', 'Cuánto llevas en directo'],
+  { id: 'uptime', modulo: 'base', nomi: ['uptime'], argomenti: {}, titolo: ['Da quanto sei in diretta', 'How long you\'ve been live', 'Cuánto llevas en directo'],
     cosa: ['Dice da quanto è cominciata la diretta.', 'Says how long ago the stream started.', 'Dice cuándo empezó el directo.'] },
   { id: 'bit', modulo: 'base', nomi: ['bit', 'bits', 'classificabit'], titolo: ['La classifica dei Bit', 'The Bits leaderboard', 'La clasificación de Bits'],
     cosa: ['Mostra chi ha messo più Bit e a che posto sei tu. Puoi chiedere oggi, settimana, mese, anno o sempre.', 'Shows who cheered the most Bits and where you stand. You can ask for today, week, month, year or all time.', 'Muestra quién ha puesto más Bits y en qué puesto estás. Puedes pedir hoy, semana, mes, año o siempre.'] },
@@ -289,9 +293,9 @@ export const COMANDI = [
   { id: 'predizione', modulo: 'sondaggi', nomi: ['predizione', 'prediction', 'pronostico'], titolo: ['Predizione', 'Prediction', 'Predicción'], chi: 'mod',
     cosa: ['Apre una predizione. Con «vince» la risolve, con «annulla» rimborsa.', 'Opens a prediction. With «vince» it resolves, with «annulla» it refunds.', 'Abre una predicción. Con «vince» la resuelve, con «annulla» reembolsa.'] },
 
-  { id: 'sr', modulo: 'musica', nomi: ['sr', 'songrequest', 'richiedi', 'canzone'], titolo: ['Richiedi una canzone', 'Request a song', 'Pide una canción'],
+  { id: 'sr', modulo: 'musica', nomi: ['sr', 'songrequest', 'richiedi', 'canzone'], argomenti: { canzone: 'testo, max 100' }, titolo: ['Richiedi una canzone', 'Request a song', 'Pide una canción'],
     cosa: ['Mette un brano nella coda di Spotify.', 'Puts a track in the Spotify queue.', 'Pone un tema en la cola de Spotify.'] },
-  { id: 'song', modulo: 'musica', nomi: ['song', 'brano', 'np', 'nowplaying'], titolo: ['Cosa sta suonando', 'What\'s playing', 'Qué está sonando'],
+  { id: 'song', modulo: 'musica', nomi: ['song', 'brano', 'np', 'nowplaying'], argomenti: {}, titolo: ['Cosa sta suonando', 'What\'s playing', 'Qué está sonando'],
     cosa: ['Dice il brano in riproduzione.', 'Says the track that is playing.', 'Dice el tema que está sonando.'] },
 
   // LE MODALITA' DELLA CHAT A TEMPO: quello che Twitch accende e basta, qui si
@@ -508,6 +512,7 @@ export function elenco(channel) {
       regole: c.gioco || null,
       titolo: c.titolo,
       cosa: c.cosa,
+      argomenti: c.argomenti || null,
       costa: !!c.costa,
       ...atteseDi(c, cfg),
       spegnibile: spegnibile(c),

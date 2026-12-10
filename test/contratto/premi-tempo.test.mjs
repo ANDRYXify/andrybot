@@ -46,7 +46,7 @@ test('il motore e\' acceso, ascolta le modalita\' della chat, riprende e si speg
 });
 
 test('!tempi vale anche su Kick: sta fuori dal blocco solo Twitch', () => {
-  const blocco = tra(BOT, "    if (!msg.piattaforma || msg.piattaforma === 'twitch') {\n      this.antibot?.tryComando", '\n    }\n');
+  const blocco = tra(BOT, "    if (!msg.piattaforma || msg.piattaforma === 'twitch') {\n      tieni(this.antibot?.tryComando", '\n    }\n');
   assert.doesNotMatch(blocco, /premiTempo\.tryComando/);
   assert.match(BOT, /premiTempo\.tryComando\(this\.premiTempo, cmdMsg, parla\)/);
 });

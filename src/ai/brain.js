@@ -541,8 +541,11 @@ export class Brain {
   // E SE SI RISPONDE A UNA MIA RIGA, QUELLA RIGA C'E'. Chi usa «rispondi» su una
   // cosa detta dal bot sta parlando di quella; in una chat veloce pero' era gia'
   // uscita dalle ultime otto, e il bot riceveva «sì, proprio quello» senza sapere
-  // cosa. `padre` e' la riga a cui si risponde: se nel discorso non c'e', entra in
-  // testa.
+  // cosa. `padre` e' la riga a cui si risponde, e sta SEMPRE in testa: il
+  // cervello prende la riga in testa come quella a cui ci si riferisce. Se e' gia'
+  // fra le ultime, si sposta in testa (non entra due volte); lasciata al suo
+  // posto, il cervello avrebbe preso l'ultima riga del bot, che di solito e' la
+  // stessa ma non sempre.
   _storiaRecente(channel, testoCorrente, { padre = null, adesso = Date.now() } = {}) {
     try {
       const corr = this._norm(testoCorrente);
@@ -569,9 +572,10 @@ export class Brain {
         });
       }
       const pt = padre ? String(padre.testo || '').replace(/\s+/g, ' ').trim() : '';
-      const ultime = out.slice(-8);
-      if (!pt || ultime.some((x) => this._norm(x.testo) === this._norm(pt.slice(0, 160)))) return ultime;
-      return [{ nome: padre.io ? 'io' : String(padre.nome || 'utente').slice(0, 24), testo: pt.slice(0, 160), io: !!padre.io }, ...out.slice(-7)];
+      if (!pt) return out.slice(-8);
+      const lui = this._norm(pt.slice(0, 160));
+      const altre = out.filter((x) => this._norm(x.testo) !== lui);
+      return [{ nome: padre.io ? 'io' : String(padre.nome || 'utente').slice(0, 24), testo: pt.slice(0, 160), io: !!padre.io }, ...altre.slice(-7)];
     } catch { return []; }
   }
 
@@ -1248,6 +1252,7 @@ export class Brain {
         const risposta = await brainpy.rispondi({
           web,   // quello che ha trovato: materiale da dire con parole sue
           strumenti: offerti, esito: decisa,
+          preferenze: agente.preferenzeDi(channel),   // come lo streamer vuole le risposte (frasi, lingua, tacere, chiedere)
           via: 'bot',   // la chat pubblica è del BOT, non di Lei (nel repository del cervello)
           canale: streamer.display || channel, canaleId: channel,
           login: user, nome, testo: text, tono, conoscenza,
@@ -1262,7 +1267,10 @@ export class Brain {
         // sono per un cervello spento o lento; a uno che ha detto «meglio di no»
         // non si mette in bocca una frase di riserva, ne' gli si fa fare niente.
         if (decisa.decisione === 'taci') return null;
-        const comandi = agente.comandiDa(decisa.azioni, offerti);
+        // Quello che torna si ricontrolla contro quello che si era offerto E contro
+        // quello che vale adesso per la stessa persona: il cervello ci ha messo
+        // qualche secondo, e lo streamer puo' aver spento uno strumento intanto.
+        const comandi = offerti.length ? agente.comandiDa(decisa.azioni, offerti, agente.strumentiPer(channel, msg), decisa.decisione) : [];
         if (esito) esito.comandi = comandi;
         if (risposta) {
           // IL MOTORE INTERNO E' RICORDARSI. Se la risposta e' nata da qualcosa

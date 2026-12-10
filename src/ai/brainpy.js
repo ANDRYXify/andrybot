@@ -78,7 +78,7 @@ let ultimaPersona = 0;                 // quando ha chiesto l'ultima persona
 const RISPETTO_MS = 60_000;            // per quanto il bot smette di rimuginare dopo
 export const staPensando = () => pensando > 0;
 
-export async function rispondi({ canale, canaleId, login, nome, testo, tono, conoscenza, scheda, stile, storia, situazione, timeoutMs, modo, nomeBot, spunto, lineeGuida, web, via, compito, ruolo, iniziativa, sfondo, strumenti, esito } = {}) {
+export async function rispondi({ canale, canaleId, login, nome, testo, tono, conoscenza, scheda, stile, storia, situazione, timeoutMs, modo, nomeBot, spunto, lineeGuida, web, via, compito, ruolo, iniziativa, sfondo, strumenti, preferenze, esito } = {}) {
   if (!canale || !login || !testo) return null;
   // Il lavoro di sfondo si fa da parte anche quando NON c'e' nessuno che pensa
   // in questo istante: se una persona ha chiesto qualcosa nell'ultimo minuto, la
@@ -97,11 +97,11 @@ export async function rispondi({ canale, canaleId, login, nome, testo, tono, con
   _insegna = null;
   pensando++;
   try {
-    return await _rispondi({ canale, canaleId, login, nome, testo, tono, conoscenza, scheda, stile, storia, situazione, timeoutMs, modo, nomeBot, spunto, lineeGuida, web, via, compito, ruolo, iniziativa, strumenti, esito });
+    return await _rispondi({ canale, canaleId, login, nome, testo, tono, conoscenza, scheda, stile, storia, situazione, timeoutMs, modo, nomeBot, spunto, lineeGuida, web, via, compito, ruolo, iniziativa, strumenti, preferenze, esito });
   } finally { pensando--; }
 }
 
-async function _rispondi({ canale, canaleId, login, nome, testo, tono, conoscenza, scheda, stile, storia, situazione, timeoutMs, modo, nomeBot, spunto, lineeGuida, web, via, compito, ruolo, iniziativa, strumenti, esito } = {}) {
+async function _rispondi({ canale, canaleId, login, nome, testo, tono, conoscenza, scheda, stile, storia, situazione, timeoutMs, modo, nomeBot, spunto, lineeGuida, web, via, compito, ruolo, iniziativa, strumenti, preferenze, esito } = {}) {
   const rotta = via === 'bot' ? '/bot' : '/chat';
   const attesa = timeoutMs || TIMEOUT_CHAT;
   const ac = new AbortController();
@@ -118,6 +118,7 @@ async function _rispondi({ canale, canaleId, login, nome, testo, tono, conoscenz
         conoscenza, scheda, stile, storia, situazione, modo, nome_bot: nomeBot, spunto,
         linee_guida: lineeGuida, web, compito: compito || undefined, ruolo: ruolo || undefined, iniziativa: iniziativa || undefined,
         strumenti: strumenti?.length ? strumenti : undefined,   // i comandi che puo' far fare (docs/AGENTE.md)
+        preferenze: preferenze || undefined,   // come lo streamer vuole le risposte nel suo canale
         timeout_s: Math.max(2, Math.floor((attesa * 0.8) / 1000)),
       }),
       signal: ac.signal,
