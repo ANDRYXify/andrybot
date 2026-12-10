@@ -47,10 +47,10 @@ const esc = (s) => String(s ?? '')
 // una volta sola, per non sembrare un altro prodotto nel momento peggiore.
 const MANO_INLINE = (() => {
   const via = join(dirname(fileURLToPath(import.meta.url)), 'public', 'vendor', 'font',
-    'permanentmarker-normal-400-latin.woff2');
+    'socialbot-mano-400.woff');
   const b64 = readFileSync(via).toString('base64');
-  return `@font-face{font-family:'Permanent Marker';font-style:normal;font-weight:400;`
-    + `font-display:swap;src:url(data:font/woff2;base64,${b64}) format('woff2')}`;
+  return `@font-face{font-family:'SocialBot Mano';font-style:normal;font-weight:400;`
+    + `font-display:swap;src:url(data:font/woff;base64,${b64}) format('woff')}`;
 })();
 
 const CHIARO = dichiarazioni(TOKEN, 'chiaro');

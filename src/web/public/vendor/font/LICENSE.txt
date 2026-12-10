@@ -10,6 +10,8 @@ incorporata in un sito web.
   https://fonts.google.com/specimen/Instrument+Serif
 - Zen Kaku Gothic New — Copyright (c) Yoshimichi Ohira
   https://fonts.google.com/specimen/Zen+Kaku+Gothic+New
+- SocialBot Mano — Copyright (c) 2026 Andrea Taliento. Scritto a mano per SocialBot:
+  non e' sotto la OFL, e' del progetto.
 - Permanent Marker — Copyright (c) Font Diner
   https://fonts.google.com/specimen/Permanent+Marker
 

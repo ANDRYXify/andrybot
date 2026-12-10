@@ -43,6 +43,9 @@ comandi diversi da quelli della riga italiana.
 
 ## 2026-12-10
 
+- I titoli, i bottoni e le etichette del sito sono scritti con la calligrafia di chi fa SocialBot, lettera per lettera a mano. I testi lunghi restano nel carattere di prima, per leggerli bene.
+  en: Titles, buttons and labels across the site are now in the handwriting of the person who makes SocialBot, drawn letter by letter. Long text keeps the old typeface so it stays easy to read.
+  es: Los títulos, botones y etiquetas del sitio están escritos con la letra de quien hace SocialBot, letra a letra a mano. Los textos largos siguen con la tipografía de antes, para leerlos bien.
 - [importante] Il bot in chat fa quello che gli chiedono: scrive al posto di chi chiede i comandi che accendi tu, con i permessi di quella persona, e poi conferma. È spento finché non lo accendi. [vai: personalita]
   en: The chat bot does what it's asked: it types the commands you switch on for whoever asks, with that person's permissions, then confirms. It stays off until you switch it on.
   es: El bot del chat hace lo que le piden: escribe por quien lo pide los comandos que enciendas, con los permisos de esa persona, y luego confirma. Está apagado hasta que lo enciendas.
