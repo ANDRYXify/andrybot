@@ -63,3 +63,11 @@ test('dal file esportato alle impostazioni', () => {
   assert.equal(S.daFile({ formato: 1, dati: {} }), null);
   assert.equal(S.daFile('testo'), null);
 });
+
+test('anche una voce che portasse un segreto intero (una voce vecchia, scritta a mano) non lo rimette', () => {
+  const voce = { prima: { overlayKey: { c: true, v: 'trapelata' }, apiKey: { c: false }, tono: { c: true, v: 'serio' } } };
+  const indietro = S.comeEra({ overlayKey: 'nuova', apiKey: 'chiave-di-adesso', tono: 'allegro' }, voce);
+  assert.equal(indietro.overlayKey, 'nuova');
+  assert.equal(indietro.apiKey, 'chiave-di-adesso', 'e non la toglie nemmeno');
+  assert.equal(indietro.tono, 'serio');
+});

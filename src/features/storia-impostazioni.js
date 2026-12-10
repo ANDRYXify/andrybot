@@ -83,6 +83,7 @@ export function annota(login, prima, dopo, { chi = '', ora = Date.now(), come = 
 export function comeEra(adesso, voce) {
   const out = { ...adesso };
   for (const [k, x] of Object.entries(voce?.prima || {})) {
+    if (SEGRETI[k]?.includes('')) continue;   // un segreto intero non si muove mai, in nessun verso
     if (x.c) out[k] = conSegretiDiAdesso(k, x.v, adesso?.[k]);
     else delete out[k];
   }
