@@ -104,6 +104,7 @@ import { montaContatti } from './rotte-contatti.js';
 import * as perContoDb from '../features/per-conto.js';
 import { ritiraTutto } from '../features/revoca.js';
 import * as storiaImp from '../features/storia-impostazioni.js';
+import * as provaGenerale from '../features/prova-generale.js';
 import { daiSocial } from '../features/ingresso-aiuto.js';
 import { avvisoPer, legaLeSessioni, utenteAperto } from './rotte-ingresso.js';
 import { creaIngresso, contoApribile } from '../features/ingresso.js';
@@ -4589,6 +4590,7 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
     prova('musica', () => canaleHa(login, 'musica') && comandoVivo(login, 'sr'));
     prova('spotify', () => spotify.collegato(login));
     prova('overlayVisto', () => (s ? !!s.settings?.overlayVisto : undefined));
+    prova('provaFatta', () => provaGenerale.fatta(login) || contaDirette(login) > 0);
     // i moduli del kit di partenza lasciati com'erano non sono «comandi tuoi»
     prova('comandi', () => comandiDb.list(login).length + modulesDb.list(login).filter((m) => !eDelKit(m)).length);
     prova('paginaPubblicata', () => linkPage.get(login)?.attiva === true);
@@ -7848,6 +7850,23 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   }));
 
   // Prova un alert / la chat / un widget nell'overlay.
+  // LA PROVA GENERALE (features/prova-generale.js): un alert all'overlay aperto
+  // e una riga del bot in chat. Si vede solo cio' che si puo' sapere da qui:
+  // l'overlay e' aperto (c'e' chi ascolta), il bot ha la chat per parlare.
+  app.post('/api/streamer/prova-generale', requireOwner, wrap(async (req, res) => {
+    const login = currentUser(req).login;
+    const overlay = !!effects.hasClients(login);
+    if (overlay) { try { manager.alerts?.prova(login, 'follow'); } catch { /* resta l'esito del collegamento */ } }
+    const chat = !!manager.puoParlare?.(login);
+    if (chat) manager.say(login, provaGenerale.FRASE[linguaChat(login)] || provaGenerale.FRASE.it);
+    const e = provaGenerale.segna(login, provaGenerale.esito({ overlay, chat }));
+    res.json(e);
+  }));
+  app.get('/api/streamer/prova-generale', requireOwner, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(provaGenerale.ultima(currentUser(req).login) || { ok: false, mai: true });
+  });
+
   app.post('/api/alert/prova', requireOwner, wrap(async (req, res) => {
     const login = currentUser(req).login;
     const kind = [...ALERT_KINDS, 'chat', 'ultimoFollower', 'ultimoSub'].includes(req.body?.kind) ? req.body.kind : null;

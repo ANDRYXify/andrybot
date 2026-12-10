@@ -43,6 +43,9 @@ comandi diversi da quelli della riga italiana.
 
 ## 2026-12-10
 
+- Nella scheda Stato c’è la prova generale: un alert finto nel tuo overlay e una riga del bot in chat, per sapere prima della diretta che arriva tutto.
+  en: The Status tab has a dress rehearsal: a fake alert in your overlay and a line from the bot in chat, so you know before going live that everything arrives.
+  es: En la pestaña Estado está el ensayo general: una alerta falsa en tu overlay y una línea del bot en el chat, para saber antes del directo que llega todo.
 - In Personalità → Il bot agisce trovi cosa ha fatto il bot per conto degli spettatori: chi l’ha chiesto, con quali parole, il comando e com’è andata.
   en: In Personality → The bot takes action you see what the bot did for viewers: who asked, in what words, the command and how it went.
   es: En Personalidad → El bot actúa ves lo que hizo el bot por los espectadores: quién lo pidió, con qué palabras, el comando y cómo fue.

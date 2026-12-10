@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { AVVISI_ID, PROVE_ID, GIORNI_PRIMA, PAUSA_PROVE, eProva, avvisiAperti, rispondi, risposteDi, RIMANDI } from '../../src/features/cosa-manca.js';
 
 // Un canale a cui manca tutto quello che il catalogo sa guardare.
-const TUTTO = { permessiMancanti: 2, botSpento: true, musica: true, spotify: false, overlayVisto: false, comandi: 0, paginaPubblicata: false, settimanaVuota: true };
+const TUTTO = { permessiMancanti: 2, botSpento: true, musica: true, spotify: false, overlayVisto: false, provaFatta: false, comandi: 0, paginaPubblicata: false, settimanaVuota: true };
 const ORA = Date.parse('2026-09-26T12:00:00Z');
 
 test('a chi non e\' il proprietario non arriva niente, qualunque cosa manchi', () => {
@@ -22,7 +22,7 @@ test('al proprietario arriva tutto quello che manca, nell\'ordine in cui conta',
 });
 
 test('fatta la cosa, l\'avviso sparisce da se\'', () => {
-  const fatti = { ...TUTTO, permessiMancanti: 0, botSpento: false, spotify: true, overlayVisto: true, comandi: 3, paginaPubblicata: true, settimanaVuota: false };
+  const fatti = { ...TUTTO, permessiMancanti: 0, botSpento: false, spotify: true, overlayVisto: true, provaFatta: true, comandi: 3, paginaPubblicata: true, settimanaVuota: false };
   assert.deepEqual(avvisiAperti({ proprietario: true, fatti, adesso: ORA }), []);
   assert.deepEqual(avvisiAperti({ proprietario: true, fatti: { ...fatti, musica: false, spotify: false }, adesso: ORA }), [], 'senza la Musica, Spotify non manca');
 });
@@ -55,7 +55,7 @@ test('l\'interruttore li spegne tutti, e le impostazioni sporche non passano', (
 // «HAI GIA' PROVATO...?» Un canale entrato da un mese, a cui non manca niente e
 // che non ha mai usato niente di quello che il catalogo sa guardare.
 const MESE = ORA - 30 * 86_400_000;
-const A_POSTO = { permessiMancanti: 0, botSpento: false, musica: false, overlayVisto: true, comandi: 3, paginaPubblicata: true, settimanaVuota: false };
+const A_POSTO = { permessiMancanti: 0, botSpento: false, musica: false, overlayVisto: true, provaFatta: true, comandi: 3, paginaPubblicata: true, settimanaVuota: false };
 const MAI = Object.fromEntries(PROVE_ID.map((id) => [id, false]));
 const aperti = (o = {}) => avvisiAperti({ proprietario: true, fatti: { ...A_POSTO, provato: MAI }, dal: MESE, adesso: ORA, ...o });
 

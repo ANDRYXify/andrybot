@@ -472,6 +472,10 @@ const AVVISI_MANCA = {
     titolo: L('Il tuo overlay non l’hai ancora aperto', 'You have not opened your overlay yet', 'Todavía no has abierto tu overlay'),
     testo: L('Alert, chat a schermo e obiettivi compaiono in diretta quando metti il link dell’overlay nel programma con cui trasmetti.', 'Alerts, on-screen chat and goals show up live once you put the overlay link in the program you stream with.', 'Alertas, chat en pantalla y objetivos aparecen en directo cuando pones el enlace del overlay en el programa con el que emites.'),
   }),
+  prova: () => ({
+    titolo: L('Fai la prova generale', 'Do a dress rehearsal', 'Haz el ensayo general'),
+    testo: L('Prima della diretta: un alert finto nel tuo overlay e una riga del bot in chat, per vedere che arriva tutto. Un tasto, nella scheda Stato.', 'Before going live: a fake alert in your overlay and a line from the bot in chat, to see that everything arrives. One button, in the Status tab.', 'Antes del directo: una alerta falsa en tu overlay y una línea del bot en el chat, para ver que llega todo. Un botón, en la pestaña Estado.'),
+  }),
   comandi: () => ({
     titolo: L('Non hai ancora un comando tuo', 'You do not have a command of your own yet', 'Todavía no tienes un comando tuyo'),
     testo: L('Un comando come !social o !orari risponde da solo in chat: lo scrivi una volta e non lo ripeti più.', 'A command like !social or !schedule answers in chat by itself: you write it once and never repeat it.', 'Un comando como !social o !horario responde solo en el chat: lo escribes una vez y no lo repites más.'),
@@ -531,7 +535,7 @@ const AVVISI_PROVA = {
     testo: L('Per un volantino, un adesivo o lo schermo della diretta: con le tue forme, i tuoi colori e il tuo logo, e prima di scaricarlo lo rileggiamo.', 'For a flyer, a sticker or your stream screen: with your shapes, colors and logo, and we read it back before you download it.', 'Para un folleto, una pegatina o la pantalla del directo: con tus formas, tus colores y tu logo, y lo releemos antes de que lo descargues.'),
   }),
 };
-const AVVISI_SCHEDA = { permessi: 'stato', 'bot-spento': 'stato', musica: 'musica', overlay: 'alert', comandi: 'moduli', pagina: 'pagina', settimana: 'settimana' };
+const AVVISI_SCHEDA = { permessi: 'stato', 'bot-spento': 'stato', musica: 'musica', overlay: 'alert', prova: 'stato', comandi: 'moduli', pagina: 'pagina', settimana: 'settimana' };
 const PROVE_SCHEDA = { grafiche: 'grafiche', effetti: 'effetti', muro: 'alert', consolify: 'consolify', discord: 'ruoli', telegram: 'telegram', donazioni: 'donazioni', giochi: 'giochi', conoscenza: 'conoscenza', emote: 'emote', qr: 'qr' };
 const schedaAvviso = (x) => AVVISI_SCHEDA[x] || PROVE_SCHEDA[x];
 const MANCA_DOPO_MS = 12000;
@@ -2798,6 +2802,7 @@ function _demoGet(via) {
       { trasporto: 'discord', posto: 'annunci', stato: 'mandato', errore: '', tentativi: 1, ts: Date.now() - 3_600_000, streamer: 'andryx_demo' },
       { trasporto: 'telegram', posto: 'Gruppo vecchio', stato: 'perso', errore: 'Forbidden: bot was kicked from the group chat', tentativi: 0, ts: Date.now() - 3_600_000, streamer: 'andryx_demo' },
     ] },
+    '/api/streamer/prova-generale': { overlay: true, chat: true, ok: true, mancano: [], ts: Date.now() - 3_600_000 },
     '/api/streamer/impostazioni/storia': { voci: [
       { id: 'd1', ts: Date.now() - 600_000, chi: 'andryx_demo', come: 'salvato', chiavi: ['tono', 'frasi'] },
       { id: 'd2', ts: Date.now() - 86_400_000, chi: 'lucaplays', come: 'salvato', chiavi: ['paroleVietate'] },
@@ -12728,6 +12733,7 @@ function pannelloStato() {
   return pannello('stato', `
     ${bannerMod}${cardChatKO}${cardPermessi}${cardScope}
     ${cartaAdessoHtml()}
+    ${proprietario ? cartaProvaGenerale() : ''}
     <div class="carta">
       <h2>${L('Il tuo bot', 'Your bot', 'Tu bot')}</h2>
       <div class="riga-interruttore spazio-sopra">
@@ -13522,6 +13528,38 @@ async function caricaSpontanee() {
         <div class="meta">${esc(v.testo)}</div>
       </div>
     </li>`).join('');
+}
+
+function cartaProvaGenerale() {
+  return `<div class="carta" id="carta-prova-generale">
+      <h2>${_hIco(ICO.fulmine)}${L('La prova generale', 'The dress rehearsal', 'El ensayo general')}</h2>
+      <p>${L('Apri il tuo overlay nel programma con cui trasmetti, poi premi qui: arriva un alert finto sullo schermo e il bot scrive una riga in chat. Se vedi tutte e due le cose, sei pronto per la diretta.', 'Open your overlay in the program you stream with, then press here: a fake alert shows up on screen and the bot writes a line in chat. If you see both, you are ready to go live.', 'Abre tu overlay en el programa con el que transmites y pulsa aquí: llega una alerta falsa a la pantalla y el bot escribe una línea en el chat. Si ves las dos cosas, estás listo para el directo.')}</p>
+      <p class="spazio-sopra"><button type="button" class="btn" id="btn-prova-generale">${L('Fai la prova', 'Run the rehearsal', 'Hacer el ensayo')}</button></p>
+      <div id="esito-prova-generale" aria-live="polite"></div>
+    </div>`;
+}
+function esitoProvaGeneraleHtml(e) {
+  if (!e || e.mai) return '';
+  const riga = (si, ok, no) => `<li><span class="badge ${si ? 'verde' : 'rosso'}">${si ? '✓' : '✗'}</span> ${si ? ok : no}</li>`;
+  return `<ul class="lista-voci spazio-sopra">
+    ${riga(e.overlay, L('L’overlay è aperto e ha ricevuto l’alert.', 'The overlay is open and got the alert.', 'El overlay está abierto y recibió la alerta.'), L('L’overlay non è aperto da nessuna parte: copia il suo link dalla scheda Alert e mettilo come sorgente browser.', 'The overlay is not open anywhere: copy its link from the Alerts tab and add it as a browser source.', 'El overlay no está abierto en ningún sitio: copia su enlace desde la pestaña Alertas y ponlo como fuente de navegador.'))}
+    ${riga(e.chat, L('Il bot ha scritto in chat.', 'The bot wrote in chat.', 'El bot escribió en el chat.'), L('Il bot non è in chat: guarda che sia acceso e che abbia i permessi, qui sopra.', 'The bot is not in chat: check it is on and has its permissions, above.', 'El bot no está en el chat: mira que esté encendido y tenga los permisos, aquí arriba.'))}
+  </ul>${e.ok ? `<p class="suggerimento">${L('Prova riuscita: sei pronto. Puoi rifarla quando vuoi.', 'Rehearsal passed: you are ready. You can run it again anytime.', 'Ensayo superado: estás listo. Puedes repetirlo cuando quieras.')}</p>` : ''}`;
+}
+async function caricaProvaGenerale() {
+  const box = document.getElementById('esito-prova-generale'); if (!box) return;
+  try { box.innerHTML = esitoProvaGeneraleHtml(await api('/api/streamer/prova-generale')); } catch { box.innerHTML = ''; }
+  const b = document.getElementById('btn-prova-generale');
+  if (!b || b.dataset.collegato) return;
+  b.dataset.collegato = '1';
+  b.addEventListener('click', () => conErrore(async () => {
+    b.disabled = true;
+    try {
+      const e = await api('/api/streamer/prova-generale', { method: 'POST', body: {} });
+      box.innerHTML = esitoProvaGeneraleHtml(e);
+      if (e.ok) { toast(L('Prova generale riuscita ✓', 'Dress rehearsal passed ✓', 'Ensayo general superado ✓')); stato = await api('/api/me'); }
+    } finally { b.disabled = false; }
+  }));
 }
 
 async function caricaStoriaImpostazioni() {
@@ -40405,7 +40443,7 @@ async function conErrore(fn) {
 
 function caricaDatiScheda(id) {
   if (schedaBloccata(id)) return;
-  if (id === 'stato') caricaAdesso();
+  if (id === 'stato') { caricaAdesso(); caricaProvaGenerale(); }
   if (id === 'account') { caricaStoriaImpostazioni(); caricaPasskey(); caricaSicurezza(); caricaModeratori(); caricaRichiesteMod(); caricaMieRichieste(); caricaPiattaforme(); caricaCodiciPosta(); caricaRecensione(); collegaCancella(); collegaAvvisiManca(); caricaCollegamenti(); caricaPreferenze(); }
   if (id === 'personalizza') { disegnaGenerali(); disegnaMenuMisura(); disegnaAspetto(); }
   if (id === 'avatar') caricaMente3d();

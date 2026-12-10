@@ -28,6 +28,8 @@ export const AVVISI = [
   { id: 'bot-spento', scheda: 'stato', manca: (f) => f.botSpento === true },
   { id: 'musica', scheda: 'musica', manca: (f) => f.musica === true && f.spotify === false },
   { id: 'overlay', scheda: 'alert', manca: (f) => f.overlayVisto === false },
+  // la prova generale (features/prova-generale.js), o una diretta gia' fatta
+  { id: 'prova', scheda: 'stato', manca: (f) => f.provaFatta === false },
   { id: 'comandi', scheda: 'moduli', manca: (f) => f.comandi === 0 },
   { id: 'pagina', scheda: 'pagina', manca: (f) => f.paginaPubblicata === false },
   { id: 'settimana', scheda: 'settimana', manca: (f) => f.settimanaVuota === true },
