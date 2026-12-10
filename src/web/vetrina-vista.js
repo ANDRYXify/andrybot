@@ -441,7 +441,7 @@ function configuratoreHtml(L, piani) {
       <span class="vt-conto-nota" data-nota>${L('solo il canone Base', 'Base fee only', 'solo la cuota Base')}</span>
       ${piani.pagamenti === false
         ? `<button type="button" class="vt-btn vt-btn-primo" disabled aria-describedby="vt-presto">${L('Presto', 'Soon', 'Pronto')}</button>
-      <span class="vt-conto-nota" id="vt-presto">${L('I pagamenti si aprono a breve: intanto l’Essenziale è gratis.', 'Payments open soon: meanwhile Essenziale is free.', 'Los pagos se abren pronto: mientras tanto Essenziale es gratis.')}</span>`
+      <span class="vt-conto-nota" id="vt-presto">${L('Intanto l’Essenziale è gratis.', 'Meanwhile Essenziale is free.', 'Mientras tanto Essenziale es gratis.')}</span>`
         : `<button type="button" class="vt-btn vt-btn-primo" data-vai>${L('Attiva', 'Activate', 'Activar')}</button>`}
       <span class="vt-risparmio" data-risp hidden></span>
     </div>
@@ -497,10 +497,10 @@ function avvisiHtml(L) {
     attesa: L('Pagamento in corso: appena Stripe conferma, il piano si accende da solo.', 'Payment in progress: as soon as Stripe confirms, the plan switches on by itself.', 'Pago en curso: en cuanto Stripe confirme, el plan se enciende solo.'),
     senzaPagamento: L('Non risulta nessun pagamento. Se hai pagato, scrivi ad andryxify.', 'No payment found. If you did pay, message andryxify.', 'No consta ningún pago. Si has pagado, escribe a andryxify.'),
     annullato: L('Pagamento annullato: nessun addebito.', 'Payment canceled: no charge.', 'Pago cancelado: sin cargo.'),
-    spenti: L('I pagamenti non sono ancora aperti: intanto l’Essenziale è gratis e senza scadenza.', 'Payments are not open yet: meanwhile Essenziale is free with no end date.', 'Los pagos aún no están abiertos: mientras tanto Essenziale es gratis y sin fecha de fin.'),
-    sospeso: L('C’è un pagamento non riuscito: sistemalo dal portale nel pannello, poi aggiungi quello che vuoi.', 'There is a failed payment: sort it out from the portal in the panel, then add whatever you want.', 'Hay un pago fallido: arréglalo desde el portal en el panel, luego añade lo que quieras.'),
-    erroreAcquisto: L('Il pagamento non si apre in questo momento: riprova fra poco.', 'Payment cannot open right now: try again in a bit.', 'El pago no se abre en este momento: inténtalo en un rato.'),
-    abbonati: L('Per attivare il tuo conto scegli un piano qui sotto: lo paghi con lo stesso conto, senza rifare l’accesso.', 'To activate your account pick a plan below: you pay with the same account, without logging in again.', 'Para activar tu cuenta elige un plan abajo: lo pagas con la misma cuenta, sin volver a entrar.'),
+    spenti: L('I pagamenti aprono presto: intanto l’Essenziale è gratis.', 'Payments open soon: meanwhile Essenziale is free.', 'Los pagos abren pronto: mientras tanto Essenziale es gratis.'),
+    sospeso: L('C’è un pagamento non riuscito: sistemalo dal pannello.', 'A payment failed: sort it out from the panel.', 'Un pago ha fallado: arréglalo desde el panel.'),
+    erroreAcquisto: L('Il pagamento non si apre: riprova fra poco.', 'Payment won’t open: try again soon.', 'El pago no se abre: inténtalo pronto.'),
+    abbonati: L('Scegli un piano qui sotto: lo paghi con il conto che hai già.', 'Pick a plan below: you pay with the account you already have.', 'Elige un plan abajo: lo pagas con la cuenta que ya tienes.'),
   };
   return '<div class="vt-avvisi" data-avvisi="' + esc(JSON.stringify(parole)) + '"></div>';
 }

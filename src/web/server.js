@@ -5726,16 +5726,21 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
     res.redirect(dcApi.urlAutorizzazione({ ...config.discordApp, state }));
   });
 
+  // Chi arriva su /accedi con un nome gia' suo: il proprietario dentro il
+  // pannello, o chi ha un conto in attesa e ha scelto di abbonarsi (la mail
+  // l'ha gia' verificata). Non e' un guardiano: /accedi resta aperta a tutti,
+  // questo dice solo per chi si paga.
+  function giaConUnNome(req) {
+    if (req.session?.user && isOwner(req)) return String(currentUser(req).login || '').toLowerCase();
+    return String(req.session?.abbonando?.login || '').toLowerCase();
+  }
   app.get('/accedi', wrap(async (req, res) => {
     if (!config.stripe.attivo) return res.redirect('/?pagamenti=spenti');   // paywall spento: la home dice perche'
     ricordaAcquisto(req, req.query);
-    // CHI HA GIA' UN NOME non rifa' l'ingresso: il proprietario dentro il
-    // pannello, o chi ha un conto in attesa e ha scelto di abbonarsi (la mail
-    // l'ha gia' verificata). Il carrello si riscuote qui, con QUEL conto; un
-    // nuovo giro da Twitch farebbe nascere un secondo conto e lascerebbe il
-    // primo ad aspettare.
-    const gia = req.session?.user && isOwner(req) ? String(currentUser(req).login || '').toLowerCase()
-      : String(req.session?.abbonando?.login || '').toLowerCase();
+    // CHI HA GIA' UN NOME non rifa' l'ingresso (vedi giaConUnNome): il
+    // carrello si riscuote qui, con QUEL conto; un nuovo giro da Twitch farebbe
+    // nascere un secondo conto e lascerebbe il primo ad aspettare.
+    const gia = giaConUnNome(req);
     if (gia) {
       const r = await riscuotiAcquisto(req, gia);
       if (r?.url) return res.redirect(r.url);

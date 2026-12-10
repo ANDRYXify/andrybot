@@ -61,9 +61,11 @@ test('/accedi manda alla porta chiesta, e ricorda prima di partire', () => {
 
 test('/accedi: chi ha gia\' un nome paga con quello, senza un nuovo giro da Twitch', () => {
   const accedi = fetta(SRV, "app.get('/accedi', wrap(async (req, res)", '\n  }));');
-  const gia = accedi.indexOf('req.session?.abbonando?.login');
-  assert.ok(gia > 0, 'il conto in attesa che ha scelto di abbonarsi si riconosce');
-  assert.ok(accedi.indexOf('isOwner(req)') > 0, 'e cosi\' il proprietario gia\' dentro il pannello');
+  const nome = fetta(SRV, 'function giaConUnNome(req)', '\n  }');
+  assert.match(nome, /req\.session\?\.abbonando\?\.login/, 'il conto in attesa che ha scelto di abbonarsi si riconosce');
+  assert.match(nome, /isOwner\(req\)/, 'e cosi\' il proprietario gia\' dentro il pannello');
+  const gia = accedi.indexOf('giaConUnNome(req)');
+  assert.ok(gia > 0, 'e /accedi glielo chiede');
   assert.ok(gia < accedi.indexOf('auth.authUrl'), 'prima si guarda chi c\'e\', poi (solo se non c\'e\' nessuno) si va da Twitch');
   assert.match(accedi, /riscuotiAcquisto\(req, gia\)/, 'il carrello si riscuote con QUEL conto');
   assert.match(accedi, /pagamenti=spenti/, 'e con i pagamenti spenti la home dice perche\'');
