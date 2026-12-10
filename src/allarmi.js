@@ -56,14 +56,45 @@ export function giudicaAggiornamento(e, ora = Date.now()) {
   if (e.esito === 'tornato indietro' || e.esito === 'fermo') {
     return { apri: { chiave: 'aggiorna-' + e.quando, oggetto: `l'aggiornamento è ${e.esito}`, testo: `L'aggiornamento automatico è ${e.esito}${e.motivo ? `: ${e.motivo}` : ''}. Il server gira sulla versione di prima; guarda il pannello admin.` }, chiudi: null };
   }
-  if (e.esito === 'aspetta una diretta' && ora - e.quando > ATTESA_MAX_MS) {
-    return { apri: { chiave: 'aggiorna-attesa', oggetto: 'gli aggiornamenti aspettano da troppo', testo: `Da più di ${Math.round(ATTESA_MAX_MS / 3600_000)} ore l'aggiornamento aspetta che nessuno sia in onda. C'è un canale sempre in diretta: aggiorna a mano in un momento tranquillo.` }, chiudi: null };
+  // Si conta dal primo rinvio, non dall'ultimo giro: ogni giro riscrive «quando».
+  if (e.esito === 'aspetta una diretta' && ora - (e.rimandatoDa || e.quando) > ATTESA_MAX_MS) {
+    return { apri: { chiave: 'aggiorna-attesa', oggetto: 'gli aggiornamenti aspettano da troppo', testo: `Da più di ${Math.round(ATTESA_MAX_MS / 3600_000)} ore l'aggiornamento aspetta che nessuno sia in onda. Al prossimo giro nell'ora con meno dirette (data/.ore-dirette) si aggiorna anche con qualcuno in onda; per farlo prima, a mano: aggiorna.sh --subito.` }, chiudi: null };
   }
   return { apri: null, chiudi: e.esito === 'aggiornato' ? 'aggiorna-attesa' : null };
 }
 export async function vediAggiornamento(e, opz = {}) {
   const g = giudicaAggiornamento(e, opz.ora);
-  if (g.chiudi) await rientro(g.chiudi, { oggetto: 'aggiornamento fatto', testo: 'Il server si è aggiornato: l\'allarme è rientrato.' }, opz);
+  if (g.chiudi) await rientro(g.chiudi, { oggetto: 'aggiornamento fatto', testo: e?.motivo ? `Il server si è aggiornato (${e.motivo}): l'allarme è rientrato.` : 'Il server si è aggiornato: l\'allarme è rientrato.' }, opz);
   if (g.apri) await allarme(g.apri.chiave, g.apri, opz);
+  return g;
+}
+
+// IL BOT RIAVVIATO PERCHE' NON RISPONDEVA (server/vigila.sh scrive
+// data/.vigila.json). Una volta per ogni riavvio: si ricorda l'ultimo detto.
+// La rinuncia (troppi riavvii in un'ora) e' un allarme aperto, che rientra al
+// primo giro in cui il bot e' di nuovo a posto.
+export function giudicaVigila(d, visto = 0) {
+  const u = d?.ultimo;
+  const quando = Number(u?.quando) * 1000;
+  if (!Number.isFinite(quando) || quando <= visto) return null;
+  const min = Math.max(1, Math.round((Number(u.striscia) || 0) / 2));
+  if (u.esito === 'rinuncia') {
+    return { quando, apri: { chiave: 'vigila-rinuncia', oggetto: 'il bot non risponde e non lo riavvio più', testo: `Il bot non risponde da circa ${min} minuti, e nell'ultima ora l'ho già riavviato ${(d.riavvii || []).length} volte: lo lascio com'è perché tu possa guardarlo (docker compose logs bot).` } };
+  }
+  return { quando, avvisa: { chiave: 'vigila-' + u.quando, oggetto: '🔁 SocialBot: il bot non rispondeva, l\'ho riavviato', testo: `Il bot non rispondeva da circa ${min} minuti: alle ${new Date(quando).toISOString().slice(11, 16)} UTC l'ho riavviato da solo. Adesso risponde.` } };
+}
+export async function vediVigila(d, { avvisa = avvisaAdmin, ora = Date.now() } = {}) {
+  const visto = Number(statoVivo.leggi(CASA, 'vigila-visto')?.quando) || 0;
+  const g = giudicaVigila(d, visto);
+  if (!g) {
+    if (aperto('vigila-rinuncia') && ora - visto > 10 * 60_000) await rientro('vigila-rinuncia', { oggetto: 'il bot risponde di nuovo', testo: 'Il bot è ripartito e risponde.' }, { avvisa });
+    return null;
+  }
+  statoVivo.scrivi(CASA, 'vigila-visto', { quando: g.quando });
+  if (g.apri) await allarme(g.apri.chiave, g.apri, { avvisa, ora });
+  if (g.avvisa) {
+    await rientro('vigila-rinuncia', { oggetto: 'il bot risponde di nuovo', testo: 'Il bot è ripartito e risponde.' }, { avvisa });
+    await avvisa(g.avvisa).catch(() => {});
+  }
   return g;
 }

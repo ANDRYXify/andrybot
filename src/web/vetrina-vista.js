@@ -495,7 +495,7 @@ function avvisiHtml(L) {
     altro: L('Errore di accesso: ', 'Login error: ', 'Error de acceso: '),
     pagato: L('Pagamento ricevuto: il tuo piano è attivo. Entra con il tuo account e lo trovi acceso.', 'Payment received: your plan is active. Log in with your account and you will find it on.', 'Pago recibido: tu plan está activo. Entra con tu cuenta y lo encontrarás activo.'),
     attesa: L('Pagamento in corso: appena Stripe conferma, il piano si accende da solo.', 'Payment in progress: as soon as Stripe confirms, the plan switches on by itself.', 'Pago en curso: en cuanto Stripe confirme, el plan se enciende solo.'),
-    senzaPagamento: L('Non risulta nessun pagamento. Se hai pagato, scrivi ad andryxify.', 'No payment found. If you did pay, message andryxify.', 'No consta ningún pago. Si has pagado, escribe a andryxify.'),
+    senzaPagamento: L('Non risulta nessun pagamento. Se hai pagato, scrivici da /contatti.', 'No payment found. If you did pay, write to us at /contatti.', 'No consta ningún pago. Si has pagado, escríbenos desde /contatti.'),
     annullato: L('Pagamento annullato: nessun addebito.', 'Payment canceled: no charge.', 'Pago cancelado: sin cargo.'),
     spenti: L('I pagamenti aprono presto: intanto l’Essenziale è gratis.', 'Payments open soon: meanwhile Essenziale is free.', 'Los pagos abren pronto: mientras tanto Essenziale es gratis.'),
     sospeso: L('C’è un pagamento non riuscito: sistemalo dal pannello.', 'A payment failed: sort it out from the panel.', 'Un pago ha fallado: arréglalo desde el panel.'),
@@ -991,13 +991,13 @@ const PIE_TESTI = {
   en: {
     mano: '<p><strong>I write SocialBot myself</strong>, and almost everything it does stays free. If it helps you and you feel like giving me a hand, you can: whatever amount you like, just once.</p>\n<a class="btn" href="/sostieni">Give a hand</a>',
     voce: '<p>SocialBot talks in your chat <strong>with your own account</strong>, and you stay in control.</p>',
-    guide: 'Guides', manuali: 'Manuals', novita: 'What’s new', privacy: 'Privacy &amp; security', termini: 'Terms of service',
+    guide: 'Guides', manuali: 'Manuals', novita: 'What’s new', privacy: 'Privacy &amp; security', termini: 'Terms of service', contatti: 'Contact',
     cookie: 'We only use a <strong>technical cookie</strong> to keep you signed in.\nNo tracking, no ads.', dettagli: 'Details', ok: 'Got it',
   },
   es: {
     mano: '<p><strong>SocialBot lo escribo yo</strong>, y casi todo lo que hace sigue siendo gratis. Si te sirve y te apetece echarme una mano, puedes: lo que quieras, una sola vez.</p>\n<a class="btn" href="/sostieni">Echar una mano</a>',
     voce: '<p>SocialBot habla en tu chat <strong>con tu propia cuenta</strong>, y el control siempre es tuyo.</p>',
-    guide: 'Guías', manuali: 'Manuales', novita: 'Novedades', privacy: 'Privacidad y seguridad', termini: 'Términos del servicio',
+    guide: 'Guías', manuali: 'Manuales', novita: 'Novedades', privacy: 'Privacidad y seguridad', termini: 'Términos del servicio', contatti: 'Contacto',
     cookie: 'Solo usamos una <strong>cookie técnica</strong> para mantener tu sesión abierta.\nNada de rastreo ni publicidad.', dettagli: 'Detalles', ok: 'Entendido',
   },
 };
@@ -1012,7 +1012,7 @@ function pieDi(l) {
   for (const g of PIE_GUIDE) { const x = guide.find((y) => y.id === g[0]); if (x) voci.push(a(new URL(urlGuida(l, x.slug)).pathname, g[k])); }
   return {
     mano: `<aside class="pie-mano">\n${t.mano}\n</aside>`,
-    pie: `<footer class="pie">\n${t.voce}\n<p class="pie-guide">${voci.join(' · ')}</p>\n<p class="pie-legale">${a(v.privacy, t.privacy)} · ${a(v.termini, t.termini)} · <a href="https://andryxify.it" rel="noopener">andryxify.it</a></p>\n</footer>`,
+    pie: `<footer class="pie">\n${t.voce}\n<p class="pie-guide">${voci.join(' · ')}</p>\n<p class="pie-legale">${a(v.privacy, t.privacy)} · ${a(v.termini, t.termini)} · ${a('/contatti?lang=' + l, t.contatti)} · <a href="https://andryxify.it" rel="noopener">andryxify.it</a></p>\n</footer>`,
     cookie: `<p>${t.cookie} <a href="${v.privacy}">${t.dettagli}</a></p>\n<button type="button" id="cookie-ok" class="btn">${t.ok}</button>`,
   };
 }

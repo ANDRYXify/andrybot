@@ -39,3 +39,31 @@ test('Twitch e Kick dello stesso canale sono due chat: ognuna ha il suo richiamo
   await gestore()(msg('youtube', 'sei'));
   assert.deepEqual(detti.slice(prima), ['@quattro evitiamo questo linguaggio qui 🙏', '@cinque evitiamo questo linguaggio qui 🙏']);
 });
+
+// Il richiamo parla la lingua della chat, e lo streamer lo puo' riscrivere o
+// spegnere: la frase fissa in italiano e' stata a lungo l'unica.
+const nuovoCanale = (nome, settings) => {
+  streamers.upsertApproved(nome, nome, '1');
+  streamers.setSettings(nome, { paroleVietate: ['brutta'], ...settings });
+  const detto = [];
+  const g = () => createMessageHandler({ chat: { say: (_c, t) => detto.push(t) }, botLogin: nome });
+  return { detto, scrive: (user) => g()({ channel: nome, user, display: user, text: 'che parola brutta', piattaforma: 'kick' }) };
+};
+
+test('una chat in inglese viene richiamata in inglese', async () => {
+  const c = nuovoCanale('inglese', { linguaTwitch: 'en' });
+  await c.scrive('bob');
+  assert.deepEqual(c.detto, ['@bob let’s keep the language clean here 🙏']);
+});
+
+test('la frase dello streamer prende il posto di quella di base, con il nome al posto di {user}', async () => {
+  const c = nuovoCanale('frase-propria', { linguaTwitch: 'es', richiamoVietate: '  ehi {user},\n niente parolacce da {utente}  ' });
+  await c.scrive('ana');
+  assert.deepEqual(c.detto, ['ehi ana, niente parolacce da ana']);
+});
+
+test('con il richiamo spento il bot tace, e al messaggio non risponde comunque', async () => {
+  const c = nuovoCanale('zitto', { richiamoAttivo: false, richiamoVietate: 'non deve uscire' });
+  await c.scrive('carlo');
+  assert.deepEqual(c.detto, []);
+});

@@ -200,6 +200,7 @@ const PUBBLICHE = new Map([
   ['POST /api/aiuto-accesso', 'la richiesta di aiuto: prova di lavoro bruciata, tetti per indirizzo e in tutto, una aperta per conto nello schema; non apre niente, e risponde uguale per un conto che c\'e\' e per uno che non c\'e\''],
   ['GET /api/aiuto-accesso/pratica', 'com\'e\' andata una richiesta, col numero di pratica (quasi 40 bit) e un tetto per indirizzo: solo lo stato e la riga del proprietario, mai il link'],
   ['POST /api/aiuto-accesso/usa', 'usa il link di sblocco: vale una volta, per un conto, per 24 ore (nello schema), e apre solo una sessione in attesa che deve attivare un fattore nuovo'],
+  ['GET /contatti', 'la pagina contatti: un modulo vuoto, non mostra niente di nessuno'],
   ['POST /api/ingresso/sfida', 'la prova di lavoro (docs/ACCESSO-SICURO.md): una sfida firmata, senza stato, che non apre niente da sola; col tetto per indirizzo'],
   ['POST /api/passkey/login/fine', 'il login non puo chiedere di essere gia loggati'],
   ['GET /cam', 'la pagina del telefono-fotocamera: un dispositivo una sessione non ce l\'ha, entra con un invito o un codice'],

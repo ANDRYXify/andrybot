@@ -1,3 +1,5 @@
+// © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
+// Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 // Il font SocialBot Mano dai riquadri scritti a mano. TrueType (glyf) + WOFF.
 // celle.json.gz: l'inchiostro di ogni riquadro del foglio in stampatello compilato a mano.
 // Rifà esattamente i due file serviti (stessi byte):

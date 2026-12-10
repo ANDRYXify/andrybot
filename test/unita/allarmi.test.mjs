@@ -66,6 +66,9 @@ test('l\'esito dell\'aggiornamento diventa allarme quando serve, e uno per giro'
   assert.equal(allarmi.giudicaAggiornamento({ esito: 'aspetta una diretta', quando: T }, T + allarmi.ATTESA_MAX_MS + 1).apri.chiave, 'aggiorna-attesa', 'aspettare per sempre no');
   assert.equal(allarmi.giudicaAggiornamento({ esito: 'aggiornato', quando: T }, T).chiudi, 'aggiorna-attesa', 'e quando arriva, l\'attesa rientra');
   assert.deepEqual(allarmi.giudicaAggiornamento(null, T), { apri: null, chiudi: null });
+  // ogni giro riscrive «quando»: l'attesa si conta dal primo rinvio
+  assert.equal(allarmi.giudicaAggiornamento({ esito: 'aspetta una diretta', quando: T + allarmi.ATTESA_MAX_MS, rimandatoDa: T }, T + allarmi.ATTESA_MAX_MS + 1).apri.chiave, 'aggiorna-attesa', 'un giro appena fatto non azzera l\'attesa');
+  assert.equal(allarmi.giudicaAggiornamento({ esito: 'aspetta una diretta', quando: T + allarmi.ATTESA_MAX_MS, rimandatoDa: T + 3600_000 }, T + allarmi.ATTESA_MAX_MS + 1).apri, null);
 });
 
 // ── Telegram: cosa si ritenta e cosa no ────────────────────────────────────

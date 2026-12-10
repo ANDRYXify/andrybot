@@ -100,6 +100,7 @@ import * as walkonFile from '../features/walkon-file.js';
 import { montaWalkon } from './rotte-walkon.js';
 import { montaIngresso } from './rotte-ingresso.js';
 import { montaAiutoAccesso } from './rotte-aiuto-accesso.js';
+import { montaContatti } from './rotte-contatti.js';
 import { daiSocial } from '../features/ingresso-aiuto.js';
 import { avvisoPer, legaLeSessioni, utenteAperto } from './rotte-ingresso.js';
 import { creaIngresso, contoApribile } from '../features/ingresso.js';
@@ -176,6 +177,7 @@ import * as preferenze from '../features/preferenze.js';
 import * as menuPersona from '../features/menu-persona.js';
 import * as aspettoPersona from '../features/aspetto-persona.js';
 import { origineLinguaChat, linguaChat } from '../features/lingua-canale.js';
+import { RICHIAMO_BASE, RICHIAMO_MAX } from '../features/moderation.js';
 import * as automatiche from '../features/automatiche.js';
 import * as campagne from '../features/campagne.js';
 import { paginaCampagna, titoloDi } from './campagna-vista.js';
@@ -1495,6 +1497,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
     s.settings = { ...s.settings, presente: presenteDi(s.settings) };
     // gli effetti degli eventi come partirebbero: un tuo effetto cancellato non resta scritto
     if (s.settings.effettiEventi) s.settings = { ...s.settings, effettiEventi: effettiEventiDi(login, s.settings.effettiEventi) };
+    if (s.status === 'disabled') s.sospensione = { motivo: String(statoVivo.leggi(login, 'sospensione')?.motivo || '') };
     return s;
   };
 
@@ -4668,6 +4671,7 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
       // La lingua della chat, letta dal posto solo: le anteprime del pannello
       // scrivono come scrivera' il bot, non come e' scritto il pannello.
       linguaChat: user ? linguaChat(user.login) : 'it',
+      richiamoBase: RICHIAMO_BASE[user ? linguaChat(user.login) : 'it'] || RICHIAMO_BASE.it,
       // l'indirizzo della pagina dei Pew come lo dice l'invito in scena: la
       // tela dello Studio lo scrive cosi', senza rifarselo
       paginaPew: user ? colpiMod.urlPaginaColpo(user.login).replace(/^https:\/\//, '') : '',
@@ -8411,6 +8415,10 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
         .map((p) => String(p).trim().toLowerCase().slice(0, 100))
         .filter(Boolean)
         .slice(0, 100);
+    }
+    if (b.richiamoAttivo !== undefined) out.richiamoAttivo = !!b.richiamoAttivo;
+    if (b.richiamoVietate !== undefined) {
+      out.richiamoVietate = String(b.richiamoVietate ?? '').replace(/\s+/g, ' ').trim().slice(0, RICHIAMO_MAX);
     }
     // anima: adatta la personalità al canale (autonomo) + proattività
     if (b.adattaCanale !== undefined) out.adattaCanale = !!b.adattaCanale;
@@ -13138,6 +13146,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   const PROVA_HTML = guscio.pagina('seconda-prova.html', '/seconda-prova');
   const PRIMO_HTML = guscio.pagina('primo-ingresso.html', '/primo-ingresso');
   const AIUTO_HTML = guscio.pagina('aiuto-accesso.html', '/aiuto-accesso');
+  const CONTATTI_HTML = guscio.pagina('contatti.html', '/contatti');
   const SBLOCCO_HTML = guscio.pagina('sblocca-accesso.html', '/sblocca-accesso');
   // «Sblocca con la passkey»: dove si apre l'app installata. La serve montaIngresso,
   // con le guardie delle altre pagine d'ingresso (docs/ACCESSO-SICURO.md, «L'app installata»).
@@ -13155,7 +13164,8 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       avvisaRichiesta(login, 'Un conto nuovo con la mail');
       return login;
     },
-    statoConto: (login) => ({ pending: 'attesa', approved: 'approvato' }[streamers.get(login)?.status] || ''),
+    statoConto: (login) => ({ pending: 'attesa', approved: 'approvato', disabled: 'sospeso' }[streamers.get(login)?.status] || ''),
+    motivoSospensione: (login) => String(statoVivo.leggi(login, 'sospensione')?.motivo || ''),
     risposteDi: (login) => {
       const s = streamers.get(login);
       const st = s?.settings || {};
@@ -13213,6 +13223,11 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     },
     mailDelConto: (login) => ingressoDb.fattore(login, 'mail')?.segreto || mailDi(login),
     linguaDi: (login) => linguaChat(login),
+  });
+  // Scriverci dal sito (/contatti): rotte in src/web/rotte-contatti.js.
+  montaContatti(app, {
+    wrap, requireAdmin, currentUser, store: ingressoDb, chiaveProva: segno('ingresso-prova', 'chiave'),
+    paginaContatti: CONTATTI_HTML, avvisaAdmin: (m) => recapito.avvisaAdmin(m), baseUrl: config.baseUrl, log,
   });
 
   // ---------------------------------------------------------- PASSKEY (WebAuthn)
@@ -13541,6 +13556,28 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     }).catch((e) => log.warn(`risposta alla richiesta di ${login}:`, e?.message || e));
   }
 
+  // IL MOTIVO DI UNA SOSPENSIONE (stato 'disabled'): lo scrive l'admin, lo
+  // legge chi e' sospeso nel pannello o alla porta, con la strada per tornare
+  // (/contatti). Allo streamer approvato che viene sospeso arriva anche un
+  // avviso; a chi era in attesa risponde gia' rispostaAllaRichiesta.
+  function sospensione(login, status, motivo, prima) {
+    if (status !== 'disabled') { statoVivo.togli(login, 'sospensione'); return; }
+    const m = String(motivo ?? '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 300);
+    statoVivo.scrivi(login, 'sospensione', { motivo: m, ts: Date.now() });
+    if (prima !== 'approved') return;
+    const perche = { it: m ? `Il motivo: ${m}` : '', en: m ? `The reason: ${m}` : '', es: m ? `El motivo: ${m}` : '' };
+    recapito.avvisaStreamer(login, {
+      chiave: 'sospeso-' + Date.now(),
+      oggetto: { it: 'Il tuo SocialBot è sospeso', en: 'Your SocialBot is suspended', es: 'Tu SocialBot está suspendido' },
+      testo: {
+        it: ['Il bot è uscito dal tuo canale.', perche.it, 'Per parlarne o riaverlo, scrivici dalla pagina contatti.'].filter(Boolean).join(' '),
+        en: ['The bot has left your channel.', perche.en, 'To talk about it or get it back, write to us from the contact page.'].filter(Boolean).join(' '),
+        es: ['El bot ha salido de tu canal.', perche.es, 'Para hablarlo o recuperarlo, escríbenos desde la página de contacto.'].filter(Boolean).join(' '),
+      },
+      link: config.baseUrl.replace(/\/+$/, '') + '/contatti?tema=sospeso',
+    }).catch((e) => log.warn(`avviso di sospensione a ${login}:`, e?.message || e));
+  }
+
   app.post('/api/admin/stato', requireAdmin, wrap(async (req, res) => {
     const login = String(req.body?.login || '').toLowerCase().trim();
     const status = String(req.body?.status || '');
@@ -13549,6 +13586,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     }
     const prima = streamers.get(login)?.status || '';
     streamers.setStatus(login, status);
+    sospensione(login, status, req.body?.motivo, prima);
     if (prima === 'pending' && (status === 'approved' || status === 'disabled')) rispostaAllaRichiesta(login, status === 'approved').catch(() => {});
     // Scelta MANUALE dell'admin: il sync col sito la rispetta (non la sovrascrive).
     // Passa { manuale:false } per rimettere lo streamer in automatico (torna a

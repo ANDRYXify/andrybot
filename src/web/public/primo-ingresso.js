@@ -48,6 +48,13 @@
         el('a', { classe: 'azione', href: '/ingresso' }, L('Entra', 'Sign in', 'Entrar')));
       return;
     }
+    if (d.conto.stato === 'sospeso') {
+      metti(el('h1', { testo: L('Il tuo conto è sospeso', 'Your account is suspended', 'Tu cuenta está suspendida') }),
+        d.conto.motivo ? el('p', { classe: 'grande', testo: L('Il motivo: ', 'The reason: ', 'El motivo: ') + d.conto.motivo }) : null,
+        el('p', { testo: L('Per parlarne o riaverlo, scrivici: rispondiamo a mano.', 'To talk about it or get it back, write to us: we reply by hand.', 'Para hablarlo o recuperarla, escríbenos: respondemos a mano.') }),
+        el('a', { classe: 'azione', href: '/contatti?tema=sospeso' }, L('Scrivici', 'Write to us', 'Escríbenos')));
+      return;
+    }
     const m = el('div', { classe: 'msg', role: 'status' });
     const salva = el('button', { classe: 'azione', id: 'btn-domande-salva', type: 'button' }, L('Salva le risposte', 'Save the answers', 'Guardar las respuestas'));
     salva.addEventListener('click', async () => {

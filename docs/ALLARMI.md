@@ -37,10 +37,29 @@ disco, basta la memoria del processo. Oggi suonano:
 | `backup-fuori` | la copia fuori dal server non parte | la prima copia riuscita |
 | `database` | la vigilanza vede il database non scrivibile | torna scrivibile |
 | `aggiorna-<istante>` | l'aggiornamento automatico è tornato indietro o fermo | (uno per giro) |
-| `aggiorna-attesa` | l'aggiornamento aspetta una diretta da più di 48 ore | il primo aggiornamento fatto |
+| `aggiorna-attesa` | l'aggiornamento aspetta una diretta da più di 48 ore (contate dal **primo** rinvio, `rimandatoDa`) | il primo aggiornamento fatto |
+| `vigila-rinuncia` | il bot non risponde e `server/vigila.sh` l'ha già riavviato 3 volte nell'ultima ora | il bot riparte e risponde |
 
 L'esito dell'aggiornamento si legge ogni dieci minuti da `data/aggiorna.json`
-(`giudicaAggiornamento`, pura).
+(`giudicaAggiornamento`, pura). Un riavvio fatto da `server/vigila.sh` non è un
+allarme ma un avviso, uno per riavviato (`giudicaVigila`, pura, da `data/.vigila.json`).
+
+### Il bot «malato» (`server/vigila.sh`)
+
+`restart: unless-stopped` rimette su il bot solo se il processo muore. Il vigile, un
+timer di systemd che gira ogni minuto (`bash server/vigila.sh --installa`, da root),
+lo riavvia quando il controllo di salute di Docker fallisce **6 volte di fila** (tre
+minuti). Non lo fa mentre l'aggiornamento riavvia lui (`data/.riavvio` fresco), né più
+di **3 volte in un'ora**: poi apre `vigila-rinuncia` e lo lascia com'è, da guardare.
+`VIGILA_SOGLIA` e `VIGILA_MAX_ORA` cambiano i due numeri.
+
+### Il canale sempre in onda
+
+Un aggiornamento rinviato per una diretta segna il primo rinvio in
+`data/.aggiorna-rimandato`. Dopo `ATTESA_TETTO_ORE` (48) si riavvia nell'ora UTC con
+meno dirette, che il bot misura ogni dieci minuti (`src/ore-dirette.js`, in
+`data/.ore-dirette`), anche con qualcuno in onda; l'esito lo dice e l'allarme rientra
+con quel motivo.
 
 ## Il backup fuori (`src/backup-fuori.js`)
 

@@ -43,6 +43,19 @@ comandi diversi da quelli della riga italiana.
 
 ## 2026-12-10
 
+- C’è una pagina Contatti, raggiungibile da ogni piè di pagina: scrivi una domanda, un problema o una richiesta sui tuoi dati, e ti rispondiamo a mano sul contatto che lasci.
+  en: There’s a Contact page, linked from every footer: write a question, a problem or a request about your data, and we reply by hand on the contact you leave.
+  es: Hay una página de Contacto, enlazada en cada pie de página: escribe una pregunta, un problema o una solicitud sobre tus datos, y te respondemos a mano en el contacto que dejes.
+- Se il tuo conto viene sospeso lo sai subito, con il motivo e il tasto per scriverci. Prima trovavi solo «accesso disabilitato».
+  en: If your account is suspended you know right away, with the reason and a button to write to us. Before, you only saw “access disabled”.
+  es: Si tu cuenta se suspende lo sabes enseguida, con el motivo y el botón para escribirnos. Antes solo veías «acceso desactivado».
+- Il richiamo a chi scrive una parola vietata parla la lingua della chat, e puoi riscriverlo con {user} o spegnerlo.
+  en: The call-out for whoever writes a banned word speaks your chat’s language, and you can rewrite it with {user} or switch it off.
+  es: El aviso a quien escribe una palabra prohibida habla el idioma del chat, y puedes reescribirlo con {user} o apagarlo.
+- Il benvenuto non dice più «è tutto pronto» se il bot non ha ancora il permesso di scrivere in chat: il primo passo è il tasto per darglielo.
+  en: The welcome no longer says “everything is ready” when the bot can’t write in chat yet: the first step is the button to allow it.
+  es: La bienvenida ya no dice «todo está listo» si el bot aún no puede escribir en el chat: el primer paso es el botón para permitirlo.
+- [privato] Il bot bloccato ma vivo si riavvia da solo (server/vigila.sh, al massimo tre volte l’ora) e un canale sempre in onda non ferma più gli aggiornamenti: dopo 48 ore si aggiorna nell’ora con meno dirette.
 - I titoli, i bottoni e le etichette del sito sono scritti con la calligrafia di chi fa SocialBot, lettera per lettera a mano. I testi lunghi restano nel carattere di prima, per leggerli bene.
   en: Titles, buttons and labels across the site are now in the handwriting of the person who makes SocialBot, drawn letter by letter. Long text keeps the old typeface so it stays easy to read.
   es: Los títulos, botones y etiquetas del sitio están escritos con la letra de quien hace SocialBot, letra a letra a mano. Los textos largos siguen con la tipografía de antes, para leerlos bien.

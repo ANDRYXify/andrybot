@@ -186,6 +186,11 @@ collaudo verde toglie il ricordo.
 niente, e quello a mano funziona come sempre. **Si toglie** con `bash
 server/aggiorna-da-solo.sh --togli`. `--stato` dice quando parte il prossimo.
 
+Un canale **sempre in onda** non ferma gli aggiornamenti per sempre: dopo 48 ore di
+rinvii (`ATTESA_TETTO_ORE`) il giro riavvia nell'ora con meno dirette anche con
+qualcuno in onda, e lo scrive nell'esito (docs/ALLARMI.md, «Il canale sempre in onda»).
+Il bot bloccato ma vivo lo riavvia `server/vigila.sh` (docs/ALLARMI.md, «Il bot malato»).
+
 ## Limiti onesti
 
 - Fra l'arrivo del server nuovo e il ricaricamento, una pagina vecchia che

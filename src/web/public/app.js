@@ -279,6 +279,8 @@ function impostazioni() {
     clipAutoSensibilita: typeof s.clipAutoSensibilita === 'number' ? s.clipAutoSensibilita
       : (typeof s.clipAutoSoglia === 'number' ? Math.min(10, Math.max(1, Math.round(11 - s.clipAutoSoglia / 5))) : 5),
     paroleVietate: Array.isArray(s.paroleVietate) ? s.paroleVietate : [],
+    richiamoAttivo: s.richiamoAttivo !== false,
+    richiamoVietate: typeof s.richiamoVietate === 'string' ? s.richiamoVietate : '',
     maiDire: Array.isArray(s.maiDire) ? s.maiDire : [],
     ascoltoLive: s.ascoltoLive === true,
     ascoltoSensibilita: typeof s.ascoltoSensibilita === 'number' ? s.ascoltoSensibilita : 5,
@@ -389,9 +391,9 @@ async function caricaStato() {
 
   apriDaIndirizzo();
   render();
-  esitoPortaDaStato();
   mostraNovita();
   window.SB_SPLASH_OFF?.();
+  esitoPortaDaStato();
   if (ASPETTO_FUGA && stato.user) apriMenuMisura('carta-aspetto');
   _registraVersione();
 
@@ -927,7 +929,7 @@ function esitoAcquistoDaIndirizzo() {
   const dentro = stato?.streamer?.status === 'approved';
   if (ab === '1') toast(L('Pagamento ricevuto: il tuo piano è attivo.', 'Payment received: your plan is active.', 'Pago recibido: tu plan está activo.') + (dentro ? '' : ' ' + L('Entra con il tuo account e lo trovi acceso.', 'Log in with your account and you will find it on.', 'Entra con tu cuenta y lo encontrarás activo.')));
   else if (ab === 'attesa') toast(L('Pagamento in corso: appena Stripe conferma, il piano si accende da solo.', 'Payment in progress: as soon as Stripe confirms, the plan switches on by itself.', 'Pago en curso: en cuanto Stripe confirme, el plan se enciende solo.'));
-  else if (ab) toast(L('Non risulta nessun pagamento. Se hai pagato, scrivi ad andryxify.', 'No payment found. If you did pay, message andryxify.', 'No consta ningún pago. Si has pagado, escribe a andryxify.'), 'errore');
+  else if (ab) toast(L('Non risulta nessun pagamento. Se hai pagato, scrivici da /contatti.', 'No payment found. If you did pay, write to us at /contatti.', 'No consta ningún pago. Si has pagado, escríbenos desde /contatti.'), 'errore');
   else if (ann === 'annullato') toast(L('Pagamento annullato: nessun addebito.', 'Payment canceled: no charge.', 'Pago cancelado: sin cargo.'));
   else if (ann === 'sospeso') toast(L('C’è un pagamento non riuscito: sistemalo dal portale qui sotto, poi aggiungi quello che vuoi.', 'There is a failed payment: sort it out from the portal below, then add whatever you want.', 'Hay un pago fallido: arréglalo desde el portal de abajo, luego añade lo que quieras.'), 'errore');
   else if (ann === 'errore') toast(L('Il pagamento non si apre in questo momento: riprova fra poco.', 'Payment cannot open right now: try again in a bit.', 'El pago no se abre en este momento: inténtalo en un rato.'), 'errore');
@@ -4658,15 +4660,18 @@ function mostraBenvenuto() {
   if (document.getElementById('benvenuto')) return;
   const nome = stato?.gestisce?.streamer || stato?.user?.display || stato?.user?.login || '';
   const passo = (ico, t, d) => `<li><span class="bv-ico">${_hIco(ico)}</span><div><strong>${t}</strong><p>${d}</p></div></li>`;
+  const senzaPermessi = stato.ruolo !== 'moderatore' && (stato.piattaforma || 'twitch') === 'twitch' && !stato.permessiOk;
   const el = document.createElement('div');
   el.id = 'benvenuto';
   el.className = 'bv-velo';
   el.innerHTML = `<div class="bv-carta" role="dialog" aria-modal="true" aria-labelledby="bv-tit">
     <span class="bv-occhiello">${L('Benvenuto', 'Welcome', 'Bienvenido')}</span>
-    <h2 id="bv-tit">${esc(nome) ? esc(nome) + ',' : ''} ${L('è tutto pronto', 'everything is ready', 'todo está listo')}</h2>
-    <p class="bv-intro">${L('Non devi configurare niente per cominciare. Ecco dove sei.', 'You don’t have to set up anything to begin. Here’s where you are.', 'No tienes que configurar nada para empezar. Esto es lo que hay.')}</p>
+    <h2 id="bv-tit">${esc(nome) ? esc(nome) + ',' : ''} ${senzaPermessi ? L('manca un passo', 'one step left', 'falta un paso') : L('è tutto pronto', 'everything is ready', 'todo está listo')}</h2>
+    <p class="bv-intro">${senzaPermessi ? L('Il bot non entra in chat finché Twitch non gli dà il permesso: un tasto, e poi non devi configurare altro.', 'The bot doesn’t join chat until Twitch gives it permission: one button, and then there’s nothing else to set up.', 'El bot no entra en el chat hasta que Twitch le dé permiso: un botón, y luego no tienes que configurar nada más.') : L('Non devi configurare niente per cominciare. Ecco dove sei.', 'You don’t have to set up anything to begin. Here’s where you are.', 'No tienes que configurar nada para empezar. Esto es lo que hay.')}</p>
     <ol class="bv-passi">
-      ${passo(ICO.spina, L('Il canale è collegato', 'Your channel is connected', 'Tu canal está conectado'),
+      ${senzaPermessi ? passo(ICO.chiave, L('Dai i permessi al bot', 'Give the bot its permissions', 'Dale los permisos al bot'),
+        L('Su Twitch concedi di <strong>leggere e scrivere in chat col tuo account</strong>: in chat comparirà il tuo nome, e puoi spegnerlo quando vuoi.', 'On Twitch, allow it to <strong>read and write in chat with your account</strong>: your name will show in chat, and you can switch it off anytime.', 'En Twitch permite <strong>leer y escribir en el chat con tu cuenta</strong>: aparecerá tu nombre, y puedes apagarlo cuando quieras.'))
+    : passo(ICO.spina, L('Il canale è collegato', 'Your channel is connected', 'Tu canal está conectado'),
         L('SocialBot scrive in chat <strong>col tuo account</strong>: in chat compare il tuo nome, e puoi spegnerlo quando vuoi.', 'SocialBot writes in chat <strong>with your account</strong>: your name shows in chat, and you can switch it off anytime.', 'SocialBot escribe en el chat <strong>con tu cuenta</strong>: aparece tu nombre, y puedes apagarlo cuando quieras.'))}
       ${passo(ICO.germoglio, L('L’Essenziale è già tuo, gratis', 'Essenziale is already yours, free', 'Essenziale ya es tuyo, gratis'),
         L('Comandi illimitati, moderazione con scudo anti-bot, overlay per la diretta e contatori a schermo. Per sempre, senza carta.', 'Unlimited commands, moderation with the anti-bot shield, stream overlay and on-screen counters. Forever, no card.', 'Comandos ilimitados, moderación con escudo anti-bot, overlay para el directo y contadores en pantalla. Para siempre, sin tarjeta.'))}
@@ -4674,7 +4679,7 @@ function mostraBenvenuto() {
         L('Giochi, musica, clip automatiche, comandi vocali: li accendi <strong>uno per uno, quando ti servono</strong> — e li spegni quando non ti servono più.', 'Games, music, automatic clips, voice commands: turn them on <strong>one by one, when you need them</strong> — and off when you don’t.', 'Juegos, música, clips automáticos, comandos por voz: los enciendes <strong>uno a uno, cuando los necesitas</strong> — y los apagas cuando no.'))}
     </ol>
     <div class="bv-azioni">
-      <button type="button" class="btn grande" data-bv="via">${L('Comincia', 'Get started', 'Empezar')}</button>
+      ${senzaPermessi ? `<a class="btn grande" href="/auth/permessi" data-bv="permessi">${L('Concedi i permessi su Twitch', 'Grant permissions on Twitch', 'Concede los permisos en Twitch')}</a>` : `<button type="button" class="btn grande" data-bv="via">${L('Comincia', 'Get started', 'Empezar')}</button>`}
       <button type="button" class="btn grande secondario" data-bv="extra">${L('Guarda gli extra', 'See the extras', 'Ver los extras')}</button>
     </div>
   </div>`;
@@ -4695,6 +4700,7 @@ function mostraBenvenuto() {
     const b = ev.target.closest('[data-bv]');
     if (!b && ev.target !== el) return;
     if (b?.dataset.bv === 'extra') { chiudi(); vaiAScheda('sottoscrizione'); return; }
+    if (b?.dataset.bv === 'permessi') { try { localStorage.setItem('benvenuto-visto', '1'); } catch {  } return; }
     chiudi();
   });
   document.addEventListener('keydown', function esc(ev) {
@@ -4747,8 +4753,11 @@ function vistaPending() {
 function vistaDisabilitato() {
   return `
     <div class="carta">
-      <h2>${_hIco(ICO.sonno)}${L('Accesso disabilitato', 'Access disabled', 'Acceso desactivado')}</h2>
-      <p>${L('Il tuo accesso a SocialBot è al momento disabilitato da andryxify. Se pensi sia un errore, contattalo.', 'Your access to SocialBot is currently disabled by andryxify. If you think this is a mistake, get in touch with him.', 'Tu acceso a SocialBot está desactivado por andryxify. Si crees que es un error, ponte en contacto con él.')}</p>
+      <h2>${_hIco(ICO.sonno)}${L('Il tuo SocialBot è sospeso', 'Your SocialBot is suspended', 'Tu SocialBot está suspendido')}</h2>
+      <p>${L('Il bot è uscito dal tuo canale: le tue impostazioni restano qui, ferme, finché non torna.', 'The bot has left your channel: your settings stay here, untouched, until it comes back.', 'El bot ha salido de tu canal: tus ajustes se quedan aquí, quietos, hasta que vuelva.')}</p>
+      ${stato.streamer?.sospensione?.motivo ? `<p><strong>${L('Il motivo', 'The reason', 'El motivo')}:</strong> ${esc(stato.streamer.sospensione.motivo)}</p>` : ''}
+      <p>${L('Per parlarne o riaverlo, scrivici: rispondiamo a mano.', 'To talk about it or get it back, write to us: we reply by hand.', 'Para hablarlo o recuperarlo, escríbenos: respondemos a mano.')}</p>
+      <p><a class="btn" href="/contatti?tema=sospeso">${L('Scrivici', 'Write to us', 'Escríbenos')}</a></p>
       ${rigaUscita()}
     </div>`;
 }
@@ -30395,7 +30404,7 @@ async function caricaSottoscrizione() {
   if (bp) bp.onclick = () => conErrore(async () => {
     const r = await api('/api/abbonamento/portale', { method: 'POST', body: {} });
     if (r?.url) location.href = r.url;
-    else toast(L('Portale non disponibile: scrivi ad andryxify e lo sistemiamo.', 'Portal not available: message andryxify and we’ll sort it out.', 'Portal no disponible: escribe a andryxify y lo arreglamos.'), 'errore');
+    else toast(L('Portale non disponibile: scrivici da /contatti e lo sistemiamo.', 'Portal not available: write to us at /contatti and we’ll sort it out.', 'Portal no disponible: escríbenos desde /contatti y lo arreglamos.'), 'errore');
   });
 }
 
@@ -37911,6 +37920,16 @@ function pannelloRegole() {
       <p>${L('Una per riga. Il bot', 'One per line. The bot', 'Una por línea. El bot')} <strong class="primo-piano">${L('non le dirà mai', 'will never say them', 'nunca las dirá')}</strong> ${L('e richiama chi le usa in chat.', 'and calls out anyone using them in chat.', 'y llama la atención a quien las usa en el chat.')}</p>
       <label class="campo" for="txt-vietate">${L('Elenco parole vietate', 'Banned words list', 'Lista de palabras prohibidas')}</label>
       <textarea id="txt-vietate" placeholder="${L('una parola per riga', 'one word per line', 'una palabra por línea')}">${esc(s.paroleVietate.join('\n'))}</textarea>
+      <div class="riga-interruttore spazio-sopra">
+        <label class="interruttore">
+          <input type="checkbox" id="chk-richiamo" ${s.richiamoAttivo ? 'checked' : ''}>
+          <span class="levetta"></span>
+        </label>
+        <span class="etichetta-stato">${L('Richiama in chat chi le scrive', 'Call out in chat whoever writes them', 'Llama la atención en el chat a quien las escribe')}</span>
+      </div>
+      <label class="campo spazio-sopra" for="txt-richiamo">${L('Il richiamo', 'The call-out', 'El aviso')}</label>
+      <input type="text" id="txt-richiamo" maxlength="200" value="${esc(s.richiamoVietate)}" placeholder="${esc(stato?.richiamoBase || '@{user} …')}">
+      <p class="suggerimento">${L('Vuoto = la frase che vedi in grigio, nella lingua della chat. {user} diventa il nome di chi ha scritto.', 'Empty = the greyed-out sentence, in your chat’s language. {user} becomes the name of whoever wrote.', 'Vacío = la frase que ves en gris, en el idioma del chat. {user} se convierte en el nombre de quien escribió.')}</p>
       <p class="spazio-sopra"><button class="btn" id="btn-salva-regole">${L('Salva', 'Save', 'Guardar')}</button></p>
     </div>
 
@@ -38472,6 +38491,8 @@ function attivaPiattaforma() {
   document.getElementById('btn-salva-regole')?.addEventListener('click', () => conErrore(async () => {
     await salvaImpostazioni({
       paroleVietate: righe(document.getElementById('txt-vietate').value),
+      richiamoAttivo: document.getElementById('chk-richiamo').checked,
+      richiamoVietate: document.getElementById('txt-richiamo').value,
     }, L('Regole salvate ✓', 'Rules saved ✓', 'Reglas guardadas ✓'));
   }));
 
@@ -40363,7 +40384,7 @@ function caricaDatiScheda(id) {
   if (id === 'follower') caricaFollower();
   if (id === 'sottoscrizione') caricaSottoscrizione();
   if (id === 'dirette') { caricaDirette(); caricaRecapiti(); }
-  if (id === 'admin' && stato.isAdmin) { caricaAiutiAdmin(); caricaTabellaAdmin(); caricaSalute(); caricaLicenza(); caricaBackup(); caricaRecensioniAdmin(); caricaAnima(); caricaLLM(); caricaVita(); caricaEcosistema(); }
+  if (id === 'admin' && stato.isAdmin) { caricaAiutiAdmin(); caricaContattiAdmin(); caricaTabellaAdmin(); caricaSalute(); caricaLicenza(); caricaBackup(); caricaRecensioniAdmin(); caricaAnima(); caricaLLM(); caricaVita(); caricaEcosistema(); }
 }
 
 const fmtGiornoMese = (g, m) => String(g).padStart(2, '0') + '/' + String(m).padStart(2, '0');
@@ -44751,6 +44772,11 @@ function vistaAdminContenuto() {
       <p>${L('Le richieste di aiuto. Accanto ai contatti scritti vedi se combaciano con quelli già collegati al conto. Sblocca solo dopo aver scritto alla persona su un contatto che combacia.', 'Help requests. Next to the written contacts you see whether they match the ones already linked to the account. Unlock only after writing to the person on a matching contact.', 'Las solicitudes de ayuda. Junto a los contactos escritos ves si coinciden con los ya vinculados a la cuenta. Desbloquea solo después de escribir a la persona en un contacto que coincida.')}</p>
       <div id="adm-aiuti" data-non-salva>${attesaHtml()}</div>
     </div>
+    <div class="carta" id="carta-contatti">
+      <h2>${_hIco(ICO.chat)}${L('Messaggi dal sito', 'Messages from the site', 'Mensajes del sitio')}</h2>
+      <p>${L('Quello che arriva dalla pagina Contatti. Rispondi tu, sul contatto che hanno lasciato.', 'What comes in from the Contact page. You reply, on the contact they left.', 'Lo que llega desde la página de Contacto. Respondes tú, en el contacto que dejaron.')}</p>
+      <div id="adm-contatti" data-non-salva>${attesaHtml()}</div>
+    </div>
     <div class="carta">
       <h2>${_hIco(ICO.corona)}${L('Pannello andryxify', 'andryxify panel', 'Panel de andryxify')}</h2>
       <p class="spazio-sopra">
@@ -45676,10 +45702,14 @@ async function caricaTabellaAdmin() {
           await api('/api/admin/stato', { method: 'POST', body: { login, status: btn.dataset.stato || 'approved', manuale: false } });
           toast(L(`${login} torna in automatico (sync col sito).`, `${login} back to auto (site sync).`, `${login} vuelve a automático (sync del sitio).`));
         } else {
-          if (azione === 'disabled' && !(await chiediSe({ titolo: L(`Disabilito ${login}?`, `Disable ${login}?`, `¿Deshabilito a ${login}?`),
-            testo: L('Il bot esce dal suo canale. Lo riabiliti quando vuoi.', 'The bot leaves their channel. You can enable it again whenever you like.', 'El bot sale de su canal. Lo vuelves a habilitar cuando quieras.'),
-            si: L('Disabilita', 'Disable', 'Deshabilita'), pericolo: true }))) return;
-          await api('/api/admin/stato', { method: 'POST', body: { login, status: azione } });
+          let motivo = '';
+          if (azione === 'disabled') {
+            motivo = await chiediTesto({ titolo: L(`Disabilito ${login}?`, `Disable ${login}?`, `¿Deshabilito a ${login}?`),
+              testo: L('Il bot esce dal suo canale. Il motivo lo legge lui, nel pannello e nell’avviso (puoi lasciarlo vuoto). Lo riabiliti quando vuoi.', 'The bot leaves their channel. They read the reason in the panel and in the notice (you can leave it empty). You can enable it again whenever you like.', 'El bot sale de su canal. El motivo lo lee él, en el panel y en el aviso (puedes dejarlo vacío). Lo vuelves a habilitar cuando quieras.'),
+              ok: L('Disabilita', 'Disable', 'Deshabilita'), max: 300, pericolo: true });
+            if (motivo == null) return;
+          }
+          await api('/api/admin/stato', { method: 'POST', body: { login, status: azione, motivo } });
           toast(azione === 'approved' ? L(`${login} approvato (manuale)! Il bot si sta pre-addestrando.`, `${login} approved (manual)! The bot is pre-training.`, `¡${login} aprobado (manual)! El bot se está pre-entrenando.`) : L(`${login} disabilitato (manuale).`, `${login} disabled (manual).`, `${login} deshabilitado (manual).`));
         }
 
@@ -46113,6 +46143,35 @@ async function caricaAiutiAdmin() {
       await api(`/api/admin/aiuti/${id}/rifiuta`, { method: 'POST', body: { risposta } });
       toast(L('Chiusa.', 'Closed.', 'Cerrada.'));
       caricaAiutiAdmin();
+    });
+  });
+}
+
+const _TEMA_CONTATTI = {
+  domanda: () => L('Una domanda', 'A question', 'Una pregunta'), problema: () => L('Qualcosa non funziona', 'Something does not work', 'Algo no funciona'),
+  sospeso: () => L('Conto sospeso', 'Suspended account', 'Cuenta suspendida'), soldi: () => L('Pagamenti e rimborsi', 'Payments and refunds', 'Pagos y reembolsos'),
+  dati: () => L('I suoi dati', 'Their data', 'Sus datos'), altro: () => L('Altro', 'Something else', 'Otra cosa'),
+};
+async function caricaContattiAdmin() {
+  const box = document.getElementById('adm-contatti');
+  if (!box) return;
+  try {
+    const { voci } = await api('/api/admin/contatti');
+    box.innerHTML = voci.length ? `<ul class="lista-voci">${voci.map((v) => `<li${v.letto ? ' class="contatto-letto"' : ''}><div class="testo-voce">
+      <span class="domanda">${(_TEMA_CONTATTI[v.tema] || _TEMA_CONTATTI.altro)()} · ${esc(v.nome || v.conto || L('senza nome', 'no name', 'sin nombre'))}${v.conto && v.conto !== v.nome ? ` (${esc(v.conto)})` : ''} · ${esc(dataIt(v.ts))} · ${esc(v.lingua)}</span>
+      <p class="contatto-testo">${esc(v.testo)}</p>
+      <span class="meta">${L('Rispondi a', 'Reply to', 'Responde a')}: ${Object.entries(v.risposta || {}).map(([k, x]) => `${esc(k)} <code>${esc(x)}</code>`).join(' · ')}</span>
+      <p><button class="btn secondario mini" data-contatto-letto="${esc(v.id)}" data-letto="${v.letto ? '0' : '1'}">${v.letto ? L('Segna da leggere', 'Mark unread', 'Marcar sin leer') : L('Segna letto', 'Mark read', 'Marcar leído')}</button></p>
+    </div></li>`).join('')}</ul>` : `<p class="suggerimento">${L('Nessun messaggio.', 'No messages.', 'Ningún mensaje.')}</p>`;
+  } catch (e) { box.textContent = L('Errore', 'Error', 'Error') + ': ' + e.message; }
+  if (box.dataset.collegato) return;
+  box.dataset.collegato = '1';
+  box.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-contatto-letto]');
+    if (!b) return;
+    conErrore(async () => {
+      await api('/api/admin/contatti/letto', { method: 'POST', body: { id: b.dataset.contattoLetto, letto: b.dataset.letto === '1' } });
+      caricaContattiAdmin();
     });
   });
 }

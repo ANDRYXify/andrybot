@@ -27,7 +27,7 @@ const lingua = (x) => (LINGUE.includes(String(x || '')) ? String(x) : 'it');
 
 export function montaIngresso(app, d) {
   const { wrap, requireLogin, currentUser, identitaDi, ingresso, store, passkeys, webauthn, rp, posta, chiaveProva,
-    porte = () => ({}), entraCome = () => false, creaConto = () => '', statoConto = () => '', risposteDi = () => ({}), salvaDomande = () => {},
+    porte = () => ({}), entraCome = () => false, creaConto = () => '', statoConto = () => '', motivoSospensione = () => '', risposteDi = () => ({}), salvaDomande = () => {},
     abbonabile = () => false, paginaPrimo = '', paginaSblocca = '', paginaIngresso, paginaProva, ora = () => Date.now(), log = null } = d;
 
   const ip = (req) => String(req.ip || req.socket?.remoteAddress || '?');
@@ -192,7 +192,8 @@ export function montaIngresso(app, d) {
     const login = contoInAttesa(req);
     res.set('Cache-Control', 'no-store');
     if (!login) return res.json({ conto: null });
-    res.json({ conto: { stato: statoConto(login), risposte: risposteDi(login) }, abbonamento: !!abbonabile() });
+    const stato = statoConto(login);
+    res.json({ conto: { stato, risposte: risposteDi(login), ...(stato === 'sospeso' ? { motivo: motivoSospensione(login) } : {}) }, abbonamento: stato === 'attesa' && !!abbonabile() });
   });
   app.post('/api/ingresso/domande', wrap(async (req, res) => {
     const login = contoInAttesa(req);
@@ -203,7 +204,7 @@ export function montaIngresso(app, d) {
   app.post('/api/ingresso/abbonati', wrap(async (req, res) => {
     const login = contoInAttesa(req);
     if (!login) return no(res, 'sessione', 401);
-    if (!abbonabile()) return no(res, 'abbonamento');
+    if (statoConto(login) !== 'attesa' || !abbonabile()) return no(res, 'abbonamento');
     req.session.abbonando = { login, display: risposteDi(login).nome || login };
     res.json({ ok: true, vai: '/?abbonati=1' });
   }));

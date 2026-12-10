@@ -3,6 +3,8 @@
 // SocialBot — punto di ingresso.
 // Avvia web (dashboard su socialbot.live) e, se la configurazione
 // è completa, il bot vero e proprio (chat, eventi, IA, clip).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { config, missingConfig } from './config.js';
 import { log } from './logger.js';
 import { migraTokenCifratura, migraSegreti, statoVivo } from './db.js';   // inizializza lo schema
@@ -19,7 +21,9 @@ import { togliCanaliDiCollaudo } from './features/cancella.js';
 import { startApprovalSync } from './web/gate.js';
 import { contaRifiuto, avviaVigilanza } from './salute.js';
 import { esitoAggiornamento } from './aggiornamento-server.js';
-import { vediAggiornamento } from './allarmi.js';
+import { vediAggiornamento, vediVigila } from './allarmi.js';
+import { avviaOreDirette } from './ore-dirette.js';
+import { inOnda } from './in-onda.js';
 import * as licenza from './licenza.js';
 import * as filigrana from './watermark.js';
 
@@ -103,6 +107,12 @@ avviaVigilanza({ manager, log });
 // un giro tornato indietro, fermo, o che aspetta una diretta da troppo, diventa
 // un allarme all'amministratore (src/allarmi.js)
 setInterval(() => { vediAggiornamento(esitoAggiornamento(config.dataDir)).catch(() => {}); }, 10 * 60_000).unref();
+// il bot riavviato da server/vigila.sh perche' non rispondeva: lo si dice all'admin
+const leggiVigila = () => { try { return JSON.parse(readFileSync(join(config.dataDir, '.vigila.json'), 'utf8')); } catch { return null; } };
+vediVigila(leggiVigila()).catch(() => {});
+setInterval(() => { vediVigila(leggiVigila()).catch(() => {}); }, 10 * 60_000).unref();
+// l'ora con meno dirette, per quando la versione nuova aspetta da troppo (src/ore-dirette.js)
+avviaOreDirette({ dataDir: config.dataDir, canali: () => inOnda.canali(), log });
 
 // il bot parte solo a configurazione completa
 if (!missing.length) {

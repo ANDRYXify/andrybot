@@ -37,5 +37,7 @@ export function esitoAggiornamento(cartella) {
     motivo: typeof d.motivo === 'string' ? d.motivo.slice(0, 400) : '',
     bot: coppia(d.bot) || { da: '', a: '' },
     cervello: coppia(d.cervello),
+    // dal primo rinvio per una diretta (secondi in aggiorna.json): 0 se non c'e'
+    rimandatoDa: Number.isFinite(d.rimandatoDa) && d.rimandatoDa > 0 ? d.rimandatoDa * 1000 : 0,
   };
 }

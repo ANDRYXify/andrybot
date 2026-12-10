@@ -194,3 +194,47 @@ test('nello script nessun tubo con un lettore che esce prima di chi scrive', () 
   assert.doesNotMatch(codice, /\|\s*head\b/, '«| head»: usa prime');
   assert.match(codice, /contiene\(\) \{ local parola="\$1" out; shift; out="\$\("\$@" 2>\/dev\/null\)" \|\| true;/);
 });
+
+// IL TETTO DELLE ATTESE: con la versione nuova rinviata da piu' di
+// ATTESA_TETTO_ORE, nell'ora con meno dirette si riavvia anche con qualcuno in
+// onda; fuori da quell'ora, o prima del tetto, si aspetta come sempre.
+test('dopo il tetto si riavvia nell\'ora con meno dirette anche con un canale sempre in onda', () => {
+  const da = AGG.indexOf('IN_ONDA_FILE="$RADICE/data/.in-onda"');
+  const a = AGG.indexOf('passo "Riavvio"\n');
+  const pezzo = AGG.slice(da, a);
+  const prova = ({ oreFa, quieta }) => {
+    const dir = mkdtempSync(join(tmpdir(), 'andrybot-tetto-'));
+    try {
+      const finto = `set -euo pipefail
+RADICE='${dir}'; mkdir -p "$RADICE/data"; SUBITO=0; PRIMA=x; SERVE_LIA=0
+passo() { echo "== $*"; }
+git() { echo "git $*"; }
+scrivi_esito() { :; }; alla_fine() { :; }
+echo '{"canali":["sempre"],"ts":1}' > "$RADICE/data/.in-onda"
+echo $(( $(date +%s) - ${oreFa} * 3600 )) > "$RADICE/data/.aggiorna-rimandato"
+Q=${quieta === 'adesso' ? '$((10#$(date -u +%H)))' : '$(( (10#$(date -u +%H) + 12) % 24 ))'}
+echo "{\\"quieta\\":$Q,\\"ts\\":1}" > "$RADICE/data/.ore-dirette"
+sleep() { if [ "$1" = "60" ]; then echo ASPETTA; echo '{"canali":[],"ts":3}' > "$RADICE/data/.in-onda"; fi; }
+${pezzo}
+echo "FORZATO=$FORZATO"
+`;
+      return execFileSync('bash', ['-c', finto], { encoding: 'utf8' });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  const forzato = prova({ oreFa: 49, quieta: 'adesso' });
+  assert.match(forzato, /FORZATO=1/, forzato);
+  assert.doesNotMatch(forzato, /ASPETTA/, 'non aspetta la fine della diretta');
+  assert.match(forzato, /riavvio nell'ora con meno dirette, con sempre in onda/);
+  const altraOra = prova({ oreFa: 49, quieta: 'altra' });
+  assert.match(altraOra, /ASPETTA/, 'fuori dall\'ora quieta si aspetta');
+  assert.match(altraOra, /FORZATO=0/);
+  const presto = prova({ oreFa: 1, quieta: 'adesso' });
+  assert.match(presto, /ASPETTA/, 'prima del tetto si aspetta');
+  assert.match(presto, /FORZATO=0/);
+});
+
+test('il primo rinvio si segna prima dell\'esito, e un aggiornamento riuscito lo toglie', () => {
+  assert.match(AGG, /\[ "\$\(rimandato_da\)" -gt 0 \] \|\| date \+%s > "\$RIMANDATO_FILE"[\s\S]*?scrivi_esito "aspetta una diretta"/);
+  assert.match(AGG, /rm -f "\$RIMANDATO_FILE"\n\s*if \[ "\$FORZATO" = "1" \]; then scrivi_esito aggiornato "riavviato con qualcuno in diretta/);
+  assert.match(AGG, /"rimandatoDa":%s/, 'l\'esito porta la data del primo rinvio, per l\'allarme');
+});

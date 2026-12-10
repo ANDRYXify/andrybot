@@ -146,7 +146,7 @@ export function giroCancello(attivi, { ora = Date.now() } = {}) {
     if (s.manuale) continue;
     if (attivi.has(s.login)) {
       if (s.grazia_fino) streamers.setGrazia(s.login, 0);
-      if (s.status === 'disabled') { streamers.setStatus(s.login, 'approved'); log.info(`#${s.login} riconfermato dal sito → riapprovato`); cambiato = true; }
+      if (s.status === 'disabled') { streamers.setStatus(s.login, 'approved'); statoVivo.togli(s.login, 'sospensione'); log.info(`#${s.login} riconfermato dal sito → riapprovato`); cambiato = true; }
       if (!s.community && (s.status === 'approved' || s.status === 'disabled')) { streamers.markCommunity(s.login); log.info(`#${s.login} è nella lista del sito → community`); cambiato = true; }
       continue;
     }

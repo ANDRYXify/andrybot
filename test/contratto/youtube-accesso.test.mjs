@@ -56,6 +56,8 @@ async function servi() {
       return { login: 'yt.pipposuyoutube', dove: '/?benvenuto=1' };
     },
   });
+  // l'avviso che la home mostra una volta (server.js, prendiAvvisoPorta)
+  app.get('/finto/avviso', (req, res) => res.json(req.session?.avvisoPorta || null));
   const srv = await new Promise((r) => { const s = app.listen(0, () => r(s)); });
   return { base: 'http://127.0.0.1:' + srv.address().port, chiudi: () => new Promise((r) => srv.close(r)) };
 }
@@ -142,7 +144,10 @@ test('un account Google senza canale YouTube se lo sente dire', async () => {
   canale = null;
   try {
     const { arrivo } = await giro(s.base);
-    assert.match(decodeURIComponent(arrivo.headers.get('location')), /non ha un canale YouTube/);
+    assert.equal(arrivo.headers.get('location'), '/', 'torna alla home, che lo dice');
+    const avviso = await (await fetch(s.base + '/finto/avviso', { headers: { cookie: biscotti(arrivo) } })).json();
+    assert.equal(avviso.porta, 'youtube');
+    assert.match(avviso.testo, /non ha un canale YouTube/);
     assert.equal(registrati.length, 0);
   } finally { canale = prima; await s.chiudi(); }
 });

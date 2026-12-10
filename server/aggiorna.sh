@@ -78,7 +78,9 @@ json_testo() {
 scrivi_esito() {   # esito motivo [in-corso]
   [ "${PROVA:-0}" = "1" ] && return 0
   [ -n "${RADICE:-}" ] || return 0
-  local esito="$1" motivo="${2:-}" dove tmp bot_da bot_a lia="null" come="a mano"
+  local esito="$1" motivo="${2:-}" dove tmp bot_da bot_a lia="null" come="a mano" rim=0
+  [ -n "${RIMANDATO_FILE:-}" ] && rim="$(cat "$RIMANDATO_FILE" 2>/dev/null || true)"
+  case "$rim" in ''|*[!0-9]*) rim=0 ;; esac
   dove="$RADICE/data/aggiorna.json"
   bot_da="${PRIMA:-$(git rev-parse HEAD 2>/dev/null || true)}"
   bot_a="${BOT_A:-$(git rev-parse HEAD 2>/dev/null || true)}"
@@ -88,9 +90,9 @@ scrivi_esito() {   # esito motivo [in-corso]
   [ "${AGGIORNA_GIRO_DA_SOLO:-0}" = "1" ] && come="da solo"
   mkdir -p "$RADICE/data" 2>/dev/null || return 0
   tmp="$dove.$$"
-  if printf '{"quando":%s,"come":%s,"esito":%s,"motivo":%s,"bot":{"da":%s,"a":%s},"cervello":%s}\n' \
+  if printf '{"quando":%s,"come":%s,"esito":%s,"motivo":%s,"bot":{"da":%s,"a":%s},"cervello":%s,"rimandatoDa":%s}\n' \
       "$(json_testo "$(date -u +%Y-%m-%dT%H:%M:%SZ)")" "$(json_testo "$come")" "$(json_testo "$esito")" "$(json_testo "$motivo")" \
-      "$(json_testo "$bot_da")" "$(json_testo "$bot_a")" "$lia" > "$tmp" 2>/dev/null; then
+      "$(json_testo "$bot_da")" "$(json_testo "$bot_a")" "$lia" "$rim" > "$tmp" 2>/dev/null; then
     mv -f "$tmp" "$dove" 2>/dev/null || rm -f "$tmp"
   else
     rm -f "$tmp"
@@ -514,20 +516,45 @@ togli_segnale() { rm -f "$RIAVVIO_FILE"; }
 trap 'ESITO_USCITA=$?; togli_segnale; alla_fine' EXIT
 ATTESA_MAX_MIN="${ATTESA_MAX_MIN:-360}"
 ASPETTATI=0
+# IL TETTO DELLE ATTESE. Un canale sempre in onda rimanderebbe la versione
+# nuova per sempre. Il primo rinvio si segna in data/.aggiorna-rimandato; dopo
+# ATTESA_TETTO_ORE (di base 48) di rinvii si riavvia nell'ora (UTC) con meno
+# dirette, che il bot tiene in data/.ore-dirette (src/ore-dirette.js), anche
+# se qualcuno e' in onda. L'esito lo dice, e l'avviso all'admin parte da li'.
+RIMANDATO_FILE="$RADICE/data/.aggiorna-rimandato"
+ATTESA_TETTO_ORE="${ATTESA_TETTO_ORE:-48}"
+FORZATO=0
+ora_quieta() { local q; q="$(sed -n 's/.*"quieta":\([0-9][0-9]*\).*/\1/p' "$RADICE/data/.ore-dirette" 2>/dev/null || true)"; echo "${q:-5}"; }
+rimandato_da() { local d; d="$(cat "$RIMANDATO_FILE" 2>/dev/null || true)"; case "$d" in ''|*[!0-9]*) echo 0 ;; *) echo "$d" ;; esac; }
+oltre_il_tetto() { local da; da="$(rimandato_da)"; [ "$da" -gt 0 ] && [ $(( $(date +%s) - da )) -ge $(( ATTESA_TETTO_ORE * 3600 )) ]; }
+ora_di_forzare() { oltre_il_tetto && [ "$((10#$(date -u +%H)))" -eq "$(ora_quieta)" ]; }
 aspetta_dirette() {
   [ -n "$(in_onda)" ] || return 0
+  if ora_di_forzare; then
+    FORZATO=1
+    echo "in diretta adesso: $(in_onda), ma la versione nuova aspetta da piu' di $ATTESA_TETTO_ORE ore."
+    echo "e' l'ora con meno dirette ($(ora_quieta):00 UTC): riavvio adesso, chat e overlay si fermano qualche secondo."
+    return 0
+  fi
   passo "Aspetto la fine delle dirette"
   echo "in diretta adesso: $(in_onda)"
   echo "la versione nuova e' collaudata e pronta: riavvio appena nessuno e' in onda."
   echo "controllo ogni minuto, al massimo $ATTESA_MAX_MIN minuti. Per non aspettare: --subito"
   scrivi_esito "aspetta una diretta" "in diretta adesso: $(in_onda). La versione nuova è collaudata e pronta" in-corso
   while [ -n "$(in_onda)" ]; do
+    if ora_di_forzare; then
+      FORZATO=1
+      echo "la versione nuova aspetta da piu' di $ATTESA_TETTO_ORE ore ed e' l'ora con meno dirette ($(ora_quieta):00 UTC): riavvio anche con $(in_onda) in onda."
+      return 0
+    fi
     if [ "$ASPETTATI" -ge "$ATTESA_MAX_MIN" ]; then
       echo
       echo "Dopo $ATTESA_MAX_MIN minuti c'e' ancora qualcuno in diretta ($(in_onda)): non riavvio."
       echo "Rimetto il repository com'era ($(git rev-parse --short "$PRIMA")), cosi' quello che c'e' qui e' quello che gira."
       echo "Il collaudo di questa versione resta valido: rilancia quando vuoi, e non lo rifara'."
       echo "(L'immagine nuova e' gia' costruita: un 'docker compose up -d' a mano metterebbe su quella.)"
+      [ "$(rimandato_da)" -gt 0 ] || date +%s > "$RIMANDATO_FILE"
+      echo "rinviata la prima volta $(( ($(date +%s) - $(rimandato_da)) / 3600 )) ore fa: dopo $ATTESA_TETTO_ORE ore si riavvia alle $(ora_quieta):00 UTC, l'ora con meno dirette."
       git reset --hard "$PRIMA" >/dev/null
       if [ "$SERVE_LIA" = "1" ]; then git -C "$LIA_DIR" reset --hard "$LIA_PRIMA" >/dev/null; fi
       scrivi_esito "aspetta una diretta" "dopo $ATTESA_MAX_MIN minuti c'era ancora qualcuno in diretta ($(in_onda)): la versione nuova è collaudata, riprovo al giro dopo"
@@ -546,11 +573,13 @@ else
     aspetta_dirette
     touch "$RIAVVIO_FILE"
     sleep 2
+    [ "$FORZATO" = "1" ] && break
     [ -n "$(in_onda)" ] || break
     togli_segnale
     echo "e' appena partita una diretta ($(in_onda)): aspetto anche questa."
   done
-  echo "riavvio: nessuno in onda, e le dirette nuove dallo Studio aspettano qualche secondo."
+  if [ "$FORZATO" = "1" ]; then echo "riavvio nell'ora con meno dirette, con $(in_onda) in onda: dopo $ATTESA_TETTO_ORE ore di rinvii."
+  else echo "riavvio: nessuno in onda, e le dirette nuove dallo Studio aspettano qualche secondo."; fi
 fi
 
 passo "Riavvio"
@@ -642,7 +671,8 @@ if aspetta_sano; then
   # ricostruito E ha risposto sano. Scriverlo prima vorrebbe dire dichiarare
   # deployata una versione che magari non parte.
   mkdir -p "$(dirname "$SEGNO")" && firma_codice > "$SEGNO"
-  scrivi_esito aggiornato ""
+  rm -f "$RIMANDATO_FILE"
+  if [ "$FORZATO" = "1" ]; then scrivi_esito aggiornato "riavviato con qualcuno in diretta: la versione nuova aspettava da più di $ATTESA_TETTO_ORE ore"; else scrivi_esito aggiornato ""; fi
   echo "aggiornato a $(git rev-parse --short HEAD) — se nei log c'è «chiavi degli overlay rinnovate», i link degli overlay vanno rimessi nelle sorgenti di regia."
   exit 0
 fi
