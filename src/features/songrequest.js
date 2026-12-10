@@ -8,7 +8,7 @@
 // Comandi:
 //   !sr <canzone o artista>   aggiunge un brano alla coda
 //   !song / !brano            mostra il brano in riproduzione
-import { streamers, points } from '../db.js';
+import { streamers, points, statoVivo } from '../db.js';
 import * as economia from './economia.js';
 import { canaleHa } from './accesso.js';
 import * as spotify from './spotify.js';
@@ -36,6 +36,38 @@ function pulisciScadute() {
 // Normalizza un titolo per confrontarlo: minuscolo, via (feat…)/[live] e le code
 // tipo " - Remastered 2011", via la punteggiatura. Così "Flowers", "Flowers
 // (Demo)" e "Flowers - Live" contano come lo stesso titolo.
+// I BIT NON SI PERDONO. Un Cheer e' gia' speso quando il messaggio arriva: se
+// la canzone poi non entra in coda (titolo mancante, non trovata, Spotify
+// fermo, scelta scaduta), quei bit restano a chi li ha dati come una richiesta
+// GIA' PAGATA, per un giorno. Il credito nasce appena arriva il Cheer e si
+// consuma solo quando una canzone entra davvero: fra le due cose non c'e'
+// nessuna strada che li perda. Sta su disco, cosi' un riavvio non lo cancella.
+export const CREDITO_MS = 24 * 3600_000;
+const CHIAVE_CREDITI = 'crediti-sr';
+function crediti(channel, ora = Date.now()) {
+  const c = statoVivo.leggi(channel, CHIAVE_CREDITI) || {};
+  return Object.fromEntries(Object.entries(c).filter(([, v]) => v && v.n > 0 && Number(v.ts) > ora - CREDITO_MS));
+}
+export function creditoDi(channel, user, ora = Date.now()) {
+  return crediti(channel, ora)[String(user || '').toLowerCase()]?.n || 0;
+}
+function daiCredito(channel, user, ora = Date.now()) {
+  const c = crediti(channel, ora);
+  const u = String(user || '').toLowerCase();
+  c[u] = { n: (c[u]?.n || 0) + 1, ts: ora };
+  statoVivo.scrivi(channel, CHIAVE_CREDITI, c);
+}
+function usaCredito(channel, user, ora = Date.now()) {
+  const c = crediti(channel, ora);
+  const u = String(user || '').toLowerCase();
+  if (!c[u]) return false;
+  c[u] = { ...c[u], n: c[u].n - 1 };
+  if (c[u].n <= 0) delete c[u];
+  statoVivo.scrivi(channel, CHIAVE_CREDITI, c);
+  return true;
+}
+const NOTA_CREDITO = (cmd) => ` I tuoi bit valgono ancora per una canzone: riprova con !${cmd} e il titolo, entro 24 ore.`;
+
 function normTitolo(s) {
   return String(s || '').toLowerCase()
     .replace(/\(.*?\)|\[.*?\]/g, ' ')
@@ -112,14 +144,19 @@ export async function trySongRequest(msg, say) {
 
     if (['sr', 'songrequest', 'richiedi', 'canzone'].includes(cmd)) {
       if (!canaleHa(channel, 'musica')) return true;                 // richiede l'add-on Musica
+      const cfg = configMusica(channel);
+      // in modo bit: il Cheer pagato diventa subito un credito (vedi CREDITO_MS)
+      const aBit = cfg.modo === 'bit';
+      if (aBit && (Number(msg.tags?.bits) || 0) >= cfg.costo && cfg.costo > 0) daiCredito(channel, msg.user);
+      const conCredito = (t) => (aBit && creditoDi(channel, msg.user) ? t + NOTA_CREDITO(cmd) : t);
+      const esitoBit = (esito) => { if (esito.ok && aBit) usaCredito(channel, msg.user); return esito.ok ? esito.msg : conCredito(esito.msg); };
       if (!spotify.collegato(channel)) {
-        say(aChiPuo(eStaff(msg), {
+        say(conCredito(aChiPuo(eStaff(msg), {
           staff: '🎵 Richieste musicali non attive: Spotify non è collegato, si collega dal pannello.',
           pubblico: '🎵 Le richieste musicali qui non sono attive.',
-        }));
+        })));
         return true;
       }
-      const cfg = configMusica(channel);
       const nome = msg.display || msg.user;
       let q = sp < 0 ? '' : taglia(testo.slice(sp + 1));
       const kScelta = chiaveScelta(channel, msg.user);
@@ -130,7 +167,7 @@ export async function trySongRequest(msg, say) {
       const pend = inSospeso.get(kScelta);
       if (pend && /^\d+$/.test(q)) {
         inSospeso.delete(kScelta);
-        if (Date.now() - pend.ts > SCELTA_TTL) { say(`🎵 ${nome}, la scelta è scaduta: rifai la richiesta con !${cmd} <canzone>.`); return true; }
+        if (Date.now() - pend.ts > SCELTA_TTL) { say(conCredito(`🎵 ${nome}, la scelta è scaduta: rifai la richiesta con !${cmd} <canzone>.`)); return true; }
         const scelto = pend.candidati[parseInt(q, 10) - 1];
         if (!scelto) { say(`🎵 ${nome}, scegli un numero tra 1 e ${pend.candidati.length}.`); return true; }
         if (pend.modo === 'monete') {
@@ -139,7 +176,7 @@ export async function trySongRequest(msg, say) {
         }
         const esito = await accodaUri(channel, scelto, '🎵 In coda: ', eStaff(msg));
         if (esito.ok && pend.modo === 'monete') economia.togli(channel, msg.user, pend.costo);
-        say(esito.msg);
+        say(esitoBit(esito));
         return true;
       }
 
@@ -148,13 +185,11 @@ export async function trySongRequest(msg, say) {
       // riservato ai sub
       if (cfg.modo === 'sub' && !(msg.isSub || msg.isMod || msg.isBroadcaster)) { say(`🎵 ${nome}, le richieste musicali sono riservate ai sub.`); return true; }
       // serve un Cheer di almeno N bit nel messaggio
-      if (cfg.modo === 'bit') {
-        const bit = Number(msg.tags?.bits) || 0;
-        if (bit < cfg.costo) { say(`🎵 ${nome}, servono almeno ${cfg.costo} bit (un Cheer nel messaggio) per richiedere una canzone.`); return true; }
-      }
+      // (o un credito di bit rimasto da una richiesta che non era entrata)
+      if (aBit && !creditoDi(channel, msg.user)) { say(`🎵 ${nome}, servono almeno ${cfg.costo} bit (un Cheer nel messaggio) per richiedere una canzone.`); return true; }
       // in modo "bit" togliamo i cheermote dal testo (es. "Cheer100")
       if (cfg.modo === 'bit') q = q.replace(/\b[A-Za-z]+\d+\b/g, ' ').replace(/\s+/g, ' ').trim();
-      if (!q) { aChi(msg, say)(`🎵 Si chiede così: !${nomeIn(msg.channel, 'sr')} e il titolo o l'artista, tipo !${nomeIn(msg.channel, 'sr')} Bohemian Rhapsody.`); return true; }
+      if (!q) { aChi(msg, say)(conCredito(`🎵 Si chiede così: !${nomeIn(msg.channel, 'sr')} e il titolo o l'artista, tipo !${nomeIn(msg.channel, 'sr')} Bohemian Rhapsody.`)); return true; }
       // costo in monete: controlla il saldo (l'addebito avviene solo se il brano entra in coda)
       if (cfg.modo === 'monete') {
         const saldo = points.get(channel, msg.user);
@@ -166,7 +201,7 @@ export async function trySongRequest(msg, say) {
       // validati qui sopra, così "!sr 2" non ripassa dai controlli.
       if (cfg.disambigua) {
         const cands = await spotify.cercaMulti(channel, q, 5).catch(() => []);
-        if (!cands.length) { say(`🎵 Non ho trovato "${q}" su Spotify.`); return true; }
+        if (!cands.length) { say(conCredito(`🎵 Non ho trovato "${q}" su Spotify.`)); return true; }
         const scelte = daScegliere(cands, q);
         if (scelte) {
           pulisciScadute();
@@ -178,14 +213,14 @@ export async function trySongRequest(msg, say) {
         }
         const esito = await accodaUri(channel, cands[0], '🎵 In coda: ', eStaff(msg));
         if (esito.ok && cfg.modo === 'monete') economia.togli(channel, msg.user, cfg.costo);
-        say(esito.msg);
+        say(esitoBit(esito));
         return true;
       }
 
       // disambiguazione spenta: comportamento classico (primo risultato Spotify)
       const esito = await accoda(channel, q, '🎵 In coda: ', eStaff(msg));
       if (esito.ok && cfg.modo === 'monete') economia.togli(channel, msg.user, cfg.costo);
-      say(esito.msg);
+      say(esitoBit(esito));
       return true;
     }
 

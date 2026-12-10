@@ -20,7 +20,8 @@
 // per lui.
 import { config } from '../config.js';
 import { makeLog } from '../logger.js';
-import { streamers, subscriptions } from '../db.js';
+import { streamers, subscriptions, statoVivo } from '../db.js';
+import { avvisaStreamer } from '../features/recapito.js';
 
 const log = makeLog('gate');
 
@@ -169,10 +170,57 @@ export function giroCancello(attivi, { ora = Date.now() } = {}) {
   return cambiato;
 }
 
+// LE PROVE CHE FINISCONO SI ANNUNCIANO. Tre giorni prima lo streamer sa che
+// la prova sta per finire e cosa succede dopo; quando e' finita, sa che e'
+// sull'Essenziale e che il bot e' rimasto. Ogni avviso parte una volta per
+// prova: si ricorda la fine a cui si riferisce, e una prova nuova (un'altra
+// campagna) riparte da capo. Va chiamata PRIMA della ronda che chiude le
+// prove scadute, se no non le vedrebbe piu' in prova.
+export const PREAVVISO_PROVA_MS = 3 * 86400_000;
+export async function avvisiProve({ ora = Date.now(), avvisa = avvisaStreamer } = {}) {
+  const giorno = (t) => new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+  const dayEn = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+  const diaEs = (t) => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', timeZone: 'Europe/Rome' });
+  const link = (config.baseUrl || '').replace(/\/$/, '') + '/#sottoscrizione';
+  const fatti = [];
+  const segno = (s) => statoVivo.leggi(s.login, 'prova-avvisi') || {};
+  for (const s of subscriptions.inScadenza(ora, ora + PREAVVISO_PROVA_MS)) {
+    const g = segno(s);
+    if (g.fine === s.current_period_end && g.prima) continue;
+    const e = await avvisa(s.login, {
+      oggetto: { it: 'La tua prova di SocialBot sta per finire', en: 'Your SocialBot trial is about to end', es: 'Tu prueba de SocialBot está por terminar' },
+      testo: {
+        it: `La prova finisce il ${giorno(s.current_period_end)}. Dopo il canale torna sull'Essenziale, che è gratis: il bot resta, si spengono solo gli extra. Se vuoi tenerli, scegli un piano dal pannello prima di quel giorno.`,
+        en: `The trial ends on ${dayEn(s.current_period_end)}. After that the channel goes back to Essenziale, which is free: the bot stays, only the extras switch off. If you want to keep them, pick a plan from the panel before that day.`,
+        es: `La prueba termina el ${diaEs(s.current_period_end)}. Después el canal vuelve a Essenziale, que es gratis: el bot se queda, solo se apagan los extras. Si quieres conservarlos, elige un plan desde el panel antes de ese día.`,
+      },
+      link,
+    }, { ora });
+    if (e.telegram || e.mail || e.gia) { statoVivo.scrivi(s.login, 'prova-avvisi', { fine: s.current_period_end, prima: true }); fatti.push(s.login); }
+  }
+  for (const s of subscriptions.scaduti(ora)) {
+    const g = segno(s);
+    if (g.fine === s.current_period_end && g.dopo) continue;
+    const e = await avvisa(s.login, {
+      oggetto: { it: 'La prova di SocialBot è finita', en: 'Your SocialBot trial has ended', es: 'Tu prueba de SocialBot ha terminado' },
+      testo: {
+        it: "La prova è finita e il canale è sull'Essenziale, gratis e senza scadenza. Il bot è rimasto dov'era; gli extra si riaccendono appena scegli un piano dal pannello.",
+        en: 'The trial has ended and the channel is on Essenziale, free and with no end date. The bot stayed where it was; the extras turn back on as soon as you pick a plan from the panel.',
+        es: 'La prueba ha terminado y el canal está en Essenziale, gratis y sin fecha de fin. El bot se ha quedado donde estaba; los extras vuelven en cuanto elijas un plan desde el panel.',
+      },
+      link,
+    }, { ora });
+    statoVivo.scrivi(s.login, 'prova-avvisi', { fine: s.current_period_end, prima: !!g.prima, dopo: true });
+    if (e.telegram || e.mail) fatti.push(s.login);
+  }
+  return fatti;
+}
+
 // Ogni 5 minuti chiede al sito chi e' ancora abilitato e fa la ronda. Se il
 // sito non risponde, non tocca nulla. Ritorna una funzione per fermare il ciclo.
 export function startApprovalSync({ manager, everyMs = 5 * 60_000 } = {}) {
   async function giro() {
+    await avvisiProve().catch((e) => log.warn('avvisi delle prove:', e?.message || e));
     const attivi = await fetchApproved();
     if (giroCancello(attivi)) Promise.resolve(manager?.syncChannels?.()).catch(() => {});
   }

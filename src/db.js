@@ -3129,6 +3129,16 @@ export const subscriptions = {
     return db.prepare("SELECT * FROM subscriptions WHERE status='trialing' AND current_period_end>0 AND current_period_end<?")
       .all(ora);
   },
+  // la riga del cliente Stripe: le fatture dicono il cliente, non il login
+  perCliente(customerId) {
+    const c = String(customerId || '');
+    return c ? db.prepare('SELECT * FROM subscriptions WHERE stripe_customer=? ORDER BY updated_at DESC').get(c) || null : null;
+  },
+  // prove che finiscono fra `da` e `a`: quelle da avvisare prima che finiscano
+  inScadenza(da, a) {
+    return db.prepare("SELECT * FROM subscriptions WHERE status='trialing' AND current_period_end>=? AND current_period_end<?")
+      .all(da, a);
+  },
 };
 
 // ---------------------------------------------------------------- Donazioni (conto Stripe e registro)

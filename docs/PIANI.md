@@ -232,3 +232,60 @@ per data, la ronda in cinque situazioni, gli extra aggiunti a una sottoscrizione
 con uno Stripe finto, il ritorno dal Checkout) e `test/contratto/paywall.test.mjs`
 (il ritorno confermato, un solo posto per comprare, il bot che non si spegne per
 soldi, la scheda che vende e i muri che portano lì).
+
+## Dopo l'acquisto: i soldi veri, gli avvisi, togliere e tornare indietro
+
+Un secondo giro, a dicembre 2026, partito dalla mappa dei processi del sito.
+L'acquisto arrivava in fondo; quello che viene dopo no.
+
+- **Un pagamento non ancora incassato accendeva il piano.** Il webhook
+  attivava a ogni `checkout.session.completed`, anche con un addebito SEPA
+  ancora in corso (la sessione si completa subito, i soldi arrivano giorni
+  dopo). Ora la regola è una, `sessioneDaAttivare(ev)`, la stessa del ritorno
+  dal Checkout: si accende solo con l'incasso fatto, e l'incasso che arriva
+  dopo (`checkout.session.async_payment_succeeded`) accende. Se l'addebito
+  fallisce (`async_payment_failed`) lo streamer viene avvisato.
+- **Cosa si paga lo dicono le voci, non i metadata.** I metadata li scriviamo
+  noi, e il portale di Stripe può cambiare le voci senza toccarli: un extra
+  tolto dal portale restava acceso. Ora `customer.subscription.updated` legge
+  le voci della sottoscrizione (`pacchettiDaVoci`): ogni voce si riconosce dal
+  prezzo o, se il prezzo è cambiato, dal prodotto. Se anche una sola voce non
+  si riconosce, si torna ai metadata e il log lo dice.
+- **Togliere un extra, come promette la vetrina.** Nella scheda Abbonamento
+  ogni extra tuo ha «Togli»: `POST /api/abbonamento/togli` toglie la sua voce
+  (Stripe scala la parte di mese non usata dalla prossima fattura) e riallinea
+  i metadata. Un extra dentro un pacchetto a prezzo unico non si stacca da
+  solo: si cambia dal portale, e il pannello lo dice.
+- **Il recesso dei 14 giorni ha un tasto.** I termini lo promettevano «dai
+  canali ufficiali», cioè a mano. Ora, finché si è in tempo (la data la sa
+  Stripe: `start_date` della sottoscrizione), la scheda mostra «Recedo e chiedo
+  il rimborso»: la sottoscrizione si chiude **prima**, poi si rimborsano i
+  pagamenti incassati da quel giorno (`recedi`). Lo streamer riceve la
+  conferma; l'amministratore riceve il dettaglio, e se un rimborso non parte
+  lo fa a mano. I termini dicono del tasto, nelle tre lingue.
+- **Nessun avviso sui soldi.** Ora partono, dal modulo unico
+  `features/recapito.js` (Telegram privato e mail confermata, nella lingua del
+  canale, mai due volte lo stesso evento): rinnovo non riuscito
+  (`invoice.payment_failed`), prova Stripe che sta per diventare abbonamento
+  (`customer.subscription.trial_will_end`), abbonamento chiuso
+  (`customer.subscription.deleted`), e le prove promo: tre giorni prima che
+  finiscano e quando sono finite (`avvisiProve`, nel giro del cancello, prima
+  della ronda che le chiude).
+- **Un conto mail in attesa non riusciva a pagare.** «Attiva» lo mandava da
+  Twitch, che creava un secondo conto. Ora `/accedi` riconosce chi ha già un
+  nome (il conto in attesa che ha scelto di abbonarsi, o il proprietario già
+  nel pannello) e riscuote il carrello con quello. La home che lo accoglie
+  (`/?abbonati=1`) apre il listino e dice perché è lì.
+- **Con i pagamenti spenti il listino vendeva lo stesso**, e «Attiva»
+  riportava alla home senza una parola. Ora il listino sa se i pagamenti sono
+  aperti (`pianiPubblici().pagamenti`): spenti, al posto di «Attiva» c'è
+  «Presto» con la sua spiegazione.
+
+**Da fare nel cruscotto di Stripe**: il webhook deve ricevere, oltre a
+`checkout.session.completed` e `customer.subscription.updated|deleted`, anche
+`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
+`invoice.payment_failed` e `customer.subscription.trial_will_end`. Un evento
+non inviato non rompe niente: semplicemente quell'avviso non parte.
+
+Il collaudo: `test/unita/soldi.test.mjs` (ogni garanzia con una prova che
+diventa rossa se la si toglie).

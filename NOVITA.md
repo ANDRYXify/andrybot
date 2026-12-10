@@ -52,6 +52,27 @@ comandi diversi da quelli della riga italiana.
   en> Open Personality → The bot takes action, switch it on and pick the commands and who can ask for them. “Queue Bohemian Rhapsody” becomes the song in the queue: the bot says what it's doing, then confirms. There you also choose how long replies are and in which language.
   es> Un bot que hace, no que explica
   es> Abre Personalidad → El bot actúa, enciéndelo y elige los comandos y quién puede pedirlos. «Pon en cola Bohemian Rhapsody» se convierte en la canción en la cola: el bot dice lo que hace y luego confirma. Ahí eliges también qué tan largas son las respuestas y en qué idioma.
+- Un extra si toglie dalla scheda Abbonamento con «Togli», senza passare dal portale; la parte di mese che non usi te la scala la prossima fattura. [vai: sottoscrizione]
+  en: You can remove an extra from the Subscription tab with “Remove”, without going through the portal; the unused part of the month comes off your next invoice.
+  es: Un extra se quita desde la pestaña Suscripción con «Quitar», sin pasar por el portal; la parte del mes que no usas se descuenta de la próxima factura.
+- Entro 14 giorni dalla sottoscrizione puoi recedere dal pannello con un tasto: l'abbonamento si chiude e ti torna quello che hai pagato. [vai: sottoscrizione]
+  en: Within 14 days of subscribing you can withdraw from the panel with one button: the subscription closes and you get back what you paid.
+  es: En los 14 días siguientes a la suscripción puedes desistir desde el panel con un botón: la suscripción se cierra y te vuelve lo que pagaste.
+- Ti avvisiamo su Telegram e per mail quando un rinnovo non riesce, quando la prova sta per finire e quando è finita.
+  en: We let you know on Telegram and by email when a renewal fails, when your trial is about to end and when it has ended.
+  es: Te avisamos por Telegram y por correo cuando una renovación falla, cuando la prueba está por terminar y cuando ha terminado.
+- Con le richieste musicali a Bit, se la canzone non entra in coda i Bit non si perdono: valgono per la prossima richiesta, per un giorno. [vai: musica]
+  en: With song requests paid in Bits, if the song doesn't make it into the queue the Bits aren't lost: they count for the next request, for a day.
+  es: Con las peticiones de música pagadas en Bits, si la canción no entra en la cola los Bits no se pierden: valen para la próxima petición, durante un día.
+- Un piano pagato con addebito in conto si accende quando il pagamento arriva davvero, non prima.
+  en: A plan paid by bank debit switches on when the payment actually arrives, not before.
+  es: Un plan pagado con adeudo bancario se activa cuando el pago llega de verdad, no antes.
+- Chi si è iscritto con la mail e sceglie un abbonamento lo paga con lo stesso conto, senza rifare l'accesso da Twitch.
+  en: If you signed up with email and choose a subscription, you pay for it with the same account, without logging in again through Twitch.
+  es: Si te registraste con el correo y eliges una suscripción, la pagas con la misma cuenta, sin volver a entrar con Twitch.
+- Con i pagamenti non ancora aperti, il listino mostra «Presto» invece di un «Attiva» che non portava da nessuna parte.
+  en: While payments aren't open yet, the price list shows “Soon” instead of an “Activate” that led nowhere.
+  es: Mientras los pagos aún no están abiertos, la lista de precios muestra «Pronto» en lugar de un «Activar» que no llevaba a ninguna parte.
 
 ## 2026-12-09
 

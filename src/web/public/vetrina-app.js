@@ -59,7 +59,17 @@
     else if (ab === 'attesa') toast(p.attesa);
     else if (ab) toast(p.senzaPagamento, 'errore');
     else if (ann === 'annullato') toast(p.annullato);
-    if (ab || ann) { try { history.replaceState(null, '', '/'); } catch (e) {  } }
+    else if (ann === 'sospeso') toast(p.sospeso, 'errore');
+    else if (ann === 'errore') toast(p.erroreAcquisto, 'errore');
+    var spenti = q.get('pagamenti') === 'spenti';
+    var abbonati = q.get('abbonati') === '1';
+    if (spenti) toast(p.spenti);
+    if (abbonati) {
+      toast(p.abbonati);
+      var listino = document.getElementById('listino');
+      if (listino) listino.scrollIntoView({ block: 'start' });
+    }
+    if (ab || ann || spenti || abbonati) { try { history.replaceState(null, '', '/' + (abbonati ? '#listino' : '')); } catch (e) {  } }
   }
 
   var _chiesto = null;
@@ -116,7 +126,7 @@
     var nota = box.querySelector('[data-nota]');
     var risp = box.querySelector('[data-risp]');
     var vai = box.querySelector('[data-vai]');
-    if (!tot || !nota || !risp || !vai) return;
+    if (!tot || !nota || !risp) return;
 
     var caselle = [].slice.call(box.querySelectorAll('input[type=checkbox]'));
     var scelti = function () {
@@ -186,7 +196,7 @@
       if (ev.target && ev.target.matches && ev.target.matches('input[type=checkbox]')) aggiorna();
     });
 
-    vai.addEventListener('click', function () {
+    if (vai) vai.addEventListener('click', function () {
       chiediPorta(function (come) {
         var ids = scelti();
         var b = box.getAttribute('data-bundle');

@@ -50,13 +50,23 @@ test('la scelta si ricorda in un posto solo, e si spende una volta sola', () => 
 });
 
 test('/accedi manda alla porta chiesta, e ricorda prima di partire', () => {
-  const accedi = fetta(SRV, "app.get('/accedi', (req, res)", '\n  });');
+  const accedi = fetta(SRV, "app.get('/accedi', wrap(async (req, res)", '\n  }));');
   assert.match(accedi, /ricordaAcquisto\(req, req\.query\);/);
   assert.ok(accedi.indexOf('ricordaAcquisto') < accedi.indexOf("req.query.come"), 'prima si ricorda, poi si parte');
   assert.match(accedi, /come === 'kick'.*\/accedi\/kick/s, 'chi arriva da Kick va da Kick');
   assert.match(accedi, /come === 'youtube'.*\/accedi\/youtube/s, 'e chi arriva da YouTube va da YouTube');
   assert.match(accedi, /conKick \?|conKick\s*\?/, 'una porta chiusa non si spalanca su un 503');
   assert.doesNotMatch(accedi, /normalizzaPacchetti|bundleById/, 'i pacchetti li legge ricordaAcquisto, qui non si rifanno');
+});
+
+test('/accedi: chi ha gia\' un nome paga con quello, senza un nuovo giro da Twitch', () => {
+  const accedi = fetta(SRV, "app.get('/accedi', wrap(async (req, res)", '\n  }));');
+  const gia = accedi.indexOf('req.session?.abbonando?.login');
+  assert.ok(gia > 0, 'il conto in attesa che ha scelto di abbonarsi si riconosce');
+  assert.ok(accedi.indexOf('isOwner(req)') > 0, 'e cosi\' il proprietario gia\' dentro il pannello');
+  assert.ok(gia < accedi.indexOf('auth.authUrl'), 'prima si guarda chi c\'e\', poi (solo se non c\'e\' nessuno) si va da Twitch');
+  assert.match(accedi, /riscuotiAcquisto\(req, gia\)/, 'il carrello si riscuote con QUEL conto');
+  assert.match(accedi, /pagamenti=spenti/, 'e con i pagamenti spenti la home dice perche\'');
 });
 
 test('tutte e tre le porte riscuotono con lo stesso gesto', () => {
@@ -88,7 +98,7 @@ test('con piu\' porte la domanda e\' una sola, e i nomi sono quelli che il serve
   const nomi = [...h.matchAll(/data-porta="([a-z]+)"/g)].map((m) => m[1]);
   assert.deepEqual(nomi, ['twitch', 'kick', 'youtube']);
   assert.match(h, /data-chiudi/, 'e si puo\' chiudere senza scegliere');
-  const accedi = fetta(SRV, "app.get('/accedi', (req, res)", '\n  });');
+  const accedi = fetta(SRV, "app.get('/accedi', wrap(async (req, res)", '\n  }));');
   for (const n of nomi) {
     if (n === 'twitch') continue;                       // la casa: e' la strada di sempre, senza ?come
     assert.ok(accedi.includes(`come === '${n}'`), `la pagina offre \u00ab${n}\u00bb ma /accedi non lo riconosce`);

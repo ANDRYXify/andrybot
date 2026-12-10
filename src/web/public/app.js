@@ -928,8 +928,11 @@ function esitoAcquistoDaIndirizzo() {
   else if (ab === 'attesa') toast(L('Pagamento in corso: appena Stripe conferma, il piano si accende da solo.', 'Payment in progress: as soon as Stripe confirms, the plan switches on by itself.', 'Pago en curso: en cuanto Stripe confirme, el plan se enciende solo.'));
   else if (ab) toast(L('Non risulta nessun pagamento. Se hai pagato, scrivi ad andryxify.', 'No payment found. If you did pay, message andryxify.', 'No consta ningún pago. Si has pagado, escribe a andryxify.'), 'errore');
   else if (ann === 'annullato') toast(L('Pagamento annullato: nessun addebito.', 'Payment canceled: no charge.', 'Pago cancelado: sin cargo.'));
-  try { history.replaceState(null, '', '/' + (ab && dentro ? '#sottoscrizione' : '')); } catch {  }
-  if (ab && dentro && stato?.user?.role === 'proprietario') vaiAScheda('sottoscrizione');
+  else if (ann === 'sospeso') toast(L('C’è un pagamento non riuscito: sistemalo dal portale qui sotto, poi aggiungi quello che vuoi.', 'There is a failed payment: sort it out from the portal below, then add whatever you want.', 'Hay un pago fallido: arréglalo desde el portal de abajo, luego añade lo que quieras.'), 'errore');
+  else if (ann === 'errore') toast(L('Il pagamento non si apre in questo momento: riprova fra poco.', 'Payment cannot open right now: try again in a bit.', 'El pago no se abre en este momento: inténtalo en un rato.'), 'errore');
+  const scheda = (ab || ann === 'sospeso') && dentro;
+  try { history.replaceState(null, '', '/' + (scheda ? '#sottoscrizione' : '')); } catch {  }
+  if (scheda && stato?.user?.role === 'proprietario') vaiAScheda('sottoscrizione');
 }
 
 function esitoPermessiDaIndirizzo() {
@@ -30253,14 +30256,15 @@ async function caricaSottoscrizione() {
   const addon = piani?.addon || [];
   const tuoi = addon.filter((a) => mieiPacchetti.has(a.id));
   const altri = addon.filter((a) => !mieiPacchetti.has(a.id) && !acceso(a.id));
+  const proprietario = stato.ruolo !== 'moderatore';
+  const togliere = proprietario && !!stato.stripeAttivo && !!ab?.conBase && abAttivo && !prova;
   const cardAddon = (a, mio) => `<div class="sott-pacc${mio ? ' mio' : ''}">
       <strong>${esc(tP(a, 'nome'))}</strong>
       <span class="sott-pacc-prezzo">${esc(a.prezzoTesto || '')}</span>
       <span class="sott-pacc-som">${esc(tP(a, 'sommario'))}</span>
       ${mio ? `<span class="badge verde">${L('attivo', 'active', 'activo')}</span>` : ''}
+      ${mio && togliere ? `<button type="button" class="btn pericolo mini" data-togli="${esc(a.id)}">${L('Togli', 'Remove', 'Quitar')}</button>` : ''}
     </div>`;
-
-  const proprietario = stato.ruolo !== 'moderatore';
   const vende = proprietario && !!stato.stripeAttivo && !!piani && tier !== 'community' && !guasto && !pausa;
   const haBase = !!ab?.conBase;
   const titoloComp = haBase
@@ -30307,7 +30311,29 @@ async function caricaSottoscrizione() {
     ${aggiungi}
 
     <h3 class="spazio-sopra">${L('Gestione e disdetta', 'Management and cancellation', 'Gestión y cancelación')}</h3>
-    ${gestione}`;
+    ${gestione}
+    <div id="sott-recesso"></div>`;
+
+  box.querySelectorAll('[data-togli]').forEach((b) => { b.onclick = () => conErrore(async () => {
+    const a = addon.find((x) => x.id === b.dataset.togli);
+    const nome = a ? tP(a, 'nome') : b.dataset.togli;
+    const si = await chiediSe({ titolo: L(`Togli «${nome}»?`, `Remove “${nome}”?`, `¿Quitar «${nome}»?`),
+      testo: L('Esce dall’abbonamento adesso e si spegne. La parte di mese che non usi te la scala Stripe dalla prossima fattura. Puoi rimetterlo quando vuoi, e quello che avevi configurato resta.', 'It leaves your subscription now and switches off. Stripe takes the unused part of the month off your next invoice. You can add it back whenever you want, and what you had configured stays.', 'Sale de tu suscripción ahora y se apaga. Stripe descuenta la parte del mes que no usas de la próxima factura. Puedes volver a añadirlo cuando quieras, y lo que habías configurado se queda.'),
+      si: L('Toglilo', 'Remove it', 'Quítalo'), pericolo: true });
+    if (!si) return;
+    const r = await api('/api/abbonamento/togli', { method: 'POST', body: { pacchetto: b.dataset.togli } });
+    if (!r?.ok) {
+      const msg = { pacchetto: L(`Fa parte del pacchetto «${r?.pacchetto || ''}»: per cambiarlo apri il portale dei pagamenti.`, `It is part of the “${r?.pacchetto || ''}” pack: to change it, open the payment portal.`, `Forma parte del paquete «${r?.pacchetto || ''}»: para cambiarlo abre el portal de pagos.`),
+        assente: L('Questo extra non è fra le voci del tuo abbonamento.', 'This extra is not among the items of your subscription.', 'Este extra no está entre los conceptos de tu suscripción.') }[r?.codice]
+        || L('In questo momento non riesco a parlare con Stripe: riprova fra poco.', 'I cannot reach Stripe right now: try again in a bit.', 'Ahora mismo no consigo hablar con Stripe: inténtalo en un rato.');
+      toast(msg, 'errore');
+      return;
+    }
+    toast(L(`«${nome}» è stato tolto.`, `“${nome}” has been removed.`, `«${nome}» se ha quitado.`));
+    try { stato = await api('/api/me'); await ridisegna(); } catch {  }
+  }); });
+
+  if (proprietario && cliente && abAttivo && !prova && stato.stripeAttivo) caricaRecesso();
 
   if (vende) montaConfiguratore(box, piani, { gia: [...mieiPacchetti], haBase, suOk: ({ pacchetti, bundle }) => conErrore(async () => {
     const r = await api('/api/abbonamento/checkout', { method: 'POST', body: { pacchetti, bundle } });
@@ -30321,6 +30347,35 @@ async function caricaSottoscrizione() {
     const r = await api('/api/abbonamento/portale', { method: 'POST', body: {} });
     if (r?.url) location.href = r.url;
     else toast(L('Portale non disponibile: scrivi ad andryxify e lo sistemiamo.', 'Portal not available: message andryxify and we’ll sort it out.', 'Portal no disponible: escribe a andryxify y lo arreglamos.'), 'errore');
+  });
+}
+
+async function caricaRecesso() {
+  const box = document.getElementById('sott-recesso'); if (!box) return;
+  let r = null;
+  try { r = await api('/api/abbonamento/recesso'); } catch { return; }
+  if (!r?.possibile) { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="carta evidenziata spazio-sopra">
+      <h3>${L('Ripensamento: entro 14 giorni', 'Changed your mind: within 14 days', 'Cambio de opinión: en 14 días')}</h3>
+      <p>${L(`Puoi recedere fino al <strong>${esc(dataIt(r.fino))}</strong>, senza dare motivi: l’abbonamento si chiude subito, ti torna quello che hai pagato sullo stesso mezzo e il canale resta sull’Essenziale, gratis.`, `You can withdraw until <strong>${esc(dataIt(r.fino))}</strong>, without giving reasons: the subscription closes right away, you get back what you paid on the same method and the channel stays on Essenziale, free.`, `Puedes desistir hasta el <strong>${esc(dataIt(r.fino))}</strong>, sin dar motivos: la suscripción se cierra enseguida, te vuelve lo que pagaste al mismo medio y el canal se queda en Essenziale, gratis.`)}</p>
+      <p><button type="button" class="btn pericolo" id="sott-recedi">${L('Recedo e chiedo il rimborso', 'Withdraw and get a refund', 'Desisto y pido el reembolso')}</button></p>
+    </div>`;
+  document.getElementById('sott-recedi').onclick = () => conErrore(async () => {
+    const si = await chiediSe({ titolo: L('Recedere dall’abbonamento?', 'Withdraw from the subscription?', '¿Desistir de la suscripción?'),
+      testo: L('L’abbonamento si chiude adesso e gli extra si spengono. Il rimborso parte subito e arriva in qualche giorno lavorativo. Niente di quello che hai configurato viene cancellato.', 'The subscription closes now and the extras switch off. The refund starts right away and arrives within a few business days. Nothing you configured is deleted.', 'La suscripción se cierra ahora y los extras se apagan. El reembolso sale enseguida y llega en unos días hábiles. Nada de lo que configuraste se borra.'),
+      si: L('Recedo', 'Withdraw', 'Desisto'), pericolo: true });
+    if (!si) return;
+    const x = await api('/api/abbonamento/recedi', { method: 'POST', body: { conferma: true } });
+    if (!x?.ok) {
+      toast(x?.codice === 'tardi'
+        ? L('Sono passati più di 14 giorni: puoi annullare dal portale, e resti attivo fino alla fine del periodo pagato.', 'More than 14 days have passed: you can cancel from the portal, and you stay active until the end of the paid period.', 'Han pasado más de 14 días: puedes cancelar desde el portal, y sigues activo hasta el final del periodo pagado.')
+        : L('In questo momento non riesco a parlare con Stripe: riprova fra poco.', 'I cannot reach Stripe right now: try again in a bit.', 'Ahora mismo no consigo hablar con Stripe: inténtalo en un rato.'), 'errore');
+      return;
+    }
+    toast(x.falliti
+      ? L('Fatto: l’abbonamento è chiuso. Il rimborso lo completa andryxify a mano, entro 14 giorni.', 'Done: the subscription is closed. andryxify completes the refund by hand, within 14 days.', 'Hecho: la suscripción está cerrada. andryxify completa el reembolso a mano, en 14 días.')
+      : L('Fatto: l’abbonamento è chiuso e il rimborso è partito.', 'Done: the subscription is closed and the refund is on its way.', 'Hecho: la suscripción está cerrada y el reembolso está en camino.'));
+    try { stato = await api('/api/me'); await ridisegna(); } catch {  }
   });
 }
 

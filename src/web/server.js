@@ -86,6 +86,7 @@ import * as morti from '../features/morti.js';
 import * as gsi from '../features/gsi.js';
 import * as libreria from '../features/morti-libreria.js';
 import * as posta from '../features/posta.js';
+import * as recapito from '../features/recapito.js';
 import * as donazioni from '../features/donazioni.js';
 import * as donaStripe from '../features/donazioni-stripe.js';
 import * as donaSatispay from '../features/donazioni-satispay.js';
@@ -5264,6 +5265,68 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
     res.json({ url });
   }));
 
+  // TOGLIERE UN EXTRA, come promette la vetrina: dal pannello, senza passare
+  // dal portale. La voce esce dall'abbonamento e il gating lo sa subito.
+  const NO_TOGLI = {
+    stripe: 'In questo momento non riesco a parlare con Stripe: riprova fra poco.',
+    assente: 'Questo extra non è fra le voci del tuo abbonamento.',
+    pacchetto: 'Questo extra fa parte di un pacchetto: per cambiarlo apri il portale dei pagamenti.',
+  };
+  app.post('/api/abbonamento/togli', requireOwner, wrap(async (req, res) => {
+    if (!config.stripe.attivo) return res.status(503).json({ errore: 'Gli abbonamenti non sono ancora attivi.', codice: 'spenti' });
+    const login = currentUser(req).login;
+    const id = String(req.body?.pacchetto || '').toLowerCase();
+    if (!abbonamenti.addonById(id)) return res.status(400).json({ errore: 'Extra sconosciuto.', codice: 'sconosciuto' });
+    if (!conBaseSuStripe(login)) return res.status(409).json({ errore: 'Non c\'è un abbonamento attivo da cui toglierlo.', codice: 'senza' });
+    const s = subscriptions.get(login);
+    const r = await abbonamenti.togliDalAbbonamento({ subId: s.stripe_sub, login, pacchetto: id });
+    if (r.errore) return res.status(r.errore === 'stripe' ? 503 : 409).json({ errore: NO_TOGLI[r.errore] || NO_TOGLI.stripe, codice: r.errore, pacchetto: r.pacchetto || '' });
+    subscriptions.set(login, { tier: s.tier || 'base', pacchetti: r.pacchetti, status: s.status, periodEnd: s.current_period_end });
+    sync();
+    log.info(`abbonamento @${login}: -${id}`);
+    res.json({ ok: true, pacchetti: r.pacchetti });
+  }));
+
+  // IL RECESSO DEI 14 GIORNI dal pannello. Si chiede prima se si e' ancora in
+  // tempo (la data la sa Stripe), poi si recede: abbonamento chiuso subito,
+  // pagamenti rimborsati, conferma allo streamer e avviso all'amministratore
+  // (che vede se un rimborso non e' partito e lo fa a mano).
+  app.get('/api/abbonamento/recesso', requireOwner, wrap(async (req, res) => {
+    const s = subscriptions.get(currentUser(req).login);
+    if (!config.stripe.attivo || !s?.stripe_sub || !['active', 'trialing', 'past_due'].includes(s.status)) return res.json({ possibile: false });
+    const sub = await abbonamenti.leggiSottoscrizione(s.stripe_sub);
+    if (!sub) return res.json({ possibile: false, errore: 'stripe' });
+    const dal = abbonamenti.inizioDi(sub);
+    res.json({ possibile: abbonamenti.entroRecesso(sub), dal, fino: dal + abbonamenti.GIORNI_RECESSO * 86400_000 });
+  }));
+  app.post('/api/abbonamento/recedi', requireOwner, wrap(async (req, res) => {
+    if (req.body?.conferma !== true) return res.status(400).json({ errore: 'Serve la conferma.', codice: 'conferma' });
+    const login = currentUser(req).login;
+    const s = subscriptions.get(login);
+    if (!config.stripe.attivo || !s?.stripe_sub) return res.status(409).json({ errore: 'Non c\'è un abbonamento da cui recedere.', codice: 'senza' });
+    const r = await abbonamenti.recedi({ subId: s.stripe_sub });
+    if (r.errore === 'tardi') return res.status(409).json({ errore: 'Sono passati più di 14 giorni dalla sottoscrizione: puoi annullare dal portale, e resti attivo fino alla fine del periodo pagato.', codice: 'tardi' });
+    if (r.errore) return res.status(503).json({ errore: 'In questo momento non riesco a parlare con Stripe: riprova fra poco.', codice: 'stripe' });
+    subscriptions.set(login, { tier: 'free', pacchetti: [], status: 'canceled', periodEnd: Date.now() });
+    sync();
+    const euro = (c) => (c.importo / 100).toFixed(2).replace('.', ',') + ' ' + String(c.valuta || 'eur').toUpperCase();
+    const totale = r.rimborsati.reduce((t, c) => t + c.importo, 0);
+    log.info(`recesso @${login}: rimborsati ${r.rimborsati.length}, non partiti ${r.falliti.length}`);
+    await recapito.avvisaStreamer(login, {
+      chiave: 'recesso-' + s.stripe_sub,
+      oggetto: { it: 'Recesso da SocialBot: fatto', en: 'Withdrawal from SocialBot: done', es: 'Desistimiento de SocialBot: hecho' },
+      testo: { it: `L'abbonamento è chiuso e il canale è sull'Essenziale, gratis. ${r.falliti.length ? 'Il rimborso lo completa andryxify a mano, entro 14 giorni.' : `Ti tornano ${euro({ importo: totale, valuta: r.rimborsati[0]?.valuta })} sullo stesso mezzo di pagamento: di solito ci vogliono da 5 a 10 giorni lavorativi.`}`,
+        en: `The subscription is closed and the channel is on Essenziale, free. ${r.falliti.length ? 'andryxify completes the refund by hand, within 14 days.' : `You get ${euro({ importo: totale, valuta: r.rimborsati[0]?.valuta })} back on the same payment method: it usually takes 5 to 10 business days.`}`,
+        es: `La suscripción está cerrada y el canal está en Essenziale, gratis. ${r.falliti.length ? 'andryxify completa el reembolso a mano, en 14 días.' : `Te vuelven ${euro({ importo: totale, valuta: r.rimborsati[0]?.valuta })} al mismo medio de pago: suele tardar de 5 a 10 días hábiles.`}` },
+    });
+    await recapito.avvisaAdmin({
+      chiave: 'recesso-' + s.stripe_sub,
+      oggetto: 'SocialBot: un recesso',
+      testo: `@${login} ha esercitato il recesso. Rimborsati: ${r.rimborsati.map(euro).join(', ') || 'niente'}.${r.falliti.length ? ` DA FARE A MANO: ${r.falliti.map((c) => c.id ? `${c.id} (${euro(c)})` : c.nota).join(', ')}.` : ''}`,
+    });
+    res.json({ ok: true, rimborsati: r.rimborsati.length, totale, falliti: r.falliti.length });
+  }));
+
   // webhook Stripe: unica fonte di verità sullo stato dell'abbonamento.
   // Le donazioni da Ko-fi. Un modulo con un campo `data` (JSON); il token che
   // Ko-fi ci mette dentro si confronta con l'impronta salvata dallo streamer.
@@ -5520,10 +5583,56 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
     res.json({ received: true });
   }));
 
+  // A CHI APPARTIENE UN EVENTO: i metadata che mettiamo noi su sessione e
+  // sottoscrizione, e per le fatture il cliente.
+  const loginDiEvento = (o) => String(o?.metadata?.login || o?.client_reference_id
+    || o?.subscription_details?.metadata?.login || o?.parent?.subscription_details?.metadata?.login
+    || subscriptions.perCliente(typeof o?.customer === 'object' ? o.customer?.id : o?.customer)?.login || '').toLowerCase();
+  const LINK_ABBONAMENTO = () => config.baseUrl.replace(/\/$/, '') + '/#sottoscrizione';
+
   async function gestisciEventoStripe(ev) {
     const o = ev.data?.object || {};
-    if (ev.type === 'checkout.session.completed') {
-      attivaDaCheckout(o);
+    if (abbonamenti.EVENTI_ATTIVAZIONE.includes(ev.type)) {
+      // Il piano si accende quando i soldi ci sono. Con la carta e' subito;
+      // con un addebito in conto (SEPA) Stripe completa la sessione e incassa
+      // giorni dopo: fino ad allora il piano aspetta, e lo accende l'evento
+      // dell'incasso (vedi abbonamenti.sessioneDaAttivare).
+      if (abbonamenti.sessioneDaAttivare(ev)) attivaDaCheckout(o);
+      else log.info(`checkout @${loginDiEvento(o) || '?'}: pagamento ${o.payment_status || '?'}, il piano si accende quando arriva`);
+    } else if (ev.type === 'checkout.session.async_payment_failed') {
+      const login = loginDiEvento(o);
+      if (!login) return;
+      log.info(`checkout @${login}: l'addebito non è riuscito`);
+      await recapito.avvisaStreamer(login, {
+        chiave: ev.id,
+        oggetto: { it: 'Il pagamento di SocialBot non è riuscito', en: 'Your SocialBot payment did not go through', es: 'El pago de SocialBot no se ha completado' },
+        testo: { it: "L'addebito per il piano che avevi scelto non è andato a buon fine, quindi il piano non si è acceso. Puoi riprovare dal pannello, anche con un altro metodo di pagamento.",
+          en: 'The charge for the plan you chose did not go through, so the plan did not switch on. You can try again from the panel, also with another payment method.',
+          es: 'El cargo del plan que elegiste no se ha completado, así que el plan no se ha activado. Puedes volver a intentarlo desde el panel, también con otro método de pago.' },
+        link: LINK_ABBONAMENTO(),
+      });
+    } else if (ev.type === 'invoice.payment_failed') {
+      const login = loginDiEvento(o);
+      if (!login) return;
+      await recapito.avvisaStreamer(login, {
+        chiave: ev.id,
+        oggetto: { it: 'Il rinnovo di SocialBot non è riuscito', en: 'Your SocialBot renewal did not go through', es: 'La renovación de SocialBot no se ha completado' },
+        testo: { it: "L'ultimo pagamento non è andato a buon fine e per ora il canale è sull'Essenziale: il bot resta, gli extra sono spenti. Aggiorna la carta dal pannello e si riaccende tutto da solo.",
+          en: 'The last payment did not go through and for now the channel is on Essenziale: the bot stays, the extras are off. Update your card from the panel and everything switches back on by itself.',
+          es: 'El último pago no se ha completado y por ahora el canal está en Essenziale: el bot se queda, los extras están apagados. Actualiza la tarjeta desde el panel y todo vuelve a encenderse solo.' },
+        link: LINK_ABBONAMENTO(),
+      });
+    } else if (ev.type === 'customer.subscription.trial_will_end') {
+      const login = loginDiEvento(o);
+      if (!login) return;
+      await recapito.avvisaStreamer(login, {
+        chiave: ev.id,
+        oggetto: { it: 'La prova sta per diventare un abbonamento', en: 'Your trial is about to become a subscription', es: 'La prueba está por convertirse en suscripción' },
+        testo: { it: 'Fra pochi giorni la prova finisce e parte il primo addebito del piano che hai scelto. Se non vuoi continuare, puoi annullare dal pannello prima di quel giorno.',
+          en: 'In a few days the trial ends and the first charge of the plan you chose starts. If you do not want to continue, you can cancel from the panel before that day.',
+          es: 'En pocos días termina la prueba y empieza el primer cargo del plan que elegiste. Si no quieres continuar, puedes cancelar desde el panel antes de ese día.' },
+        link: LINK_ABBONAMENTO(),
+      });
     } else if (ev.type === 'customer.subscription.updated' || ev.type === 'customer.subscription.deleted') {
       const login = String(o.metadata?.login || '').toLowerCase();
       if (!login) return;
@@ -5536,14 +5645,29 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
         return;
       }
       const tier = o.metadata?.tier || loc?.tier || 'base';
-      // i pacchetti restano quelli scelti al checkout: se i metadata non li portano,
-      // non li tocchiamo (undefined = mantieni quelli già salvati).
-      const pacchetti = o.metadata?.pacchetti !== undefined ? abbonamenti.normalizzaPacchetti(o.metadata.pacchetti) : undefined;
+      // Cosa si paga lo dicono le voci della sottoscrizione: il portale puo'
+      // cambiarle senza toccare i metadata. Si usano le voci quando si
+      // riconoscono tutte; con una voce sconosciuta si torna ai metadata (e se
+      // non ci sono nemmeno quelli, i pacchetti salvati restano com'erano).
+      const daVoci = Array.isArray(o.items?.data) && o.items.data.length ? abbonamenti.pacchettiDaVoci(o.items.data) : null;
+      if (daVoci?.ignote.length) log.warn(`abbonamento @${login}: voci che non riconosco (${daVoci.ignote.join(', ')}), uso i metadata`);
+      const pacchetti = daVoci && !daVoci.ignote.length ? daVoci.pacchetti
+        : o.metadata?.pacchetti !== undefined ? abbonamenti.normalizzaPacchetti(o.metadata.pacchetti) : undefined;
       subscriptions.set(login, { tier, pacchetti, status: o.status || 'canceled', subId: o.id || '', periodEnd: (o.current_period_end || 0) * 1000 });
       // il bot resta dov'e': l'Essenziale non scade, e le funzioni in piu' si
       // spengono da sole dove partono (il gating legge il piano a ogni richiesta)
       sync();
       log.info(`abbonamento @${login}: ${o.status}`);
+      if (ev.type === 'customer.subscription.deleted') {
+        await recapito.avvisaStreamer(login, {
+          chiave: 'chiuso-' + (o.id || ev.id),
+          oggetto: { it: "L'abbonamento a SocialBot è chiuso", en: 'Your SocialBot subscription is closed', es: 'Tu suscripción a SocialBot está cerrada' },
+          testo: { it: "Il canale è tornato sull'Essenziale, gratis e senza scadenza. Il bot è rimasto e niente di quello che hai configurato è stato cancellato: gli extra si riaccendono quando vuoi, dal pannello.",
+            en: 'The channel is back on Essenziale, free and with no end date. The bot stayed and nothing you configured was deleted: the extras switch back on whenever you want, from the panel.',
+            es: 'El canal ha vuelto a Essenziale, gratis y sin fecha de fin. El bot se ha quedado y nada de lo que configuraste se ha borrado: los extras se vuelven a encender cuando quieras, desde el panel.' },
+          link: LINK_ABBONAMENTO(),
+        });
+      }
     }
   }
 
@@ -5602,9 +5726,22 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
     res.redirect(dcApi.urlAutorizzazione({ ...config.discordApp, state }));
   });
 
-  app.get('/accedi', (req, res) => {
-    if (!config.stripe.attivo) return res.redirect('/');   // paywall spento: niente ingresso extra
+  app.get('/accedi', wrap(async (req, res) => {
+    if (!config.stripe.attivo) return res.redirect('/?pagamenti=spenti');   // paywall spento: la home dice perche'
     ricordaAcquisto(req, req.query);
+    // CHI HA GIA' UN NOME non rifa' l'ingresso: il proprietario dentro il
+    // pannello, o chi ha un conto in attesa e ha scelto di abbonarsi (la mail
+    // l'ha gia' verificata). Il carrello si riscuote qui, con QUEL conto; un
+    // nuovo giro da Twitch farebbe nascere un secondo conto e lascerebbe il
+    // primo ad aspettare.
+    const gia = req.session?.user && isOwner(req) ? String(currentUser(req).login || '').toLowerCase()
+      : String(req.session?.abbonando?.login || '').toLowerCase();
+    if (gia) {
+      const r = await riscuotiAcquisto(req, gia);
+      if (r?.url) return res.redirect(r.url);
+      if (r?.ok) return res.redirect('/?abbonato=1');
+      return res.redirect('/?abbonamento=' + (r?.codice === 409 ? 'sospeso' : 'errore'));
+    }
     // ?come= dice con quale account trasmette. Le porte di Kick e YouTube
     // esistono solo dove questo server ha le credenziali: chiesta una porta
     // chiusa, si torna alla pagina invece di mandare la persona su un 503.
@@ -5614,7 +5751,7 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
     const state = crypto.randomUUID();
     req.session.selfFlow = { state, compra: true };
     res.redirect(auth.authUrl([], state));
-  });
+  }));
 
   // ------------------------------------------------------------ SPOTIFY (richieste musicali)
   // Connettore OAuth: lo streamer collega il PROPRIO account Spotify. Lo `state`

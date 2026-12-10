@@ -150,9 +150,9 @@ test('il prezzo di una voce e\' quello del prodotto con il suo nome e con l\'imp
     prezzo('price_tutto', 'Bundle Tutto', cent(voceTutto)),
   ];
   const e = ab.abbinaPrezzi([ab.BASE, voceClip, voceTutto], lista);
-  assert.deepEqual(e.get('base'), { ok: true, price: 'price_base', motivo: '' });
-  assert.deepEqual(e.get('addon_clip'), { ok: true, price: 'price_clip', motivo: '' }, 'fra due prezzi dello stesso prodotto vince l\'importo del listino, non il piu\' recente');
-  assert.deepEqual(e.get('bundle_tutto'), { ok: true, price: 'price_tutto', motivo: '' }, '«Bundle Tutto» in Stripe e\' il pacchetto «Tutto»');
+  assert.deepEqual(e.get('base'), { ok: true, price: 'price_base', prodotto: 'prod_price_base', motivo: '' });
+  assert.deepEqual(e.get('addon_clip'), { ok: true, price: 'price_clip', prodotto: 'prod_price_clip', motivo: '' }, 'fra due prezzi dello stesso prodotto vince l\'importo del listino, non il piu\' recente');
+  assert.deepEqual(e.get('bundle_tutto'), { ok: true, price: 'price_tutto', prodotto: 'prod_price_tutto', motivo: '' }, '«Bundle Tutto» in Stripe e\' il pacchetto «Tutto»');
 });
 
 test('il nome si confronta senza maiuscole, accenti e segni; la chiave nei metadata vince sul nome', () => {

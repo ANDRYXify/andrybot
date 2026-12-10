@@ -297,8 +297,9 @@ export function abbinaPrezzi(voci, lista, forzati = {}) {
     const cand = forzato ? lista.filter((p) => p.id === forzato) : lista.filter(suo);
     if (forzato && !cand.length) { out.set(v.priceEnv, { ok: false, price: '', motivo: `l'id ${forzato} del .env non e' fra i prezzi di Stripe` }); continue; }
     const buoni = cand.filter(giusto).sort((a, b) => (b.created || 0) - (a.created || 0));
-    if (buoni.length) out.set(v.priceEnv, { ok: true, price: buoni[0].id, motivo: '' });
-    else if (cand.length) out.set(v.priceEnv, { ok: false, price: '', motivo: `Stripe ha ${cand.map(descr).join(', ')} ≠ listino ${atteso} eur/month` });
+    const prodotto = (p) => (p?.product && typeof p.product === 'object' ? String(p.product.id || '') : String(p?.product || ''));
+    if (buoni.length) out.set(v.priceEnv, { ok: true, price: buoni[0].id, prodotto: prodotto(buoni[0]), motivo: '' });
+    else if (cand.length) out.set(v.priceEnv, { ok: false, price: '', prodotto: prodotto(cand[0]), motivo: `Stripe ha ${cand.map(descr).join(', ')} ≠ listino ${atteso} eur/month` });
     else out.set(v.priceEnv, { ok: false, price: '', motivo: `nessun prodotto «${v.nome}» in Stripe` });
   }
   return out;
@@ -368,6 +369,8 @@ export function pianiPubblici() {
     ritirati: ADDON.filter((a) => a.ritirato).map((a) => a.id),
     nAddon: ADDON_IDS.length,
     baseVendibile: vendibile(BASE),
+    // i pagamenti sono aperti? Spenti, il listino si legge ma «Attiva» non porta da nessuna parte
+    pagamenti: !!config.stripe.attivo,
     bundle: BUNDLE.filter((b) => !b.ritirato && vendibile(b)).map((b) => ({ id: b.id, nome: b.nome, icona: b.icona, sommario: b.sommario, sommario3: b.sommario3 || null,
       addon: b.addon, prezzo: b.prezzo, prezzoTesto: b.prezzoTesto, prezzoPieno: b.prezzoPieno, prezzoPienoTesto: b.prezzoPienoTesto, sconto: b.sconto })),
     community: esponi(TIER_COMMUNITY),
@@ -519,6 +522,15 @@ export function esitoCheckout(s) {
   return 'attesa';
 }
 
+// UN EVENTO DI STRIPE ACCENDE IL PIANO solo quando i soldi ci sono: la sessione
+// completata con l'incasso fatto, o l'incasso arrivato dopo (un addebito SEPA
+// si completa subito e incassa giorni dopo). Stessa regola del ritorno dal
+// Checkout: una sola risposta, letta da due porte. Pura.
+export const EVENTI_ATTIVAZIONE = ['checkout.session.completed', 'checkout.session.async_payment_succeeded'];
+export function sessioneDaAttivare(ev) {
+  return !!ev && EVENTI_ATTIVAZIONE.includes(ev.type) && esitoCheckout(ev.data?.object) === 'ok';
+}
+
 // Chi ha gia' una sottoscrizione viva non apre un secondo Checkout: pagherebbe
 // il Base due volte. Gli extra si aggiungono a QUELLA sottoscrizione come voci
 // in piu' (Stripe conta la parte di mese che resta e la mette nella prossima
@@ -553,6 +565,97 @@ export async function aggiungiAlAbbonamento({ subId, login, pacchetti = [], bund
   const r = await stripeCall('/subscriptions/' + encodeURIComponent(subId), { 'metadata[login]': login, 'metadata[tier]': 'base', 'metadata[pacchetti]': tutti.join(',') });
   if (!r) return null;
   return { pacchetti: tutti, aggiunti };
+}
+
+// DI COSA E' FATTO UN ABBONAMENTO lo dicono le sue voci su Stripe, non i
+// metadata: i metadata li scriviamo noi, e il portale (o una mano in Stripe)
+// puo' cambiare le voci senza toccarli. Ogni voce si riconosce dal prezzo o,
+// se il prezzo e' cambiato, dal prodotto. Pura: le voci e la mappa dei prezzi
+// entrano da fuori. Ritorna { pacchetti, base, ignote }: con anche una sola
+// voce che non si riconosce, chi chiama non deve fidarsi del conto.
+function vocePerItem(it, prezzi) {
+  const p = it?.price || {};
+  const prod = p.product && typeof p.product === 'object' ? String(p.product.id || '') : String(p.product || '');
+  for (const v of [BASE, ...ADDON, ...BUNDLE]) {
+    const e = prezzi.get(v.priceEnv);
+    if (!e) continue;
+    if ((e.price && e.price === p.id) || (e.prodotto && prod && e.prodotto === prod)) return v;
+  }
+  return null;
+}
+export function pacchettiDaVoci(items, prezzi = _prezzi) {
+  const ids = [], ignote = [];
+  let base = false;
+  for (const it of Array.isArray(items) ? items : []) {
+    const v = vocePerItem(it, prezzi);
+    if (!v) { ignote.push(String(it?.price?.id || it?.id || '?')); continue; }
+    if (v === BASE) base = true;
+    else if (Array.isArray(v.addon)) ids.push(...v.addon);
+    else ids.push(v.id);
+  }
+  return { pacchetti: normalizzaPacchetti(ids), base, ignote };
+}
+
+// TOGLIERE UN EXTRA: la sua voce esce dall'abbonamento (Stripe toglie dalla
+// prossima fattura la parte di mese che non si usa) e i metadata si
+// riallineano. Un extra che sta dentro un pacchetto curato non si stacca da
+// solo: il pacchetto ha un prezzo unico, e si cambia dal portale. Ritorna
+// { ok, pacchetti } | { errore: 'stripe'|'assente'|'pacchetto', pacchetto? }.
+export async function togliDalAbbonamento({ subId, login, pacchetto }) {
+  if (!config.stripe.attivo || !subId) return { errore: 'stripe' };
+  const id = String(pacchetto || '').toLowerCase();
+  const sub = await stripeGet('/subscriptions/' + encodeURIComponent(subId));
+  if (!sub || !Array.isArray(sub.items?.data)) return { errore: 'stripe' };
+  let item = null, dentro = null;
+  for (const it of sub.items.data) {
+    const v = vocePerItem(it, _prezzi);
+    if (v && v.id === id && !Array.isArray(v.addon)) item = it;
+    else if (v && Array.isArray(v.addon) && v.addon.includes(id)) dentro = v;
+  }
+  if (!item) return dentro ? { errore: 'pacchetto', pacchetto: dentro.nome } : { errore: 'assente' };
+  const del = await stripeDelete('/subscription_items/' + encodeURIComponent(item.id) + '?proration_behavior=create_prorations');
+  if (!del.ok && del.codice !== 'resource_missing') return { errore: 'stripe' };
+  const restano = sub.items.data.filter((it) => it.id !== item.id);
+  const { pacchetti } = pacchettiDaVoci(restano);
+  await stripeCall('/subscriptions/' + encodeURIComponent(subId), { 'metadata[login]': login, 'metadata[tier]': 'base', 'metadata[pacchetti]': pacchetti.join(',') });
+  return { ok: true, pacchetti };
+}
+
+// IL RECESSO. Entro 14 giorni da quando l'abbonamento e' nato, chi l'ha
+// sottoscritto puo' tornare indietro: l'abbonamento si chiude subito e quello
+// che ha pagato da quel giorno torna con lo stesso mezzo. Prima si disdice,
+// poi si rimborsa: un rimborso senza disdetta lascerebbe partire il prossimo
+// addebito. I pagamenti si leggono dal cliente, dal giorno della sottoscrizione:
+// il conto Stripe del sito incassa solo gli abbonamenti (le donazioni passano
+// dai conti degli streamer). Ritorna { ok, rimborsati, falliti } | { errore, dal? }.
+export const leggiSottoscrizione = (subId) => (config.stripe.attivo && subId ? stripeGet('/subscriptions/' + encodeURIComponent(subId)) : Promise.resolve(null));
+export const GIORNI_RECESSO = 14;
+export const inizioDi = (sub) => (Number(sub?.start_date || sub?.created) || 0) * 1000;
+export function entroRecesso(sub, ora = Date.now()) {
+  const da = inizioDi(sub);
+  return da > 0 && ora - da <= GIORNI_RECESSO * 86400_000;
+}
+export async function recedi({ subId, ora = Date.now() }) {
+  if (!config.stripe.attivo || !subId) return { errore: 'stripe' };
+  const sub = await stripeGet('/subscriptions/' + encodeURIComponent(subId));
+  if (!sub) return { errore: 'stripe' };
+  if (!entroRecesso(sub, ora)) return { errore: 'tardi', dal: inizioDi(sub) };
+  const cliente = typeof sub.customer === 'object' ? sub.customer?.id : sub.customer;
+  if (!['canceled', 'incomplete_expired'].includes(sub.status)) {
+    const del = await stripeDelete('/subscriptions/' + encodeURIComponent(subId));
+    if (!del.ok && del.codice !== 'resource_missing') return { errore: 'stripe' };
+  }
+  const q = new URLSearchParams({ customer: String(cliente || ''), limit: '50', 'created[gte]': String(Math.floor(inizioDi(sub) / 1000) - 3600) });
+  const pagati = cliente ? await stripeGet('/charges?' + q) : null;
+  const rimborsati = [], falliti = [];
+  for (const c of Array.isArray(pagati?.data) ? pagati.data : []) {
+    const resta = (Number(c.amount) || 0) - (Number(c.amount_refunded) || 0);
+    if (c.status !== 'succeeded' || !c.paid || resta <= 0) continue;
+    const r = await stripeCall('/refunds', { charge: c.id, reason: 'requested_by_customer', 'metadata[motivo]': 'recesso' });
+    (r ? rimborsati : falliti).push({ id: c.id, importo: resta, valuta: c.currency || 'eur' });
+  }
+  if (!pagati) falliti.push({ id: '', importo: 0, valuta: 'eur', nota: 'elenco dei pagamenti non letto' });
+  return { ok: true, rimborsati, falliti };
 }
 
 // Verifica la firma del webhook Stripe (HMAC-SHA256 su `${t}.${payload}`).
