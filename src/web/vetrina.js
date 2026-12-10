@@ -117,6 +117,8 @@ const PREFISSI = [
   '/api/passkey/login/', // sblocco con passkey: serve prima di avere una sessione
   '/api/aiuto-accesso',  // chi non riesce a entrare chiede aiuto, e usa il link di sblocco: non e' dentro per definizione (rotte-aiuto-accesso.js)
   '/api/contatti',       // il modulo della pagina contatti: ci scrive chiunque, con la prova di lavoro e i tetti (rotte-contatti.js)
+  '/api/miei-dati',      // i dati di uno spettatore: chi e' lo dice solo la sessione messa dal ritorno di Twitch o Kick (rotte-miei-dati.js)
+  '/miei-dati/',         // l'accesso dello spettatore ai suoi dati, con Twitch (nessun permesso) o con Kick
   '/api/ingresso/',      // la porta d'ingresso e il secondo fattore: chi bussa non e' ancora dentro, e ogni chiamata ha la sua guardia (rotte-ingresso.js)
   '/collega/',           // la porta d'ingresso al Discord di uno streamer: ci arriva chi NON e' di casa
   '/api/discord/collega/',   // e l'indirizzo dove mandarlo, che lo decide il server

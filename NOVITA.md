@@ -43,6 +43,15 @@ comandi diversi da quelli della riga italiana.
 
 ## 2026-12-10
 
+- [importante] Chi guarda le dirette ha la sua pagina I miei dati: entra con Twitch o Kick, vede cosa sa SocialBot di lui in tutti i canali, lo scarica e lo cancella. [vai: /miei-dati]
+  en: Viewers have their own My data page: sign in with Twitch or Kick, see what SocialBot knows about you across all channels, download it and delete it.
+  es: Quien mira los directos tiene su página Mis datos: entra con Twitch o Kick, ve lo que SocialBot sabe de él en todos los canales, lo descarga y lo borra.
+  > I dati degli spettatori sono loro
+  > Su /miei-dati uno spettatore entra con lo stesso account della chat, senza darci permessi, e vede monete, messaggi, presenze e quello che il bot ricorda di lui. Un file da scaricare, e un tasto per cancellare tutto: gli ordini e i colpi pagati restano a te, senza il suo nome.
+  en> Viewers’ data belongs to them
+  en> On /miei-dati a viewer signs in with the same account they chat with, giving no permissions, and sees coins, messages, attendance and what the bot remembers about them. A file to download, and a button to delete it all: orders and paid shots stay with you, without their name.
+  es> Los datos de los espectadores son suyos
+  es> En /miei-dati un espectador entra con la misma cuenta del chat, sin darnos permisos, y ve monedas, mensajes, asistencia y lo que el bot recuerda de él. Un archivo para descargar y un botón para borrarlo todo: los pedidos y los disparos pagados se quedan contigo, sin su nombre.
 - Nella scheda Stato c’è la prova generale: un alert finto nel tuo overlay e una riga del bot in chat, per sapere prima della diretta che arriva tutto.
   en: The Status tab has a dress rehearsal: a fake alert in your overlay and a line from the bot in chat, so you know before going live that everything arrives.
   es: En la pestaña Estado está el ensayo general: una alerta falsa en tu overlay y una línea del bot en el chat, para saber antes del directo que llega todo.

@@ -105,6 +105,8 @@ import * as perContoDb from '../features/per-conto.js';
 import { ritiraTutto } from '../features/revoca.js';
 import * as storiaImp from '../features/storia-impostazioni.js';
 import * as provaGenerale from '../features/prova-generale.js';
+import { montaMieiDati } from './rotte-miei-dati.js';
+import { ritira } from '../features/revoca.js';
 import { daiSocial } from '../features/ingresso-aiuto.js';
 import { avvisoPer, legaLeSessioni, utenteAperto } from './rotte-ingresso.js';
 import { creaIngresso, contoApribile } from '../features/ingresso.js';
@@ -2673,6 +2675,21 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
   // `colpoFlow` nella sessione.
   // Dalla pagina corta l'accesso parte sul sito (Twitch torna solo li'), col
   // segno di questo browser: il ritorno passa dal ponte (colpi-accesso.js).
+  // «I miei dati» (rotte-miei-dati.js): entrare con Twitch, senza chiedere permessi,
+  // o con Kick. Il ritorno passa dagli stessi indirizzi registrati, qui sopra e in kick/rotte.js.
+  app.get('/miei-dati/accedi', (req, res) => {
+    if (!config.twitchClientId) return res.redirect('/miei-dati');
+    const state = crypto.randomBytes(16).toString('hex');
+    req.session.mieiFlow = { state, ts: Date.now() };
+    res.redirect(auth.authUrl([], state));
+  });
+  app.get('/miei-dati/accedi-kick', (req, res) => {
+    if (!kickAuth.configurato()) return res.redirect('/miei-dati');
+    const { challenge, state } = giroOAuth.apri(req, 'kick', { spettatore: { miei: true } });
+    res.redirect(kickAuth.urlAutorizzazione({ challenge, state, scope: ['user:read'] }));
+  });
+  montaMieiDati(app, { wrap, paginaMiei: guscio.pagina('miei-dati.html', '/miei-dati'), log });
+
   app.get('/u/:user/colpo/accedi', (req, res) => {
     const login = loginColpi(req);
     if (!login || !portaColpi.aperti(login) || !config.twitchClientId) return notFound(res);
@@ -2704,6 +2721,17 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
   });
   async function spettatoreKick(req, res, esito) {
     const sp = esito.giro.spettatore || {};
+    if (sp.miei === true) {
+      try {
+        if (esito.ok) {
+          const t = await kickAuth.scambiaCodice(esito.codice, esito.giro.verifier);
+          const v = t?.accessToken ? await kickApi.chiSono(t.accessToken) : null;
+          if (v?.ok && v.userId && v.nome) req.session.mieiDati = { p: 'kick', id: String(v.userId), login: String(v.nome).toLowerCase(), ts: Date.now() };
+          if (t?.refreshToken || t?.accessToken) ritira('kick', t.refreshToken || t.accessToken).catch(() => {});
+        }
+      } catch (e) { log.warn('accesso ai miei dati con Kick:', e?.message || e); }
+      return res.redirect('/miei-dati');
+    }
     const canale = String(sp.canale || '');
     const corto = !!(sp.segno && config.pewHost);
     const won = sp.won === true;
@@ -3972,6 +4000,19 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
         }
       } catch (e) { log.warn('accesso dal walk-on:', e?.message || e); }
       return res.redirect(torna);
+    }
+    // ── lo spettatore che guarda i suoi dati (/miei-dati): nessun permesso, il token si ritira subito ──
+    const md = req.session?.mieiFlow;
+    if (md) delete req.session.mieiFlow;
+    if (md?.state && req.query.state === md.state) {
+      if (req.query.error || Date.now() - md.ts > 15 * 60_000) return res.redirect('/miei-dati');
+      try {
+        const t = await auth.exchangeCode(String(req.query.code || ''));
+        const v = await auth.validate(t.accessToken);
+        if (v?.userId && v.login) req.session.mieiDati = { p: 'twitch', id: v.userId, login: v.login, ts: Date.now() };
+        ritira('twitch', t.accessToken).catch(() => {});
+      } catch (e) { log.warn('accesso ai miei dati con Twitch:', e?.message || e); }
+      return res.redirect('/miei-dati');
     }
     // ── lo spettatore della pagina dei colpi (un permesso solo, e non entra nel pannello) ──
     // Lo riconosce dallo state: un accesso lasciato a meta' non ruba il ritorno agli altri flussi.

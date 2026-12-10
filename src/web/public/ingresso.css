@@ -7,6 +7,9 @@
 .porte .azione { margin-top: 0; width: 100%; line-height: 1.5; box-sizing: border-box; border: 1px solid transparent; }
 .azione.discord { background: #5865f2; color: #ffffff; }
 .azione.secondaria { background: var(--surface-2); color: var(--testo); border: 1px solid var(--border); }
+.azione.pericolo { background: var(--rosso); color: var(--su-rosso); border-color: var(--rosso); }
+.azione:disabled { opacity: .55; cursor: not-allowed; }
+.lista-dati { margin: 0 0 1rem; padding-left: 1.1rem; display: grid; gap: .35rem; overflow-wrap: anywhere; text-align: left; }
 @media (hover: hover) {
   .azione.discord:hover { background: #4752c4; }
   .azione.secondaria:hover { background: var(--acc-soft); border-color: var(--acc); }

@@ -46,6 +46,7 @@ const GUARDIANI = [
   'cancelliRegia',   // le rotte della regia dei dispositivi: requireOwner e Studio aperto (rotte-dispositivi.js)
   'camDi',           // un dispositivo collegato: la sua chiave contro l'impronta salvata, e lo Studio aperto
   'usaBiglietto',    // il flusso di un dispositivo: un biglietto monouso da un minuto, dato solo a chi ha la chiave
+  'chiDiSessione',   // i dati di uno spettatore (rotte-miei-dati.js): chi e' lo dice solo la sessione messa dal ritorno di Twitch o Kick, per mezz'ora
   'contoInAttesa',   // il primo ingresso (rotte-ingresso.js): solo il conto nato con la mail che questa sessione ha appena confermato o aperto, in attesa d'approvazione
   'inSecondaProva',  // la seconda prova (rotte-ingresso.js): solo chi e' entrato da una porta e non l'ha ancora data, letto dalla riga sul server
 ];
@@ -203,6 +204,10 @@ const PUBBLICHE = new Map([
   ['POST /api/aiuto-accesso/usa', 'usa il link di sblocco: vale una volta, per un conto, per 24 ore (nello schema), e apre solo una sessione in attesa che deve attivare un fattore nuovo'],
   ['GET /contatti', 'la pagina contatti: un modulo vuoto, non mostra niente di nessuno'],
   ['GET /conferma-mail', 'la pagina del link di conferma della mail: aprirla non usa niente (il codice e\' dopo il #, che non arriva al server), lo usa solo il tasto (POST /api/ingresso/registra/link)'],
+  ['POST /api/miei-dati/esci', 'toglie dalla propria sessione l\'accesso ai propri dati: non legge e non cambia niente d\'altro'],
+  ['GET /miei-dati', 'la pagina dei dati di uno spettatore: senza sessione mostra solo le porte per entrare'],
+  ['GET /miei-dati/accedi', 'l\'accesso dello spettatore ai suoi dati con Twitch: nessun permesso chiesto, lo state nella sessione, e il token si ritira appena letto chi e\''],
+  ['GET /miei-dati/accedi-kick', 'l\'accesso dello spettatore ai suoi dati con Kick: il giro col PKCE e lo state di giroOAuth, il solo permesso di sapere chi e\', e il token si ritira appena letto'],
   ['POST /api/ingresso/sfida', 'la prova di lavoro (docs/ACCESSO-SICURO.md): una sfida firmata, senza stato, che non apre niente da sola; col tetto per indirizzo'],
   ['POST /api/passkey/login/fine', 'il login non puo chiedere di essere gia loggati'],
   ['GET /cam', 'la pagina del telefono-fotocamera: un dispositivo una sessione non ce l\'ha, entra con un invito o un codice'],
