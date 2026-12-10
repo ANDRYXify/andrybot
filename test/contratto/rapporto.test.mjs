@@ -63,10 +63,10 @@ test('il pannello: la scheda Dirette, il puntino, i canali; l\'interruttore non 
   assert.ok(APP.includes("['dirette', 'Dirette'],") && APP.includes("return pannello('dirette', `"));
   for (const id of ['lista-rapporti', 'chk-rap-telegram', 'chk-rap-mail', 'inp-posta', 'btn-posta-conferma']) assert.ok(APP.includes(`id="${id}"`), `manca #${id}`);
   assert.ok(APP.includes('id="btn-posta-togli"'));
-  assert.match(APP, /const nuovoDi = \(id\) => \(id === 'dirette' && stato\?\.rapportiNuovi > 0\s+\? `<span class="voce-nuovo" role="img" aria-label=/, 'il puntino ha un nome, per chi non lo vede');
+  assert.match(APP, /const nuovoDi = \(id\) => [\s\S]{0,600}?: id === 'dirette' && stato\?\.rapportiNuovi > 0\s+\? `<span class="voce-nuovo" role="img" aria-label=/, 'il puntino ha un nome, per chi non lo vede');
   assert.ok(APP.includes("<span>${esc(voceDelMenu(id))}</span>${nuovoDi(id)}"), 'e sta dopo il nome della scheda: messo fra icona e nome spostava la voce rispetto alle altre');
   assert.equal((APP.match(/\$\{nuovoDi\(id\)\}/g) || []).length, 1, 'il puntino sta nel menu, che e\' uno solo');
-  assert.ok(APP.includes("if (id === 'dirette') caricaDirette();"));
+  assert.ok(/if \(id === 'dirette'\) (\{ )?caricaDirette\(\);/.test(APP));
   assert.ok(APP.includes("api('/api/streamer/rapporti/letti', { method: 'POST', body: {} })"), 'aprire la scheda segna letti');
   assert.ok(!APP.includes('chk-tg-rapporto'), 'un posto solo per scegliere dove ricevere il rapporto');
   assert.ok(APP.includes("'/api/streamer/rapporti': {"), 'la demo ha i suoi rapporti');
@@ -178,12 +178,16 @@ test('il nome del mittente si vede nell\'elenco della posta', () => {
 test('un riavvio a diretta accesa non fa sparire la serata', () => {
   const live = BOT.slice(BOT.indexOf("_setLive(login, isLive, data, fonte = 'evento', piattaforma = 'twitch') {"), BOT.indexOf('_rapportoDiretta(login) {'));
   const apre = live.indexOf('rapporto.apri(ch,');
-  const esce = live.indexOf('if (prev === undefined) return;');
+  const esce = live.indexOf('if (prev === undefined) {');
   assert.ok(apre > 0 && esce > 0, 'le due righe devono esserci tutte e due');
   assert.ok(apre < esce,
     'la contabilita\' della diretta va fatta PRIMA dell\'uscita al primo rilevamento: dopo, un riavvio a diretta accesa la perde');
-  const annuncia = live.indexOf('this._annunciaTwitch(ch, data)');
-  assert.ok(annuncia > esce, 'l\'annuncio invece resta dopo: un riavvio non e\' una transizione, e non si grida due volte');
+  const primo = live.slice(esce, live.indexOf('\n    }', esce));
+  assert.match(primo, /this\._annunciaTwitch\(ch, data, \{ soloConId: true \}\)/,
+    'al primo sguardo si annuncia solo una diretta riconoscibile per id: quella gia\' annunciata (dirette.gia) non si grida due volte');
+  assert.match(primo, /return;$/, 'e poi si esce: alert, eventi e storia non ripartono');
+  const annuncia = live.indexOf('this._annunciaTwitch(ch, data).catch');
+  assert.ok(annuncia > esce, 'l\'annuncio normale resta dopo: e\' quello della transizione vera');
 });
 
 // IL NOME DI UNA CLIP, DETTO UGUALE IN TRE POSTI.

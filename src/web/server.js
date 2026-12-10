@@ -26,7 +26,7 @@ import * as licenza from '../licenza.js';      // il nome con cui questo softwar
 import * as consolle from '../features/console.js';   // CONSOLify + tastiera fisica
 import { makeLog } from '../logger.js';
 import { db, tokens, streamers, memory, clips, knowledge, QUANDO_CONOSCENZA, schedaPulita, effects as effectsDb, walkon as walkonDb, archivioDb, codiceEffetto, SCHERMI, normComando, baseDaFile, modules as modulesDb, MAX_MODULI, friends, sfondi as sfondiDb, carteLive, tgAttesa, tgScudo, paginaTelegram, TIPI_PAGINA_TELEGRAM, gsiStato, mortiSchede } from '../db.js';
-import { points, vips, tgConf, tgDest, amici, tgVisti, feedFonti, dcConf, passkeys, managers, quotes, battute, compleanni, membri, subscriptions, giochi as giochiDb, guide, GUIDE_MAX, pointAlerts, tgLogin, contatori, rapporti, postaStreamer, dcRuoli, dcLink, dcGiri, dcAccesso, dcDest, avvisiConf, ingressoDb } from '../db.js';
+import { points, vips, tgConf, tgDest, amici, tgVisti, feedFonti, dcConf, passkeys, managers, quotes, battute, compleanni, membri, subscriptions, giochi as giochiDb, guide, GUIDE_MAX, pointAlerts, tgLogin, contatori, rapporti, postaStreamer, dcRuoli, dcLink, dcGiri, dcAccesso, dcDest, avvisiConf, ingressoDb, negozio as negozioDb, recapiti as recapitiDb } from '../db.js';
 import { direttaDest, MAX_DESTINAZIONI, studioScene, studioDispositivi } from '../db.js';
 import { creaSalotto } from '../features/studio-dispositivi.js';
 import { montaDispositivi } from './rotte-dispositivi.js';
@@ -4128,6 +4128,16 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
 
   // Le richieste in attesa, da sole: la dashboard le mostra in cima alla scheda
   // e ha bisogno di poterle rileggere senza ricaricare tutto l'elenco.
+  // DOVE SONO ARRIVATI GLI AVVISI: i recapiti del canale, posto per posto,
+  // col nome del posto (il canale Discord, il gruppo Telegram) e non il suo id.
+  app.get('/api/streamer/recapiti', requireOwner, wrap(async (req, res) => {
+    const login = currentUser(req).login.toLowerCase();
+    const nome = (r) => (r.trasporto === 'telegram'
+      ? (() => { const t = tgDest.get(login, r.dest_id); return t ? [t.titolo || t.chat_id, t.thread_nome].filter(Boolean).join(' / ') : ''; })()
+      : (dcDest.get(login, r.dest_id)?.canale_nome || ''));
+    res.json({ recapiti: recapitiDb.recenti(login, 40).map((r) => ({ trasporto: r.trasporto, posto: nome(r), stato: r.stato, errore: r.errore || '', tentativi: r.tentativi || 0, ts: r.ts, streamer: r.streamer })) });
+  }));
+
   app.get('/api/moderatori/richieste', requireOwner, wrap(async (req, res) => {
     res.json({ richieste: managers.richiesteByChannel(currentUser(req).login).map(vestiModeratore) });
   }));
@@ -4267,6 +4277,11 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
       verificata: prova.verificata,
     });
     log.info(`richiesta moderatore: @${ident} → #${canale} (${prova.verificata ? 'confermata da Twitch' : 'non verificata'})`);
+    recapito.avvisaStreamer(canale, {
+      chiave: 'mod-' + String(ident).toLowerCase(),
+      oggetto: { it: 'Qualcuno chiede di fare il moderatore', en: 'Someone asks to be a moderator', es: 'Alguien pide ser moderador' },
+      testo: { it: `${u.identitaDisplay || u.display || ident} chiede di aiutarti nel pannello. Accetta o rifiuta dalla scheda Account.`, en: `${u.identitaDisplay || u.display || ident} asks to help you in the panel. Accept or decline from the Account tab.`, es: `${u.identitaDisplay || u.display || ident} pide ayudarte en el panel. Acepta o rechaza desde la pestaña Cuenta.` },
+    }).catch(() => {});
     res.json({ ok: true, verificata: prova.verificata, motivo: prova.motivo });
   }));
 
@@ -4599,8 +4614,11 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
     } catch { return []; }
   };
 
+  // l'esito di una porta andata male (Kick, YouTube, Discord): una volta sola
+  const prendiAvvisoPorta = (req) => { const a = req.session?.avvisoPorta || null; if (a && req.session) delete req.session.avvisoPorta; return a; };
   app.get('/api/me', wrap(async (req, res) => {
     const user = currentUser(req);
+    const avvisoPorta = prendiAvvisoPorta(req);
     // Vetrina pubblica: senza sessione niente dati reali, solo "nessun utente"
     // (la single-page mostra la vetrina/landing). Config e canali restano privati.
     if (!user) {
@@ -4608,6 +4626,7 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
       // esiste la porta di Kick, perche' il pulsante lo disegna il browser.
       res.json({
         user: null,
+        avvisoPorta,
         kickAperto: !!(config.kickClientId && config.kickClientSecret),
         youtubeAperto: !!(config.youtubeClientId && config.youtubeClientSecret) && !!config.youtubeAperto,
       });
@@ -4686,12 +4705,19 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
         return s ? { tier: s.tier, pacchetti: abbonamenti.normalizzaPacchetti(s.pacchetti), status: s.status, fine: s.current_period_end, attivo: subscriptions.attivo(user.login), cliente: !!s.stripe_customer,
           conBase: conBaseSuStripe(user.login) } : null;
       })(),
+      avvisoPorta,
       stripeAttivo: config.stripe.attivo,
       // i rapporti delle dirette non ancora aperti, per il segno sulla scheda
       rapportiNuovi: rapporti.nuovi(user.login),
       // gli attacchi nuovi arrivati alla soglia: il puntino su «Gli attacchi»
       attacchiNuovi: isOwner(req) ? attacchiNuovi(user.login.toLowerCase()) : 0,
       tgDaDecidere: tgScudo.quanteDaDecidere(user.login),
+      // quello che aspetta il proprietario: diventa un puntino sulla sua scheda
+      aspettano: isOwner(req) ? {
+        walkon: walkonDb.inAttesa(user.login),
+        negozio: negozioDb.coda(user.login).length,
+        moderatori: managers.richiesteByChannel(user.login).length,
+      } : null,
       postaDisponibile: posta.attiva(),
       // GLI INVITI, uno per volta. Chi li deve vedere si decide QUI e non nel
       // browser: una scelta tenuta nel browser ricompare sull'altro computer e
@@ -5101,8 +5127,22 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
       if (u?.id) streamers.request(user.login, u.display_name || user.display, u.id);
       if (u?.profile_image_url) streamers.setAvatar(user.login, u.profile_image_url);
     } catch { /* pazienza: si riproverà */ }
+    avvisaRichiesta(user.login, user.display);
     res.json({ ok: true });
   }));
+
+  // CHI CHIEDE DI ENTRARE NON ASPETTA AL BUIO: la richiesta arriva
+  // all'amministratore (Telegram e mail, una volta per conto), e la risposta
+  // arriva alla persona (vedi /api/admin/stato).
+  function avvisaRichiesta(login, nome = '') {
+    const link = config.baseUrl.replace(/\/$/, '') + '/#admin';
+    recapito.avvisaAdmin({
+      chiave: 'richiesta-' + String(login).toLowerCase(),
+      oggetto: 'SocialBot: una richiesta di accesso',
+      testo: `${nome ? nome + ' (' + login + ')' : login} chiede di entrare in SocialBot. La trovi nel pannello admin, fra i canali in attesa.`,
+      link,
+    }).catch(() => {});
+  }
 
   // ------------------------------------------------------------ ABBONAMENTI
   // Accesso self-service a SocialBot via abbonamento Stripe/Link, modello MODULARE
@@ -7670,7 +7710,10 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       return res.redirect('/?discord=ok');
     }
     if (st.tipo === 'accesso') {
-      const male = (m) => res.redirect('/?accesso=' + encodeURIComponent(m));
+      // L'errore si porta in sessione, non nell'indirizzo: un testo libero in
+      // ?accesso= lo potrebbe scrivere chiunque in un link, e la pagina lo mostrerebbe
+      // come se fosse nostro. /api/me lo consegna una volta e lo dimentica.
+      const male = (m) => { if (req.session) req.session.avvisoPorta = { porta: 'discord', testo: String(m || '').slice(0, 200) }; res.redirect('/'); };
       if (!req.query.code) return male('hai annullato l\'accesso con Discord');
       const r = await dcApi.scambiaCodice({ ...config.discordApp, codice: String(req.query.code) });
       if (!r.ok) return male(r.errore || 'Discord non ha confermato');
@@ -13109,6 +13152,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       let login = '';
       do { login = 'ml.' + crypto.randomBytes(8).toString('hex').slice(0, 10); } while (streamers.get(login));
       streamers.request(login, '', '');
+      avvisaRichiesta(login, 'Un conto nuovo con la mail');
       return login;
     },
     statoConto: (login) => ({ pending: 'attesa', approved: 'approvato' }[streamers.get(login)?.status] || ''),
@@ -13480,13 +13524,32 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     })));
   }));
 
+  // La risposta a chi aveva chiesto di entrare: alla mail del suo conto (o a
+  // quella dei rapporti), nella lingua del suo canale. Senza una mail la vede
+  // al prossimo accesso, come prima.
+  async function rispostaAllaRichiesta(login, si) {
+    const a = ingressoDb.fattore(login, 'mail')?.segreto || recapito.mailDi(login);
+    if (!a || !posta.attiva()) return;
+    const l = linguaChat(login);
+    const t = (it, en, es) => ({ it, en, es }[l] || it);
+    const link = config.baseUrl.replace(/\/$/, '') + '/';
+    await posta.invia({ a,
+      oggetto: si ? t('Sei dentro SocialBot', 'You are in SocialBot', 'Estás dentro de SocialBot') : t('La tua richiesta a SocialBot', 'Your SocialBot request', 'Tu solicitud a SocialBot'),
+      testo: (si
+        ? t('La tua richiesta è stata approvata: entra con la stessa porta di prima e trovi il pannello pronto.', 'Your request was approved: log in the same way as before and the panel is ready.', 'Tu solicitud fue aprobada: entra por la misma puerta de antes y encontrarás el panel listo.')
+        : t('Per ora la tua richiesta non è stata approvata. Se pensi sia un errore, rispondi a questa mail.', 'For now your request was not approved. If you think it is a mistake, reply to this email.', 'Por ahora tu solicitud no fue aprobada. Si crees que es un error, responde a este correo.')) + '\n\n' + link,
+    }).catch((e) => log.warn(`risposta alla richiesta di ${login}:`, e?.message || e));
+  }
+
   app.post('/api/admin/stato', requireAdmin, wrap(async (req, res) => {
     const login = String(req.body?.login || '').toLowerCase().trim();
     const status = String(req.body?.status || '');
     if (!login || !STATI_VALIDI.includes(status)) {
       return res.status(400).json({ errore: 'login o stato non validi' });
     }
+    const prima = streamers.get(login)?.status || '';
     streamers.setStatus(login, status);
+    if (prima === 'pending' && (status === 'approved' || status === 'disabled')) rispostaAllaRichiesta(login, status === 'approved').catch(() => {});
     // Scelta MANUALE dell'admin: il sync col sito la rispetta (non la sovrascrive).
     // Passa { manuale:false } per rimettere lo streamer in automatico (torna a
     // dipendere dalla lista del sito, con periodo di grazia).

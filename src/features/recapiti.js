@@ -23,6 +23,16 @@ export function erroreFisso(r) {
   return /non valido|manca il token|non configurato|vuoto/.test(String(r?.errore || ''));
 }
 
+// Quello che Telegram risponde, nella forma che capisce dopoErrore. Telegram
+// non da' lo stato HTTP: lo dice a parole. Un gruppo che non c'e' piu', un bot
+// cacciato o senza permessi non cambiano ritentando; «retry after N» si'.
+export function erroreTelegram(r) {
+  const e = String(r?.errore || '');
+  const m = e.match(/retry after (\d+)/i);
+  if (m) return { errore: e, attesa: Number(m[1]) * 1000 };
+  return { errore: e, muto: /chat not found|bot was kicked|forbidden|not a member|have no rights|not enough rights|token mancante|unauthorized|chat_id is empty|user is deactivated|bad request/i.test(e) };
+}
+
 // Dopo un errore: { perso: true } oppure { prossimo } (quando ritentare).
 // L'attesa raddoppia a ogni tentativo fino al tetto, e non e' mai piu' corta
 // di quella che il posto ha chiesto (`r.attesa`, il retry_after di Discord).

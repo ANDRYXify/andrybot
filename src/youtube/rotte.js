@@ -48,7 +48,10 @@ export function montaYoutube(app, { requireLogin, currentUser, wrap, annotaIngre
     const registrazione = !!esito.giro?.registrazione;
     const login = registrazione ? '' : (currentUser(req)?.login || '');
 
-    const male = (m) => res.redirect((registrazione ? '/?accesso=' : '/?youtube=') + encodeURIComponent(m));
+    // L'errore si porta in sessione, non nell'indirizzo: un testo libero in
+    // ?accesso= lo potrebbe scrivere chiunque in un link, e la pagina lo mostrerebbe
+    // come se fosse nostro. /api/me lo consegna una volta e lo dimentica.
+    const male = (m) => { if (req.session) req.session.avvisoPorta = { porta: 'youtube', testo: String(m || '').slice(0, 200) }; res.redirect('/'); };
     if (!registrazione && !login) return male('devi entrare prima di collegare YouTube');
     if (!esito.ok) return male(esito.errore);
 

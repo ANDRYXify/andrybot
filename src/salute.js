@@ -20,6 +20,7 @@ import { db } from './db.js';
 import { missingConfig } from './config.js';
 import { statoBackup } from './backup.js';
 import { osservatorio } from './osservatorio.js';
+import { allarme, rientro } from './allarmi.js';
 
 let _rifiuti = 0;
 export function contaRifiuto() { _rifiuti++; }
@@ -141,7 +142,12 @@ export function creaVigilanza({ soglia = 3, esci, avvisa } = {}) {
 export function avviaVigilanza({ manager, ogniMs = 60_000, soglia = 3, log } = {}) {
   const v = creaVigilanza({
     soglia,
-    avvisa: (m) => log?.error?.('vigilanza:', m),
+    avvisa: (m) => {
+      log?.error?.('vigilanza:', m);
+      // all'amministratore, una volta all'inizio del guasto e una alla fine
+      if (/^database non scrivibile \(1\//.test(m)) allarme('database', { oggetto: 'il database non si scrive', testo: `Il database non accetta scritture. Se resta così per ${soglia} controlli il processo si riavvia da solo.` }).catch(() => {});
+      else if (/di nuovo scrivibile/.test(m)) rientro('database', { oggetto: 'il database si scrive di nuovo', testo: 'Il database accetta di nuovo le scritture: allarme rientrato.' }).catch(() => {});
+    },
     esci: () => {
       log?.error?.('vigilanza: il database non è scrivibile da troppo tempo. Esco, il supervisore mi riavvia.');
       process.exit(1);

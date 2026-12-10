@@ -31,6 +31,7 @@ import * as scriventi from './features/scriventi.js';
 import * as arrivi from './features/arrivi.js';
 import * as rapporto from './features/rapporto.js';
 import * as posta from './features/posta.js';
+import * as recapito from './features/recapito.js';
 import * as trackinggiochi from './features/trackinggiochi.js';
 import * as comandichat from './features/comandichat.js';
 import * as sondaggi from './features/sondaggi.js';
@@ -72,7 +73,7 @@ import * as avvisi from './features/avvisi.js';
 import { fraseDelCanale } from './features/avvisi-smart.js';
 import { rilievo } from './features/rilievo.js';
 import { dirette, guide, vips, linkPage, recapiti } from './db.js';
-import { dopoErrore, chiaveDiretta, AGGIORNA_OGNI_MS, TIENI_MS } from './features/recapiti.js';
+import { dopoErrore, chiaveDiretta, erroreTelegram, AGGIORNA_OGNI_MS, TIENI_MS } from './features/recapiti.js';
 import * as cancello from './features/tg-cancello.js';
 import * as scudoTg from './features/tg-scudo-gesti.js';
 import { ClipEngine } from './features/clips.js';
@@ -1125,12 +1126,15 @@ export class BotManager {
       const rec = { da: gia?.da || ORA, avvisato: gia?.avvisato || 0 };
       if (ORA - rec.avvisato >= 6 * 3600_000) {
         rec.avvisato = ORA;
-        const conf = tgConf.get(login);
-        if (conf?.token && conf.owner_tg_id && (conf.dm_modo || 'me') !== 'off') {
-          const testo = '⚠️ Il bot non riesce a collegarsi alla tua chat: il permesso Twitch è scaduto o è stato revocato. '
-            + 'Entra nel pannello e premi «Ricollega i permessi» nella scheda Stato per rimetterlo in funzione.';
-          telegram.inviaMessaggio(conf.token, conf.owner_tg_id, testo).catch(() => {});
-        }
+        // Telegram privato E mail: chi non ha Telegram lo scopriva solo
+        // aprendo il pannello, a bot gia' muto da ore
+        recapito.avvisaStreamer(login, {
+          oggetto: { it: '⚠️ Il bot non entra più nella tua chat', en: '⚠️ The bot can no longer get into your chat', es: '⚠️ El bot ya no entra en tu chat' },
+          testo: { it: 'Il permesso Twitch è scaduto o è stato revocato, quindi il bot non legge e non scrive. Entra nel pannello e premi «Ricollega i permessi» nella scheda Stato.',
+            en: 'The Twitch permission expired or was revoked, so the bot neither reads nor writes. Open the panel and press “Reconnect permissions” in the Status tab.',
+            es: 'El permiso de Twitch caducó o fue revocado, así que el bot no lee ni escribe. Entra en el panel y pulsa «Reconecta los permisos» en la pestaña Estado.' },
+          link: config.baseUrl.replace(/\/$/, '') + '/#stato',
+        }).catch(() => {});
       }
       this._chatKO.set(login, rec);
     } catch (e) { log.debug('chatAuthKO:', e?.message || e); }
@@ -2103,9 +2107,17 @@ export class BotManager {
     // chiudere, e quella serata spariva. Percio' la contabilità si fa sempre, e
     // prima: aprirla due volte non la ricomincia.
     if (isLive) rapporto.apri(ch, { inizio: Date.parse(data?.started_at) || 0, piattaforma: 'twitch' });
-    // Primo rilevamento (bot appena avviato): NON è una transizione vera.
-    // Evita di annunciare "è live!" se il bot riparte a diretta già in corso.
-    if (prev === undefined) return;
+    // Primo rilevamento (bot appena avviato): NON è una transizione vera, e
+    // gli eventi della diretta (alert, overlay, storia) non ripartono. L'AVVISO
+    // invece si deve a chi segue: se il bot era fermo quando la diretta e'
+    // cominciata, nessuno l'ha mandato. Il ricordo delle dirette annunciate sta
+    // su disco (dirette.gia, per id): quella gia' annunciata non riparte, quella
+    // mai annunciata parte adesso. Senza l'id della diretta non si puo' sapere,
+    // e allora si tace: meglio un avviso in meno che uno doppio.
+    if (prev === undefined) {
+      if (isLive) this._annunciaTwitch(ch, data, { soloConId: true }).catch((e) => log.error(`avviso live dopo il riavvio #${ch}:`, e?.message || e));
+      return;
+    }
     const ev = { channel: ch, type: isLive ? 'stream.online' : 'stream.offline', data: data || {} };
     this._dispatchEvent(ev);
     if (isLive) {
@@ -2499,6 +2511,7 @@ export class BotManager {
     if (dopo.perso) {
       recapiti.perso(rec.id, r.errore);
       log.warn(`Discord: avviso di #${rec.streamer} perso in ${t.canale_nome || t.canale} (#${rec.channel}): ${r.errore}`);
+      this._avvisaPerso(rec.channel, 'Discord', t.canale_nome || '', r.errore);
     } else recapiti.riprova(rec.id, { prossimo: dopo.prossimo, errore: r.errore });
     return false;
   }
@@ -2517,6 +2530,13 @@ export class BotManager {
         const token = dcApi.tokenDi(dcRuoli.get(rec.channel));
         if (!token && !t.webhook) { recapiti.perso(rec.id, 'manca il token del bot'); continue; }
         await this._consegnaDiscord(rec, t, token);
+      }
+      for (const rec of recapiti.dovuti('telegram', ora)) {
+        const conf = tgConf.get(rec.channel);
+        const t = tgDest.get(rec.channel, rec.dest_id);
+        if (!conf?.token || !conf.attivo) { recapiti.perso(rec.id, 'Telegram è stato spento o scollegato'); continue; }
+        if (!t || t.attivo === 0) { recapiti.perso(rec.id, 'il posto è stato spento o tolto'); continue; }
+        await this._consegnaTelegram(rec, t, conf);
       }
       await this._aggiornaAvvisiDiscord(ora);
       if (ora - (this._recapitiPuliti || 0) > 3600_000) { this._recapitiPuliti = ora; recapiti.pulisci(ora - TIENI_MS); }
@@ -2656,7 +2676,7 @@ export class BotManager {
   // minuto non sa ancora niente. Titolo e gioco li sa /channels, subito, perche'
   // li scrive lo streamer prima di partire. Spettatori e immagine solo quando
   // sono veri (avvisi.dalloStream): poi l'avviso si aggiorna da se'.
-  async _annunciaTwitch(login, ev = null) {
+  async _annunciaTwitch(login, ev = null, { soloConId = false } = {}) {
     const daStreams = ev && ev.title !== undefined ? ev : await this.helix.getStream(login).catch(() => null);
     const bid = ev?.broadcaster_user_id || daStreams?.user_id || '';
     const canale = daStreams || !bid ? null : await this.helix.getChannelInfo(bid).catch(() => null);
@@ -2667,6 +2687,7 @@ export class BotManager {
       id: String(ev?.id || daStreams?.id || ''),
     });
     if (d) Object.assign(d, avvisi.dalloStream(daStreams));
+    if (soloConId && !d?.id) return { inviati: 0, senzaId: true };
     return this.annunciaDiretta(d);
   }
 
@@ -2704,6 +2725,15 @@ export class BotManager {
       const testo = typeof componiTesto === 'function' ? componiTesto(!!conFoto) : componiTesto;
       const esiti = await telegram.diffondi(conf.token, posti, testo, { anteprima: true, foto: conFoto, silenzioso: !r.suona, media: r.anteprima });
       for (const e of esiti) {
+        // IL RECAPITO, come su Discord (docs/DISCORD-AVVISI.md, «Il recapito»):
+        // ogni posto ha la sua riga; quello che non e' arrivato si ritenta dal
+        // giro dei recapiti, solo col testo (la carta e' gia' passata o no).
+        const ora = Date.now();
+        const rec = recapiti.nuovo({ channel: login, trasporto: 'telegram', destId: e.dest.id, streamer: streamerLogin || login,
+          piattaforma: String(info?.piattaforma || evento), diretta: chiaveDiretta(info, ora),
+          dati: { testo, silenzioso: !r.suona, pin: !!pin, chi: chi || '', fissa: !!r.fissa }, ora });
+        if (rec && e.ok) recapiti.mandato(rec.id, { msgId: String(e.result?.message_id || ''), ora });
+        else if (rec) this._dopoErroreTelegram(rec, e, e.dest, ora);
         if (!e.ok) continue;
         inviati++;
         if (!r.suona) sordina++;
@@ -2728,6 +2758,43 @@ export class BotManager {
   // Le dirette degli ALTRI streamer che il canale ha scelto di annunciare.
   // Giro periodico: gli amici non sono canali gestiti dal bot, quindi nessun
   // evento arriva da solo — bisogna guardarli. Anti-doppioni sull'id diretta.
+  _dopoErroreTelegram(rec, r, t, ora) {
+    const dopo = dopoErrore(rec, erroreTelegram(r), ora);
+    if (!dopo.perso) { recapiti.riprova(rec.id, { prossimo: dopo.prossimo, errore: r.errore }); return; }
+    recapiti.perso(rec.id, r.errore);
+    log.warn(`Telegram: avviso di #${rec.streamer} perso in ${t?.titolo || t?.chat_id || '?'} (#${rec.channel}): ${r.errore}`);
+    this._avvisaPerso(rec.channel, 'Telegram', t?.titolo || '', r.errore);
+  }
+
+  async _consegnaTelegram(rec, t, conf) {
+    const d = rec.dati || {};
+    const r = await telegram.inviaMessaggio(conf.token, t.chat_id, d.testo || '', { anteprima: true, threadId: t.thread_id, silenzioso: !!d.silenzioso })
+      .catch((e) => ({ ok: false, errore: e?.message || String(e) }));
+    const ora = Date.now();
+    if (!r.ok) { this._dopoErroreTelegram(rec, r, t, ora); return false; }
+    const msgId = r.result?.message_id;
+    recapiti.mandato(rec.id, { msgId: String(msgId || ''), ora });
+    if (d.pin && msgId) {
+      if (d.chi) tgMsg.segna(rec.channel, t.id, d.chi, msgId);
+      else tgDest.setMsgId(t.id, msgId);
+      if (t.pin && d.fissa) await telegram.fissaMessaggio(conf.token, t.chat_id, msgId, { silenzioso: false }).catch(() => {});
+    }
+    log.info(`Telegram: avviso di #${rec.streamer} arrivato in ${t.titolo || t.chat_id} al tentativo ${(rec.tentativi || 0) + 2}`);
+    return true;
+  }
+
+  // Un avviso perso lo deve sapere chi l'aveva mandato: una volta al giorno,
+  // con dove e perche'. Il dettaglio resta nel pannello (scheda Dirette).
+  _avvisaPerso(login, trasporto, posto, errore) {
+    recapito.avvisaStreamer(login, {
+      chiave: 'perso-' + new Date().toISOString().slice(0, 10),
+      oggetto: { it: `Un avviso non è arrivato su ${trasporto}`, en: `An announcement did not reach ${trasporto}`, es: `Un aviso no llegó a ${trasporto}` },
+      testo: { it: `L'avviso${posto ? ` per «${posto}»` : ''} non è partito: ${errore}. Di solito il bot è stato tolto dal gruppo o non ha più i permessi. Il dettaglio è nella scheda Dirette.`,
+        en: `The announcement${posto ? ` for “${posto}”` : ''} did not go out: ${errore}. Usually the bot was removed from the group or lost its permissions. Details are in the Streams tab.`,
+        es: `El aviso${posto ? ` para «${posto}»` : ''} no salió: ${errore}. Normalmente el bot fue quitado del grupo o perdió los permisos. El detalle está en la pestaña Directos.` },
+    }).catch(() => {});
+  }
+
   async _giroAmici() {
     const canali = new Set(amici.canaliConAmici());
     for (const s of streamers.list()) if (avvisiConf.vuoleCommunity(s.login)) canali.add(s.login);

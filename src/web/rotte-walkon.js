@@ -15,6 +15,7 @@ import crypto from 'node:crypto';
 import { unlink } from 'node:fs/promises';
 import { normWalkon, requisiti, effettoOfferto, fileAperti, formaComando, rigaPubblica, mailOk, motivoIn, TIPI_EFFETTO, LINGUE, mailEsito } from '../features/walkon.js';
 import * as walkonFile from '../features/walkon-file.js';
+import { avvisaStreamer } from '../features/recapito.js';
 import { htmlPaginaWalkon, linguaDi } from '../features/walkon-pagina.js';
 
 export const MAX_IN_ATTESA = 200;
@@ -193,6 +194,12 @@ export function montaWalkon(app, d) {
     let esito;
     try {
       esito = store.salva(l, io.id, dati, { approvato: dati.scelta === 'effetto' && cfg.effetti.senzaApprovazione, chi: 'regola', mail });
+      // un ingresso che aspetta lo streamer: lo sappia (uno al giorno, non uno per spettatore)
+      if (!(dati.scelta === 'effetto' && cfg.effetti.senzaApprovazione)) avvisaStreamer(l, {
+        chiave: 'walkon-' + new Date().toISOString().slice(0, 10),
+        oggetto: { it: 'Un walk-on aspetta te', en: 'A walk-on is waiting for you', es: 'Un walk-on te espera' },
+        testo: { it: 'Uno spettatore ha caricato il suo ingresso: approvalo o rifiutalo dalla scheda Walk-on.', en: 'A viewer uploaded their entrance: approve or reject it from the Walk-on tab.', es: 'Un espectador subió su entrada: apruébala o recházala desde la pestaña Walk-on.' },
+      }).catch(() => {});
     } catch (e) {
       if (nuovo) await walkonFile.togli(l, nuovo.file);
       log?.warn?.(`walk-on #${l}:`, e?.message || e);

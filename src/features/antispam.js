@@ -7,6 +7,7 @@
 // il flusso dei messaggi né lanciare: ogni cosa è in try/catch a monte.
 import { makeLog } from '../logger.js';
 import { streamers } from '../db.js';
+import { avvisaStreamer } from './recapito.js';
 import { piattaformaDi } from '../identita.js';
 import { senzaEmote } from './emotes.js';
 
@@ -279,6 +280,15 @@ export async function tryAntispam(mod, msg, say, { casa = [] } = {}) {
     if (tolto?.ok === false) {
       // lo spam resta li': il bot non ci risponde, ma non dice di averlo tolto
       log.warn(`#${msg.channel} antispam: non riesco a togliere il messaggio di ${msg.user} (${tolto.motivo})`);
+      // e lo deve sapere lo streamer, non solo il log: di solito il bot non e'
+      // moderatore nel canale. Una volta al giorno, non a ogni messaggio.
+      avvisaStreamer(msg.channel, {
+        chiave: 'antispam-' + new Date().toISOString().slice(0, 10),
+        oggetto: { it: 'Lo spam resta in chat', en: 'Spam stays in your chat', es: 'El spam se queda en el chat' },
+        testo: { it: `L'antispam ha riconosciuto uno spam ma non è riuscito a cancellarlo (${tolto.motivo || 'Twitch ha detto di no'}). Di solito il bot non è moderatore nel canale: scrivi /mod e il nome del bot in chat.`,
+          en: `The antispam caught spam but could not delete it (${tolto.motivo || 'Twitch said no'}). Usually the bot is not a moderator in the channel: type /mod and the bot's name in chat.`,
+          es: `El antispam detectó spam pero no pudo borrarlo (${tolto.motivo || 'Twitch dijo que no'}). Normalmente el bot no es moderador del canal: escribe /mod y el nombre del bot en el chat.` },
+      }).catch(() => {});
       return true;
     }
     // timeout crescente ai recidivi

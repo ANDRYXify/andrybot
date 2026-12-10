@@ -81,7 +81,10 @@ export function montaKick(app, { requireLogin, currentUser, wrap, annotaIngresso
     const registrazione = !!esito.giro?.registrazione;
     const login = registrazione ? '' : (currentUser(req)?.login || '');
 
-    const male = (m) => res.redirect((registrazione ? '/?accesso=' : '/?kick=') + encodeURIComponent(m));
+    // L'errore si porta in sessione, non nell'indirizzo: un testo libero in
+    // ?accesso= lo potrebbe scrivere chiunque in un link, e la pagina lo mostrerebbe
+    // come se fosse nostro. /api/me lo consegna una volta e lo dimentica.
+    const male = (m) => { if (req.session) req.session.avvisoPorta = { porta: 'kick', testo: String(m || '').slice(0, 200) }; res.redirect('/'); };
     if (!registrazione && !login) return male('devi entrare prima di collegare Kick');
     if (!esito.ok) return male(esito.errore);
 

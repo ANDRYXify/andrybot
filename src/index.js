@@ -18,6 +18,8 @@ import { startWeb } from './web/server.js';
 import { togliCanaliDiCollaudo } from './features/cancella.js';
 import { startApprovalSync } from './web/gate.js';
 import { contaRifiuto, avviaVigilanza } from './salute.js';
+import { esitoAggiornamento } from './aggiornamento-server.js';
+import { vediAggiornamento } from './allarmi.js';
 import * as licenza from './licenza.js';
 import * as filigrana from './watermark.js';
 
@@ -96,6 +98,11 @@ startApprovalSync({ manager });
 // vigilanza: se il database smette di essere scrivibile e non torna, il
 // processo se ne va e il supervisore ne fa ripartire uno sano.
 avviaVigilanza({ manager, log });
+
+// l'aggiornamento automatico (server/aggiorna.sh) scrive il suo esito su disco:
+// un giro tornato indietro, fermo, o che aspetta una diretta da troppo, diventa
+// un allarme all'amministratore (src/allarmi.js)
+setInterval(() => { vediAggiornamento(esitoAggiornamento(config.dataDir)).catch(() => {}); }, 10 * 60_000).unref();
 
 // il bot parte solo a configurazione completa
 if (!missing.length) {

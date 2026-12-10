@@ -36,6 +36,7 @@ import * as tipi from './negozio-tipi.js';
 import * as moduli from './negozio-moduli.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { makeLog } from '../logger.js';
+import { avvisaStreamer } from './recapito.js';
 import { config } from '../config.js';
 
 const log = makeLog('negozio');
@@ -513,7 +514,15 @@ export async function compra({ canale, msg, parola, nota = '', risposte = null, 
   const pagato = { ...art, prezzo: cifra(pr.articolo.prezzo, pf), saldo: cifra(pr.saldo, pf), id: pr.id };
   const fatto = (momento, dati = {}) => ({ ok: true, momento, dati: { ...base, ...pagato, ...dati } });
   if (nasce.stato === 'fatto') return fatto('fattoBorsa');
-  if (nasce.stato === 'da_consegnare') return fatto('fattoCoda', { streamer: streamers.get(ch)?.display || ch });
+  if (nasce.stato === 'da_consegnare') {
+    // una consegna a mano aspetta lo streamer: lo sappia (una volta al giorno)
+    avvisaStreamer(ch, {
+      chiave: 'negozio-' + new Date().toISOString().slice(0, 10),
+      oggetto: { it: 'Una consegna aspetta te', en: 'A delivery is waiting for you', es: 'Una entrega te espera' },
+      testo: { it: `Qualcuno ha comprato «${a.nome || a.id}» nel negozio: è nella lista da consegnare, scheda Negozio.`, en: `Someone bought “${a.nome || a.id}” in the shop: it is in the to-deliver list, Shop tab.`, es: `Alguien compró «${a.nome || a.id}» en la tienda: está en la lista por entregar, pestaña Tienda.` },
+    }).catch(() => {});
+    return fatto('fattoCoda', { streamer: streamers.get(ch)?.display || ch });
+  }
 
   // 3. L'effetto. Se non parte, le monete e la scorta tornano.
   let e;

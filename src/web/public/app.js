@@ -389,6 +389,7 @@ async function caricaStato() {
 
   apriDaIndirizzo();
   render();
+  esitoPortaDaStato();
   mostraNovita();
   window.SB_SPLASH_OFF?.();
   if (ASPETTO_FUGA && stato.user) apriMenuMisura('carta-aspetto');
@@ -933,6 +934,19 @@ function esitoAcquistoDaIndirizzo() {
   const scheda = (ab || ann === 'sospeso') && dentro;
   try { history.replaceState(null, '', '/' + (scheda ? '#sottoscrizione' : '')); } catch {  }
   if (scheda && stato?.user?.role === 'proprietario') vaiAScheda('sottoscrizione');
+}
+
+function esitoPortaDaStato() {
+  const q = new URLSearchParams(location.search);
+  const ok = ['kick', 'youtube'].find((p) => q.get(p) === 'ok');
+  if (ok) {
+    toast(L(`${ok === 'kick' ? 'Kick' : 'YouTube'} collegato ✓`, `${ok === 'kick' ? 'Kick' : 'YouTube'} connected ✓`, `${ok === 'kick' ? 'Kick' : 'YouTube'} conectado ✓`));
+    try { history.replaceState(null, '', '/' + location.hash); } catch {  }
+  }
+  const a = stato?.avvisoPorta;
+  if (!a?.testo) return;
+  const nome = { kick: 'Kick', youtube: 'YouTube', discord: 'Discord' }[a.porta] || '';
+  toast((nome ? nome + ': ' : '') + a.testo, 'errore');
 }
 
 function esitoPermessiDaIndirizzo() {
@@ -2777,6 +2791,11 @@ function _demoGet(via) {
       ],
     },
     '/api/moderatori': [ { id: 1, login: 'lucaplays', display: 'lucaplays', status: 'attivo', piattaforma: 'twitch', nome: 'lucaplays' } ],
+    '/api/streamer/recapiti': { recapiti: [
+      { trasporto: 'telegram', posto: 'Andryx community', stato: 'mandato', errore: '', tentativi: 0, ts: Date.now() - 3_600_000, streamer: 'andryx_demo' },
+      { trasporto: 'discord', posto: 'annunci', stato: 'mandato', errore: '', tentativi: 1, ts: Date.now() - 3_600_000, streamer: 'andryx_demo' },
+      { trasporto: 'telegram', posto: 'Gruppo vecchio', stato: 'perso', errore: 'Forbidden: bot was kicked from the group chat', tentativi: 0, ts: Date.now() - 3_600_000, streamer: 'andryx_demo' },
+    ] },
     '/api/moderatori/richieste': { richieste: [
       { id: 2, login: 'serachat', display: 'SeraChat', status: 'richiesto', piattaforma: 'twitch', nome: 'serachat', chiesto: Date.now() - 3600000, nota: 'sono la mod della sera', verificata: true },
     ] },
@@ -5681,7 +5700,10 @@ function gruppoDiScheda(id) {
   return g ? g.id : '';
 }
 
-const nuovoDi = (id) => (id === 'dirette' && stato?.rapportiNuovi > 0
+const _ASPETTANO = { walkon: 'walkon', negozio: 'negozio', account: 'moderatori' };
+const nuovoDi = (id) => ((_ASPETTANO[id] && stato?.aspettano?.[_ASPETTANO[id]] > 0)
+  ? `<span class="voce-nuovo" role="img" aria-label="${esc(L('qualcosa aspetta te', 'something is waiting for you', 'algo te espera'))}" title="${esc(L('Qualcosa aspetta che decidi', 'Something is waiting for your decision', 'Algo espera tu decisión'))}"></span>`
+  : id === 'dirette' && stato?.rapportiNuovi > 0
   ? `<span class="voce-nuovo" role="img" aria-label="${esc(L('rapporti nuovi', 'new reports', 'informes nuevos'))}" title="${esc(L('Rapporti nuovi', 'New reports', 'Informes nuevos'))}"></span>`
   : id === 'telegram' && stato?.tgDaDecidere > 0
     ? `<span class="voce-nuovo" role="img" aria-label="${esc(L('qualcuno aspetta che decidi', 'someone is waiting for you to decide', 'alguien espera a que decidas'))}" title="${esc(L('Qualcuno chiede di entrare nel gruppo', 'Someone is asking to join the group', 'Alguien pide entrar en el grupo'))}"></span>`
@@ -6886,9 +6908,20 @@ function bannerProvaHtml() {
   </div>`;
 }
 
+function strisciaChatKO() {
+  if (stato.user?.role !== 'proprietario') return '';
+  const ch = String(stato.streamer?.login || stato.user?.login || '').toLowerCase();
+  if (!(stato.status?.chatKO || []).includes(ch)) return '';
+  return `<div class="carta evidenziata avviso-rosso striscia-chat" role="alert">
+      <p><strong>${L('Il bot è scollegato dalla chat:', 'The bot is disconnected from chat:', 'El bot está desconectado del chat:')}</strong> ${L('il permesso Twitch è scaduto o è stato revocato, quindi non legge e non scrive.', 'the Twitch permission expired or was revoked, so it neither reads nor writes.', 'el permiso de Twitch caducó o fue revocado, así que no lee ni escribe.')}</p>
+      <p><a class="btn" href="/auth/permessi">${L('Ricollega i permessi', 'Reconnect permissions', 'Reconecta los permisos')}</a></p>
+    </div>`;
+}
+
 function vistaPiattaforma() {
 
   return `
+    ${strisciaChatKO()}
     ${pannelloStato()}
     ${pannelloAccount()}
     ${pannelloPersonalizza()}
@@ -30040,7 +30073,23 @@ function pannelloDirette() {
       <h2>${_hIco(ICO.megafono)}${L('Dove ricevere il rapporto', 'Where to get the report', 'Dónde recibir el informe')}</h2>
       <p>${L('Qui resta sempre. In più può arrivarti appena chiudi la diretta, su Telegram o via mail.', 'It always stays here. It can also reach you as soon as you end the stream, on Telegram or by email.', 'Aquí se queda siempre. Además puede llegarte en cuanto cierras el directo, en Telegram o por correo.')}</p>
       <div id="box-canali-rapporto">${attesaHtml()}</div>
+    </div>
+    <div class="carta">
+      <h2>${_hIco(ICO.megafono)}${L('Dove sono arrivati gli avvisi', 'Where the announcements arrived', 'Dónde llegaron los avisos')}</h2>
+      <p>${L('Ogni avviso su Telegram e Discord, posto per posto: arrivato, in nuovo tentativo o perso, con il motivo.', 'Every announcement on Telegram and Discord, place by place: delivered, retrying or lost, with the reason.', 'Cada aviso en Telegram y Discord, sitio por sitio: entregado, en reintento o perdido, con el motivo.')}</p>
+      <div id="box-recapiti">${attesaHtml()}</div>
     </div>`);
+}
+
+async function caricaRecapiti() {
+  const box = document.getElementById('box-recapiti'); if (!box) return;
+  let r = null;
+  try { r = await api('/api/streamer/recapiti'); } catch { box.innerHTML = ''; return; }
+  const righe = r?.recapiti || [];
+  if (!righe.length) { box.innerHTML = `<p class="vuoto">${L('Ancora nessun avviso mandato.', 'No announcements sent yet.', 'Aún no se ha enviado ningún aviso.')}</p>`; return; }
+  const STATO = { mandato: ['verde', L('arrivato', 'delivered', 'entregado')], chiuso: ['verde', L('arrivato', 'delivered', 'entregado')], attesa: ['giallo', L('nuovo tentativo', 'retrying', 'reintentando')], perso: ['rosso', L('perso', 'lost', 'perdido')] };
+  box.innerHTML = `<ul class="lista-voci">${righe.map((x) => { const [tono, parola] = STATO[x.stato] || ['', x.stato];
+    return `<li><span><span class="badge ${tono}">${esc(parola)}</span> <strong>${esc(x.trasporto === 'telegram' ? 'Telegram' : 'Discord')}</strong> · ${esc(x.posto || '?')} · <span class="suggerimento">${esc(new Date(x.ts).toLocaleString(localePannello()))}${x.streamer && x.streamer !== (stato.user?.login || '') ? ' · ' + esc(x.streamer) : ''}</span>${x.stato === 'perso' || x.stato === 'attesa' ? `<br><span class="suggerimento">${esc(x.errore || '')}</span>` : ''}</span></li>`; }).join('')}</ul>`;
 }
 
 const _durataRap = (ms) => { const m = Math.max(0, Math.round((Number(ms) || 0) / 60000)); const h = Math.floor(m / 60); return h ? `${h}h ${String(m % 60).padStart(2, '0')}m` : `${m}m`; };
@@ -40313,7 +40362,7 @@ function caricaDatiScheda(id) {
   if (id === 'attacchi') caricaAttacchi();
   if (id === 'follower') caricaFollower();
   if (id === 'sottoscrizione') caricaSottoscrizione();
-  if (id === 'dirette') caricaDirette();
+  if (id === 'dirette') { caricaDirette(); caricaRecapiti(); }
   if (id === 'admin' && stato.isAdmin) { caricaAiutiAdmin(); caricaTabellaAdmin(); caricaSalute(); caricaLicenza(); caricaBackup(); caricaRecensioniAdmin(); caricaAnima(); caricaLLM(); caricaVita(); caricaEcosistema(); }
 }
 
@@ -45358,6 +45407,11 @@ async function caricaBackup() {
       &nbsp; <span class="badge">${mb}</span>
     </p>
     <p class="suggerimento">${L('Ogni', 'Every', 'Cada')} <strong>${d.ogniOre}h</strong> · ${L('conservo le ultime', 'I keep the last', 'conservo las últimas')} <strong>${d.tieni}</strong> ${L('copie (le più vecchie si cancellano da sole).', 'copies (older ones auto-delete).', 'copias (las más antiguas se borran solas).')}</p>
+    <p class="suggerimento">${!d.fuori?.configurata
+      ? L('<strong>Le copie stanno solo su questo server</strong>: se si rompe il disco si perdono con il database. Per una copia fuori, imposta BACKUP_FUORI_URL, BACKUP_FUORI_CHIAVE e BACKUP_FUORI_SEGRETO.', '<strong>Copies only live on this server</strong>: if the disk breaks they are lost with the database. For an off-site copy, set BACKUP_FUORI_URL, BACKUP_FUORI_CHIAVE and BACKUP_FUORI_SEGRETO.', '<strong>Las copias solo están en este servidor</strong>: si se rompe el disco se pierden con la base de datos. Para una copia externa, configura BACKUP_FUORI_URL, BACKUP_FUORI_CHIAVE y BACKUP_FUORI_SEGRETO.')
+      : d.fuori.errore
+        ? `<span class="badge rosso">${L('copia fuori non riuscita', 'off-site copy failed', 'copia externa fallida')}</span> ${esc(d.fuori.errore)}`
+        : `<span class="badge verde">${L('copia fuori dal server', 'off-site copy', 'copia externa')}</span> ${d.fuori.ultimo ? esc(new Date(d.fuori.ultimo).toLocaleString(localePannello())) : L('alla prossima copia', 'at the next copy', 'en la próxima copia')}`}</p>
     <p class="spazio-sopra"><button class="btn secondario mini" id="btn-backup-ora">${_bIco(ICO.scudo)}${L('Fai un backup ora', 'Back up now', 'Hacer copia ahora')}</button></p>`;
   document.getElementById('btn-backup-ora')?.addEventListener('click', (ev) => conErrore(async () => {
     const b = ev.currentTarget; b.disabled = true;

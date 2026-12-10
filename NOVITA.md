@@ -73,6 +73,28 @@ comandi diversi da quelli della riga italiana.
 - Con i pagamenti non ancora aperti, il listino mostra «Presto» invece di un «Attiva» che non portava da nessuna parte.
   en: While payments aren't open yet, the price list shows “Soon” instead of an “Activate” that led nowhere.
   es: Mientras los pagos aún no están abiertos, la lista de precios muestra «Pronto» en lugar de un «Activar» que no llevaba a ninguna parte.
+- Se il bot riparte mentre sei in diretta, l'avviso «è in diretta» parte lo stesso, e una volta sola.
+  en: If the bot restarts while you're live, the "is live" announcement still goes out, and only once.
+  es: Si el bot se reinicia mientras estás en directo, el aviso «está en directo» sale igualmente, y una sola vez.
+- Se il permesso Twitch scade ti avvisiamo anche per mail, e un riquadro rosso in cima al pannello ti porta a ricollegarlo. [vai: stato]
+  en: If the Twitch permission expires we also tell you by email, and a red box at the top of the panel takes you to reconnect it.
+  es: Si el permiso de Twitch caduca te avisamos también por correo, y un recuadro rojo arriba del panel te lleva a reconectarlo.
+- Gli avvisi su Telegram che non partono al primo colpo si ritentano da soli, come su Discord. Nella scheda Dirette vedi dove ogni avviso è arrivato e dove no, con il motivo. [vai: dirette]
+  en: Telegram announcements that fail on the first try now retry by themselves, like on Discord. In the Streams tab you see where each announcement arrived and where it didn't, with the reason.
+  es: Los avisos de Telegram que no salen a la primera se reintentan solos, como en Discord. En la pestaña Directos ves dónde llegó cada aviso y dónde no, con el motivo.
+- Ti avvisiamo quando l'antispam non riesce a cancellare lo spam e quando Spotify si scollega durante una richiesta.
+  en: We let you know when the antispam can't delete spam and when Spotify disconnects during a request.
+  es: Te avisamos cuando el antispam no consigue borrar el spam y cuando Spotify se desconecta durante una petición.
+- Walk-on da approvare, consegne del negozio e richieste dei moderatori ti arrivano come avviso, e le loro schede hanno il puntino nel menu.
+  en: Walk-ons to approve, shop deliveries and moderator requests reach you as a notice, and their tabs get a dot in the menu.
+  es: Los walk-on por aprobar, las entregas de la tienda y las solicitudes de moderadores te llegan como aviso, y sus pestañas tienen el punto en el menú.
+- Chi chiede di entrare in SocialBot riceve una mail quando la richiesta viene guardata.
+  en: Whoever asks to join SocialBot gets an email when the request is reviewed.
+  es: Quien pide entrar en SocialBot recibe un correo cuando se revisa la solicitud.
+- Se l'accesso con Kick, YouTube o Discord non va a buon fine, ora il motivo si vede invece di sparire.
+  en: If logging in with Kick, YouTube or Discord fails, the reason now shows up instead of disappearing.
+  es: Si el acceso con Kick, YouTube o Discord falla, ahora el motivo se ve en lugar de desaparecer.
+- [privato] Allarmi all'amministratore per backup, database e aggiornamenti automatici, detti una volta all'inizio e una alla fine; copia cifrata del backup fuori dal server (S3) e avviso a ogni richiesta di accesso.
 
 ## 2026-12-09
 

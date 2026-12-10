@@ -115,7 +115,7 @@ test('uno state che non è il nostro non entra', async () => {
   try {
     const { arrivo } = await giro(s.base, { manomettiState: true });
     assert.equal(arrivo.status, 302);
-    assert.match(arrivo.headers.get('location'), /accesso=/);
+    assert.equal(arrivo.headers.get('location'), '/', 'l\'errore resta in sessione: nell\'indirizzo nessun testo che un link potrebbe falsificare');
     assert.equal(registrati.length, 0, 'nessun canale creato');
   } finally { await s.chiudi(); }
 });
@@ -125,7 +125,7 @@ test('un ritorno senza un giro in corso non entra', async () => {
   try {
     const r = await fetch(s.base + '/auth/kick/callback?code=abc&state=xyz', { redirect: 'manual' });
     assert.equal(r.status, 302);
-    assert.match(r.headers.get('location'), /kick=/);
+    assert.equal(r.headers.get('location'), '/');
     assert.equal(registrati.length, 0);
   } finally { await s.chiudi(); }
 });
@@ -142,7 +142,7 @@ test('il giro è usa-e-getta: lo stesso codice non entra due volte', async () =>
     // il cookie aggiornato dalla prima chiamata non ha più il giro
     const cookie2 = biscotti(a) || cookie1;
     const b = await fetch(via, { redirect: 'manual', headers: { cookie: cookie2 } });
-    assert.match(b.headers.get('location'), /kick=|accesso=/);
+    assert.equal(b.headers.get('location'), '/');
     assert.equal(registrati.length, 1, 'una registrazione sola');
   } finally { await s.chiudi(); }
 });

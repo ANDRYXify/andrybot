@@ -4822,6 +4822,11 @@ export const recapiti = {
       .all(String(channel).toLowerCase(), String(trasporto), String(streamer).toLowerCase(), String(piattaforma)).map(_rec);
   },
   pulisci(primaDi) { return db.prepare('DELETE FROM avvisi_recapiti WHERE ts<?').run(msIntero(primaDi)).changes; },
+  // gli ultimi recapiti del canale, per il pannello (dove e' arrivato un avviso, dove no)
+  recenti(channel, limite = 40) {
+    return db.prepare('SELECT * FROM avvisi_recapiti WHERE channel=? ORDER BY id DESC LIMIT ?')
+      .all(String(channel).toLowerCase(), Math.max(1, Math.min(200, Math.trunc(limite) || 40))).map(_rec);
+  },
 };
 
 // Chat e topic che il bot ha visto passare. Serve quando il webhook e acceso:

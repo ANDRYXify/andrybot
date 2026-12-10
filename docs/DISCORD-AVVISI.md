@@ -323,9 +323,14 @@ Le regole, che stanno nella forma della tabella e non nella buona volontà di ch
 Il giro dei recapiti passa ogni 30 secondi: ritenta quelli in attesa, aggiorna quelli mandati,
 e una volta all'ora toglie quelli più vecchi di una settimana.
 
-Telegram non cambia, salvo una cosa: la sua chiusura e quella di Discord sono indipendenti, e
-nessuna delle due può più impedire l'altra. Il recapito vale anche per lui, ed è il passo
-dopo: ha le stesse due mancanze (un avviso perso a un errore, un ricordo per posto).
+La chiusura di Telegram e quella di Discord sono indipendenti, e nessuna delle due può
+impedire l'altra. Da dicembre 2026 il recapito vale anche per Telegram: ogni posto ha la sua
+riga (`trasporto='telegram'`), un errore che passa si ritenta dal giro dei recapiti con lo
+stesso testo (la carta della diretta no: se la foto è già passata o no lo dice il primo
+tentativo), e un errore che non passa (`erroreTelegram`: gruppo sparito, bot cacciato o senza
+permessi) è perso subito. «retry after N» aspetta almeno N secondi. Un avviso perso, su Telegram
+o su Discord, lo streamer lo viene a sapere (una volta al giorno), e la scheda Dirette mostra,
+posto per posto, cosa è arrivato, cosa si ritenta e cosa è perso, con il motivo.
 
 ### I post nuovi nella lingua del canale
 

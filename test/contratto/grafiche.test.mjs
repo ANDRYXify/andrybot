@@ -192,9 +192,11 @@ test('«Metti nella storia»: tre stati che si vedono, e parte sempre la storia'
 test('la storia della diretta: la prepara il pannello, la pubblica la diretta, e se non parte si dice', () => {
   const BOT = leggi('src/bot.js');
   const sl = BOT.slice(BOT.indexOf("  _setLive(login, isLive, data, fonte = 'evento', piattaforma = 'twitch') {"), BOT.indexOf('  async _storiaDellaDiretta(login) {'));
-  const primo = sl.indexOf('if (prev === undefined) return;');
+  const primo = sl.indexOf('if (prev === undefined) {');
+  const finePrimo = sl.indexOf('\n    }', primo);
   const storia = sl.indexOf('this._storiaDellaDiretta(ch)');
-  assert.ok(primo > 0 && storia > primo, 'non al primo sguardo dopo un riavvio: solo quando la diretta comincia davvero');
+  assert.ok(primo > 0 && storia > finePrimo, 'non al primo sguardo dopo un riavvio: solo quando la diretta comincia davvero');
+  assert.ok(!sl.slice(primo, finePrimo).includes('_storiaDellaDiretta'), 'il primo sguardo puo\' annunciare, ma la storia no');
   const accesa = sl.indexOf('    if (isLive) {\n      this._annunciaTwitch(ch, data)');
   const quando = sl.slice(accesa, sl.indexOf('    } else {', accesa));
   assert.ok(accesa > 0 && quando.includes('this._storiaDellaDiretta(ch)'), 'e solo quando comincia, non quando finisce');

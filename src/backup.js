@@ -30,6 +30,8 @@ import { db } from './db.js';
 import { config } from './config.js';
 import { makeLog } from './logger.js';
 import { cifraBytes, decifraBytes, eBytesCifrati } from './segreti.js';
+import { confDaAmbiente, mandaFuori } from './backup-fuori.js';
+import { allarme, rientro } from './allarmi.js';
 
 const log = makeLog('backup');
 
@@ -44,6 +46,8 @@ const CIF = '.db.cif';
 // non si apre — che è quello che si vuole, perché il nome porta la data.
 const postoDi = (file) => 'backup|' + String(file).split('/').pop();
 const dir = () => join(config.dataDir, 'backup');
+const FUORI = confDaAmbiente();
+let _fuori = { ultimo: 0, nome: '', errore: '' };
 
 // nome file col timestamp (ordinabile): andrybot-YYYYMMDD-HHmmss.db
 function nomeFile(d) {
@@ -160,6 +164,7 @@ export async function backupOra() {
     const prova = provaCopia(chiaro);
     if (!prova.ok) {
       log.error(`backup salvato ma NON ripristinabile: ${prova.errore}`);
+      allarme('backup-prova', { oggetto: 'un backup non si riapre', testo: `Il backup di adesso è salvato ma non si riapre: ${prova.errore}. Il precedente buono resta nella cartella.` }).catch(() => {});
       _ultimaProva = { ...prova, file: nome, ts: Date.now() };
       ruota(d);
       return { ok: true, file: chiaro, prova };
@@ -177,12 +182,21 @@ export async function backupOra() {
       log.warn('backup non cifrato: manca il segreto del server (SESSION_SECRET)');
     }
     ruota(d);
+    // la copia fuori dal server: solo la busta, mai il chiaro
+    if (busta && FUORI) {
+      const r = await mandaFuori(FUORI, nome + '.cif', busta);
+      if (r.ok) { _fuori = { ultimo: Date.now(), nome: r.nome, errore: '' }; rientro('backup-fuori', { oggetto: 'la copia fuori è tornata', testo: 'Il backup è di nuovo copiato fuori dal server.' }).catch(() => {}); }
+      else { _fuori = { ..._fuori, errore: r.errore }; log.error('copia fuori dal server non riuscita:', r.errore); allarme('backup-fuori', { oggetto: 'la copia fuori non parte', testo: `Il backup è salvato sul server ma la copia fuori non è partita: ${r.errore}.` }).catch(() => {}); }
+    }
     const file = busta ? dest : chiaro;
     _ultimaProva = { ...prova, file: file.split('/').pop(), ts: Date.now() };
     log.info(`backup salvato${busta ? ' e cifrato' : ''}, riaperto ok (${elenco(d).length} copie, ${prova.streamer} streamer dentro)`);
+    rientro('backup', { oggetto: 'il backup è tornato', testo: 'Il backup automatico è di nuovo riuscito.' }).catch(() => {});
+    rientro('backup-prova', { oggetto: 'il backup si riapre', testo: 'L\'ultimo backup si riapre di nuovo.' }).catch(() => {});
     return { ok: true, file, prova };
   } catch (e) {
     log.error('backup fallito:', e?.message || e);
+    allarme('backup', { oggetto: 'il backup non riesce', testo: `Il backup automatico non è riuscito: ${e?.message || e}. Le copie di prima restano.` }).catch(() => {});
     return { ok: false, errore: e?.message || String(e) };
   }
 }
@@ -200,6 +214,8 @@ export function statoBackup() {
     ogniOre: OGNI_MS / 3600_000,
     tieni: TIENI,
     prova: _ultimaProva,
+    // la copia fuori dal server: configurata o no, l'ultima riuscita, l'ultimo errore
+    fuori: { configurata: !!FUORI, ..._fuori },
   };
 }
 

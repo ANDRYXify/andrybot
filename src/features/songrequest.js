@@ -15,6 +15,7 @@ import * as spotify from './spotify.js';
 import { makeLog } from '../logger.js';
 import { aChi, aChiPuo, eStaff } from './risposte.js';
 import { nomeIn } from './comandi-registro.js';
+import { avvisaStreamer } from './recapito.js';
 
 const log = makeLog('songrequest');
 
@@ -117,6 +118,15 @@ async function accodaUri(channel, brano, prefissoOk, dalloStaff = false) {
     }) };
   }
   if (r.status === 401) {
+    // il collegamento si ricuce solo dal pannello: lo streamer lo sappia anche
+    // se in chat l'ha chiesto uno spettatore (una volta al giorno)
+    avvisaStreamer(channel, {
+      chiave: 'spotify-' + new Date().toISOString().slice(0, 10),
+      oggetto: { it: 'Spotify si è scollegato', en: 'Spotify got disconnected', es: 'Spotify se ha desconectado' },
+      testo: { it: 'Qualcuno ha chiesto una canzone ma il collegamento con Spotify è scaduto, quindi non è entrata in coda. Ricollegalo dal pannello, scheda Musica.',
+        en: 'Someone requested a song but the Spotify connection expired, so it did not go into the queue. Reconnect it from the panel, Music tab.',
+        es: 'Alguien pidió una canción pero la conexión con Spotify caducó, así que no entró en la cola. Vuelve a conectarla desde el panel, pestaña Música.' },
+    }).catch(() => {});
     return { ok: false, msg: aChiPuo(dalloStaff, {
       staff: '🎵 Collegamento Spotify scaduto: ricollegalo dal pannello.',
       pubblico: '🎵 Spotify del canale adesso non risponde: la canzone non è entrata in coda.',
