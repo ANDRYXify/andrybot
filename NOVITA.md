@@ -55,6 +55,9 @@ comandi diversi da quelli della riga italiana.
 - La home dice per quali piattaforme è aperta davvero, invece di promettere sempre Twitch e Kick.
   en: The home page says which platforms are actually open, instead of always promising Twitch and Kick.
   es: La portada dice para qué plataformas está abierta de verdad, en lugar de prometer siempre Twitch y Kick.
+- Tutto il sito scrive con la calligrafia di casa, anche il testo; le lettere storte sono state rimesse in riga e titoli e sottotitoli sono più spessi.
+  en: The whole site now writes in the house handwriting, body text included; uneven letters are back in line, and titles and subtitles are bolder.
+  es: Todo el sitio escribe con la caligrafía de la casa, también el texto; las letras torcidas vuelven a su línea y títulos y subtítulos son más gruesos.
 
 ## 2026-12-10
 

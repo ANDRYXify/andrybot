@@ -196,12 +196,36 @@ il suo peso di base è 600, non 400):
 | Archivo Riserva, grassetto | testo | 97,71% | 89,85% | 21,49% |
 | Mano Riserva | titoli (misurata sui 219 titoli veri) | 113,7% | 97,57% | 27,91% |
 
+**Dall'11 dicembre 2026** il carattere di tutto il sito è SocialBot Mano, il
+font fatto dalla mano dello streamer (`scripts/font-mano/`): i titoli come
+`'SocialBot Mano'`, il testo come `'SocialBot Testo'`, che è lo stesso file con
+`size-adjust: 112%` (a parità di corpo la scrittura a mano esce più piccola e
+più chiara di un carattere da testo). Le riserve di Archivo sono uscite con
+Archivo. Le nuove si misurano allo stesso modo, ma nel browser vero
+(`measureText` su canvas, quindi con legature e varianti), su 615.000
+caratteri di guide e manuali, contro Liberation Sans (le metriche di Arial).
+Una cosa misurata e non supposta: `size-adjust` **scala anche** gli
+`*-override`, quindi gli override di una riserva sono il valore voluto diviso
+per il suo `size-adjust`. La riga finale di tutte è 0,95 sopra e 0,35 sotto,
+quella del font (`hhea`):
+
+| riserva | per | size-adjust | ascent | descent |
+| --- | --- | --- | --- | --- |
+| Mano Riserva, normale | titoli ed etichette (Mano 400) | 99,23% | 95,74% | 35,27% |
+| Mano Riserva, grassetto | titoli (Mano 800) | 96,09% | 98,87% | 36,42% |
+| Testo Riserva, normale | testo (Mano 400 a 112%) | 111,14% | 85,48% | 31,49% |
+| Testo Riserva, grassetto | testo (Mano 800 a 112%) | 107,62% | 88,27% | 32,52% |
+
+La faccia `'SocialBot Testo'` stessa porta `ascent-override: 84,82%` e
+`descent-override: 31,25%` (0,95 e 0,35 divisi per 1,12): ingrandisce le
+lettere, non la riga.
+
 Dopo: 0 su sei pagine su otto, 0,015 e 0,046 sulle altre due, dove una riga al
 limite va a capo una parola prima. Lo zero assoluto si avrebbe solo senza
 scambio (`font-display: optional`): al primo accesso il testo resterebbe in
 Arial e i titoli perderebbero il pennarello. Non vale la pena.
 
-Il carattere non si chiede in anticipo (`preload`) nelle guide: provato, lo
+La home chiede in anticipo (`preload`) il file del testo, `socialbot-mano-400.woff`, al posto di Archivo. Il carattere non si chiede in anticipo nelle guide: provato, lo
 spostamento non cambia e il primo disegno arriva 90 ms dopo.
 
 ## Cosa NON e stato fatto, e perche

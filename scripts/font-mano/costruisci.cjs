@@ -2,9 +2,9 @@
 // Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 // Il font SocialBot Mano dai riquadri scritti a mano. TrueType (glyf) + WOFF.
 // celle.json.gz: l'inchiostro di ogni riquadro del foglio in stampatello compilato a mano.
-// Rifà esattamente i due file serviti (stessi byte):
-//   GROSSO=10 FILE=socialbot-mano-400 USCITA=src/web/public/vendor/font node scripts/font-mano/costruisci.cjs
-//   GROSSO=22 FILE=socialbot-mano-700 STILE=Bold PESO=700 USCITA=src/web/public/vendor/font node scripts/font-mano/costruisci.cjs
+// Rifà esattamente i file serviti (stessi byte):
+//   GROSSO=14 FILE=socialbot-mano-400 USCITA=src/web/public/vendor/font node scripts/font-mano/costruisci.cjs
+//   GROSSO=25 FILE=socialbot-mano-800 STILE=Bold PESO=800 USCITA=src/web/public/vendor/font node scripts/font-mano/costruisci.cjs
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
 const { contorni } = require('./contorni.cjs');
 const QUI = __dirname;
@@ -43,39 +43,117 @@ aggiungi('nbspace', [], { cp: 0xA0, avanza: SPAZIO });
 // alla x, maiuscole e aste alla loro altezza. La mano non ci arriva mai
 // precisa, e in un font la differenza si vede come una riga che balla. Ogni
 // lettera si sposta e si scala INTERA (la forma resta la tua) perche' il suo
-// corpo tocchi le linee della sua classe; accenti e puntini si staccano dal
-// corpo e si rimettono sopra alla stessa distanza. Le lettere con la coda
-// (g j p q y f) restano come le hai scritte: la coda e' la loro forma.
-const XH = 500, CAP = 700, ASC = 700, GROSSO = Number(process.env.GROSSO || 9);
+// corpo tocchi le linee della sua classe. Le lettere con la coda (g j p q y)
+// mettono la pancia sulla x e la coda sulla riga di sotto (DISC); la f va
+// dall'asta alla coda. Accenti e puntini si staccano dal corpo, si scalano
+// come lui (in larghezza E in altezza), e si rimettono sopra a distanza fissa:
+// sulle maiuscole piu' vicini e piu' bassi, perche' restino dentro la riga.
+const XH = 500, CAP = 700, ASC = 700, DISC = -280, GROSSO = Number(process.env.GROSSO || 9);
+const SEGNO = { minuscola: { salto: SALTO, alto: 220 }, maiuscola: { salto: 50, alto: 170 } };
 const CLASSE = (ch) => {
   const base = ch.normalize('NFD')[0];
   if (/[A-Z0-9]/.test(base)) return 'cap';
-  if ('gjpqyf'.includes(base)) return 'coda';
-  if ('bdhklt'.includes(base) || base === 'a') return 'asta';
-  if (/[a-zı]/.test(base) || base === 'ı') return 'x';
+  if (base === 'f') return 'fcoda';
+  if ('gjpqy'.includes(base)) return 'coda';
+  if ('bdhklt'.includes(base)) return 'asta';
+  if (/[a-zı]/.test(base)) return 'x';
   return null;
 };
-function normalizza(ch, anelli) {
-  const cl = CLASSE(ch); if (!cl || !anelli.length || cl === 'coda') return anelli;
+// un segno (accento, puntino) posato sopra un corpo che arriva a `cima`
+function posaSegno(anelli, cima, maiuscola, k = 1, cx = null) {
+  const { salto, alto } = SEGNO[maiuscola ? 'maiuscola' : 'minuscola'];
+  let b = bbox(anelli);
+  const ox = cx ?? (b[0] + b[2]) / 2;
+  let an = anelli.map((r) => r.map(([x, y]) => [ox + (x - ox) * k, y * k]));
+  b = bbox(an);
+  const kk = b[3] - b[1] > alto ? alto / (b[3] - b[1]) : 1;
+  const mx = (b[0] + b[2]) / 2;
+  an = an.map((r) => r.map(([x, y]) => [mx + (x - mx) * kk, (y - b[1]) * kk + cima + salto]));
+  return an;
+}
+function normalizza(ch, anelli, cl = CLASSE(ch)) {
+  if (!cl || !anelli.length) return anelli;
   const conBox = anelli.map((r) => ({ r, b: bbox([r]), a: Math.abs(area(r)) }));
   const seme = conBox.slice().sort((x, y) => y.a - x.a)[0];   // il corpo e' dove c'e' piu' inchiostro
   const sopra = conBox.filter((x) => x !== seme && x.b[1] > seme.b[3] - 25);
   const sotto = conBox.filter((x) => x !== seme && x.b[3] < seme.b[1] + 25 && !sopra.includes(x));
   const corpo = conBox.filter((x) => !sopra.includes(x) && !sotto.includes(x));
   const cb = bbox(corpo.map((x) => x.r));
-  const alto = cl === 'cap' ? CAP : cl === 'asta' ? ASC : XH;
-  const k = alto / Math.max(1, cb[3] - cb[1]);
   const cx = (cb[0] + cb[2]) / 2;
-  const T = (r) => r.map(([x, y]) => [cx + (x - cx) * k, (y - cb[1]) * k]);
+  let T, alto, k;
+  if (cl === 'coda' || cl === 'fcoda') {
+    // dalla base scritta: la cima va alla sua linea, il fondo della coda a DISC
+    alto = cl === 'coda' ? XH : ASC;
+    k = alto / Math.max(1, cb[3]);
+    const kd = cb[1] < 0 ? DISC / (cb[1] * k) : 1;
+    T = (r) => r.map(([x, y]) => [cx + (x - cx) * k, y < 0 ? y * k * kd : y * k]);
+  } else {
+    alto = cl === 'cap' ? CAP : cl === 'asta' ? ASC : XH;
+    k = alto / Math.max(1, cb[3] - cb[1]);
+    T = (r) => r.map(([x, y]) => [cx + (x - cx) * k, (y - cb[1]) * k]);
+  }
   const fuori = [];
-  for (const x of sopra) { const gap = Math.max(45, Math.min(160, x.b[1] - cb[3])); const nr = x.r.map(([px, py]) => [cx + (px - cx) * k, py]); const nb = bbox([nr]); fuori.push(nr.map(([px, py]) => [px, py - nb[1] + alto + gap])); }
-  for (const x of sotto) { const nr = x.r.map(([px, py]) => [cx + (px - cx) * k, py]); const nb = bbox([nr]); fuori.push(nr.map(([px, py]) => [px, py - nb[3] + Math.min(20, x.b[3] - cb[1])])); }
+  if (sopra.length) fuori.push(...posaSegno(sopra.map((x) => x.r), alto, cl === 'cap', k, cx));
+  for (const x of sotto) { const nr = x.r.map(([px, py]) => [cx + (px - cx) * k, py * k]); const nb = bbox([nr]); fuori.push(nr.map(([px, py]) => [px, py - nb[3] + Math.min(20, (x.b[3] - cb[1]) * k)])); }
   return [...corpo.map((x) => T(x.r)), ...fuori];
+}
+// I SEGNI CHE NON SONO LETTERE: ognuno nella sua zona della riga.
+// [basso, alto]: si scala intero e si posa li'. { c, h, w }: si centra in
+// altezza su c (scalato intero ad altezza h, se c'e'; allungato in orizzontale
+// a w, solo per i trattini, che sono un tratto orizzontale e non cambiano spessore).
+const ASSE = 330, MEZZA = 260;   // l'asse dei segni matematici, la meta' della x
+const ZONE = {
+  '!': [0, 700], '?': [0, 700], '%': [0, 700], '€': [0, 700], '£': [0, 700], '#': [0, 700], '&': [0, 710],
+  '©': [0, 700], '®': [0, 700], '§': [-40, 700], '@': [-60, 600], '¡': [-200, 500], '¿': [-200, 500],
+  '(': [-160, 760], ')': [-160, 760], '[': [-160, 760], ']': [-160, 760], '{': [-160, 760], '}': [-160, 760],
+  '/': [-60, 740], '\\': [-60, 740], '|': [-160, 760],
+  '*': [380, 700], '^': [460, 700], '°': [480, 720], 'ª': [440, 720], 'º': [440, 720], '™': [480, 700],
+  "'": [500, 720], '"': [500, 720], '‘': [500, 720], '’': [500, 720], '“': [500, 720], '”': [500, 720],
+  '-': { c: MEZZA, w: 190 }, '–': { c: MEZZA, w: 300 }, '—': { c: MEZZA, w: 520 }, '·': { c: MEZZA }, '•': { c: 300 },
+  '«': { c: 250, h: 280 }, '»': { c: 250, h: 280 }, '‹': { c: 250, h: 280 }, '›': { c: 250, h: 280 },
+  '+': { c: ASSE, h: 420 }, '−': { c: ASSE, w: 300 }, '=': { c: ASSE }, '<': { c: ASSE, h: 380 }, '>': { c: ASSE, h: 380 },
+  '~': { c: ASSE }, '×': { c: ASSE }, '÷': { c: ASSE }, '±': [0, 560], '∞': { c: ASSE },
+  '→': { c: ASSE }, '←': { c: ASSE }, '↔': { c: ASSE }, '↑': [0, 700], '↓': [0, 700], '↗': [80, 620], '↻': [0, 620],
+  '✓': [0, 560], '✗': [0, 560], '✕': [0, 520], '★': [0, 640], '✦': { c: 350, h: 420 }, '●': { c: 300, h: 300 },
+  '♥': [0, 560], '♪': [0, 620], '⏎': [40, 560], '⌫': [40, 560], '☰': [60, 560], '⚙': [0, 600], '⚠': [0, 660],
+  '⌘': [0, 600], '⇧': [0, 600], '⌥': [40, 560], '_': { top: -40 },
+  // i due punti: il segno di sotto resta dov'e' (il punto sulla base, la virgola
+  // sotto), quello di sopra sale a poco sotto la x. Non si scalano: punti grossi
+  // come un occhiello si leggerebbero male.
+  ':': { punti: 430, base: 0 }, ';': { punti: 430 },
+};
+function zona(ch, anelli) {
+  const z = ZONE[ch]; if (!z || !anelli.length) return anelli;
+  const b = bbox(anelli), cx = (b[0] + b[2]) / 2, h = Math.max(1, b[3] - b[1]);
+  if (Array.isArray(z)) { const k = (z[1] - z[0]) / h; return anelli.map((r) => r.map(([x, y]) => [cx + (x - cx) * k, (y - b[1]) * k + z[0]])); }
+  if (z.top != null) return sposta(anelli, 0, z.top - b[3]);
+  if (z.punti != null) {
+    const per = anelli.map((r) => ({ r, b: bbox([r]) })).sort((x, y) => y.b[3] - x.b[3]);
+    const su = per[0].b, giu = bbox(per.slice(1).map((x) => x.r));
+    return per.map((x, i) => i === 0 ? sposta([x.r], 0, z.punti - su[3])[0] : z.base != null ? sposta([x.r], 0, z.base - giu[1])[0] : x.r);
+  }
+  const k = z.h ? z.h / h : 1, kx = z.w ? z.w / Math.max(1, b[2] - b[0]) : k, cy = (b[1] + b[3]) / 2;
+  return anelli.map((r) => r.map(([x, y]) => [cx + (x - cx) * kx, (y - cy) * k + z.c]));
+}
+// LO SPESSORE UGUALE. Scalare una lettera intera scala anche il suo tratto: una
+// scritta piccola, portata alla riga, viene piu' grassa di una scritta grande.
+// Il tratto medio di ogni lettera (2·area/perimetro: per un tratto lungo L e
+// largo w fa w) si porta a quello mediano, ingrossando di piu' le magre e di
+// meno le grasse. Le piu' grasse (portate alla riga da molto piccole, come la
+// f) si possono anche assottigliare un poco, mai piu' di 15 unita' per lato.
+const perimetro = (r) => { let s = 0; for (let i = 0; i < r.length; i++) { const [x1, y1] = r[i], [x2, y2] = r[(i + 1) % r.length]; s += Math.hypot(x2 - x1, y2 - y1); } return s; };
+function tratto(anelli) {
+  let A = 0, P = 0;
+  anelli.forEach((r, k) => { const prof = anelli.filter((o, j) => j !== k && dentro(r[0], o)).length; A += (prof % 2 ? -1 : 1) * Math.abs(area(r)); P += perimetro(r); });
+  return P ? 2 * A / P : 0;
 }
 // IL PESO: il tratto della penna era fine per lo schermo. Ogni contorno si
 // sposta verso l'esterno dell'inchiostro di GROSSO unita' (fuori orario,
 // buchi antiorario, y in su: la normale a SINISTRA del verso guarda fuori).
-function ingrossa(anelli, d) {
+// Un occhiello vero (la pancia della o, i buchi di 0 4 8 9) misura almeno 11.000
+// unita' quadre; gli incroci del tratto della mano (la w, la À) meno di 6.000.
+const BUCO_VERO = 8000;
+function ingrossa(anelli, d, nome = '', chiusi = null) {
   if (!d) return anelli;
   return anelli.map((r, k) => {
     const prof = anelli.filter((o, j) => j !== k && dentro(r[0], o)).length;
@@ -89,18 +167,33 @@ function ingrossa(anelli, d) {
       const L = Math.hypot(nx, ny) || 1;
       return [p[0] + (nx / L) * d, p[1] + (ny / L) * d];
     });
-    // la prova: un contorno esterno ingrossato ha piu' area, un buco meno
-    if (vuoleOrario && Math.abs(area(out)) < Math.abs(area(rr))) throw new Error('ingrossa: il contorno esterno si e\' ristretto');
+    // la prova: un contorno esterno ingrossato ha piu' area; assottigliato (d < 0,
+    // solo per pareggiare il tratto) resta dritto e non si dimezza
+    if (vuoleOrario && d > 0 && Math.abs(area(out)) < Math.abs(area(rr))) throw new Error('ingrossa: il contorno esterno si e\' ristretto');
+    if (vuoleOrario && d < 0 && (Math.sign(area(out)) !== Math.sign(area(rr)) || Math.abs(area(out)) < 0.5 * Math.abs(area(rr)))) throw new Error('ingrossa: assottigliando il contorno si e\' rovesciato');
+    // un buco che l'inchiostro chiude si rovescia o sparisce: si dice, non si spedisce
+    // (i buchi piccoli, sotto BUCO_VERO, sono incroci del tratto, non occhielli: si possono chiudere)
+    if (!vuoleOrario && chiusi && Math.abs(area(rr)) >= BUCO_VERO && (Math.sign(area(out)) !== Math.sign(area(rr)) || Math.abs(area(out)) < 0.12 * Math.abs(area(rr)))) chiusi.push(nome);
     return out;
   });
 }
-const disegni = new Map();
+const disegni = new Map(), prima = [];
 for (const c of celle) {
   const nome = c.alternativa ? `alt.${c.carattere}` : [...c.carattere].length > 1 ? `lig.${c.carattere}` : `u.${c.carattere}`;
   const grezzo = anelliDi(c);
-  const norm = [...c.carattere].length > 1 ? (() => { const ch = c.carattere[0]; const b = bbox(grezzo); const k = (CLASSE(ch) === 'asta' ? ASC : XH) / Math.max(1, b[3] - b[1]); return CLASSE(ch) === 'coda' ? grezzo : grezzo.map((r) => r.map(([x, y]) => [x * k, (y - b[1]) * k])); })() : normalizza(c.carattere, grezzo);
-  disegni.set(nome, ingrossa(norm, GROSSO));
+  const ch = [...c.carattere][0];
+  // le doppie si trattano come una lettera sola della classe della prima
+  const norm = CLASSE(ch) ? normalizza(ch, grezzo) : zona(ch, grezzo);
+  prima.push({ nome, norm, lettera: !!CLASSE(ch) });
 }
+const lettere = prima.filter((x) => x.lettera).map((x) => tratto(x.norm)).sort((a, b) => a - b);
+const MEDIANO = lettere[Math.floor(lettere.length / 2)];
+const buchiChiusi = [];
+for (const { nome, norm, lettera } of prima) {
+  const d = lettera ? Math.max(-15, Math.min(GROSSO + 10, GROSSO + (MEDIANO - tratto(norm)) / 2)) : GROSSO;
+  disegni.set(nome, ingrossa(norm, d, nome, lettera ? buchiChiusi : null));
+}
+if (buchiChiusi.length) throw new Error('buchi chiusi dall\'inchiostro: ' + buchiChiusi.join(' '));
 for (const [nome, an] of disegni) {
   if (nome.startsWith('u.')) { const ch = nome.slice(2); aggiungi(nome, an, { cp: ch.codePointAt(0) }); }
 }
@@ -133,10 +226,10 @@ for (const [ch, ricetta] of Object.entries(COMPONI)) {
   const [base, segno] = ricetta.split(' ');
   const b = disegni.get('u.' + base), m = disegni.get('u.' + SEGNI[segno]);
   if (!b || !m) continue;
-  const bb = bbox(b), mb = bbox(m);
-  const cx = (bb[0] + bb[2]) / 2 - (mb[0] + mb[2]) / 2;
-  const dy = segno === 'ced' ? (bb[1] - 10) - mb[3] + 60 : (bb[3] + SALTO) - mb[1];
-  aggiungi('u.' + ch, [...b, ...sposta(m, cx, dy)], { cp: ch.codePointAt(0) });
+  const bb = bbox(b);
+  const posato = segno === 'ced' ? (() => { const mb = bbox(m); return sposta(m, 0, (bb[1] - 10) - mb[3] + 60); })() : posaSegno(m, bb[3], /[A-Z]/.test(base));
+  const mb = bbox(posato);
+  aggiungi('u.' + ch, [...b, ...sposta(posato, (bb[0] + bb[2]) / 2 - (mb[0] + mb[2]) / 2, 0)], { cp: ch.codePointAt(0) });
   composte++;
 }
 // i segni da soli valgono anche come combinanti: larghezza zero, sopra la lettera prima
@@ -147,6 +240,21 @@ for (const [s, cp] of Object.entries(COMB)) {
   const dy = cp === 0x327 ? -10 - mb[3] + 60 : (XH + SALTO) - mb[1];
   const an = sposta(m, -(mb[0] + mb[2]) / 2 - 150, dy);
   glifi.push({ nome: 'comb.' + s, cp, anelli: an, avanza: 0, comb: true }); perNome.set('comb.' + s, glifi.at(-1));
+}
+
+// le cifre in colonna (tnum): la stessa cifra, centrata in una larghezza
+// uguale per tutte. La larghezza e' la piu' stretta che tiene ogni cifra con un
+// margine pieno (SB) fra due cifre larghe affiancate: l'inchiostro piu' largo
+// piu' SB. Con l'avanzamento piu' largo (inchiostro + 2·SB) le colonne strette
+// come la 1 restavano isolate («1 2 8»). Per tabelle, orologi e contatori.
+{
+  const cifre = [...'0123456789'].map((c) => perNome.get('u.' + c)).filter(Boolean);
+  const LARGA = Math.round(Math.max(...cifre.map((g) => { const b = bbox(g.anelli); return b[2] - b[0]; })) + SB);
+  for (const g of cifre) {
+    const b = bbox(g.anelli);
+    const t = { nome: 'tnum.' + g.nome.slice(2), cp: null, anelli: sposta(g.anelli, (LARGA - (b[2] - b[0])) / 2 - b[0], 0), avanza: LARGA };
+    glifi.push(t); perNome.set(t.nome, t);
+  }
 }
 
 // ── i contorni nel verso giusto, i punti interi ────────────────────────────
@@ -219,7 +327,7 @@ const tPost = cat(u32(0x00030000), u32(0), i16(-120), i16(50), u32(0), u32(0), u
 // GSUB: «liga» le doppie, «calt» la seconda versione dopo la stessa lettera
 function coverage(ids) { const s = [...ids].sort((a, b) => a - b); return cat(u16(1), u16(s.length), s.map(u16)); }
 const ligature = [];
-const SENZA_LIG = new Set(['tt', 'cc']);   // si leggevano «#» e «œ»
+const SENZA_LIG = new Set(['tt', 'cc', 'pp', 'ff']);   // si leggevano «#», «œ», «Þp» e «fP»
 for (const g of glifi) if (g.nome.startsWith('lig.') && !SENZA_LIG.has(g.nome.slice(4))) { const [a, b] = [...g.nome.slice(4)]; if (gid('u.' + a) >= 0 && gid('u.' + b) >= 0) ligature.push({ a: gid('u.' + a), b: gid('u.' + b), lig: glifi.indexOf(g) }); }
 const alternate = [];
 for (const g of glifi) if (g.nome.startsWith('alt.')) { const c = g.nome.slice(4); if (gid('u.' + c) >= 0) alternate.push({ da: gid('u.' + c), a: glifi.indexOf(g) }); }
@@ -242,11 +350,16 @@ function contestoPer(da) {   // formato 3: dietro [da], dentro [da] → lookup 2
   return cat(u16(3), u16(1), u16(testa), u16(1), u16(testa + c.length), u16(0), u16(1), u16(0), u16(2), c, c);
 }
 function lookup(tipo, sub) { let o = 6 + sub.length * 2; const offs = sub.map((x) => { const v = o; o += x.length; return u16(v); }); return cat(u16(tipo), u16(0), u16(sub.length), offs, sub); }
-const lookups = [lookup(4, [tabellaLig()]), lookup(6, alternate.map((x) => contestoPer(x.da))), lookup(1, [tabellaSingola()])];
+function tabellaTnum() {
+  const s = [...'0123456789'].map((c) => ({ da: gid('u.' + c), a: gid('tnum.' + c) })).filter((x) => x.da >= 0 && x.a >= 0).sort((x, y) => x.da - y.da);
+  const cov = coverage(s.map((x) => x.da));
+  return cat(u16(2), u16(6 + s.length * 2), u16(s.length), s.map((x) => u16(x.a)), cov);
+}
+const lookups = [lookup(4, [tabellaLig()]), lookup(6, alternate.map((x) => contestoPer(x.da))), lookup(1, [tabellaSingola()]), lookup(1, [tabellaTnum()])];
 let lo = 2 + lookups.length * 2; const lookupList = cat(u16(lookups.length), lookups.map((x) => { const v = lo; lo += x.length; return u16(v); }), lookups);
-const featCalt = cat(u16(0), u16(1), u16(1)), featLiga = cat(u16(0), u16(1), u16(0));
-const featureList = cat(u16(2), Buffer.from('calt'), u16(14), Buffer.from('liga'), u16(14 + featCalt.length), featCalt, featLiga);
-const langSys = cat(u16(0), u16(0xFFFF), u16(2), u16(0), u16(1));
+const featCalt = cat(u16(0), u16(1), u16(1)), featLiga = cat(u16(0), u16(1), u16(0)), featTnum = cat(u16(0), u16(1), u16(3));
+const featureList = cat(u16(3), Buffer.from('calt'), u16(20), Buffer.from('liga'), u16(20 + featCalt.length), Buffer.from('tnum'), u16(20 + featCalt.length + featLiga.length), featCalt, featLiga, featTnum);
+const langSys = cat(u16(0), u16(0xFFFF), u16(3), u16(0), u16(1), u16(2));
 const script = cat(u16(4), u16(0), langSys);
 const scriptList = cat(u16(2), Buffer.from('DFLT'), u16(14), Buffer.from('latn'), u16(14 + script.length), script, script);
 const tGSUB = cat(u32(0x00010000), u16(10), u16(10 + scriptList.length), u16(10 + scriptList.length + featureList.length), scriptList, featureList, lookupList);
@@ -273,4 +386,6 @@ function woff(ttf) {
 const ttf = sfnt();
 const FILE = process.env.FILE || 'SocialBotMano';
 fs.writeFileSync(path.join(process.env.USCITA || QUI, FILE + '.woff'), woff(ttf));
+// MISURE=file.json: le misure di ogni glifo, per le prove (test/unita/font-mano.test.mjs)
+if (process.env.MISURE) fs.writeFileSync(process.env.MISURE, JSON.stringify(glifi.map((g) => ({ nome: g.nome, cp: g.cp, avanza: g.avanza, bb: g.bb, tratto: Math.round(tratto(g.punti)) }))));
 console.log('glifi', nG, 'mappati', mappati.length, 'composte', composte, 'legature', ligature.length, 'seconde', alternate.length, 'ttf', ttf.length, 'bbox', tutti.join(','));

@@ -45,6 +45,8 @@ const esc = (s) => String(s ?? '')
 // file e' spento: un link al carattere darebbe un ripiego di sistema, e la
 // pagina di cortesia si presenterebbe vestita da un'altra. Trenta kilobyte,
 // una volta sola, per non sembrare un altro prodotto nel momento peggiore.
+// Il testo e' lo stesso carattere del sito: sul sito arriva come 'SocialBot
+// Testo' (size-adjust 112%); qui, con un file solo, e' la mano a 16px × 1,12.
 const MANO_INLINE = (() => {
   const via = join(dirname(fileURLToPath(import.meta.url)), 'public', 'vendor', 'font',
     'socialbot-mano-400.woff');
@@ -66,7 +68,7 @@ const VESTITO = `
   html{-webkit-text-size-adjust:100%}
   body{position:relative;isolation:isolate;overflow-x:clip;min-height:100dvh;display:grid;place-items:center;
     padding:clamp(1.4rem,5vw,3rem);background:var(--bg);color:var(--testo);
-    font:16px/1.6 var(--testo-font,system-ui),system-ui,sans-serif;
+    font:17.92px/1.6 var(--mano,system-ui),system-ui,sans-serif;
     -webkit-font-smoothing:antialiased}
   body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
     background-image:var(--retino);background-size:var(--retino-passo)}

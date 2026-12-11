@@ -150,6 +150,11 @@ const SELFTEST = process.argv.includes('--selftest');
 // tetto. Invece di alzarlo, lo splash dichiara il suo carattere una volta sola
 // su #splash invece che su logo e nome, e font.css non ripete piu'
 // `font-style: normal`, che e' gia' il valore da solo: 64484.
+//
+// Lo stesso giorno il testo del sito e' passato alla calligrafia (la faccia
+// 'SocialBot Testo') con le sue riserve metriche: 64518, 6 sopra. Invece di
+// alzare il tetto sono uscite le due riserve di Archivo, che servivano solo a
+// non far saltare il testo quando era in Archivo: 64482.
 const TETTO_KB = 63;
 
 let chromium;

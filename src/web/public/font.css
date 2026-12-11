@@ -105,15 +105,35 @@
 }
 @font-face {
   font-family: 'SocialBot Mano';
-  font-weight: 400;
+  font-weight: 100 599;
   font-display: swap;
   src: url(/vendor/font/socialbot-mano-400.woff) format('woff');
 }
 @font-face {
   font-family: 'SocialBot Mano';
-  font-weight: 700;
+  font-weight: 600 900;
   font-display: swap;
-  src: url(/vendor/font/socialbot-mano-700.woff) format('woff');
+  src: url(/vendor/font/socialbot-mano-800.woff) format('woff');
+}
+@font-face {
+  font-family: 'SocialBot Testo';
+  font-weight: 100 599;
+  font-display: swap;
+  src: url(/vendor/font/socialbot-mano-400.woff) format('woff');
+  size-adjust: 112%;
+  ascent-override: 84.82%;
+  descent-override: 31.25%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'SocialBot Testo';
+  font-weight: 600 900;
+  font-display: swap;
+  src: url(/vendor/font/socialbot-mano-800.woff) format('woff');
+  size-adjust: 112%;
+  ascent-override: 84.82%;
+  descent-override: 31.25%;
+  line-gap-override: 0%;
 }
 @font-face {
   font-family: 'Permanent Marker';
@@ -123,29 +143,38 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Archivo Riserva';
+  font-family: 'Mano Riserva';
   font-weight: 100 599;
   src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Liberation Sans'), local('LiberationSans'), local('Arimo');
-  size-adjust: 98.05%;
-  ascent-override: 89.54%;
-  descent-override: 21.42%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: 'Archivo Riserva';
-  font-weight: 600 900;
-  src: local('Arial Bold'), local('Arial-BoldMT'), local('Helvetica Bold'), local('Helvetica-Bold'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold');
-  size-adjust: 97.71%;
-  ascent-override: 89.85%;
-  descent-override: 21.49%;
+  size-adjust: 99.23%;
+  ascent-override: 95.74%;
+  descent-override: 35.27%;
   line-gap-override: 0%;
 }
 @font-face {
   font-family: 'Mano Riserva';
-  font-weight: 400;
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Helvetica Bold'), local('Helvetica-Bold'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold');
+  size-adjust: 96.09%;
+  ascent-override: 98.87%;
+  descent-override: 36.42%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Testo Riserva';
+  font-weight: 100 599;
   src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Liberation Sans'), local('LiberationSans'), local('Arimo');
-  size-adjust: 113.7%;
-  ascent-override: 97.57%;
-  descent-override: 27.91%;
-  line-gap-override: 2.66%;
+  size-adjust: 111.14%;
+  ascent-override: 85.48%;
+  descent-override: 31.49%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Testo Riserva';
+  font-weight: 600 900;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Helvetica Bold'), local('Helvetica-Bold'), local('Liberation Sans Bold'), local('LiberationSans-Bold'), local('Arimo Bold'), local('Arimo-Bold');
+  size-adjust: 107.62%;
+  ascent-override: 88.27%;
+  descent-override: 32.52%;
+  line-gap-override: 0%;
 }

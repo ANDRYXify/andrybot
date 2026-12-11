@@ -10,7 +10,7 @@
     grigio: '#5c5852', matita: 'rgba(92,88,82,.62)', spettatore: '#2d6e8e',
   };
   const MANO = "'Permanent Marker', 'Mano Riserva', cursive";
-  const TESTO = "Archivo, 'Archivo Riserva', sans-serif";
+  const TESTO = "Archivo, sans-serif";
 
   const TESTI = {
     it: {
