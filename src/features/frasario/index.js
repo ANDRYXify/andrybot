@@ -10,8 +10,9 @@ import * as community from './community.js';
 import * as avvisi from './avvisi.js';
 import * as giochi from './giochi.js';
 import * as premi from './premi.js';
+import * as moderazione from './moderazione.js';
 
-const TUTTI = [diretta, community, avvisi, giochi, premi];
+const TUTTI = [diretta, community, avvisi, giochi, premi, moderazione];
 
 export const GRUPPI = TUTTI.map((g) => ({ id: g.GRUPPO.id, titolo: g.GRUPPO.titolo, momenti: Object.keys(g.MOMENTI) }));
 

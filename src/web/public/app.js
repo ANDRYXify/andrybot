@@ -279,8 +279,6 @@ function impostazioni() {
     clipAutoSensibilita: typeof s.clipAutoSensibilita === 'number' ? s.clipAutoSensibilita
       : (typeof s.clipAutoSoglia === 'number' ? Math.min(10, Math.max(1, Math.round(11 - s.clipAutoSoglia / 5))) : 5),
     paroleVietate: Array.isArray(s.paroleVietate) ? s.paroleVietate : [],
-    richiamoAttivo: s.richiamoAttivo !== false,
-    richiamoVietate: typeof s.richiamoVietate === 'string' ? s.richiamoVietate : '',
     maiDire: Array.isArray(s.maiDire) ? s.maiDire : [],
     ascoltoLive: s.ascoltoLive === true,
     ascoltoSensibilita: typeof s.ascoltoSensibilita === 'number' ? s.ascoltoSensibilita : 5,
@@ -38032,16 +38030,7 @@ function pannelloRegole() {
       <p>${L('Una per riga. Il bot', 'One per line. The bot', 'Una por línea. El bot')} <strong class="primo-piano">${L('non le dirà mai', 'will never say them', 'nunca las dirá')}</strong> ${L('e richiama chi le usa in chat.', 'and calls out anyone using them in chat.', 'y llama la atención a quien las usa en el chat.')}</p>
       <label class="campo" for="txt-vietate">${L('Elenco parole vietate', 'Banned words list', 'Lista de palabras prohibidas')}</label>
       <textarea id="txt-vietate" placeholder="${L('una parola per riga', 'one word per line', 'una palabra por línea')}">${esc(s.paroleVietate.join('\n'))}</textarea>
-      <div class="riga-interruttore spazio-sopra">
-        <label class="interruttore">
-          <input type="checkbox" id="chk-richiamo" ${s.richiamoAttivo ? 'checked' : ''}>
-          <span class="levetta"></span>
-        </label>
-        <span class="etichetta-stato">${L('Richiama in chat chi le scrive', 'Call out in chat whoever writes them', 'Llama la atención en el chat a quien las escribe')}</span>
-      </div>
-      <label class="campo spazio-sopra" for="txt-richiamo">${L('Il richiamo', 'The call-out', 'El aviso')}</label>
-      <input type="text" id="txt-richiamo" maxlength="200" value="${esc(s.richiamoVietate)}" placeholder="${esc(stato?.richiamoBase || '@{user} …')}">
-      <p class="suggerimento">${L('Vuoto = la frase che vedi in grigio, nella lingua della chat. {user} diventa il nome di chi ha scritto.', 'Empty = the greyed-out sentence, in your chat’s language. {user} becomes the name of whoever wrote.', 'Vacío = la frase que ves en gris, en el idioma del chat. {user} se convierte en el nombre de quien escribió.')}</p>
+      <p class="suggerimento spazio-sopra">${L('Chi le scrive riceve un richiamo in chat, nella lingua e nel tono del bot. Le parole del richiamo le cambi o lo spegni in Personalità → Frasi del bot, alla voce «Il richiamo per le parole vietate».', 'Whoever writes them gets a call-out in chat, in the bot’s language and tone. You change the call-out or switch it off in Personality → Bot phrases, under «The call-out for banned words».', 'Quien las escribe recibe un aviso en el chat, en el idioma y el tono del bot. Las palabras del aviso las cambias o lo apagas en Personalidad → Frases del bot, en «El aviso por palabras prohibidas».')} <button type="button" class="btn secondario mini" id="btn-vai-richiamo">${L('Vai alle frasi', 'Go to the phrases', 'Ir a las frases')}</button></p>
       <p class="spazio-sopra"><button class="btn" id="btn-salva-regole">${L('Salva', 'Save', 'Guardar')}</button></p>
     </div>
 
@@ -38600,11 +38589,10 @@ function attivaPiattaforma() {
     }, L('Impostazioni delle clip salvate ✓', 'Clip settings saved ✓', 'Ajustes de los clips guardados ✓'));
   }));
 
+  document.getElementById('btn-vai-richiamo')?.addEventListener('click', () => vaiAScheda('personalita'));
   document.getElementById('btn-salva-regole')?.addEventListener('click', () => conErrore(async () => {
     await salvaImpostazioni({
       paroleVietate: righe(document.getElementById('txt-vietate').value),
-      richiamoAttivo: document.getElementById('chk-richiamo').checked,
-      richiamoVietate: document.getElementById('txt-richiamo').value,
     }, L('Regole salvate ✓', 'Rules saved ✓', 'Reglas guardadas ✓'));
   }));
 

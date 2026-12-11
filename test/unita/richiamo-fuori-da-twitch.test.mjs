@@ -29,7 +29,7 @@ test('su Kick, con un gestore nuovo a ogni messaggio, il richiamo esce una volta
   await gestore()(msg('kick', 'due'));
   await gestore()(msg('kick', 'tre'));
   assert.equal(detti.length, 1);
-  assert.match(detti[0], /@uno evitiamo questo linguaggio/);
+  assert.match(detti[0], /^@uno /, 'il richiamo e\' per chi ha scritto');
 });
 
 test('Twitch e Kick dello stesso canale sono due chat: ognuna ha il suo richiamo', async () => {
@@ -37,11 +37,15 @@ test('Twitch e Kick dello stesso canale sono due chat: ognuna ha il suo richiamo
   await gestore()(msg(undefined, 'quattro'));
   await gestore()(msg('youtube', 'cinque'));
   await gestore()(msg('youtube', 'sei'));
-  assert.deepEqual(detti.slice(prima), ['@quattro evitiamo questo linguaggio qui 🙏', '@cinque evitiamo questo linguaggio qui 🙏']);
+  const nuovi = detti.slice(prima);
+  assert.equal(nuovi.length, 2);
+  assert.match(nuovi[0], /^@quattro /);
+  assert.match(nuovi[1], /^@cinque /);
 });
 
-// Il richiamo parla la lingua della chat, e lo streamer lo puo' riscrivere o
-// spegnere: la frase fissa in italiano e' stata a lungo l'unica.
+// Il richiamo viene dal frasario (frasario/moderazione.js): la lingua della
+// chat, le frasi proprie dello streamer, o spento — come ogni frase del bot.
+const { MOMENTI } = await import('../../src/features/frasario/index.js');
 const nuovoCanale = (nome, settings) => {
   streamers.upsertApproved(nome, nome, '1');
   streamers.setSettings(nome, { paroleVietate: ['brutta'], ...settings });
@@ -49,21 +53,23 @@ const nuovoCanale = (nome, settings) => {
   const g = () => createMessageHandler({ chat: { say: (_c, t) => detto.push(t) }, botLogin: nome });
   return { detto, scrive: (user) => g()({ channel: nome, user, display: user, text: 'che parola brutta', piattaforma: 'kick' }) };
 };
+const tutte = (l) => Object.values(MOMENTI.richiamo.frasi[l]).flat();
 
 test('una chat in inglese viene richiamata in inglese', async () => {
   const c = nuovoCanale('inglese', { linguaTwitch: 'en' });
   await c.scrive('bob');
-  assert.deepEqual(c.detto, ['@bob let’s keep the language clean here 🙏']);
+  assert.equal(c.detto.length, 1);
+  assert.ok(tutte('en').some((f) => c.detto[0].startsWith(f.replace('{nome}', 'bob').split('{')[0].trim())), c.detto[0]);
 });
 
-test('la frase dello streamer prende il posto di quella di base, con il nome al posto di {user}', async () => {
-  const c = nuovoCanale('frase-propria', { linguaTwitch: 'es', richiamoVietate: '  ehi {user},\n niente parolacce da {utente}  ' });
+test('le frasi proprie dello streamer prendono il posto di quelle di serie, col nome al posto di {nome}', async () => {
+  const c = nuovoCanale('frase-propria', { voce: { momenti: { richiamo: { modo: 'sue', frasi: ['ehi {nome}, niente parolacce'] } } } });
   await c.scrive('ana');
-  assert.deepEqual(c.detto, ['ehi ana, niente parolacce da ana']);
+  assert.deepEqual(c.detto, ['ehi ana, niente parolacce']);
 });
 
 test('con il richiamo spento il bot tace, e al messaggio non risponde comunque', async () => {
-  const c = nuovoCanale('zitto', { richiamoAttivo: false, richiamoVietate: 'non deve uscire' });
+  const c = nuovoCanale('zitto', { voce: { momenti: { richiamo: { modo: 'spento' } } } });
   await c.scrive('carlo');
   assert.deepEqual(c.detto, []);
 });

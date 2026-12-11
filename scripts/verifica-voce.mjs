@@ -56,7 +56,6 @@ export const DA_PORTARE = [
   'src/features/corsa.js',
   'src/features/games.js',
   'src/features/giveaway.js',
-  'src/features/handler.js',
   'src/features/modalita-chat.js',
   'src/features/patata.js',
   'src/features/penitenze.js',
@@ -67,7 +66,7 @@ export const DA_PORTARE = [
   'src/features/watchtime.js',
   'src/web/server.js',
 ];
-export const MASSIMO = 27;
+export const MASSIMO = 26;
 
 // ── Il frasario ─────────────────────────────────────────────────────────────
 

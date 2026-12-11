@@ -94,9 +94,9 @@ comandi diversi da quelli della riga italiana.
 - Se il tuo conto viene sospeso lo sai subito, con il motivo e il tasto per scriverci. Prima trovavi solo «accesso disabilitato».
   en: If your account is suspended you know right away, with the reason and a button to write to us. Before, you only saw “access disabled”.
   es: Si tu cuenta se suspende lo sabes enseguida, con el motivo y el botón para escribirnos. Antes solo veías «acceso desactivado».
-- Il richiamo a chi scrive una parola vietata parla la lingua della chat, e puoi riscriverlo con {user} o spegnerlo.
-  en: The call-out for whoever writes a banned word speaks your chat’s language, and you can rewrite it with {user} or switch it off.
-  es: El aviso a quien escribe una palabra prohibida habla el idioma del chat, y puedes reescribirlo con {user} o apagarlo.
+- Il richiamo a chi scrive una parola vietata è entrato nelle Frasi del bot: parla la lingua e il tono della chat, e lo riscrivi o lo spegni come le altre frasi.
+  en: The call-out for whoever writes a banned word is now in Bot phrases: it speaks your chat’s language and tone, and you rewrite it or switch it off like the other phrases.
+  es: El aviso a quien escribe una palabra prohibida está ahora en Frases del bot: habla el idioma y el tono del chat, y lo reescribes o lo apagas como las demás frases.
 - Il benvenuto non dice più «è tutto pronto» se il bot non ha ancora il permesso di scrivere in chat: il primo passo è il tasto per darglielo.
   en: The welcome no longer says “everything is ready” when the bot can’t write in chat yet: the first step is the button to allow it.
   es: La bienvenida ya no dice «todo está listo» si el bot aún no puede escribir en el chat: el primer paso es el botón para permitirlo.

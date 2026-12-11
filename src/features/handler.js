@@ -14,8 +14,8 @@
 // dall'alto. Anche gli add-on (giochi, giveaway, musica, effetti…) restano:
 // sono funzioni che lo streamer sceglie e attiva, non "comandi builtin".
 import { memory, streamers, commands } from '../db.js';
-import { checkMessage, fraseRichiamo } from './moderation.js';
-import { linguaChat } from './lingua-canale.js';
+import { checkMessage } from './moderation.js';
+import * as voce from './voce.js';
 import { makeLog } from '../logger.js';
 
 const log = makeLog('handler');
@@ -132,7 +132,8 @@ export function createMessageHandler({ chat, brain, botLogin, agisci = null }) {
     if (!esito.ok && !isMod && !isBroadcaster) {
       const dove = channel + '|' + (msg.piattaforma || 'twitch');
       const ultimo = ultimoAvvisoMod.get(dove) || 0;
-      const frase = fraseRichiamo(streamer.settings, linguaChat(channel), display);
+      // dal frasario (frasario/moderazione.js): lingua, tono, frasi proprie o spento li sceglie lo streamer
+      const frase = voce.di(channel, 'richiamo', { nome: display });
       if (frase && Date.now() - ultimo > COOLDOWN_MODERAZIONE) {
         ultimoAvvisoMod.set(dove, Date.now());
         chat.say(channel, frase);

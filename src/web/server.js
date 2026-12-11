@@ -183,7 +183,6 @@ import * as preferenze from '../features/preferenze.js';
 import * as menuPersona from '../features/menu-persona.js';
 import * as aspettoPersona from '../features/aspetto-persona.js';
 import { origineLinguaChat, linguaChat } from '../features/lingua-canale.js';
-import { RICHIAMO_BASE, RICHIAMO_MAX } from '../features/moderation.js';
 import * as automatiche from '../features/automatiche.js';
 import * as campagne from '../features/campagne.js';
 import { paginaCampagna, titoloDi } from './campagna-vista.js';
@@ -2719,19 +2718,21 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
     const { challenge, state } = giroOAuth.apri(req, 'kick', { spettatore: { canale: login, ...(segno ? { segno } : {}) } });
     res.redirect(kickAuth.urlAutorizzazione({ challenge, state, scope: colpiAccesso.PERMESSI_KICK }));
   });
+  // «I miei dati» con Kick (rotte-miei-dati.js): chi e', e il token si ritira subito.
+  async function mieiDatiKick(req, res, esito) {
+    try {
+      if (esito.ok) {
+        const t = await kickAuth.scambiaCodice(esito.codice, esito.giro.verifier);
+        const v = t?.accessToken ? await kickApi.chiSono(t.accessToken) : null;
+        if (v?.ok && v.userId && v.nome) req.session.mieiDati = { p: 'kick', id: String(v.userId), login: String(v.nome).toLowerCase(), ts: Date.now() };
+        if (t?.refreshToken || t?.accessToken) ritira('kick', t.refreshToken || t.accessToken).catch(() => {});
+      }
+    } catch (e) { log.warn('accesso ai miei dati con Kick:', e?.message || e); }
+    return res.redirect('/miei-dati');
+  }
   async function spettatoreKick(req, res, esito) {
     const sp = esito.giro.spettatore || {};
-    if (sp.miei === true) {
-      try {
-        if (esito.ok) {
-          const t = await kickAuth.scambiaCodice(esito.codice, esito.giro.verifier);
-          const v = t?.accessToken ? await kickApi.chiSono(t.accessToken) : null;
-          if (v?.ok && v.userId && v.nome) req.session.mieiDati = { p: 'kick', id: String(v.userId), login: String(v.nome).toLowerCase(), ts: Date.now() };
-          if (t?.refreshToken || t?.accessToken) ritira('kick', t.refreshToken || t.accessToken).catch(() => {});
-        }
-      } catch (e) { log.warn('accesso ai miei dati con Kick:', e?.message || e); }
-      return res.redirect('/miei-dati');
-    }
+    if (sp.miei === true) return mieiDatiKick(req, res, esito);
     const canale = String(sp.canale || '');
     const corto = !!(sp.segno && config.pewHost);
     const won = sp.won === true;
@@ -4717,7 +4718,6 @@ ${abbonamenti.prezziPerAssistenti()}
       // La lingua della chat, letta dal posto solo: le anteprime del pannello
       // scrivono come scrivera' il bot, non come e' scritto il pannello.
       linguaChat: user ? linguaChat(user.login) : 'it',
-      richiamoBase: RICHIAMO_BASE[user ? linguaChat(user.login) : 'it'] || RICHIAMO_BASE.it,
       // l'indirizzo della pagina dei Pew come lo dice l'invito in scena: la
       // tela dello Studio lo scrive cosi', senza rifarselo
       paginaPew: user ? colpiMod.urlPaginaColpo(user.login).replace(/^https:\/\//, '') : '',
@@ -8472,10 +8472,6 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
         .map((p) => String(p).trim().toLowerCase().slice(0, 100))
         .filter(Boolean)
         .slice(0, 100);
-    }
-    if (b.richiamoAttivo !== undefined) out.richiamoAttivo = !!b.richiamoAttivo;
-    if (b.richiamoVietate !== undefined) {
-      out.richiamoVietate = String(b.richiamoVietate ?? '').replace(/\s+/g, ' ').trim().slice(0, RICHIAMO_MAX);
     }
     // anima: adatta la personalità al canale (autonomo) + proattività
     if (b.adattaCanale !== undefined) out.adattaCanale = !!b.adattaCanale;

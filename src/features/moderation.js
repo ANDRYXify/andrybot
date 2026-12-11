@@ -34,23 +34,6 @@ export function checkMessage(text, settings = {}) {
   return { ok: true };
 }
 
-// Il richiamo a chi usa una parola vietata: nella lingua della chat, o la frase
-// dello streamer ({user} diventa il nome). richiamoAttivo:false lo tace: il
-// messaggio resta comunque senza risposta del bot.
-export const RICHIAMO_BASE = {
-  it: '@{user} evitiamo questo linguaggio qui 🙏',
-  en: '@{user} let’s keep the language clean here 🙏',
-  es: '@{user} cuidemos el lenguaje aquí 🙏',
-};
-export const RICHIAMO_MAX = 200;
-
-export function fraseRichiamo(settings, lingua, nome) {
-  if (settings?.richiamoAttivo === false) return null;
-  const propria = String(settings?.richiamoVietate || '').replace(/\s+/g, ' ').trim().slice(0, RICHIAMO_MAX);
-  const base = propria || RICHIAMO_BASE[lingua] || RICHIAMO_BASE.it;
-  return base.replaceAll('{user}', nome).replaceAll('{utente}', nome);
-}
-
 // ------------------------------------------------------- risposte del bot
 
 /**
