@@ -34,15 +34,7 @@ const dentro = (v, [a, b]) => v >= a && v <= b;
 // l'inchiostro ingrossato sporge dalla linea di qualche decina di unita'
 const X = [485, 545], ALTA = [685, 745], BASE = [-45, 15], CODA = [-330, -270];
 
-test('i file serviti sono esattamente quelli che il costruttore rifa\'', () => {
-  for (const p of PESI) {
-    const servito = readFileSync(join(RAD, 'src/web/public/vendor/font', p.file + '.woff'));
-    const rifatto = readFileSync(join(casa.dir, p.file + '.woff'));
-    assert.ok(servito.equals(rifatto), `${p.file}.woff non e' quello che esce da scripts/font-mano/costruisci.cjs`);
-  }
-});
-
-// Una tabella del WOFF servito, scompressa se serve.
+// Una tabella di un WOFF, scompressa se serve, e le etichette delle sue tabelle.
 const tabella = (woff, tag) => {
   for (let i = 0, n = woff.readUInt16BE(12); i < n; i++) {
     const e = 44 + i * 20;
@@ -53,6 +45,19 @@ const tabella = (woff, tag) => {
   }
   return null;
 };
+const etichette = (woff) => Array.from({ length: woff.readUInt16BE(12) }, (_, i) => woff.toString('latin1', 44 + i * 20, 48 + i * 20));
+
+// Si confronta il font, non la compressione: quanto stringe zlib dipende dalla
+// sua versione e dal processore, e lo stesso font esce in byte compressi
+// diversi. Sul server il confronto dei byte compressi era rosso.
+test('i file serviti sono esattamente quelli che il costruttore rifa\'', () => {
+  for (const p of PESI) {
+    const servito = readFileSync(join(RAD, 'src/web/public/vendor/font', p.file + '.woff'));
+    const rifatto = readFileSync(join(casa.dir, p.file + '.woff'));
+    assert.deepEqual(etichette(servito), etichette(rifatto), `${p.file}.woff non ha le tabelle che escono da scripts/font-mano/costruisci.cjs`);
+    for (const t of etichette(rifatto)) assert.ok(tabella(servito, t).equals(tabella(rifatto, t)), `${p.file}.woff: la tabella ${t} non e' quella che esce da scripts/font-mano/costruisci.cjs`);
+  }
+});
 
 for (const p of PESI) {
   const m = misure[p.file];
