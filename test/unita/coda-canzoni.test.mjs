@@ -83,3 +83,14 @@ test('una canzone che sta gia\' suonando non si annulla', async () => {
   suona = brano('Another');
   assert.match(await dice('luca', '!annulla'), /sta già suonando/);
 });
+
+test('dopo un riavvio la sentinella si riaccende dal database solo se resta qualcosa da saltare', async () => {
+  suona = null;
+  assert.equal(S.riprendiSentinella(CH), false, 'niente di annullato in attesa: resta spenta');
+  assert.match(await dice('anna', '!sr Imagine'), /In coda/);
+  assert.match(await dice('anna', '!annulla'), /tolta: Imagine/);
+  assert.equal(S.riprendiSentinella(CH), true, 'l\'annullata e\' nel database: si riaccende');
+  suona = brano('Imagine');
+  assert.equal(await S.guardaAnnullate(CH), 'saltata');
+  assert.equal(S.riprendiSentinella(CH), false, 'saltata: non c\'e\' piu\' niente da guardare');
+});

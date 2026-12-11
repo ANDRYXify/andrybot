@@ -69,7 +69,9 @@ test('oltre la soglia si riavvia e si scrive; alla quarta volta in un\'ora si ri
 test('i riavvii di piu\' di un\'ora fa non contano', () => {
   const b = banco();
   try {
-    const vecchio = Math.floor(Date.now() / 1000) - 4000;
+    // l'ora la prende dallo stesso orologio dello script (date), non da Date.now:
+    // sono due orologi, e la prova deve restare vera anche con uno spostato
+    const vecchio = Number(execFileSync('date', ['+%s'], { encoding: 'utf8' })) - 4000;
     writeFileSync(join(b.dir, 'data', '.vigila.json'), JSON.stringify({ riavvii: [vecchio, vecchio + 1, vecchio + 2], ultimo: { quando: vecchio + 2, striscia: 6, esito: 'riavviato' } }));
     b.gira('unhealthy 6');
     assert.equal(b.riavvii(), 1);

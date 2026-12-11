@@ -187,6 +187,13 @@ function accendiSentinella(channel) {
   t.unref?.();
   sentinelle.set(channel, t);
 }
+// Dopo un riavvio le annullate stanno ancora nel database: quando il canale
+// torna, la sentinella si riaccende da li', se c'e' ancora qualcosa da saltare.
+export function riprendiSentinella(channel, ora = Date.now()) {
+  if (!richiesteDi(channel, ora).some((r) => r.annullata && !r.saltata)) return false;
+  accendiSentinella(channel);
+  return true;
+}
 
 // Ritorna true se il messaggio era un comando SongRequest (gestito).
 export async function trySongRequest(msg, say) {

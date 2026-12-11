@@ -62,6 +62,9 @@ export const CLASSIFICATI = [
   ['src/features/licenza-promemoria.js', 'questa mail arriva a', 'piede della mail del promemoria della licenza, allo stesso destinatario'],
   ['src/features/seventv.js', 'scollega 7TV e ricollegalo', 'errore di 7TV nel pannello: la rotta lo da\' solo al proprietario (ricollega7tv)'],
   ['src/features/seventv.js', 'chiedi al proprietario di ricollegare 7TV', 'errore di 7TV nel pannello, ai moderatori: il rimedio e\' del proprietario'],
+  ['src/features/songrequest.js', 'Qualcuno ha chiesto una canzone ma il collegamento con Spotify è scad', 'avviso privato al solo streamer (recapito.avvisaStreamer: Telegram e mail), una volta al giorno'],
+  ['src/features/miei-dati.js', 'i conti degli streamer: si cancellano dal pannello', 'il perche\' di una tabella negata (NEGATE): resta nel codice e nelle prove, non esce in chat ne\' in pagina'],
+  ['src/features/miei-dati.js', 'gli accessi degli streamer alle piattaforme: si cancellano dal pannel', 'il perche\' di una tabella negata (NEGATE): resta nel codice e nelle prove, non esce in chat ne\' in pagina'],
   ['src/features/sondaggi.js', 'lo streamer lo rimette dal pannello', '!sondaggio e !predizione rispondono solo a streamer e mod, e il rimedio lo nomina per lo streamer'],
   // La pagina «Qui non c'e' un negozio» (pagina web, non chat): la nota e il
   // tasto stanno nel riquadro «E' il tuo negozio?», che si rivolge per nome a

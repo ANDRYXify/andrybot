@@ -146,6 +146,8 @@ const DECISO = [
   ['features/personalizzati.js', 'cache', 'volatile', 'cache dei comandi, con revisione'],
   ['features/plugins.js', '_handlers', 'volatile', 'funzioni registrate all\'avvio'],
   ['features/ruoli.js', 'chiesto', 'volatile', 'anti-ripetizione di una domanda a Helix'],
+  ['features/songrequest.js', 'sentinelle', 'volatile', 'il giro che salta le canzoni annullate quando arriva il loro turno: le annullate stanno nel database (statoVivo, «sr-richieste») e le monete sono gia\' tornate, e quando il canale torna la sentinella si riaccende da li\' (riprendiSentinella)'],
+  ['bot.js', '_negozioRese', 'volatile', 'gli acquisti del negozio resi all\'avvio, da dire in chat quando il canale torna: le monete sono gia\' state rese nel database, e se il bot si riavvia di nuovo prima di dirlo si perde solo l\'avviso'],
   ['features/songrequest.js', 'inSospeso', 'volatile', 'richieste in attesa di conferma, vita di pochi secondi'],
   ['features/spotify.js', 'battiti', 'volatile', 'il battito dei brani gia\' letti: dopo un riavvio si rilegge alla prima volta che suonano'],
   ['features/spotify.js', 'battitiInVolo', 'volatile', 'le letture del battito in corso, sei secondi al massimo: un riavvio le chiude, e alla lettura dopo si richiedono'],

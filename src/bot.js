@@ -1215,6 +1215,7 @@ export class BotManager {
         this._arenaRese.delete(login);
         for (const r of this._negozioRese.get(login) || []) this.say(login, negozio.testoRimborso(r, linguaChat(login)));
         this._negozioRese.delete(login);
+        songrequest.riprendiSentinella(login);
         // chi segue gia' il canale, ricordato una volta: il suo prossimo follow
         // non e' nuovo (features/seguiti.js)
         seguitiFeat.semina(this.helix, login).catch((e) => log.debug(`#${login} semina dei follower:`, e?.message || e));

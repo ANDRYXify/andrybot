@@ -144,6 +144,12 @@ const SELFTEST = process.argv.includes('--selftest');
 // cosa potesse uscire dalla home: niente che non sia gia' suo (le altre voci
 // sono le schede del prodotto, e la pagina non porta piu' il rientro). Il
 // tetto va a 63: la misura di oggi (62,0 kB) con l'aria di prima.
+//
+// L'11 dicembre e' entrata la calligrafia di casa (SocialBot Mano, regolare e
+// grassetto) e il collegamento ai contatti nel piede: 64527 byte, 15 sopra il
+// tetto. Invece di alzarlo, lo splash dichiara il suo carattere una volta sola
+// su #splash invece che su logo e nome, e font.css non ripete piu'
+// `font-style: normal`, che e' gia' il valore da solo: 64484.
 const TETTO_KB = 63;
 
 let chromium;
