@@ -54,7 +54,10 @@ export const ATTESA_MAX_MS = 48 * 3600_000;
 export function giudicaAggiornamento(e, ora = Date.now()) {
   if (!e?.esito || !e.quando) return { apri: null, chiudi: e?.esito === 'aggiornato' ? 'aggiorna-attesa' : null };
   if (e.esito === 'tornato indietro' || e.esito === 'fermo') {
-    return { apri: { chiave: 'aggiorna-' + e.quando, oggetto: `l'aggiornamento è ${e.esito}`, testo: `L'aggiornamento automatico è ${e.esito}${e.motivo ? `: ${e.motivo}` : ''}. Il server gira sulla versione di prima; guarda il pannello admin.` }, chiudi: null };
+    // chi l'ha lanciato e quale versione: un giro a mano non si chiama «automatico»
+    const chi = e.come === 'da solo' ? 'automatico' : 'lanciato a mano';
+    const versione = e.bot?.a ? ` (bot ${String(e.bot.a).slice(0, 7)})` : '';
+    return { apri: { chiave: 'aggiorna-' + e.quando, oggetto: `l'aggiornamento è ${e.esito}`, testo: `L'aggiornamento ${chi}${versione} è ${e.esito}${e.motivo ? `: ${e.motivo}` : ''}. Il server gira sulla versione di prima; guarda il pannello admin.` }, chiudi: null };
   }
   // Si conta dal primo rinvio, non dall'ultimo giro: ogni giro riscrive «quando».
   if (e.esito === 'aspetta una diretta' && ora - (e.rimandatoDa || e.quando) > ATTESA_MAX_MS) {

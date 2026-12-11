@@ -62,6 +62,9 @@ test('l\'esito dell\'aggiornamento diventa allarme quando serve, e uno per giro'
   const g = allarmi.giudicaAggiornamento({ esito: 'tornato indietro', quando: T, motivo: 'il collaudo e\' rosso' }, T);
   assert.equal(g.apri.chiave, 'aggiorna-' + T, 'ogni giro tornato indietro e\' un allarme suo');
   assert.match(g.apri.testo, /collaudo/);
+  // dice chi l'ha lanciato e quale versione: un giro a mano non e' «automatico»
+  assert.match(allarmi.giudicaAggiornamento({ esito: 'tornato indietro', quando: T, come: 'a mano', bot: { da: 'ccd5088', a: 'aad58236ebd7' } }, T).apri.testo, /^L'aggiornamento lanciato a mano \(bot aad5823\) è tornato indietro/);
+  assert.match(allarmi.giudicaAggiornamento({ esito: 'fermo', quando: T, come: 'da solo', bot: { da: '', a: '' } }, T).apri.testo, /^L'aggiornamento automatico è fermo/);
   assert.equal(allarmi.giudicaAggiornamento({ esito: 'aspetta una diretta', quando: T }, T + 3600_000).apri, null, 'aspettare un po\' e\' normale');
   assert.equal(allarmi.giudicaAggiornamento({ esito: 'aspetta una diretta', quando: T }, T + allarmi.ATTESA_MAX_MS + 1).apri.chiave, 'aggiorna-attesa', 'aspettare per sempre no');
   assert.equal(allarmi.giudicaAggiornamento({ esito: 'aggiornato', quando: T }, T).chiudi, 'aggiorna-attesa', 'e quando arriva, l\'attesa rientra');
