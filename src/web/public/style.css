@@ -1610,6 +1610,7 @@ body.in-studio #cerca-lancia, body.in-studio #plancia-lancia { display: none !im
 .lp-stato.on { color: var(--verde); background: var(--verde-soft); border: 1px solid var(--verde-bordo); }
 .lp-stato.off { color: var(--ambra); background: var(--ambra-soft); border: 1px solid var(--ambra-bordo); }
 .lp-stato a { color: inherit; }
+.lp-stato a, .lp-riga2 a { min-width: 0; overflow-wrap: anywhere; }
 
 .lp-carta-img { display: block; width: 100%; border-radius: 10px; border: 1px solid var(--border-2); }
 .acc-riga td { background: var(--surface-2-tinta); }

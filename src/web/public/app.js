@@ -30,6 +30,7 @@ function esc(s) {
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
 }
+const escIndirizzo = (u) => esc(String(u || '').replace(/^https?:\/\//, '')).replace(/([./])/g, '$1<wbr>');
 
 function dataIt(ts) {
   let n = Number(ts);
@@ -31140,7 +31141,7 @@ async function caricaPaginaLink(ridisegna = false, quale = null) {
       ? `<p class="lp-stato off">${_bIco(ICO.avviso)}${L('Salvata. Si apre quando salvi i pannelli con questo pannello che porta alla sua pagina.', 'Saved. It opens once you save the panels with this panel leading to its page.', 'Guardada. Se abre cuando guardas los paneles con este panel llevando a su página.')}</p>`
       : d.pubblicata
       ? `<p class="lp-stato on">${_bIco(ICO.globo)}${L('Online:', 'Live:', 'Online:')}
-          <a href="${esc(d.url)}" target="_blank" rel="noopener"><strong>${esc((d.url || '').replace(/^https?:\/\//, ''))}</strong></a></p>`
+          <a href="${esc(d.url)}" target="_blank" rel="noopener"><strong>${escIndirizzo(d.url)}</strong></a></p>`
       : `<p class="lp-stato off">${_bIco(ICO.avviso)}${L('Non ancora pubblicata: compila e salva.', 'Not published yet: fill it in and save.', 'Aún no publicada: rellénala y guarda.')}</p>`}
         ${lpVisiteHtml(d.visite)}
         <div class="lp-tabs" data-gruppo="testa" role="tablist">
@@ -36459,7 +36460,7 @@ function disegnaScudoTg() {
 
     <h3 class="spazio-sopra">${L('La porta', 'The door', 'La puerta')}</h3>
     ${d.porta.pubblicata
-      ? `<p class="lp-riga2"><a href="${esc(d.porta.url)}" target="_blank" rel="noopener"><strong>${esc(d.porta.url.replace(/^https?:\/\//, ''))}</strong></a> <button type="button" class="btn secondario mini" id="sc-copia">${L('Copia', 'Copy', 'Copiar')}</button></p>
+      ? `<p class="lp-riga2"><a href="${esc(d.porta.url)}" target="_blank" rel="noopener"><strong>${escIndirizzo(d.porta.url)}</strong></a> <button type="button" class="btn secondario mini" id="sc-copia">${L('Copia', 'Copy', 'Copiar')}</button></p>
          <p class="suggerimento">${L('Mettila dove vuoi: nella bio, nei pannelli, in chat. Chi la apre preme «Entra» e, con lo scudo acceso, fa la prova lì; superata, entra con un link tutto suo.', 'Put it wherever you like: in your bio, in panels, in chat. Whoever opens it taps «Join» and, with the shield on, takes the check right there; once passed, they join with a link of their own.', 'Ponla donde quieras: en la bio, en los paneles, en el chat. Quien la abre pulsa «Entrar» y, con el escudo encendido, hace la prueba allí; superada, entra con un enlace propio.')}</p>`
       : `<p class="suggerimento">${L('La porta non è ancora pubblicata: la trovi qui sotto, in «La porta del gruppo».', 'The door is not published yet: you will find it below, in «The group door».', 'La puerta aún no está publicada: la encuentras abajo, en «La puerta del grupo».')}</p>`}
 
