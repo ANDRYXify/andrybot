@@ -9,6 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaUsaEGetta } from '../aiuto.mjs';
@@ -41,8 +42,31 @@ test('i file serviti sono esattamente quelli che il costruttore rifa\'', () => {
   }
 });
 
+// Una tabella del WOFF servito, scompressa se serve.
+const tabella = (woff, tag) => {
+  for (let i = 0, n = woff.readUInt16BE(12); i < n; i++) {
+    const e = 44 + i * 20;
+    if (woff.toString('latin1', e, e + 4) !== tag) continue;
+    const da = woff.readUInt32BE(e + 4), stretta = woff.readUInt32BE(e + 8), piena = woff.readUInt32BE(e + 12);
+    const b = woff.subarray(da, da + stretta);
+    return stretta < piena ? inflateSync(b) : b;
+  }
+  return null;
+};
+
 for (const p of PESI) {
   const m = misure[p.file];
+  // Il browser mette la casella «middle» a meta' dell'altezza della x che il
+  // font dichiara (OS/2 sxHeight), non di quella disegnata: con 400 dichiarato
+  // e 500 disegnato le caselle stavano 2 px sotto il centro della riga.
+  test(`${p.file}: le altezze dichiarate (x e maiuscole) sono quelle disegnate`, () => {
+    const os2 = tabella(readFileSync(join(RAD, 'src/web/public/vendor/font', p.file + '.woff')), 'OS/2');
+    assert.ok(os2 && os2.readUInt16BE(0) >= 2, 'manca la tabella OS/2 versione 2 o piu\'');
+    const xh = os2.readInt16BE(86), cap = os2.readInt16BE(88);
+    assert.ok(dentro(xh, X), `sxHeight ${xh} non e' l'altezza della x disegnata (${X.join('..')})`);
+    assert.ok(dentro(cap, ALTA), `sCapHeight ${cap} non e' l'altezza delle maiuscole disegnate (${ALTA.join('..')})`);
+  });
+
   test(`${p.file}: ogni lettera sta sulle linee della sua classe`, () => {
     const storte = [];
     for (const ch of 'aceımnorsuvwxz') { const g = di(m, ch); if (!dentro(g.bb[3], X) || !dentro(g.bb[1], BASE)) storte.push(`${ch} ${g.bb[1]}..${g.bb[3]}`); }

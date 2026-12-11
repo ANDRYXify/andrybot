@@ -321,7 +321,7 @@ const media = Math.round(glifi.filter((g) => g.avanza).reduce((t, g) => t + g.av
 const cps = mappati.map(([cp]) => cp);
 const tOS2 = cat(u16(4), i16(media), u16(Number(process.env.PESO || 400)), u16(5), u16(0), i16(650), i16(600), i16(0), i16(75), i16(650), i16(600), i16(0), i16(350), i16(50), i16(250), i16(0),
   B(10), u32(0b111), u32(0), u32(0), u32(0), Buffer.from('SBOT'), u16(process.env.STILE === 'Bold' ? (0x20 | 0x80) : (0x40 | 0x80)), u16(Math.min(...cps)), u16(Math.min(0xFFFF, Math.max(...cps.filter((c) => c < 0xFFFF)))),
-  i16(950), i16(-350), i16(0), u16(WASC), u16(-DESC), u32(1), u32(0), i16(400), i16(700), u16(0), u16(0x20), u16(2));
+  i16(950), i16(-350), i16(0), u16(WASC), u16(-DESC), u32(1), u32(0), i16(XH), i16(CAP), u16(0), u16(0x20), u16(2));
 const tPost = cat(u32(0x00030000), u32(0), i16(-120), i16(50), u32(0), u32(0), u32(0), u32(0), u32(0));
 
 // GSUB: «liga» le doppie, «calt» la seconda versione dopo la stessa lettera
