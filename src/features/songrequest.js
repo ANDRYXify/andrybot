@@ -110,7 +110,7 @@ function configMusica(channel) {
 // lui e ai mod, a chi ha chiesto la canzone si dice perche' non e' entrata.
 async function accodaUri(channel, brano, prefissoOk, dalloStaff = false) {
   const r = await spotify.aggiungiInCoda(channel, brano.uri).catch(() => ({ ok: false, status: 0 }));
-  if (r.ok) return { ok: true, msg: `${prefissoOk}${brano.nome} — ${brano.artisti} 🎶` };
+  if (r.ok) return { ok: true, msg: `${prefissoOk}${brano.nome} — ${brano.artisti} 🎶`, brano };
   if (r.status === 404) {
     return { ok: false, msg: aChiPuo(dalloStaff, {
       staff: '🎵 Nessun dispositivo Spotify attivo: apri Spotify e avvia la riproduzione.',
@@ -140,6 +140,52 @@ async function accoda(channel, q, prefissoOk, dalloStaff = false) {
   const brano = await spotify.cerca(channel, q).catch(() => null);
   if (!brano) return { ok: false, msg: `🎵 Non ho trovato "${q}" su Spotify.` };
   return accodaUri(channel, brano, prefissoOk, dalloStaff);
+}
+
+// LE RICHIESTE ENTRATE IN CODA, per !coda (chi l'ha chiesta) e !annulla.
+// Spotify non toglie un brano dalla coda: una richiesta annullata si segna, la
+// sentinella la salta quando arriva il suo turno, e le monete pagate tornano
+// subito. Si tengono le ultime RICH_MAX delle ultime RICH_MS.
+export const RICH_MAX = 50;
+export const RICH_MS = 6 * 3600_000;
+export const SENTINELLA_MS = 15_000;
+const RICH = 'sr-richieste';
+export function richiesteDi(channel, ora = Date.now()) {
+  return (statoVivo.leggi(channel, RICH)?.voci || []).filter((r) => ora - r.ts < RICH_MS);
+}
+function scriviRichieste(channel, voci) { statoVivo.scrivi(channel, RICH, { voci: voci.slice(0, RICH_MAX) }); }
+export function ricordaRichiesta(channel, brano, msg, costo = 0, ora = Date.now()) {
+  if (!brano?.uri) return;
+  scriviRichieste(channel, [{ uri: brano.uri, nome: brano.nome || '', artisti: brano.artisti || '', user: String(msg.user || '').toLowerCase(), display: msg.display || msg.user || '', costo: Math.max(0, Number(costo) || 0), ts: ora, annullata: false, saltata: false }, ...richiesteDi(channel, ora)]);
+}
+
+// La sentinella: una per canale, accesa solo finche' c'e' un'annullata da saltare.
+const sentinelle = new Map();
+export async function guardaAnnullate(channel, ora = Date.now()) {
+  const voci = richiesteDi(channel, ora);
+  const attese = voci.filter((r) => r.annullata && !r.saltata);
+  if (!attese.length) return 'niente';
+  const np = await spotify.oraSuona(channel).catch(() => null);
+  const uri = np?.id ? 'spotify:track:' + np.id : '';
+  const questa = attese.find((r) => r.uri === uri);
+  if (!questa) return 'aspetta';
+  // la stessa canzone chiesta di nuovo da qualcun altro, e non annullata: resta
+  const ancoraVoluta = voci.some((r) => r.uri === uri && !r.annullata && r.ts > questa.ts);
+  questa.saltata = true;
+  scriviRichieste(channel, voci);
+  if (ancoraVoluta) return 'voluta';
+  await spotify.salta(channel).catch(() => false);
+  return 'saltata';
+}
+function accendiSentinella(channel) {
+  if (sentinelle.has(channel)) return;
+  const fine = Date.now() + 2 * 3600_000;
+  const t = setInterval(async () => {
+    const e = await guardaAnnullate(channel).catch(() => 'aspetta');
+    if (e === 'niente' || Date.now() > fine) { clearInterval(t); sentinelle.delete(channel); }
+  }, SENTINELLA_MS);
+  t.unref?.();
+  sentinelle.set(channel, t);
 }
 
 // Ritorna true se il messaggio era un comando SongRequest (gestito).
@@ -186,6 +232,7 @@ export async function trySongRequest(msg, say) {
         }
         const esito = await accodaUri(channel, scelto, '🎵 In coda: ', eStaff(msg));
         if (esito.ok && pend.modo === 'monete') economia.togli(channel, msg.user, pend.costo);
+        if (esito.ok) ricordaRichiesta(channel, esito.brano, msg, pend.modo === 'monete' ? pend.costo : 0);
         say(esitoBit(esito));
         return true;
       }
@@ -230,6 +277,7 @@ export async function trySongRequest(msg, say) {
       // disambiguazione spenta: comportamento classico (primo risultato Spotify)
       const esito = await accoda(channel, q, '🎵 In coda: ', eStaff(msg));
       if (esito.ok && cfg.modo === 'monete') economia.togli(channel, msg.user, cfg.costo);
+      if (esito.ok) ricordaRichiesta(channel, esito.brano, msg, cfg.modo === 'monete' ? cfg.costo : 0);
       say(esitoBit(esito));
       return true;
     }
@@ -239,6 +287,44 @@ export async function trySongRequest(msg, say) {
       if (!spotify.collegato(channel)) return true;
       const np = await spotify.inRiproduzione(channel).catch(() => null);
       say(np ? `🎶 Ora suona: ${np.nome} — ${np.artisti}` : '🎶 Niente in riproduzione al momento.');
+      return true;
+    }
+
+    // !coda: i prossimi brani, con chi li ha chiesti. Si legge come !song: per tutti.
+    if (['coda', 'queue', 'codamusica'].includes(cmd)) {
+      if (!canaleHa(channel, 'musica')) return true;
+      if (!spotify.collegato(channel)) return true;
+      const c = await spotify.coda(channel, 5).catch(() => ({ ok: false }));
+      if (!c.ok) { say('🎵 Adesso non riesco a leggere la coda di Spotify.'); return true; }
+      const voci = richiesteDi(channel);
+      const da = (uri) => { const r = voci.find((x) => x.uri === uri && !x.annullata); return r ? ` (${r.display})` : ''; };
+      // una canzone la cui ultima richiesta e' annullata (e non ancora saltata) non si mostra: sta per essere saltata
+      const annullataViva = (uri) => { const ultima = voci.find((x) => x.uri === uri); return !!ultima && ultima.annullata && !ultima.saltata; };
+      const prossimi = c.prossimi.filter((t) => !annullataViva(t.uri));
+      say(prossimi.length
+        ? '🎵 In coda: ' + prossimi.map((t, i) => `${i + 1}. ${t.nome} — ${t.artisti}${da(t.uri)}`).join(' · ')
+        : `🎵 La coda è vuota: chiedi una canzone con !${nomeIn(channel, 'sr')}.`);
+      return true;
+    }
+
+    // !annulla: toglie l'ultima propria richiesta ancora in coda. Solo la propria.
+    if (['annulla', 'annullasr', 'tolgo'].includes(cmd)) {
+      if (!canaleHa(channel, 'musica')) return true;
+      if (!spotify.collegato(channel)) return true;
+      const nome = msg.display || msg.user;
+      const u = String(msg.user || '').toLowerCase();
+      const voci = richiesteDi(channel);
+      const mie = voci.filter((r) => r.user === u && !r.annullata && !r.saltata);
+      if (!mie.length) { say(`🎵 ${nome}, non hai canzoni in coda da togliere.`); return true; }
+      const c = await spotify.coda(channel, 50).catch(() => ({ ok: false }));
+      if (!c.ok) { say('🎵 Adesso non riesco a leggere la coda di Spotify: riprova fra poco.'); return true; }
+      const r = mie.find((x) => c.prossimi.some((t) => t.uri === x.uri));
+      if (!r) { say(c.ora?.uri === mie[0].uri ? `🎵 ${nome}, «${mie[0].nome}» sta già suonando.` : `🎵 ${nome}, la tua canzone non è più in coda.`); return true; }
+      r.annullata = true;
+      scriviRichieste(channel, voci);
+      const rese = r.costo ? economia.regala(channel, u, r.costo, 'richiesta musicale annullata') : 0;
+      accendiSentinella(channel);
+      say(`🎵 ${nome}, tolta: ${r.nome}. Quando arriva il suo turno la salto.${rese ? ` Ti ho reso ${rese} monete.` : ''}`);
       return true;
     }
 

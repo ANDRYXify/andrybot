@@ -297,6 +297,10 @@ export const COMANDI = [
     cosa: ['Mette un brano nella coda di Spotify.', 'Puts a track in the Spotify queue.', 'Pone un tema en la cola de Spotify.'] },
   { id: 'song', modulo: 'musica', nomi: ['song', 'brano', 'np', 'nowplaying'], argomenti: {}, titolo: ['Cosa sta suonando', 'What\'s playing', 'Qué está sonando'],
     cosa: ['Dice il brano in riproduzione.', 'Says the track that is playing.', 'Dice el tema que está sonando.'] },
+  { id: 'coda', modulo: 'musica', nomi: ['coda', 'queue', 'codamusica'], argomenti: {}, titolo: ['La coda delle canzoni', 'The song queue', 'La cola de canciones'],
+    cosa: ['Dice i prossimi brani di Spotify e chi li ha chiesti.', 'Says the next Spotify tracks and who asked for them.', 'Dice los próximos temas de Spotify y quién los pidió.'] },
+  { id: 'annulla', modulo: 'musica', nomi: ['annulla', 'annullasr', 'tolgo'], argomenti: {}, titolo: ['Togli la tua canzone', 'Remove your song', 'Quita tu canción'],
+    cosa: ['Toglie l’ultima canzone che hai chiesto, se è ancora in coda, e rende le monete.', 'Removes the last song you asked for, if it is still queued, and refunds the coins.', 'Quita la última canción que pediste, si sigue en cola, y devuelve las monedas.'] },
 
   // LE MODALITA' DELLA CHAT A TEMPO: quello che Twitch accende e basta, qui si
   // accende per un tempo. Senza durata due minuti, con «5m» cinque.

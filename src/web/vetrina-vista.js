@@ -457,6 +457,13 @@ export function porteAperte(kick, youtube) {
   if (youtube) p.push('youtube');
   return p;
 }
+// Le stesse porte dette a parole: «Twitch», «Twitch e Kick», «Twitch, Kick e YouTube».
+export function porteAParole(porte, L) {
+  const nomi = { twitch: 'Twitch', kick: 'Kick', youtube: 'YouTube' };
+  const n = porte.map((p) => nomi[p]).filter(Boolean);
+  const e = L(' e ', ' and ', ' y ');
+  return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + e + n[n.length - 1];
+}
 
 // CON QUALE ACCOUNT. Il conto lo paga la persona, ma il bot lavora su un
 // canale: quale, si chiede in un riquadro piccolo, e la domanda e' la stessa
@@ -666,7 +673,7 @@ function corpo(L, l, kick, youtube, dirette, piani, recensioni) {
         </nav>
         <div class="vt-strumenti">${selettoreLingua(l, L)}</div>
       </header>
-      <span class="vt-occhiello"><i class="vivo"></i>${L('Per Twitch e Kick · di andryxify.it', 'For Twitch and Kick · by andryxify.it', 'Para Twitch y Kick · de andryxify.it')}</span>
+      <span class="vt-occhiello"><i class="vivo"></i>${L('Per ', 'For ', 'Para ')}${porteAParole(porteAperte(kick, youtube), L)}${L(' · di andryxify.it', ' · by andryxify.it', ' · de andryxify.it')}</span>
       <h1 class="vt-titolo">${L('Il bot che in chat scrive', 'The bot that writes in chat', 'El bot que en el chat escribe')} <em>${L('con il tuo nome', 'under your own name', 'con tu nombre')}</em></h1>
       <p class="vt-frase">${L('Chat, alert, donazioni e pagina link in un posto solo, con un accesso solo.', 'Chat, alerts, donations and your link page in one place, with one login.', 'Chat, avisos, donaciones y página de enlaces en un solo sitio, con un solo acceso.')}</p>
       <p class="vt-nota">${L('Scrivere col tuo nome si sceglie dal pannello e si spegne quando vuoi; il bot fa solo quello che i permessi che gli dai consentono.', 'Writing under your name is chosen in the panel and switched off whenever you like; the bot only does what the permissions you give it allow.', 'Escribir con tu nombre se elige en el panel y se apaga cuando quieras; el bot solo hace lo que permiten los permisos que le das.')}</p>

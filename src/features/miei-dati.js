@@ -72,6 +72,15 @@ export const NEGATE = {
   tg_membri: 'i membri del gruppo Telegram: la chiave e\' l\'id di Telegram, che da Twitch o Kick non si sa',
 };
 
+// GLI STATI VIVI CON DENTRO DEGLI SPETTATORI: liste { voci: [...] } per canale.
+// Per ognuna, come si riconosce una voce di questa persona.
+export const STATI = {
+  'per-conto': (v, c) => String(v?.chi || '').toLowerCase() === c.login,      // features/per-conto.js
+  'sr-richieste': (v, c) => String(v?.user || '').toLowerCase() === c.login,  // songrequest.js, !coda e !annulla
+};
+const righeStati = (chiave) => db.prepare('SELECT channel, dato FROM stato_vivo WHERE chiave=?').all(chiave);
+const vociDi = (r) => { try { const d = JSON.parse(r.dato); return Array.isArray(d?.voci) ? d.voci : []; } catch { return []; } };
+
 // Le colonne che fanno di una tabella una tabella «di persona».
 export const COLONNE_PERSONA = ['user', 'utente', 'persona', 'spettatore', 'chi', 'autore', 'user_id', 'username', 'da'];
 const COLONNE_SEGRETE = /^(access_token|refresh_token|secret|password|token|apikey|api_key|busta|impronta|segreto)$/i;
@@ -100,6 +109,10 @@ export function leggi(chi, { limite = 5000 } = {}) {
     const righe = db.prepare(`SELECT ${tieni.map((c) => `"${c}"`).join(', ')} FROM "${t}" WHERE "${tab.col}" IN (${ch.map(() => '?').join(',')}) LIMIT ?`).all(...ch, limite);
     if (righe.length) out[t] = righe;
   }
+  for (const [k, suo] of Object.entries(STATI)) {
+    const righe = righeStati(k).flatMap((r) => vociDi(r).filter((v) => suo(v, chi)).map((v) => ({ channel: r.channel, ...v })));
+    if (righe.length) out['stato:' + k] = righe;
+  }
   return out;
 }
 
@@ -126,6 +139,15 @@ export function cancella(chi) {
         ? db.prepare(`UPDATE "${t}" SET ${Object.keys(tab.anonimizza).map((c) => `"${c}"=?`).join(', ')} WHERE ${dove}`).run(...Object.values(tab.anonimizza), ...ch)
         : db.prepare(`DELETE FROM "${t}" WHERE ${dove}`).run(...ch);
       if (r.changes) fatto[t] = r.changes;
+    }
+    for (const [k, suo] of Object.entries(STATI)) {
+      for (const r of righeStati(k)) {
+        const voci = vociDi(r);
+        const resta = voci.filter((v) => !suo(v, chi));
+        if (resta.length === voci.length) continue;
+        db.prepare('UPDATE stato_vivo SET dato=? WHERE channel=? AND chiave=?').run(JSON.stringify({ voci: resta }), r.channel, k);
+        fatto['stato:' + k] = (fatto['stato:' + k] || 0) + voci.length - resta.length;
+      }
     }
   })();
   return fatto;

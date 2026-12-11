@@ -272,6 +272,19 @@ export function battito(login, idBrano) {
 }
 
 // Il brano di adesso per !song: anche in pausa e' quello che stai ascoltando.
+// La coda di Spotify: cosa suona e i prossimi `n`. Serve a !coda e a !annulla.
+export async function coda(login, n = 5) {
+  const r = await apiCall(login, 'GET', '/me/player/queue');
+  if (!r.ok) return { ok: false, status: r.status, ora: null, prossimi: [] };
+  const t = (x) => (x && x.uri ? { uri: x.uri, nome: x.name || '', artisti: (x.artists || []).map((a) => a.name).join(', ') } : null);
+  return { ok: true, ora: t(r.dati?.currently_playing), prossimi: (r.dati?.queue || []).map(t).filter(Boolean).slice(0, n) };
+}
+// Passa al brano dopo (il permesso user-modify-playback-state c'e' gia').
+export async function salta(login) {
+  const r = await apiCall(login, 'POST', '/me/player/next');
+  return r.ok || r.status === 204;
+}
+
 export async function inRiproduzione(login) {
   const d = await oraSuona(login);
   return (d.stato === 'suona' || d.stato === 'pausa') ? { nome: d.nome, artisti: d.artisti } : null;

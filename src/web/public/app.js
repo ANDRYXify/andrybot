@@ -324,7 +324,6 @@ function impostazioni() {
       return { ultimoFollower: wd(w.ultimoFollower, 'Ultimo follower: {nome}'), ultimoSub: wd(w.ultimoSub, 'Ultimo sub: {nome}') };
     })(),
     overlayCss: typeof s.overlayCss === 'string' ? s.overlayCss : '',
-    overlayTemplates: Array.isArray(s.overlayTemplates) ? s.overlayTemplates : [],
   };
 }
 
@@ -46116,7 +46115,7 @@ function disegnaSicurezza(d) {
     <p><button class="btn secondario" id="btn-sic-riserve">${f.riserve ? L('Fanne di nuovi', 'Make new ones', 'Hacer nuevos') : L('Fai i codici di riserva', 'Make backup codes', 'Hacer los códigos de reserva')}</button></p>`;
   const ses = document.getElementById('sic-sessioni');
   if (ses) ses.innerHTML = d.sessioni.length ? d.sessioni.map((x) => `<li><div class="testo-voce"><span class="domanda">${esc(_sicFamiglia(x) || '?')}${x.questa ? ` · <strong class="primo-piano">${L('questo', 'this one', 'este')}</strong>` : ''}</span>
-      <span class="meta">${esc(x.rete || '')} · ${L('entrata', 'signed in', 'entrada')} ${esc(dataIt(x.creata))} · ${L('vista', 'seen', 'vista')} ${esc(dataIt(x.vista))}</span></div></li>`).join('')
+      <span class="meta">${esc(x.rete || '')} · ${L('entrata', 'signed in', 'entrada')} ${esc(dataIt(x.creata))} · ${L('vista', 'seen', 'vista')} ${esc(dataIt(x.vista))}</span>${x.questa || !x.id ? '' : `<p><button type="button" class="btn secondario mini" data-sic-chiudi="${esc(x.id)}">${L('Chiudi', 'Close', 'Cerrar')}</button></p>`}</div></li>`).join('')
     : `<li class="vuoto">${L('Nessuna', 'None', 'Ninguna')}</li>`;
   const sel = document.getElementById('sel-sic-durata');
   if (sel) sel.value = String(d.durata);
@@ -46190,6 +46189,11 @@ async function caricaSicurezza() {
       const r = await api('/api/sicurezza/riserve', { method: 'POST', body: {} });
       document.getElementById('sic-riserve').innerHTML = _sicRiserveHtml(r.riserve);
       document.getElementById('btn-sic-riserve-copia')?.addEventListener('click', () => copiaTesto(r.riserve.join('\n'), L('Codici copiati', 'Codes copied', 'Códigos copiados')));
+    })(ev);
+    const una = ev.target.closest('[data-sic-chiudi]');
+    if (una) return prova(async () => {
+      disegnaSicurezza(await api('/api/sicurezza/sessioni/chiudi-una', { method: 'POST', body: { id: una.dataset.sicChiudi } }));
+      toast(L('Chiusa.', 'Closed.', 'Cerrada.'));
     })(ev);
     if (ev.target.closest('#btn-sic-chiudi-altre')) return prova(async () => {
       const r = await api('/api/sicurezza/sessioni/chiudi', { method: 'POST', body: {} });

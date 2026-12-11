@@ -100,3 +100,18 @@ test('chi e\' lo dice solo la sessione, per mezz\'ora; cancellare vuole il nome 
     assert.deepEqual(M.leggi(ANNA), {});
   } finally { srv.close(); }
 });
+
+test('anche negli stati vivi: i comandi scritti per conto e le canzoni chieste', async () => {
+  const perConto = await import('../../src/features/per-conto.js');
+  const { statoVivo } = await import('../../src/db.js');
+  perConto.registra('canale2', { chi: 'mario', comando: '!sr x' });
+  perConto.registra('canale2', { chi: 'anna', comando: '!sr y' });
+  statoVivo.scrivi('canale2', 'sr-richieste', { voci: [{ uri: 'u1', user: 'mario', ts: Date.now() }, { uri: 'u2', user: 'anna', ts: Date.now() }] });
+  const MARIO2 = M.chiDa({ p: 'twitch', id: '1234', login: 'mario' });
+  const l = M.leggi(MARIO2);
+  assert.equal(l['stato:per-conto'].length, 1);
+  assert.equal(l['stato:sr-richieste'][0].uri, 'u1');
+  M.cancella(MARIO2);
+  assert.deepEqual(perConto.elenco('canale2').map((v) => v.chi), ['anna'], 'resta solo Anna');
+  assert.deepEqual(statoVivo.leggi('canale2', 'sr-richieste').voci.map((v) => v.user), ['anna']);
+});

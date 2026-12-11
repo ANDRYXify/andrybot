@@ -41,6 +41,21 @@ questa non è una cosa da ricordarsi: il cancello boccia una riga pubblica senza
 traduzione, una traduzione staccata dalla sua riga, o una che dice numeri e
 comandi diversi da quelli della riga italiana.
 
+## 2026-12-11
+
+- In chat ci sono !coda, che dice le prossime canzoni e chi le ha chieste, e !annulla, che toglie la tua ultima richiesta e ti rende le monete.
+  en: Chat now has !coda, which lists the next songs and who asked for them, and !annulla, which removes your last request and refunds your coins.
+  es: En el chat están !coda, que dice las próximas canciones y quién las pidió, y !annulla, que quita tu última petición y te devuelve las monedas.
+- Nella carta Sicurezza ogni accesso aperto ha il suo tasto Chiudi: non serve più chiudere tutti gli altri insieme.
+  en: In the Security card every open sign-in has its own Close button: you no longer have to close all the others at once.
+  es: En la tarjeta Seguridad cada acceso abierto tiene su botón Cerrar: ya no hace falta cerrar todos los demás a la vez.
+- Se il bot si riavvia mentre qualcuno compra nel negozio, le monete tornano e ora lo dice anche in chat, come per blackjack e arena.
+  en: If the bot restarts while someone is buying in the shop, the coins come back and it now says so in chat, as for blackjack and the arena.
+  es: Si el bot se reinicia mientras alguien compra en la tienda, las monedas vuelven y ahora también lo dice en el chat, como en blackjack y la arena.
+- La home dice per quali piattaforme è aperta davvero, invece di promettere sempre Twitch e Kick.
+  en: The home page says which platforms are actually open, instead of always promising Twitch and Kick.
+  es: La portada dice para qué plataformas está abierta de verdad, en lugar de prometer siempre Twitch y Kick.
+
 ## 2026-12-10
 
 - [importante] Chi guarda le dirette ha la sua pagina I miei dati: entra con Twitch o Kick, vede cosa sa SocialBot di lui in tutti i canali, lo scarica e lo cancella. [vai: /miei-dati]

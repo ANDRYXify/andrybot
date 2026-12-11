@@ -377,6 +377,21 @@ export function pianiPubblici() {
   };
 }
 
+// I PREZZI PER GLI ASSISTENTI (llms.txt): gli stessi del listino, che dopo
+// abbinaPrezzi sono quelli che Stripe addebita. Scritti a mano, restavano
+// indietro al primo cambio di prezzo.
+export function prezziPerAssistenti(P = pianiPubblici()) {
+  const righe = [`- ${P.free.nome}: ${P.free.sommario}`];
+  if (P.baseVendibile) righe.push(`- ${P.base.nome}: ${P.base.prezzoTesto}. ${P.base.sommario}`);
+  if (P.addon.length) {
+    const extra = P.addon.map((a) => `${a.nome} (${a.prezzoTesto})`).join(', ');
+    const insieme = P.bundle.map((b) => `${b.nome}, tutti insieme: ${b.prezzoTesto}`).join('; ');
+    righe.push(`- Extra a scelta: ${extra}${insieme ? `; ${insieme}` : ''}.`);
+  }
+  righe.push('- Gratuito e completo per i membri abilitati della community di andryxify.it.');
+  return righe.join('\n');
+}
+
 // ── Stripe via REST (niente SDK) ────────────────────────────────────────────
 const API = 'https://api.stripe.com/v1';
 

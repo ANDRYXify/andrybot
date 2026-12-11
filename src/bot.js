@@ -407,8 +407,13 @@ export class BotManager {
     // Gli acquisti del negozio rimasti a meta' da prima di un riavvio: le monete
     // erano gia' uscite e l'effetto nessuno sa se e' partito. Tornano a chi le
     // aveva spese, e lo storico dice perche'.
+    this._negozioRese = new Map();
     try {
-      for (const r of negozio.rimborsaSospesi()) log.info(`#${r.channel} negozio: ${r.prezzo} rese a ${r.user}, l'acquisto di «${r.nome}» era rimasto a metà`);
+      for (const r of negozio.rimborsaSospesi()) {
+        log.info(`#${r.channel} negozio: ${r.prezzo} rese a ${r.user}, l'acquisto di «${r.nome}» era rimasto a metà`);
+        if (!this._negozioRese.has(r.channel)) this._negozioRese.set(r.channel, []);
+        this._negozioRese.get(r.channel).push(r);
+      }
     } catch (e) { log.error('negozio rimborsi:', e?.message || e); }
     // Il boss: la barra della vita sull'overlay, e la festa in solo emote.
     bossFeat.impostaSpinta((ch, p) => this.effects?.emit?.(ch, p));
@@ -1208,6 +1213,8 @@ export class BotManager {
         this._bjRese.delete(login);
         if (this._arenaRese.has(login)) this.say(login, arenaFeat.testoRimborso(this._arenaRese.get(login)));
         this._arenaRese.delete(login);
+        for (const r of this._negozioRese.get(login) || []) this.say(login, negozio.testoRimborso(r, linguaChat(login)));
+        this._negozioRese.delete(login);
         // chi segue gia' il canale, ricordato una volta: il suo prossimo follow
         // non e' nuovo (features/seguiti.js)
         seguitiFeat.semina(this.helix, login).catch((e) => log.debug(`#${login} semina dei follower:`, e?.message || e));

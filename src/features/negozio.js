@@ -591,6 +591,18 @@ export function rimborsaSospesi() {
   return resi;
 }
 
+// Detto in chat quando il canale torna, come per il blackjack e l'arena: senza,
+// le monete ricomparivano senza una parola. Lo storico lo dice gia' (motivo «riavvio»).
+export function testoRimborso({ channel, user, nome, prezzo }, l = 'it') {
+  const m = monetaIn(channel, l);
+  const q = `${cifra(prezzo, l)} ${m.nome}`;
+  return {
+    it: accordaMoneta(`🛒 @${user}, il bot si è riavviato mentre compravi «${nome}»: ${q} %[sono tornate|sono tornati|è tornata|è tornato]% a te.`, m.forma),
+    en: `🛒 @${user}, the bot restarted while you were buying “${nome}”: ${q} are back with you.`,
+    es: `🛒 @${user}, el bot se reinició mientras comprabas «${nome}»: ${q} han vuelto a ti.`,
+  }[lin(l)];
+}
+
 // Lo storico si tiene un anno: la pulizia la fa girare il bot.
 export const potaStorico = (ora = Date.now()) => negozioDb.pota(ora);
 // I moduli scaduti si tolgono subito, non col giro dello storico: lo dice

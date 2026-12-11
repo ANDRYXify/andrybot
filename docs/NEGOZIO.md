@@ -29,8 +29,8 @@ Questo documento è il piano.
 ### Cosa fa un articolo
 
 1. **Oggetto da collezione**: va nella borsa dello spettatore e ci resta
-   (`!borsa` lo mostra). Può servire ad altro: l'arena legge la borsa (un'emote
-   o un oggetto con cui si parte).
+   (`!borsa` lo mostra). Oggi la borsa la legge solo `!borsa`: l'arena non la
+   guarda (vedi «L'arena» qui sotto).
 2. **Effetto a schermo**: uno degli effetti dell'overlay (suono, immagine,
    video, effetti pronti).
 3. **VIP a tempo**: per N dirette, come il premio della classifica.
@@ -168,7 +168,7 @@ Classifica & VIP): il negozio le spende soltanto.
 3. I comandi in chat, con le frasi dalla voce del canale.
 4. La scheda Negozio nel pannello.
 5. La pagina pubblica del negozio e l'alert sull'overlay.
-6. Il legame con l'arena (emote e oggetti di partenza dalla borsa).
+6. Il legame con l'arena: non fatto, e per ora non promesso (vedi «L'arena»).
 7. Manuale, novità, nelle tre lingue.
 
 ## Com'è fatto (punti 1-4)
@@ -263,7 +263,10 @@ cancella il canale. L'informativa lo dice nelle tre lingue.
 - **La pagina pubblica**: fatta, vedi «La pagina» qui sotto.
 - **L'alert sull'overlay**: parte dove l'acquisto diventa «fatto» (o entra in
   coda), in `compra()`.
-- **L'arena**: la borsa si legge con `negozio.borsa(canale, persona)` (db.js).
+- **L'arena**: oggi non legge la borsa. Farlo vuol dire decidere come un
+  oggetto diventa un'emote o un vantaggio in partita, e quella è una scelta di
+  gioco ancora da fare; se si fa, la borsa si legge con
+  `negozio.borsa(canale, persona)` (db.js).
 
 ## La pagina (punto 5)
 

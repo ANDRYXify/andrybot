@@ -50,3 +50,18 @@ test('humans.txt: chi c\'e\' dietro, e quando e\' cambiato', () => {
   assert.match(h, /Ultimo aggiornamento: 2026-11-05/);
   assert.ok(!/Ultimo aggiornamento/.test(humansTxt(B)), 'senza data non si inventa');
 });
+
+// I prezzi di llms.txt sono quelli del listino (abbonamenti.prezziPerAssistenti):
+// cambia un prezzo, cambia la riga, senza toccare il testo a mano.
+test('llms.txt: i prezzi vengono dal listino, non dalla mano', async () => {
+  const A = await import('../../src/features/abbonamenti.js');
+  const P = A.pianiPubblici();
+  const t = A.prezziPerAssistenti(P);
+  if (P.baseVendibile) assert.ok(t.includes(`${P.base.nome}: ${P.base.prezzoTesto}`));
+  for (const a of P.addon) assert.ok(t.includes(`${a.nome} (${a.prezzoTesto})`), a.nome);
+  const finto = { ...P, base: { ...P.base, prezzoTesto: '€9,99/mese' } };
+  assert.ok(A.prezziPerAssistenti(finto).includes('€9,99/mese'), 'un prezzo nuovo entra da solo');
+  const SRV = (await import('node:fs')).readFileSync(new URL('../../src/web/server.js', import.meta.url), 'utf8');
+  assert.match(SRV, /## Prezzi\n\$\{abbonamenti\.prezziPerAssistenti\(\)\}\n/, 'llms.txt usa quella');
+  assert.doesNotMatch(SRV, /2,99 euro al mese/, 'e nessun prezzo scritto a mano');
+});

@@ -36,6 +36,8 @@
     seguiti: () => L('Quando hai seguito un canale', 'When you followed a channel', 'Cuándo seguiste un canal'),
     arrivi: () => L('I saluti al tuo arrivo', 'The greetings when you arrived', 'Los saludos a tu llegada'),
     presenti: () => L('Le tue presenze di stasera', 'Tonight’s check-ins', 'Tus presencias de esta noche'),
+    'stato:per-conto': () => L('I comandi che il bot ha scritto per te', 'The commands the bot typed for you', 'Los comandos que el bot escribió por ti'),
+    'stato:sr-richieste': () => L('Le canzoni che hai chiesto', 'The songs you requested', 'Las canciones que pediste'),
   };
 
   function fuori() {

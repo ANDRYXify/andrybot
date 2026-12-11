@@ -3612,13 +3612,7 @@ ${FUNZIONI_VETRINA.map((a) => `### ${a.area[0]}\n${a.voci.map((v) => `- ${v.t[0]
 - [Guide](${b}/guide), [manuali scheda per scheda](${b}/manuale), [novità](${b}/novita)
 
 ## Prezzi
-- Essenziale: gratuito, basta registrarsi. Comandi illimitati, moderazione,
-  overlay e alert, giochi e monete, sondaggi, giveaway, richieste musicali.
-- Base: 2,99 euro al mese. Un moderatore, avvisi live e nuovi post su
-  Telegram e Discord, Studio Web.
-- Extra a scelta: clip automatiche (1,99), comandi a voce (0,99), squadra
-  fino a dieci moderatori (1,99); tutti e tre insieme 3,99.
-- Gratuito e completo per i membri abilitati della community di andryxify.it.
+${abbonamenti.prezziPerAssistenti()}
 
 ## Link
 - [Home](${b}/)
@@ -8438,15 +8432,6 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       for (const o of puliti) { while (visti.has(o.id)) o.id += '_'; visti.add(o.id); }
       if (puliti.length) out.overlays = puliti;
     }
-    // Template dell'overlay salvati dallo streamer (snapshot del proprio look).
-    // Il `dati` viene ri-applicato solo attraverso il salvataggio validato qui
-    // sopra, quindi lo conserviamo così com'è (limitato in numero e dimensione).
-    if (b.overlayTemplates !== undefined) {
-      const arr = Array.isArray(b.overlayTemplates) ? b.overlayTemplates : [];
-      out.overlayTemplates = arr.slice(0, 16)
-        .map((t) => ({ nome: String(t?.nome || 'Template').slice(0, 40), dati: (t?.dati && typeof t.dati === 'object') ? t.dati : {} }))
-        .filter((t) => JSON.stringify(t.dati).length < 8000);
-    }
     // ascolto live lato server (audio → clip nei momenti salienti): opt-in
     if (b.ascoltoLive !== undefined) out.ascoltoLive = !!b.ascoltoLive;
     if (b.ascoltoSensibilita !== undefined) {
@@ -8830,7 +8815,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     // OVERLAY IN TEMPO REALE: se è cambiato qualcosa che l'overlay mostra
     // (CSS, widget, chat, alert, temi, stato), spingiamo SUBITO il nuovo tema
     // via SSE così la fonte OBS si aggiorna da sola, senza bisogno di refresh.
-    if (['overlayCss', 'overlayWidget', 'chatOverlay', 'alerts', 'overlayTemplates', 'overlayStato', 'overlays', 'overlayGoals', 'overlayMusica', 'overlayTimer', 'overlayPubblicita', 'overlayTempi', 'overlayTreno', 'overlayBit', 'overlayBoss', 'overlayArena', 'overlayScritta', 'overlayWalkon', 'overlayEtichetta', 'overlayInvito', 'subathon', 'overlaySubathon', 'overlaySubathonRegole', 'overlayMuro', 'overlayCartelli', 'fontPersonali', 'colpi'].some((k) => k in out)) {
+    if (['overlayCss', 'overlayWidget', 'chatOverlay', 'alerts', 'overlayStato', 'overlays', 'overlayGoals', 'overlayMusica', 'overlayTimer', 'overlayPubblicita', 'overlayTempi', 'overlayTreno', 'overlayBit', 'overlayBoss', 'overlayArena', 'overlayScritta', 'overlayWalkon', 'overlayEtichetta', 'overlayInvito', 'subathon', 'overlaySubathon', 'overlaySubathonRegole', 'overlayMuro', 'overlayCartelli', 'fontPersonali', 'colpi'].some((k) => k in out)) {
       // segnale di RICARICA: ogni overlay ricarica il PROPRIO tema (per ?o=id),
       // così più overlay diversi si aggiornano ciascuno col suo layout.
       try { effects.emit(user.login, { tipo: 'tema' }); }

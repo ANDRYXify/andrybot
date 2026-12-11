@@ -368,3 +368,29 @@ test('nella pagina «Sblocca» nessun indirizzo esce dal sito, e la rotta sta co
   for (const codice of ['sessione', 'ignota', 'passkey', 'conto']) assert.match(server, new RegExp(`codice: '${codice}'`), `il no della passkey dice «${codice}»`);
   assert.equal(JSON.parse(leggi('src/web/public/manifest.webmanifest')).start_url, '/sblocca', 'ed e\' li\' che si apre l\'app installata');
 });
+
+// UNA SESSIONE ALLA VOLTA: ogni riga ha un id pubblico (un'impronta, mai il
+// sid), e «Chiudi» chiude quella e basta; non quella da cui si chiede, e non
+// una di un'altra persona.
+test('una sessione si chiude da sola, per il suo id, e solo fra le proprie', async () => {
+  azzeraTetti();
+  const { b, segreto } = await dentroConApp('nina');
+  const altro = browser(UA_CHROME, '10.2.2.2');
+  await altro.chiama('/finto/entra/nina');
+  adesso += 30_000;
+  assert.equal((await altro.chiama('/api/ingresso/prova/totp', { metodo: 'POST', corpo: { codice: T.codiceAlPasso(segreto, T.passoDi(adesso)) } })).stato, 200);
+  const v = (await b.chiama('/api/sicurezza')).dati;
+  assert.equal(v.sessioni.length, 2);
+  for (const s of v.sessioni) assert.match(s.id, /^[\w-]{12}$/, 'un id corto per riga');
+  for (const s of v.sessioni) assert.ok(!('sid' in s), 'il sid non esce mai');
+  const questa = v.sessioni.find((s) => s.questa), quella = v.sessioni.find((s) => !s.questa);
+  assert.equal((await b.chiama('/api/sicurezza/sessioni/chiudi-una', { metodo: 'POST', corpo: { id: questa.id } })).dati.codice, 'questa', 'non quella da cui si chiede');
+  const { b: estraneo } = await dentroConApp('otto');
+  assert.equal((await estraneo.chiama('/api/sicurezza/sessioni/chiudi-una', { metodo: 'POST', corpo: { id: quella.id } })).stato, 404, 'non una di un\'altra persona');
+  assert.equal((await altro.chiama('/finto/pannello')).stato, 200, 'e quella resta aperta');
+  const r = await b.chiama('/api/sicurezza/sessioni/chiudi-una', { metodo: 'POST', corpo: { id: quella.id } });
+  assert.equal(r.stato, 200);
+  assert.equal(r.dati.sessioni.length, 1);
+  assert.equal((await altro.chiama('/finto/pannello')).stato, 401, 'chiusa davvero');
+  assert.equal((await b.chiama('/finto/pannello')).stato, 200, 'e questa resta');
+});

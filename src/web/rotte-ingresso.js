@@ -387,13 +387,15 @@ export function montaIngresso(app, d) {
 
   // ── LA CARTA DEL PANNELLO: «Accesso e sicurezza», della persona ──────────
   const mio = (req) => chiDi(currentUser(req));
+  // Il nome pubblico di una sessione: un'impronta corta, mai il sid (che apre la sessione).
+  const idSessione = (sid) => crypto.createHash('sha256').update('sessione|' + String(sid)).digest('base64url').slice(0, 12);
   const vista = (req) => {
     const login = mio(req);
     const p = store.persona(login);
     const sid = req.session?.sid;
     return {
       fattori: ingresso.fattoriDi(login), posta: !!posta.attiva(), conMail: eMail(login), durata: DURATE.includes(Number(p.durata)) ? Number(p.durata) : 30, durate: DURATE,
-      sessioni: store.aperte(login, ora()).map((s) => ({ questa: s.sid === sid, motore: s.motore, sistema: s.sistema, rete: s.rete, via: s.via, creata: s.creata, vista: s.vista })),
+      sessioni: store.aperte(login, ora()).map((s) => ({ id: idSessione(s.sid), questa: s.sid === sid, motore: s.motore, sistema: s.sistema, rete: s.rete, via: s.via, creata: s.creata, vista: s.vista })),
       registro: store.registro(login, 30),
     };
   };
@@ -465,6 +467,18 @@ export function montaIngresso(app, d) {
     const n = store.chiudiAltre(login, req.session?.sid, 'altrove', ora());
     store.annota(login, 'sessioni', { nota: String(n) }, ora());
     res.json({ ok: true, chiuse: n, ...vista(req) });
+  }));
+  // Una sessione sola, per il suo id pubblico. Non quella da cui si chiede: per
+  // quella c'e' «Esci».
+  app.post('/api/sicurezza/sessioni/chiudi-una', requireLogin, wrap(async (req, res) => {
+    const login = mio(req);
+    const id = String(req.body?.id || '');
+    const s = store.aperte(login, ora()).find((x) => idSessione(x.sid) === id);
+    if (!s) return no(res, 'sessione', 404);
+    if (s.sid === req.session?.sid) return no(res, 'questa');
+    store.chiudi(s.sid, 'altrove', ora());
+    store.annota(login, 'sessioni', { nota: '1' }, ora());
+    res.json({ ok: true, chiuse: 1, ...vista(req) });
   }));
   app.post('/api/sicurezza/durata', requireLogin, wrap(async (req, res) => {
     const g = Number(req.body?.giorni);
