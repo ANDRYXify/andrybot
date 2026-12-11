@@ -145,7 +145,7 @@ comandi diversi da quelli della riga italiana.
 - Ti avvisiamo quando l'antispam non riesce a cancellare lo spam e quando Spotify si scollega durante una richiesta.
   en: We let you know when the antispam can't delete spam and when Spotify disconnects during a request.
   es: Te avisamos cuando el antispam no consigue borrar el spam y cuando Spotify se desconecta durante una petición.
-- Walk-on da approvare, consegne del negozio e richieste dei moderatori ti arrivano come avviso, e le loro schede hanno il puntino nel menu.
+- Walk-on da approvare, consegne del negozio e richieste dei moderatori ti arrivano come avviso, e le loro schede hanno il puntino nel menù.
   en: Walk-ons to approve, shop deliveries and moderator requests reach you as a notice, and their tabs get a dot in the menu.
   es: Los walk-on por aprobar, las entregas de la tienda y las solicitudes de moderadores te llegan como aviso, y sus pestañas tienen el punto en el menú.
 - Chi chiede di entrare in SocialBot riceve una mail quando la richiesta viene guardata.
