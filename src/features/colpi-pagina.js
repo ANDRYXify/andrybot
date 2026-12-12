@@ -29,7 +29,7 @@ export const T = {
     
     
     ritocco: 'Ritocca il punto', su: 'Su di un pixel', giu: 'Giù di un pixel', sx: 'A sinistra di un pixel', dx: 'A destra di un pixel', coord: 'X {x} · Y {y} px su {l}×{a}', ritoccoNota: 'Ogni tocco sposta di un pixel della diretta; tieni premuto per scorrere. Puoi anche trascinare il dito sul quadro.', inChat: 'Dalla chat: «{comando}» lo lancia nel punto scelto dallo streamer.',
-    nome: 'Il tuo nome accanto a {il_uno}', nomePh: 'come ti chiamano in chat',
+    nome: 'Il tuo nome accanto {al_uno}', nomePh: 'come ti chiamano in chat',
     
     ritardo: 'La diretta che vedi arriva qualche secondo dopo: {il_uno} cade nel punto del quadro che hai scelto.',
     guarda: 'Guarda la diretta', guardaTesto: 'La diretta è su Twitch: caricandola, Twitch può usare cookie.',
@@ -149,7 +149,7 @@ export const T = {
     
     
     ritocco: 'Ajusta el punto', su: 'Arriba un píxel', giu: 'Abajo un píxel', sx: 'A la izquierda un píxel', dx: 'A la derecha un píxel', coord: 'X {x} · Y {y} px de {l}×{a}', ritoccoNota: 'Cada toque mueve un píxel del directo; mantén pulsado para seguir. También puedes arrastrar el dedo por el cuadro.', inChat: 'Desde el chat: «{comando}» lo lanza en el punto elegido por el streamer.',
-    nome: 'Tu nombre junto a {il_uno}', nomePh: 'como te llaman en el chat',
+    nome: 'Tu nombre junto {al_uno}', nomePh: 'como te llaman en el chat',
     
     ritardo: 'El directo que ves llega unos segundos tarde: {il_uno} cae en el punto del cuadro que elegiste.',
     guarda: 'Ver el directo', guardaTesto: 'El directo está en Twitch: al cargarlo, Twitch puede usar cookies.',
@@ -217,11 +217,12 @@ export function parole(lingua, parola = {}) {
     const un = f ? (vocale(uno) ? "un'" : 'una ') : impura(uno) ? 'uno ' : 'un ';
     const i = f ? 'le ' : vocale(tanti) || impura(tanti) ? 'gli ' : 'i ';
     const quest = f ? (vocale(uno) ? "quest'" : 'questa ') : vocale(uno) ? "quest'" : 'questo ';
-    v = { il_uno: il + uno, un_uno: un + uno, i_tanti: i + tanti, quest_uno: quest + uno, o: f ? 'a' : 'o', i: f ? 'e' : 'i', uno_pron: f ? 'una' : 'uno' };
+    const al = { 'il ': 'al ', 'lo ': 'allo ', 'la ': 'alla ', "l'": "all'" }[il];
+    v = { il_uno: il + uno, al_uno: al + uno, un_uno: un + uno, i_tanti: i + tanti, quest_uno: quest + uno, o: f ? 'a' : 'o', i: f ? 'e' : 'i', uno_pron: f ? 'una' : 'uno' };
   } else if (l === 'es') {
-    v = { il_uno: (f ? 'la ' : 'el ') + uno, un_uno: (f ? 'una ' : 'un ') + uno, i_tanti: (f ? 'las ' : 'los ') + tanti, quest_uno: (f ? 'esta ' : 'este ') + uno, o: f ? 'a' : 'o', i: f ? 'as' : 'os', uno_pron: f ? 'una' : 'uno' };
+    v = { il_uno: (f ? 'la ' : 'el ') + uno, al_uno: (f ? 'a la ' : 'al ') + uno, un_uno: (f ? 'una ' : 'un ') + uno, i_tanti: (f ? 'las ' : 'los ') + tanti, quest_uno: (f ? 'esta ' : 'este ') + uno, o: f ? 'a' : 'o', i: f ? 'as' : 'os', uno_pron: f ? 'una' : 'uno' };
   } else {
-    v = { il_uno: 'the ' + uno, un_uno: (/^[aeiou]/i.test(uno) ? 'an ' : 'a ') + uno, i_tanti: 'the ' + tanti, quest_uno: 'this ' + uno, o: '', i: '', uno_pron: 'one' };
+    v = { il_uno: 'the ' + uno, al_uno: 'to the ' + uno, un_uno: (/^[aeiou]/i.test(uno) ? 'an ' : 'a ') + uno, i_tanti: 'the ' + tanti, quest_uno: 'this ' + uno, o: '', i: '', uno_pron: 'one' };
   }
   return { uno, tanti, Uno: su(uno), Tanti: su(tanti), ...v, Il_uno: su(v.il_uno), I_tanti: su(v.i_tanti), Quest_uno: su(v.quest_uno) };
 }
@@ -387,7 +388,7 @@ ${slogan ? `<p class="cp-slogan">${esc(slogan)}</p>` : ''}<div class="cp-scena">
   @media (hover:hover){.cp-b:hover{filter:brightness(1.08)}}
   .cp-b[disabled]{opacity:.5;cursor:not-allowed;filter:none}
   .cp-b.due{background:transparent;color:inherit;border:1px solid currentColor}
-  .cp-b.mini{min-height:2.2rem;padding:.3rem .8rem;font-size:.85rem}
+  .cp-b.piccolo{min-height:2.2rem;padding:.3rem .8rem;font-size:.85rem;white-space:nowrap;flex:none}
   .cp-paga{display:grid;gap:.5rem;border-top:1px solid rgba(127,127,127,.35);padding-top:.6rem}
   .cp-codice{display:flex;align-items:baseline;flex-wrap:wrap;gap:.6rem}
   .cp-codice output{font:700 1.6rem/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.12em;user-select:all;-webkit-user-select:all}

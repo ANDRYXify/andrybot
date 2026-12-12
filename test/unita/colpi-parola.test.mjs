@@ -26,6 +26,9 @@ test('gli articoli e gli accordi seguono la parola e il suo genere', () => {
   assert.deepEqual([it('pew', 'pew').il_uno, it('pew', 'pew').I_tanti], ['il pew', 'I pew']);
   assert.deepEqual([parole('es', { uno: 'tarta', tanti: 'tartas', genere: 'f' }).il_uno, parole('es', { uno: 'tarta', genere: 'f' }).tanti], ['la tarta', 'tarta'], 'senza plurale, il singolare');
   assert.equal(parole('en', { uno: 'egg', tanti: 'eggs' }).un_uno, 'an egg');
+  assert.deepEqual(['colpo', 'scherzo', 'attacco'].map((w) => it(w, w).al_uno).concat(it('torta', 'torte', 'f').al_uno), ['al colpo', 'allo scherzo', "all'attacco", 'alla torta'],
+    'a + articolo si scrive unito: «accanto al colpo», mai «a il colpo»');
+  assert.deepEqual([parole('es').al_uno, parole('es', { uno: 'tarta', genere: 'f' }).al_uno], ['al golpe', 'a la tarta']);
 });
 
 test('l\'impostazione si normalizza: testo corto, genere m o f', () => {

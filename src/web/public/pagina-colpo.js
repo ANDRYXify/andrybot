@@ -78,7 +78,7 @@
     (zainoMio || []).forEach(function (x) { if (x.voce === voce && !x.buono) n = x.quanti; });
     return n;
   }
-  function puntiDi(v) { return ((v && v.prezzi) || {})[vd() === 'kicks' ? 'puntiKick' : 'punti'] || 0; }
+  function puntiDi(v) { return ((v && v.buono) || {})[vd() === 'kicks' ? 'puntiKick' : 'punti'] || 0; }
   function copre(buono, v) { var p = puntiDi(v); return buono > 0 && p > 0 && p <= buono; }
   function buoniPer(v) {
     var n = 0;
@@ -128,11 +128,11 @@
   function protetto(x, y) { return ((dati && dati.zone) || []).some(function (z) { return x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h; }); }
   function perche() {
     if (!dati || !scelta || mira) return '';
-    if (dati.pausa) return (T.motivi || {}).pausa;
+    if (dati.pausa) return riempi((T.motivi || {}).pausa);
     if (azione === 'compra') return '';
     if (!dati.live) return riempi((T.motivi || {}).offline);
     if (!dati.overlay) return riempi((T.motivi || {}).overlay);
-    if (punto && protetto(punto.x, punto.y)) return (T.motivi || {}).protetta;
+    if (punto && protetto(punto.x, punto.y)) return riempi((T.motivi || {}).protetta);
     if (attesaFino > Date.now()) return riempi(T.attendi, { n: Math.ceil((attesaFino - Date.now()) / 1000) });
     return '';
   }
@@ -247,7 +247,7 @@
     if (buonoSel) {
       bx.hidden = false;
       bx.appendChild(el('span', '', riempi(T.buonoScegli, { n: numero(buonoSel) })));
-      bx.appendChild(tasto(T.buonoTutti, 'due mini', function () { buonoSel = 0; voci(); }));
+      bx.appendChild(tasto(T.buonoTutti, 'due piccolo', function () { buonoSel = 0; voci(); }));
       dati.voci.filter(function (v) { return copre(buonoSel, v); }).forEach(function (v) { box.appendChild(riquadro(v, true)); });
       vuoto.hidden = true;
       return;
@@ -323,7 +323,7 @@
       (zainoMio || []).forEach(function (x) { if (x.voce === v.id && x.quando && azione === 'zaino') fino = riempi(T.fino, { quando: x.quando }); });
       t.appendChild(el('small', '', sotto + (fino ? ' · ' + fino : '')));
       sel.appendChild(t);
-      if (!mira || mira.stato !== 'attesa') sel.appendChild(tasto(T.togli, 'due mini', function () { daCapo(true); togli(); }));
+      if (!mira || mira.stato !== 'attesa') sel.appendChild(tasto(T.togli, 'due piccolo', function () { daCapo(true); togli(); }));
     }
     $('cp-nome-l').hidden = !(scelta && azione === 'subito' && !io && dati && dati.conNome && !mira);
     var c = $('cp-in-chat');
@@ -334,6 +334,11 @@
     margine();
   }
 
+  function mancaPer(modi, ora) {
+    var m = modi.filter(function (x) { return !x.basta && x.manca; })[0];
+    if (!m || !ora || detto.testo || (modi[0].basta && istruzione())) return;
+    detto = { testo: riempi(T.manca, { n: m.manca }), tipo: 'ko' };
+  }
   function azioni(az) {
     var v = scelta, prima = true;
     var aggiungi = function (b, principale) { if (principale && prima) { b.classList.add('grande'); prima = false; } else if (!principale) b.classList.add('due'); az.appendChild(b); };
@@ -352,11 +357,14 @@
         if (!m.basta && m.manca) b.title = riempi(T.manca, { n: m.manca });
         aggiungi(b, i === 0);
       });
-      if (ordinati.length && !ordinati[0].basta && ordinati[0].manca && !detto.testo) detto = { testo: riempi(T.manca, { n: ordinati[0].manca }), tipo: 'ko' };
+      mancaPer(ordinati, !dati.pausa);
       if (altriModi(v, true)) { var ab = tasto(T.altriModi, '', function () { codice(true, ab); }); ab.setAttribute('data-dopo', 'altri'); ab.disabled = !!dati.pausa; aggiungi(ab, !ordinati.length); }
     } else {
       if (io) {
-        saldiPagabili(v, false).filter(function (m) { return m.basta; }).concat(saldiPagabili(v, false).filter(function (m) { return !m.basta; })).forEach(function (m, i) {
+        var subito = saldiPagabili(v, false);
+        subito = subito.filter(function (m) { return m.basta; }).concat(subito.filter(function (m) { return !m.basta; }));
+        mancaPer(subito, pronto());
+        subito.forEach(function (m, i) {
           var b = tasto(riempi(T.lanciaPrezzo, { prezzo: m.prezzo }), '', function () { lancia(m.con, b); });
           b.setAttribute('data-lancia', m.con);
           b.setAttribute('data-basta', m.basta ? '1' : '');
@@ -384,9 +392,15 @@
   var osservato = null;
   function margine() {
     var su = B.classList.contains('scelto') && window.matchMedia && matchMedia('(max-width: 900px)').matches;
-    var h = su ? $('cp-barra').offsetHeight + 24 : 0;
+    var fa = $('fascia'), fh = fa && !fa.hidden ? fa.offsetHeight : 0;
+    var h = (su ? $('cp-barra').offsetHeight + 24 : 0) + fh;
+    $('cp-barra').style.bottom = su && fh ? (fh + 8) + 'px' : '';
     document.body.style.paddingBottom = h ? h + 'px' : '';
-    if (!osservato && window.ResizeObserver) { osservato = new ResizeObserver(function () { margine(); }); osservato.observe($('cp-barra')); }
+    if (!osservato && window.ResizeObserver) {
+      osservato = new ResizeObserver(function () { margine(); });
+      osservato.observe($('cp-barra'));
+      if (fa) osservato.observe(fa);
+    }
   }
   addEventListener('resize', function () { margine(); if (mira || punto) disegna(); });
 
@@ -414,8 +428,8 @@
       if (!r.ok) { esito(r); return; }
       mira = r.mira;
       ricorda(mira.id);
-      dice(riempi(T.lanciato), 'ok');
       mostra();
+      dice(riempi(T.lanciato), 'ok');
       saldi();
     }, function () { dice((T.motivi || {}).rete, 'ko'); barra(); });
   }
@@ -440,13 +454,15 @@
       if (saldoBit !== null && pewOn()) box.appendChild(el('p', 'cp-saldo', riempi(tv('saldo', 'saldoBit'), { n: numero(saldoBit) })));
       if (saldoMonete !== null) box.appendChild(el('p', 'cp-saldo', riempi(T.saldoMonete, { n: numero(saldoMonete), moneta: moneta() })));
       if (saldoBit && scadonoBit && pewOn()) box.appendChild(el('p', 'cp-nota', riempi(tv('scadono', 'scadonoBit'), { n: numero(scadonoBit.quanti), quando: scadonoBit.quando })));
-      box.appendChild(tasto(T.esci, 'due mini', function () { chiedi('/esci', {}).then(function () { io = null; zainoMio = null; accedi(); scriviSi(); schede(); voci(); barra(); }); }));
+      box.appendChild(tasto(T.esci, 'due piccolo', function () { chiedi('/esci', {}).then(function () { io = null; zainoMio = null; accedi(); scriviSi(); schede(); voci(); barra(); }); }));
     } else {
       var tasti = el('div', 'cp-righe-b');
       if (accesso) { var a = el('a', 'cp-b', T.accedi); a.href = base + '/accedi'; tasti.appendChild(a); }
       if (accessoKick) { var ak = el('a', 'cp-b cp-kick', (T.k || {}).accedi); ak.href = base + '/accedi-kick'; tasti.appendChild(ak); }
       box.appendChild(tasti);
       box.appendChild(el('p', 'cp-nota', accesso ? T.accediPerche : (T.k || {}).accediPerche));
+      if (accesso && dati && dati.bitPew) box.appendChild(el('p', 'cp-nota', T.bitPewAccedi));
+      if (accessoKick && dati && dati.kicksPew) box.appendChild(el('p', 'cp-nota', (T.k || {}).pewAccedi));
     }
   }
 
@@ -715,7 +731,7 @@
   }
 
   function chatTwitch() {
-    var a = el('a', 'cp-b due mini', T.apriChat);
+    var a = el('a', 'cp-b due piccolo', T.apriChat);
     a.href = 'https://www.twitch.tv/popout/' + encodeURIComponent(login) + '/chat';
     a.target = '_blank'; a.rel = 'noopener';
     return a;
@@ -745,9 +761,9 @@
     var pz = mira.prezzi || {};
     var zc = mira.dopo ? ((dati.zaino && dati.zaino.con) || {}) : null;
     var puo = function (k) { return !zc || !!zc[k]; };
-    var blocchi = [];
+    var blocchi = [], spenti = [];
     var conCodice = mira.pagabile && !mira.inPagamento && !mira.acconto;
-    var aggiungi = function (nodo) { blocchi.push(nodo); };
+    var aggiungi = function (nodo, spento) { (spento ? spenti : blocchi).push(nodo); };
     if (puo('euro') && pz.euro > 0 && conCodice && (dati.mezzi || []).length) {
       var r = el('div', 'cp-modo');
       var riga = el('div', 'cp-righe-b');
@@ -769,7 +785,7 @@
       pbit.disabled = saldoBit !== null && saldoBit < mancaBit;
       bp.appendChild(pbit);
       if (saldoBit !== null) bp.appendChild(el('p', 'cp-nota', riempi(tv('pewNota', 'bitPewNota'), { saldo: numero(saldoBit) })));
-      aggiungi(bp);
+      aggiungi(bp, pbit.disabled);
     }
     if (conCodice && puo('monete') && pz.monete > 0) {
       var mm = el('div', 'cp-modo');
@@ -810,6 +826,7 @@
         aggiungi(md);
       });
     }
+    blocchi = blocchi.concat(spenti);
     if (!blocchi.length) return;
     box.appendChild(blocchi[0]);
     if (blocchi.length > 1) {
@@ -840,8 +857,8 @@
       modiCodice(box);
       var fine = el('div', 'cp-righe-b');
       var v = voceDi(mira.voce);
-      if (v && v.prova && !mira.dopo) { var pq = tasto(T.prova, 'due mini', function () { prova(v, { x: mira.x, y: mira.y }); }); pq.setAttribute('data-prova', 'mira'); fine.appendChild(pq); }
-      fine.appendChild(tasto(T.togli, 'due mini', function () { daCapo(); }));
+      if (v && v.prova && !mira.dopo) { var pq = tasto(T.prova, 'due piccolo', function () { prova(v, { x: mira.x, y: mira.y }); }); pq.setAttribute('data-prova', 'mira'); fine.appendChild(pq); }
+      fine.appendChild(tasto(T.togli, 'due piccolo', function () { daCapo(); }));
       box.appendChild(fine);
     }
     barra();
