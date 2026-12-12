@@ -274,3 +274,21 @@ test('il lettore del pannello prende solo la forma nota', () => {
   assert.match(APP, /aggiornato: \[L\('aggiornato', 'updated', 'actualizado'\), BADGE\.ok\]/, 'verde se e\' andato');
   assert.match(APP, /'tornato indietro': \[L\('tornato indietro', 'rolled back', 'vuelto atrás'\), BADGE\.attenzione\]/, 'ambra se e\' tornato indietro');
 });
+
+// UN BOT CHE CADE NON PROTEGGE NESSUNO: con il bot che riparte in tondo (o
+// malato) la diretta nel file non e' servita da niente, e aspettarla terrebbe
+// solo giu' il bot. Successo davvero: un canale registrato in diretta teneva
+// fermo l'aggiornamento che doveva rimettere in piedi il bot.
+test('col bot che non è acceso e sano una diretta in corso non fa aspettare', () => {
+  for (const [nome, ps] of [['riparte', ''], ['malato', 'bot-1 running · bot unhealthy'], ['parte adesso', 'bot-1 running · bot starting']]) {
+    const b = banco({ botSu: 'A' });
+    try {
+      b.segna('.deployato', `${b.A} ${b.L1}`);
+      writeFileSync(join(b.dati, '.in-onda'), '{"canali":["anna"],"ts":1}\n');
+      const r = b.lancia([], { ATTESA_MAX_MIN: '0', DOCKER_PS: ps });
+      assert.equal(r.codice, 0, `${nome}: ${r.uscita}`);
+      assert.match(r.uscita, /non e' acceso e sano: nessuna diretta da proteggere/, nome);
+      assert.equal(b.esito().esito, 'aggiornato', nome);
+    } finally { b.pulisci(); }
+  }
+});

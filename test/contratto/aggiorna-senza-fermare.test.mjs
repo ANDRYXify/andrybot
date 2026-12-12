@@ -36,17 +36,27 @@ const letto = () => JSON.parse(readFileSync(FILE, 'utf8'));
 function bot() {
   const io = Object.create(BotManager.prototype);
   io._liveState = new Map();
+  io.units = new Map();
+  io._overlay = new Map();
+  io.effects = { collegati: (c) => io._overlay.get(c) || 0 };
   io.syncChannels = async () => {};
   return io;
 }
 
-test('il bot scrive chi e\' in onda, su Twitch e su Kick, e nessun altro', () => {
+test('il bot scrive chi e\' in onda col bot al lavoro, su Twitch e su Kick, e nessun altro', () => {
   const io = bot();
   io._liveState.set('anna', true);
+  io.units.set('anna', {});
   io._liveState.set('bruno', false);
+  io.units.set('bruno', {});
   statoVivo.scrivi('carla', 'diretta:kick', { live: true });
+  io._overlay.set('carla', 1);
+  io._liveState.set('dario', true);
+  statoVivo.scrivi('elena', 'diretta:kick', { live: true });
   io._scriviInOnda();
-  assert.deepEqual(letto().canali, ['anna', 'carla']);
+  assert.deepEqual(letto().canali, ['anna', 'carla'],
+    'dario ed elena sono in diretta ma il bot non lavora per loro (niente chat, niente overlay): un riavvio non li tocca');
+  statoVivo.togli('elena', 'diretta:kick');
   statoVivo.togli('carla', 'diretta:kick');
   io._liveState.set('anna', false);
   io._scriviInOnda();
@@ -74,12 +84,15 @@ test('lo script legge il file con la sua funzione, cosi\' com\'e\' scritta', () 
   const prova = (contenuto) => {
     const f = join(dir, '.in-onda');
     if (contenuto === null) rmSync(f, { force: true }); else writeFileSync(f, contenuto);
-    return execFileSync('bash', ['-c', `set -euo pipefail\nIN_ONDA_FILE='${f}'\n${fn}\nin_onda`], { encoding: 'utf8' }).trim();
+    return execFileSync('bash', ['-c', `set -euo pipefail\nIN_ONDA_FILE='${f}'\nbot_serve() { return ${serve}; }\n${fn}\nin_onda`], { encoding: 'utf8' }).trim();
   };
+  let serve = 0;
   try {
     assert.equal(prova(JSON.stringify({ canali: ['anna', 'bob_2'], ts: 1 })), 'anna bob_2');
     assert.equal(prova(JSON.stringify({ canali: [], ts: 1 })), '', 'nessuno in onda: niente');
     assert.equal(prova(null), '', 'senza file non si sa, e non si aspetta');
+    serve = 1;
+    assert.equal(prova(JSON.stringify({ canali: ['anna'], ts: 1 })), '', 'col bot che non e\' acceso e sano nessuna diretta si aspetta');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -161,6 +174,8 @@ RADICE='${dir}'; mkdir -p "$RADICE/data"; SUBITO=0; PRIMA=x; SERVE_LIA=0
 passo() { echo "== $*"; }
 git() { echo "git $*"; }
 scrivi_esito() { :; }; alla_fine() { :; }
+contiene() { local parola="$1" out; shift; out="$("$@" 2>/dev/null)" || true; [[ "$out" == *"$parola"* ]]; }
+docker() { echo "bot healthy"; }
 echo '{"canali":[],"ts":1}' > "$RADICE/data/.in-onda"
 touch() { command touch "$@"; if [ ! -f "$RADICE/partita" ]; then command touch "$RADICE/partita"; echo '{"canali":["anna"],"ts":2}' > "$RADICE/data/.in-onda"; echo PARTE-ANNA; fi; }
 sleep() {
@@ -210,6 +225,8 @@ RADICE='${dir}'; mkdir -p "$RADICE/data"; SUBITO=0; PRIMA=x; SERVE_LIA=0
 passo() { echo "== $*"; }
 git() { echo "git $*"; }
 scrivi_esito() { :; }; alla_fine() { :; }
+contiene() { local parola="$1" out; shift; out="$("$@" 2>/dev/null)" || true; [[ "$out" == *"$parola"* ]]; }
+docker() { echo "bot healthy"; }
 echo '{"canali":["sempre"],"ts":1}' > "$RADICE/data/.in-onda"
 echo $(( $(date +%s) - ${oreFa} * 3600 )) > "$RADICE/data/.aggiorna-rimandato"
 Q=${quieta === 'adesso' ? '$((10#$(date -u +%H)))' : '$(( (10#$(date -u +%H) + 12) % 24 ))'}

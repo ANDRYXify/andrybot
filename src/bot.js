@@ -471,6 +471,12 @@ export class BotManager {
     // restano sempre istantanei anche mentre il cervello pensa.
 
     this.running = true;
+    // La chat di YouTube si legge chiedendola: il motore che la chiede sa anche
+    // qual e' l'indirizzo della chat aperta adesso, e la voce glielo chiede.
+    // Nasce prima del primo giro dei canali, che la accende o la spegne.
+    this.chatYT = new ChatYoutube({
+      suMessaggio: (m) => { this.messaggioEsterno(m).catch(() => {}); },
+    });
     await this.syncChannels();
     this._syncTimer = setInterval(() => this.syncChannels().catch(() => {}), 60_000);
     // battito dell'anima: umore che "respira" + proattività dosata dall'autonomia
@@ -525,11 +531,6 @@ export class BotManager {
     this._recapitiTimer = setInterval(() => this._giroRecapiti().catch(() => {}), 30_000);
     // Nuovi post: avvisa quando esce un nuovo video su YouTube (via RSS, ogni 10 min).
     this._ytId = new Map();
-    // La chat di YouTube si legge chiedendola: il motore che la chiede sa anche
-    // qual e' l'indirizzo della chat aperta adesso, e la voce glielo chiede.
-    this.chatYT = new ChatYoutube({
-      suMessaggio: (m) => { this.messaggioEsterno(m).catch(() => {}); },
-    });     // login → id canale YouTube risolto (cache)
     this._postTimer = setInterval(() => this._controllaPost().catch(() => {}), 10 * 60_000);
     // Giochi del sito: poll delle regole da annunciare in chat quando parte una
     // partita (attivazione automatica anche per le partite create dal sito).
@@ -1256,6 +1257,10 @@ export class BotManager {
     // YouTube si legge solo mentre c'e' una diretta.
     try { this.reconcileYoutube(new Map(streamers.active().map((s) => [s.login, s]))); }
     catch (e) { log.error('reconcileYoutube:', e?.message || e); }
+
+    // Chi ha una chat accesa o spenta in questo giro cambia anche chi conta
+    // come «in onda» per un riavvio: il file si riscrive.
+    this._scriviInOnda();
   }
 
   // Chi deve leggere la chat di YouTube: il bot acceso, YouTube collegato e la
@@ -2086,12 +2091,26 @@ export class BotManager {
   // il file dice sempre quello che sa il processo che gira, non uno morto prima.
   // Il file e' di src/in-onda.js, che ci mette anche le dirette dello Studio:
   // qui si dichiara la fonte delle piattaforme, e poi si dice quando cambia.
+  // Il bot lavora su una diretta se ne legge la chat (l'unita' di Twitch, la
+  // chat di YouTube, Kick collegato col bot al lavoro) o se un overlay del
+  // canale e' aperto. Solo queste un riavvio le disturba: chi si e' registrato
+  // e trasmette senza usare il bot non deve tenere fermo un aggiornamento.
+  _lavoraSu(ch) {
+    const c = String(ch || '').toLowerCase();
+    if (!c) return false;
+    if (this.units.has(c) || this.chatYT?.giri?.has?.(c)) return true;
+    try { if (this.effects?.collegati?.(c) > 0) return true; } catch { /* senza overlay si guarda il resto */ }
+    const s = streamers.get(c);
+    if (!s) return false;
+    try { return kickCollegati().some((x) => String(x).toLowerCase() === c) && alLavoro(s, { inDiretta: true }); } catch { return false; }
+  }
+
   _scriviInOnda() {
     if (!this._fonteInOnda) {
       this._fonteInOnda = true;
       inOnda.fonte('piattaforme', () => {
-        const canali = new Set([...this._liveState].filter(([, v]) => v === true).map(([c]) => c));
-        for (const p of PIATTAFORME_ALTRE) for (const r of statoVivo.tutti('diretta:' + p)) if (r.dato?.live === true) canali.add(r.channel);
+        const canali = new Set([...this._liveState].filter(([c, v]) => v === true && this._lavoraSu(c)).map(([c]) => c));
+        for (const p of PIATTAFORME_ALTRE) for (const r of statoVivo.tutti('diretta:' + p)) if (r.dato?.live === true && this._lavoraSu(r.channel)) canali.add(r.channel);
         return canali;
       });
       return;

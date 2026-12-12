@@ -77,3 +77,14 @@ test('il controllo vede davvero un doppione, e lascia stare getter e setter', ()
   const ast = leggi('class A { _sveglia(ch) {} get x() {} set x(v) {} static y() {} y() {} _sveglia(ch, quale, quando, fa) {} }');
   assert.deepEqual(doppioni(ast).map((d) => d.nome), ['_sveglia']);
 });
+
+// Lo stesso genere di guasto silenzioso: il primo giro dei canali chiamava
+// this.chatYT.giri prima che la chat di YouTube nascesse («reading 'giri'»),
+// e per il primo minuto nessuna chat di YouTube si accendeva.
+test('la chat di YouTube nasce prima del primo giro dei canali', () => {
+  const bot = readFileSync(join(SRC, 'bot.js'), 'utf8');
+  const nasce = bot.indexOf('this.chatYT = new ChatYoutube(');
+  const giro = bot.indexOf('await this.syncChannels();');
+  assert.ok(nasce > 0 && giro > 0, 'trovo tutti e due');
+  assert.ok(nasce < giro, 'prima nasce, poi il giro la accende');
+});

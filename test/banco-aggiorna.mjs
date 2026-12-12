@@ -18,7 +18,7 @@ echo "$*" >> "$FINTO/docker.log"
 [ "$1" = compose ] || exit 0
 shift
 case "$1" in
-  ps) echo "bot-1 running"; exit 0 ;;
+  ps) echo "\${DOCKER_PS-bot-1 running · bot healthy}"; exit 0 ;;
   build) exit "\${DOCKER_BUILD_ESITO:-0}" ;;
   up) exit "\${DOCKER_UP_ESITO:-0}" ;;
   exec)

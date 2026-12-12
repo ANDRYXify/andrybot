@@ -508,8 +508,18 @@ docker compose build || torna_indietro "la versione nuova non si costruisce (doc
 # segnale vale tre minuti al massimo, e lo toglie il bot nuovo appena parte.
 IN_ONDA_FILE="$RADICE/data/.in-onda"
 RIAVVIO_FILE="$RADICE/data/.riavvio"
+#
+# UN BOT CHE CADE NON PROTEGGE NESSUNO. Si aspetta una diretta perche' un
+# riavvio ferma per qualche secondo chat, overlay e Studio di chi trasmette.
+# Se il bot non e' acceso e sano (riparte in tondo, e' fermo, sta male), a
+# quella diretta non sta dando niente: aspettare terrebbe solo giu' il bot
+# piu' a lungo. Il file .in-onda poi e' quello che ha scritto l'ultima volta,
+# non quello che e' vero adesso. Si guarda a ogni lettura, quindi anche un
+# bot che cade mentre si aspetta smette di far aspettare.
+bot_serve() { contiene "bot healthy" docker compose ps --status running --format '{{.Service}} {{.Health}}' bot; }
 in_onda() {
   [ -f "$IN_ONDA_FILE" ] || return 0
+  bot_serve || return 0
   sed -n 's/.*"canali":\[\([^]]*\)\].*/\1/p' "$IN_ONDA_FILE" | tr -d '"' | tr ',' ' '
 }
 togli_segnale() { rm -f "$RIAVVIO_FILE"; }
@@ -529,6 +539,7 @@ rimandato_da() { local d; d="$(cat "$RIMANDATO_FILE" 2>/dev/null || true)"; case
 oltre_il_tetto() { local da; da="$(rimandato_da)"; [ "$da" -gt 0 ] && [ $(( $(date +%s) - da )) -ge $(( ATTESA_TETTO_ORE * 3600 )) ]; }
 ora_di_forzare() { oltre_il_tetto && [ "$((10#$(date -u +%H)))" -eq "$(ora_quieta)" ]; }
 aspetta_dirette() {
+  if [ -f "$IN_ONDA_FILE" ] && ! bot_serve; then echo "il bot non e' acceso e sano: nessuna diretta da proteggere, non aspetto."; fi
   [ -n "$(in_onda)" ] || return 0
   if ora_di_forzare; then
     FORZATO=1

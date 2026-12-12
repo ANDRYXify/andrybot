@@ -96,6 +96,12 @@ export class EffectsEngine {
     return { totale, canali };
   }
 
+  // Gli overlay aperti adesso su un canale (anche quelli del tracciamento).
+  collegati(channel) {
+    const ch = norm(channel);
+    return (this._clients.get(ch)?.size || 0) + (this._trkClients.get(ch)?.size || 0);
+  }
+
   removeClient(channel, res) {
     const ch = norm(channel);
     const set = this._clients.get(ch);
