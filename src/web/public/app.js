@@ -45493,6 +45493,16 @@ function saluteRisorse(r) {
   </div>`;
 }
 
+function saluteCifratura(c) {
+  if (!c) return '';
+  const tit = `<strong>${L('Dati a riposo', 'Data at rest', 'Datos en reposo')}</strong>`;
+  if (c.formato === 3) return `<p class="spazio-sopra" id="salute-cifratura">${tit}: <span class="badge verde">${L('due strati, AES-256 e ChaCha20', 'two layers, AES-256 and ChaCha20', 'dos capas, AES-256 y ChaCha20')}</span> <span class="suggerimento">${L('chiavi da 512 bit per valore', '512-bit keys per value', 'claves de 512 bits por valor')}</span></p>`;
+  const corta = c.radice === 'corta';
+  return `<p class="spazio-sopra suggerimento" id="salute-cifratura">${tit}: <span class="badge giallo">${L('uno strato, AES-256', 'one layer, AES-256', 'una capa, AES-256')}</span> ${corta
+    ? L('SEGRETI_RADICE è troppo corta: servono 64 byte, cioè 128 cifre esadecimali.', 'SEGRETI_RADICE is too short: it needs 64 bytes, that is 128 hex digits.', 'SEGRETI_RADICE es demasiado corta: hacen falta 64 bytes, es decir 128 cifras hexadecimales.')
+    : L('Per i due strati aggiungi al .env del server <code>SEGRETI_RADICE</code> (la crei con <code>openssl rand -hex 64</code>), tienine una copia fuori dal server e riavvia.', 'For two layers add <code>SEGRETI_RADICE</code> to the server’s .env (create it with <code>openssl rand -hex 64</code>), keep a copy off the server and restart.', 'Para las dos capas añade <code>SEGRETI_RADICE</code> al .env del servidor (la creas con <code>openssl rand -hex 64</code>), guarda una copia fuera del servidor y reinicia.')}</p>`;
+}
+
 function saluteAggiornamento(a) {
   const tit = `<strong>${L('Aggiornamento del server', 'Server update', 'Actualización del servidor')}</strong>`;
   const fa = (t) => {
@@ -45548,6 +45558,7 @@ async function caricaSalute() {
       ${d.ascoltando ? `&nbsp; <span class="badge">${d.ascoltando} ${L('in ascolto live', 'live listening', 'escuchando en directo')}</span>` : ''}
     </p>
     ${saluteAggiornamento(d.aggiornamento)}
+    ${saluteCifratura(d.cifratura)}
     ${saluteRisorse(d.risorse)}
     ${(d.motivi || []).length ? `<ul class="salute-motivi spazio-sopra">${d.motivi.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
     ${caldi.length ? `<div class="spazio-sopra">

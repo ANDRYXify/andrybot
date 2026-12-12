@@ -189,6 +189,7 @@ const DECISO = [
   ['db.js', '_revComandi', 'volatile', 'numero di revisione per invalidare una cache'],
   ['features/ingresso.js', 'finestre', 'volatile', 'i tetti della porta d\'ingresso (sfide, codici per mail, tentativi) per indirizzo e per conto: un riavvio li azzera, e al peggio regala un minuto a chi stava per essere fermato. Le garanzie vere stanno nello schema: la sfida bruciata, i cinque tentativi di ogni codice, il passo dell\'app che cresce soltanto'],
   ['segreti.js', '_maestre', 'volatile', 'chiavi maestre tenute in memoria, mai su disco: e\' il punto'],
+  ['segreti.js', '_maestre3', 'volatile', 'le maestre doppie, ricavate dalla radice a ogni avvio: come le altre, mai su disco'],
 ];
 
 function stati() {

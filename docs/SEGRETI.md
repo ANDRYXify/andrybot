@@ -82,6 +82,50 @@ solo ad aprire quello che avevano chiuso. Ruotare vuol dire aggiungere un anello
 niente si perde, e il nuovo materiale non è più leggibile con la chiave vecchia.
 Una passata riavvolge le buste vecchie sulla chiave nuova quando le incontra.
 
+### Due strati, con la radice
+
+Con `SEGRETI_RADICE` nel `.env` la busta diventa doppia (formato v3):
+
+- ogni valore ha una **coppia** di chiavi casuali, 512 bit: il testo passa da
+  AES-256-GCM e poi da ChaCha20-Poly1305, ognuno con la sua metà;
+- la coppia si chiude con una maestra da **512 bit**, ricavata dalla radice con
+  HKDF-SHA-512, di nuovo in due strati;
+- vale per tutto: i campi segreti del database, i backup (`SBK3`), i file
+  dell'archivio degli effetti (`SBA2`, due sigilli per blocco).
+
+Perché così e non «512 bit sopra 512 bit» alla lettera. Un computer quantistico
+dimezza la forza di una chiave simmetrica (Grover): 256 bit restano 128, fuori
+portata, quindi la chiave più lunga non serve. Non esiste un cifrario verificato
+con chiavi da 512 bit, e inventarne uno è il modo più sicuro di indebolirsi. Due
+strati dello *stesso* algoritmo non raddoppiano niente (meet-in-the-middle).
+Due algoritmi di **famiglie diverse**, con chiavi indipendenti, servono a una cosa
+precisa: se un giorno uno dei due si rompe, l'altro tiene. Non è «1024 bit», e
+non va scritto da nessuna parte.
+
+La radice è sua, non il segreto delle sessioni: cambiare quello non rende più
+illeggibili i dati. Si crea una volta:
+
+```
+openssl rand -hex 64        # → SEGRETI_RADICE=<128 cifre> nel .env, poi riavvio
+```
+
+- Va **custodita fuori dal server**, come il resto del `.env`: persa la radice, il
+  v3 non si apre più, backup compresi.
+- Più corta di 64 byte non si usa: si resta al v2, e il pannello admin lo dice
+  («Dati a riposo»). Senza radice si resta al v2, come prima.
+- All'avvio la migrazione porta nel v3 quello che trova nel v2. Una busta che
+  non si apre resta com'è: riscriverla vuota vorrebbe dire perdere il token.
+  I backup e i file dell'archivio già scritti restano nel formato di prima e si
+  leggono; i nuovi nascono doppi.
+
+La parte quantistica che conta davvero è un'altra: lo scambio di chiavi HTTPS,
+che con RSA e le curve ellittiche un computer quantistico rompe (Shor), e il
+traffico registrato oggi si leggerebbe domani. Lo fa Caddy: dalla 2.10 negozia
+da solo l'ibrido X25519 + ML-KEM-768. Non lo fissiamo nel `Caddyfile` perché
+un'immagine `caddy:2` rimasta vecchia sul server rifiuterebbe la configurazione
+e spegnerebbe il sito. Si controlla dal browser: lucchetto → Sicurezza deve dire
+`X25519MLKEM768`.
+
 ### La chiave API non si conserva
 
 Di una chiave API si conserva **l'impronta** (SHA-256 con un sale per canale),

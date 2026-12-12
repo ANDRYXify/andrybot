@@ -202,7 +202,7 @@ import { pretrain } from '../ai/pretrain.js';
 import { GENERI } from '../ai/genere.js';
 import * as persona from '../ai/persona.js';
 import * as brainpy from '../ai/brainpy.js';
-import { impronta, combacia, chiudiChiave, apriChiave, segno } from '../segreti.js';
+import { impronta, combacia, chiudiChiave, apriChiave, segno, statoCifratura } from '../segreti.js';
 import { redeemPass } from './gate.js';
 import { eLoginNostro, LOGIN_RE, loginKick, loginYoutube, loginDiscord, loginSu, nomeSu, piattaformaDi, conDiretta, urlCanale, PIATTAFORME } from '../identita.js';
 import { provaModerazione, verificabile } from '../moderatori/prova.js';
@@ -13579,6 +13579,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       backup: statoBackup(),
       // l'ultimo giro di server/aggiorna.sh, a mano o da solo (docs/AGGIORNARE.md)
       aggiornamento: esitoAggiornamento(config.dataDir),
+      cifratura: statoCifratura(),
       risorse: risorse.stato(),
       betaStudio: streamers.list().filter((x) => x.settings?.betaStudio).length,
     });

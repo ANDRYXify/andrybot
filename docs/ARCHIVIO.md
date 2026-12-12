@@ -38,6 +38,10 @@ autenticati il numero del blocco e se è l'ultimo:
 
 Formato: `"SBA1" | chiave chiusa (62) | base del nonce (8) | byte in chiaro (8)`,
 poi per ogni blocco `testo cifrato | sigillo (16)`.
+Con la radice dei segreti (docs/SEGRETI.md, «Due strati») i file nuovi sono
+`"SBA2"`: chiave chiusa da 122 byte (una coppia da 512 bit in due strati) e
+`sigillo (32)` per blocco, AES-256-GCM e poi ChaCha20-Poly1305. Gli `SBA1` si
+leggono come prima.
 
 **Un posto solo** (`src/features/media-effetti.js`): tutto quello che tocca un
 file di un effetto passa da lì.

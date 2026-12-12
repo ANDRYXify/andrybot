@@ -108,6 +108,15 @@ dice(/crypto\.randomBytes\(32\);\s*\/\/ la chiave DI QUESTO valore/.test(seg),
   'ogni segreto ha la sua chiave', 'la chiave e\' tornata una sola per tutti');
 dice(/timingSafeEqual/.test(seg), 'le impronte si confrontano a tempo costante', 'si indovinerebbe una lettera per volta');
 
+// La busta doppia (v3): due algoritmi diversi, ognuno con la sua meta' della
+// coppia. Da fuori non si vede se ChaCha usa la stessa chiave di AES: si guarda qui.
+dice(/createCipheriv\('aes-256-gcm', k\.subarray\(0, 32\)/.test(seg) && /createCipheriv\('chacha20-poly1305', k\.subarray\(32, 64\)/.test(seg),
+  'la busta doppia usa AES e ChaCha, ognuno con la sua chiave', 'i due strati non sono due');
+dice(/hkdfSync\(\s*'sha512', RADICE,[^;]*, 64\)/.test(seg), 'la maestra doppia e\' da 512 bit e viene dalla radice',
+  'la maestra v3 non e\' quella promessa in docs/SEGRETI.md');
+const dbs = readFileSync(join(RAD, 'src/db.js'), 'utf8');
+dice(/if \(!chiaro\) return v;/.test(dbs), 'la migrazione non riscrive vuoto quello che non apre', 'un token che non si apre verrebbe cancellato');
+
 const bk = readFileSync(join(RAD, 'src/backup.js'), 'utf8');
 dice(/cifraBytes\(readFileSync\(chiaro\)/.test(bk), 'i backup si cifrano', 'una copia in chiaro vale il database');
 

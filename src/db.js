@@ -8,7 +8,7 @@ import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { config } from './config.js';
-import { cifra, decifra, eCifrato, anello, anelloCorrente } from './segreti.js';
+import { cifra, decifra, eCifrato, eAttuale } from './segreti.js';
 import { istruzioneGenere } from './ai/genere.js';
 import { nomeSu, eLoginNostro } from './identita.js';
 import { makeLog } from './logger.js';
@@ -2869,9 +2869,11 @@ export function migraSegreti() {
         const nuovi = campi.map((c) => {
           const v = r[c] || '';
           if (!v) return v;
-          if (anello(v) === anelloCorrente) return v;      // già nella busta di adesso
+          if (eAttuale(v)) return v;                       // già nella busta di adesso
+          const chiaro = decifra(v, _dove(tabella, c, riga));
+          if (!chiaro) return v;                           // non si apre: meglio vecchio che perso
           daFare = true;
-          return cifra(decifra(v, _dove(tabella, c, riga)), _dove(tabella, c, riga));
+          return cifra(chiaro, _dove(tabella, c, riga));
         });
         if (!daFare) continue;
         upd.run(...nuovi, ...chiave.map((c) => r[c]));

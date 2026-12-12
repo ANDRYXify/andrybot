@@ -20,6 +20,10 @@
 //
 // Il formato: "SBA1" | chiave chiusa (62) | base del nonce (8) | byte in chiaro (8)
 //             | per ogni blocco: testo cifrato (fino a 64 KB) | sigillo (16)
+// Con la radice dei segreti (docs/SEGRETI.md) i file nuovi sono "SBA2": la
+// chiave e' una coppia da 512 bit chiusa in due strati (122 byte) e ogni
+// blocco passa da AES-256-GCM e poi da ChaCha20-Poly1305: sigillo di 32 byte.
+// I file SBA1 si leggono come prima.
 //
 // Qui ci sono solo il disco e la cifratura. Chi usa quale file, e quando un file
 // non serve piu' a nessuno, lo sa il database (db.archivio).
@@ -30,9 +34,11 @@ import { join } from 'node:path';
 import { Readable } from 'node:stream';
 
 export const BLOCCO = 64 * 1024;
-const SIGILLO = 16;
-const MAGIA = Buffer.from('SBA1', 'ascii');
-const TESTA = 4 + 62 + 8 + 8;
+const FORMATI = [
+  { magia: Buffer.from('SBA1', 'ascii'), chiave: 32, chiusa: 62, sigillo: 16 },
+  { magia: Buffer.from('SBA2', 'ascii'), chiave: 64, chiusa: 122, sigillo: 32 },
+].map((f) => ({ ...f, testa: 4 + f.chiusa + 8 + 8 }));
+const TESTA_MAX = Math.max(...FORMATI.map((f) => f.testa));
 export const NOME = /^a_([0-9a-f]{64})\.([a-z0-9]{1,5})$/;
 export const eNomeArchivio = (nome) => NOME.test(String(nome || ''));
 
@@ -45,6 +51,29 @@ export function creaArchivio({ cartella, chiudiChiave, apriChiave, impronta }) {
   const nonce = (base, i) => { const n = Buffer.alloc(12); base.copy(n, 0); n.writeUInt32BE(i, 8); return n; };
   const aad = (hex, i, ultimo) => Buffer.from(`${hex}|${i}|${ultimo ? 1 : 0}`, 'utf8');
   const blocchi = (byte) => Math.max(1, Math.ceil(byte / BLOCCO));
+
+  function sigilla(f, chiave, base, i, a, chiaro) {
+    const c = crypto.createCipheriv('aes-256-gcm', chiave.subarray(0, 32), nonce(base, i));
+    c.setAAD(a);
+    const uno = Buffer.concat([c.update(chiaro), c.final(), c.getAuthTag()]);
+    if (f.chiave === 32) return uno;
+    const d = crypto.createCipheriv('chacha20-poly1305', chiave.subarray(32, 64), nonce(base, i), { authTagLength: 16 });
+    d.setAAD(a);
+    return Buffer.concat([d.update(uno), d.final(), d.getAuthTag()]);
+  }
+  function apri(f, chiave, base, i, a, chiuso) {
+    let uno = chiuso;
+    if (f.chiave === 64) {
+      const d = crypto.createDecipheriv('chacha20-poly1305', chiave.subarray(32, 64), nonce(base, i), { authTagLength: 16 });
+      d.setAAD(a);
+      d.setAuthTag(chiuso.subarray(chiuso.length - 16));
+      uno = Buffer.concat([d.update(chiuso.subarray(0, chiuso.length - 16)), d.final()]);
+    }
+    const c = crypto.createDecipheriv('aes-256-gcm', chiave.subarray(0, 32), nonce(base, i));
+    c.setAAD(a);
+    c.setAuthTag(uno.subarray(uno.length - 16));
+    return Buffer.concat([c.update(uno.subarray(0, uno.length - 16)), c.final()]);
+  }
 
   // Mette un file nell'archivio e lo toglie da dove era. Torna { nome, byte, nuovo }:
   // `nuovo` falso se lo stesso contenuto c'era gia' (resta quello).
@@ -59,8 +88,8 @@ export function creaArchivio({ cartella, chiudiChiave, apriChiave, impronta }) {
     const dest = percorso(hex);
     const byte = (await stat(sorgente)).size;
     if (existsSync(dest)) { await unlink(sorgente).catch(() => {}); return { nome, byte, nuovo: false }; }
-    const chiave = crypto.randomBytes(32);
-    const chiusa = chiudiChiave(chiave, posto(hex));
+    let f = FORMATI[1], chiave = crypto.randomBytes(64), chiusa = chiudiChiave(chiave, posto(hex));
+    if (!chiusa) { f = FORMATI[0]; chiave = chiave.subarray(0, 32); chiusa = chiudiChiave(chiave, posto(hex)); }
     if (!chiusa) throw new Error('archivio: senza il segreto del server non si cifra');
     const base = crypto.randomBytes(8);
     const quanti = Buffer.alloc(8);
@@ -70,13 +99,11 @@ export function creaArchivio({ cartella, chiudiChiave, apriChiave, impronta }) {
     const da = await open(sorgente, 'r');
     const a = await open(tmp, 'w');
     try {
-      await a.write(Buffer.concat([MAGIA, chiusa, base, quanti]));
+      await a.write(Buffer.concat([f.magia, chiusa, base, quanti]));
       const n = blocchi(byte), buf = Buffer.alloc(BLOCCO);
       for (let i = 0; i < n; i++) {
         const { bytesRead } = await da.read(buf, 0, Math.min(BLOCCO, byte - i * BLOCCO), i * BLOCCO);
-        const c = crypto.createCipheriv('aes-256-gcm', chiave, nonce(base, i));
-        c.setAAD(aad(hex, i, i === n - 1));
-        await a.write(Buffer.concat([c.update(buf.subarray(0, bytesRead)), c.final(), c.getAuthTag()]));
+        await a.write(sigilla(f, chiave, base, i, aad(hex, i, i === n - 1), buf.subarray(0, bytesRead)));
       }
       await a.sync();
     } catch (err) {
@@ -90,14 +117,16 @@ export function creaArchivio({ cartella, chiudiChiave, apriChiave, impronta }) {
     return { nome, byte, nuovo: true };
   }
 
-  // la testa di un file: { byte, chiave, base } o null (non c'e', o non si apre)
+  // la testa di un file: { f, byte, chiave, base } o null (non c'e', o non si apre)
   async function testa(fh, hex) {
-    const t = Buffer.alloc(TESTA);
-    const { bytesRead } = await fh.read(t, 0, TESTA, 0);
-    if (bytesRead !== TESTA || !t.subarray(0, 4).equals(MAGIA)) return null;
-    const chiave = apriChiave(t.subarray(4, 66), posto(hex));
-    if (!chiave) return null;
-    return { chiave, base: t.subarray(66, 74), byte: Number(t.readBigUInt64BE(74)) };
+    const t = Buffer.alloc(TESTA_MAX);
+    const { bytesRead } = await fh.read(t, 0, TESTA_MAX, 0);
+    const f = FORMATI.find((x) => t.subarray(0, 4).equals(x.magia));
+    if (!f || bytesRead < f.testa) return null;
+    const fine = 4 + f.chiusa;
+    const chiave = apriChiave(t.subarray(4, fine), posto(hex));
+    if (!chiave || chiave.length !== f.chiave) return null;
+    return { f, chiave, base: t.subarray(fine, fine + 8), byte: Number(t.readBigUInt64BE(fine + 8)) };
   }
 
   // Quanti byte ha in chiaro: null se il file non c'e' o non si apre.
@@ -120,15 +149,12 @@ export function creaArchivio({ cartella, chiudiChiave, apriChiave, impronta }) {
         if (!t) throw new Error('archivio: il file non si apre');
         const ultimoByte = Math.min(t.byte - 1, fine);
         if (t.byte === 0 || inizio > ultimoByte) return;
-        const n = blocchi(t.byte), buf = Buffer.alloc(BLOCCO + SIGILLO);
+        const { f } = t, n = blocchi(t.byte), buf = Buffer.alloc(BLOCCO + f.sigillo);
         for (let i = Math.floor(inizio / BLOCCO); i <= Math.floor(ultimoByte / BLOCCO); i++) {
           const lung = Math.min(BLOCCO, t.byte - i * BLOCCO);
-          const { bytesRead } = await fh.read(buf, 0, lung + SIGILLO, TESTA + i * (BLOCCO + SIGILLO));
-          if (bytesRead !== lung + SIGILLO) throw new Error('archivio: file troncato');
-          const d = crypto.createDecipheriv('aes-256-gcm', t.chiave, nonce(t.base, i));
-          d.setAAD(aad(hex, i, i === n - 1));
-          d.setAuthTag(buf.subarray(lung, lung + SIGILLO));
-          const chiaro = Buffer.concat([d.update(buf.subarray(0, lung)), d.final()]);
+          const { bytesRead } = await fh.read(buf, 0, lung + f.sigillo, f.testa + i * (BLOCCO + f.sigillo));
+          if (bytesRead !== lung + f.sigillo) throw new Error('archivio: file troncato');
+          const chiaro = apri(f, t.chiave, t.base, i, aad(hex, i, i === n - 1), buf.subarray(0, lung + f.sigillo));
           const da = i * BLOCCO;
           yield chiaro.subarray(Math.max(0, inizio - da), Math.min(lung, ultimoByte - da + 1));
         }
