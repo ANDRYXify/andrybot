@@ -607,7 +607,7 @@ export class BotManager {
     // Le attività rimaste aperte all'ultimo spegnimento: se la diretta c'e'
     // ancora il primo giro le riprende, se no allo scadere scrivono il rapporto.
     for (const ch of rapporto.ripristinaTutte()) {
-      if (streamers.get(ch)) this._sveglia(ch);
+      if (streamers.get(ch)) this._svegliaAttivita(ch);
       else rapporto.chiudi(ch);
     }
     log.info('SocialBot avviato');
@@ -2420,16 +2420,16 @@ export class BotManager {
   // prima dello scadere e' la stessa attività.
   _attivitaFerma(ch) {
     if (rapporto.cfg(ch).quando === 'avvio' || !rapporto.sospendi(ch)) return this._fineAttivita(ch);
-    this._sveglia(ch);
+    this._svegliaAttivita(ch);
   }
-  _sveglia(ch) {
+  _svegliaAttivita(ch) {
     clearTimeout(this._sveglieAttivita.get(ch));
     const quando = rapporto.scadenza(ch);
     if (!quando) return this._sveglieAttivita.delete(ch);
     const t = setTimeout(() => {
       this._sveglieAttivita.delete(ch);
       if (!rapporto.inPausa(ch)) return;
-      if (rapporto.scaduta(ch)) this._fineAttivita(ch); else this._sveglia(ch);
+      if (rapporto.scaduta(ch)) this._fineAttivita(ch); else this._svegliaAttivita(ch);
     }, Math.max(0, quando - Date.now()) + 1000);
     t.unref?.();
     this._sveglieAttivita.set(ch, t);

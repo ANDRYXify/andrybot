@@ -76,7 +76,7 @@ Il modello: **un'attività finisce quando il bot non la vede in onda su nessuna
 piattaforma per `pausaMin` minuti.** Tutto il resto ne discende.
 
 - Spenta l'ultima piattaforma, `sospendi` segna `ferma` e il bot punta una
-  sveglia (`_sveglia`) alla `scadenza`. Allo scadere `_fineAttivita` chiude:
+  sveglia (`_svegliaAttivita`) alla `scadenza`. Allo scadere `_fineAttivita` chiude:
   rapporto, avvisi «è live» chiusi, premio VIP scalato, «com'è andata?» del
   cervello. Se il rapporto non si scrive (sotto `minimoMin`), niente VIP e
   niente «com'è andata?»: una prova non è una diretta.
