@@ -493,3 +493,61 @@ test('le monete si chiamano col nome del canale', () => {
   assert.equal(s.detti.at(-1), '⚔️ anna, per entrare servono 7 Semi di girasole e ne hai 0.');
   AR.ferma('ar20', s.say);
 });
+
+// L'OGGETTO PER L'ARENA COMPRATO NEL NEGOZIO (docs/NEGOZIO.md, «L'arena»):
+// si parte con lui, uno a partita, e se la partita non si gioca torna nella borsa.
+const { negozio: N } = await import('../../src/db.js');
+const S = await import('../../src/features/negozio.js');
+function inBorsa(ch, user, oggetto) {
+  const n = S.normArticolo({ nome: `Una ${oggetto}`, parola: oggetto, tipo: 'arena', prezzo: 10, dati: { oggetto } });
+  assert.ok(n.ok, n.errore);
+  const a = N.salva(ch, n.articolo).articolo;
+  points.dai(ch, user, 10);
+  assert.equal(N.prenota(ch, { articolo: a.id, user, stato: 'fatto', inBorsa: true }).ok, true);
+  return a;
+}
+const quanti = (ch, u) => N.borsa(ch, u).reduce((t, r) => t + r.quanti, 0);
+
+test('si parte con l\'oggetto comprato: uno a partita, il motore lo usa, la chat lo dice', () => {
+  canale('ar-borsa', { iscrizioni: 15 });
+  streamers.setSettings('ar-borsa', { ...streamers.get('ar-borsa').settings, negozio: { attivo: true } });
+  inBorsa('ar-borsa', 'anna', 'spada');
+  inBorsa('ar-borsa', 'anna', 'scudo');
+  const s = scena('ar-borsa');
+  AR.apri('ar-borsa', s.say);
+  s.scrivi('anna'); s.scrivi('bruno');
+  assert.equal(quanti('ar-borsa', 'anna'), 1, 'ne usa uno, il primo comprato');
+  s.orologio.avanza(15_000);
+  const b = s.eventi.find((e) => e.azione === 'battaglia');
+  assert.deepEqual(b.combattenti.find((c) => c.id === 'anna').oggetti, ['spada']);
+  assert.deepEqual(b.combattenti.find((c) => c.id === 'bruno').oggetti, []);
+  const motore = A.nuova(b.seme, b.combattenti.map((c) => ({ id: c.id, oggetti: c.oggetti })), b.regole);
+  assert.deepEqual(motore.corpi.find((c) => c.id === 'anna').oggetti, ['spada'], 'l\'overlay rifa\' la stessa partita, con l\'oggetto');
+  assert.ok(s.detti.includes('🎒 Dalla borsa: anna (spada).'));
+  s.orologio.avanza(20 * 60_000);
+  assert.equal(quanti('ar-borsa', 'anna'), 1, 'giocata: la spada e\' usata');
+});
+
+test('una partita che non si gioca rende l\'oggetto, anche dopo un riavvio; spento, resta nella borsa', () => {
+  canale('ar-borsa2', { iscrizioni: 15 });
+  inBorsa('ar-borsa2', 'anna', 'stivali');
+  const s = scena('ar-borsa2');
+  AR.apri('ar-borsa2', s.say);
+  s.scrivi('anna');
+  assert.equal(quanti('ar-borsa2', 'anna'), 0);
+  assert.equal(statoVivo.leggi('ar-borsa2', 'arena-quote').anna.oggetto.oggetto, 'stivali', 'scritto dove sopravvive a un riavvio');
+  s.orologio.avanza(15_000);
+  assert.equal(quanti('ar-borsa2', 'anna'), 1, 'annullata con uno solo: gli stivali tornano');
+
+  const art = N.borsa('ar-borsa2', 'anna')[0].articolo;
+  statoVivo.scrivi('ar-borsa2', 'arena-quote', { anna: { q: 0, ricevuta: [], oggetto: { articolo: art, nome: 'Uno stivali', oggetto: 'stivali' } } });
+  N.prendiPerArena('ar-borsa2', 'anna');
+  assert.deepEqual(AR.rimborsaDopoRiavvio().filter((r) => r.channel === 'ar-borsa2'), [{ channel: 'ar-borsa2', chi: ['anna'] }]);
+  assert.equal(quanti('ar-borsa2', 'anna'), 1, 'dopo un riavvio torna anche senza monete d\'ingresso');
+
+  canale('ar-borsa2', { iscrizioni: 15, dalNegozio: 'no' });
+  AR.apri('ar-borsa2', s.say);
+  s.scrivi('anna');
+  assert.equal(quanti('ar-borsa2', 'anna'), 1, 'con gli oggetti del negozio spenti non si tocca');
+  AR.ferma('ar-borsa2', s.say);
+});

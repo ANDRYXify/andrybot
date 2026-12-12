@@ -182,3 +182,11 @@ test('Node e il browser vedono la stessa partita', async (t) => {
     }
   } finally { await b.close(); }
 });
+
+test('si puo\' partire con spada, scudo o stivali; il resto non passa', () => {
+  const s = A.nuova('borsa', [{ id: 'a', oggetti: ['spada', 'spada', 'cuore', 'corona', 'scudo'] }, { id: 'b' }], {});
+  assert.deepEqual(s.corpi[0].oggetti, ['spada', 'scudo']);
+  assert.deepEqual(s.corpi[1].oggetti, []);
+  const senza = A.nuova('borsa', [{ id: 'a' }, { id: 'b' }], {});
+  assert.deepEqual(s.corpi.map((c) => [c.x, c.y]), senza.corpi.map((c) => [c.x, c.y]), 'l\'oggetto non sposta il seme: stesse posizioni');
+});

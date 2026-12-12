@@ -266,6 +266,7 @@ export const CATALOGO = [
       { k: 'cuore', tipo: 'percento', def: 40, min: 5, max: 100, eti: T('Cuore: vita che ridà, su cento', 'Heart: health it gives back, out of a hundred', 'Corazón: vida que devuelve, de cada cien') },
       { k: 'stivali', tipo: 'percento', def: 140, min: 100, max: 300, eti: T('Stivali: velocità (140 = +40%)', 'Boots: speed (140 = +40%)', 'Botas: velocidad (140 = +40%)') },
       { k: 'oggetti', tipo: 'scelte', def: [...OGGETTI_ARENA], scelte: OGGETTI_ARENA.map((k) => [k, NOMI_OGGETTI[k]]), eti: T('Gli oggetti che cadono', 'The items that drop', 'Los objetos que caen') },
+      { k: 'dalNegozio', tipo: 'scelta', def: 'si', scelte: [['si', T('sì, uno a partita', 'yes, one per match', 'sí, uno por partida')], ['no', T('no', 'no', 'no')]], eti: T('Gli oggetti comprati nel negozio valgono', 'Items bought in the shop count', 'Los objetos comprados en la tienda valen') },
       { k: 'corona', tipo: 'scelta', def: 'si', scelte: [['si', T('sì, a chi ha eliminato di più', 'yes, to whoever eliminated most', 'sí, a quien eliminó más')], ['no', T('no', 'no', 'no')]], eti: T('La corona', 'The crown', 'La corona') },
       { k: 'strettaDopo', tipo: 'secondi', def: 40, min: 5, max: 600, eti: T('L\'arena comincia a stringersi dopo', 'The arena starts shrinking after', 'La arena empieza a estrecharse tras') },
       { k: 'strettaDurata', tipo: 'secondi', def: 30, min: 5, max: 300, eti: T('E si stringe in', 'And shrinks over', 'Y se estrecha en') },

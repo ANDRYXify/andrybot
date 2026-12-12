@@ -52,6 +52,15 @@ comandi diversi da quelli della riga italiana.
   en> In the Streams tab choose «When your activity is over» (the default, waiting 10 minutes) or «Every time you go live». Your followers get a single live announcement, attendance counts the stream once and tests under 2 minutes leave no report. If the bot restarts, the stream is not lost.
   es> Un reinicio no es un directo nuevo
   es> En Directos eliges «Al terminar la actividad» (por defecto, 10 minutos) o «En cada inicio». Quien te sigue recibe un solo aviso, la asistencia cuenta el directo una vez y las pruebas de menos de 2 minutos no dejan informe. Si el bot se reinicia, el directo no se pierde.
+- [importante] Nel negozio si vende un oggetto per l'arena: spada, scudo o stivali. Chi lo compra entra nella prossima arena già armato. [vai: negozio]
+  en: The shop can sell an arena item: sword, shield or boots. Whoever buys it joins the next arena already armed.
+  es: En la tienda se vende un objeto para la arena: espada, escudo o botas. Quien lo compra entra en la próxima arena ya armado.
+  > Le monete hanno un motivo in più
+  > L'oggetto va nella borsa e si usa entrando, uno a partita; se la partita non si gioca torna indietro. Scegli tu quali oggetti vendere, a che prezzo e quanti, e nelle regole dell'arena lo spegni quando vuoi.
+  en> Coins have one more purpose
+  en> The item goes into the bag and is used when joining, one per match; if the match isn't played it comes back. You choose which items to sell, at what price and how many, and you can switch it off in the arena rules.
+  es> Las monedas tienen un motivo más
+  es> El objeto va a la bolsa y se usa al entrar, uno por partida; si la partida no se juega vuelve. Tú eliges qué objetos vender, a qué precio y cuántos, y lo apagas en las reglas de la arena cuando quieras.
 
 ## 2026-12-11
 

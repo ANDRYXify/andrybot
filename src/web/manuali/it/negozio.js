@@ -75,6 +75,7 @@ export default {
       ['«Un ruolo su Discord»', 'Il bot dà il ruolo scelto in «Il ruolo» sul tuo server.', 'il server collegato nella scheda Discord, e chi compra collegato con <code>!discord</code>', 'se chi compra non è nel server, o Discord non dà il ruolo'],
       ['«Una canzone in coda»', 'La canzone scritta dopo la parola entra nella coda di Spotify.', 'Spotify collegato nella scheda Musica', 'se la canzone non si trova o Spotify è fermo'],
       ['«Un messaggio in evidenza»', 'Il messaggio scritto dopo la parola esce in chat come annuncio di Twitch, col nome di chi l\'ha comprato davanti, nel colore scelto in «Il colore dell’annuncio».', 'Twitch', 'se Twitch non lo pubblica'],
+      ['«Un oggetto per l\'arena»', 'Scegli spada, scudo o stivali. Va nella borsa di chi lo compra, e alla prossima arena in cui entra parte con quell\'oggetto, uno a partita. Se la partita non si gioca torna nella borsa. Quanto vale lo regoli nelle regole dell\'arena, in «Giochi».'],
     ] },
     { p: [
       '<strong>Il VIP.</strong> Dura come il premio della classifica: il conto scende quando una diretta finisce. Comprato durante una diretta con una diretta sola, dura fino alla fine di quella. Chi ha già un VIP a dirette lo allunga: tre dirette comprate sopra due che restavano fanno cinque. Chi ha già il VIP per sempre, o fino a una data perché gliel\'hai dato a mano, non lo può comprare, e nemmeno un moderatore: Twitch non glielo dà.',

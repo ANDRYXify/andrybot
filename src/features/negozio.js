@@ -314,6 +314,7 @@ const FRASI = {
     aTesta: (d) => (d.n === 1 ? 'Una volta a testa.' : `${d.cifra} volte a testa.`),
     fatto: (d, a) => a`🛒 ${d.nome}, hai comprato ${d.articolo}. %[Le tue|I tuoi|La tua|Il tuo]% ${d.moneta}: ${d.saldo}.`,
     fattoBorsa: (d, a) => a`🎒 ${d.nome}, ${d.articolo} è nella tua borsa (${d.cmdBorsa}). %[Le tue|I tuoi|La tua|Il tuo]% ${d.moneta}: ${d.saldo}.`,
+    fattoArena: (d, a) => a`⚔️ ${d.nome}, ${d.articolo} è nella tua borsa: lo usi alla prossima arena in cui entri. %[Le tue|I tuoi|La tua|Il tuo]% ${d.moneta}: ${d.saldo}.`,
     fattoCoda: (d, a) => a`🛒 ${d.nome}, ${d.articolo} è in coda: alla consegna ci pensa ${d.streamer} in diretta. %[Le tue|I tuoi|La tua|Il tuo]% ${d.moneta}: ${d.saldo}.`,
     fattoMusica: (d, a) => a`🎶 ${d.nome}, in coda su Spotify: ${d.brano}. %[Le tue|I tuoi|La tua|Il tuo]% ${d.moneta}: ${d.saldo}.`,
     fattoVip: (d, a) => a`👑 ${d.nome}, hai il VIP per ${d.direttePer}. %[Le tue|I tuoi|La tua|Il tuo]% ${d.moneta}: ${d.saldo}.`,
@@ -351,6 +352,7 @@ const FRASI = {
     aTesta: (d) => (d.n === 1 ? 'Once per person.' : `${d.cifra} times per person.`),
     fatto: (d) => `🛒 ${d.nome}, you bought ${d.articolo}. Your ${d.moneta}: ${d.saldo}.`,
     fattoBorsa: (d) => `🎒 ${d.nome}, ${d.articolo} is in your bag (${d.cmdBorsa}). Your ${d.moneta}: ${d.saldo}.`,
+    fattoArena: (d) => `⚔️ ${d.nome}, ${d.articolo} is in your bag: you use it in the next arena you join. Your ${d.moneta}: ${d.saldo}.`,
     fattoCoda: (d) => `🛒 ${d.nome}, ${d.articolo} is in the queue: ${d.streamer} will deliver it on stream. Your ${d.moneta}: ${d.saldo}.`,
     fattoMusica: (d) => `🎶 ${d.nome}, queued on Spotify: ${d.brano}. Your ${d.moneta}: ${d.saldo}.`,
     fattoVip: (d) => `👑 ${d.nome}, you have VIP for ${d.direttePer}. Your ${d.moneta}: ${d.saldo}.`,
@@ -388,6 +390,7 @@ const FRASI = {
     aTesta: (d) => (d.n === 1 ? 'Una vez por persona.' : `${d.cifra} veces por persona.`),
     fatto: (d, a) => a`🛒 ${d.nome}, has comprado ${d.articolo}. %[Tus|Tus|Tu|Tu]% ${d.moneta}: ${d.saldo}.`,
     fattoBorsa: (d, a) => a`🎒 ${d.nome}, ${d.articolo} está en tu bolsa (${d.cmdBorsa}). %[Tus|Tus|Tu|Tu]% ${d.moneta}: ${d.saldo}.`,
+    fattoArena: (d, a) => a`⚔️ ${d.nome}, ${d.articolo} está en tu bolsa: lo usas en la próxima arena en la que entres. %[Tus|Tus|Tu|Tu]% ${d.moneta}: ${d.saldo}.`,
     fattoCoda: (d, a) => a`🛒 ${d.nome}, ${d.articolo} está en la cola: de la entrega se encarga ${d.streamer} en directo. %[Tus|Tus|Tu|Tu]% ${d.moneta}: ${d.saldo}.`,
     fattoMusica: (d, a) => a`🎶 ${d.nome}, en la cola de Spotify: ${d.brano}. %[Tus|Tus|Tu|Tu]% ${d.moneta}: ${d.saldo}.`,
     fattoVip: (d, a) => a`👑 ${d.nome}, tienes el VIP durante ${d.direttePer}. %[Tus|Tus|Tu|Tu]% ${d.moneta}: ${d.saldo}.`,
@@ -513,7 +516,7 @@ export async function compra({ canale, msg, parola, nota = '', risposte = null, 
   }
   const pagato = { ...art, prezzo: cifra(pr.articolo.prezzo, pf), saldo: cifra(pr.saldo, pf), id: pr.id };
   const fatto = (momento, dati = {}) => ({ ok: true, momento, dati: { ...base, ...pagato, ...dati } });
-  if (nasce.stato === 'fatto') return fatto('fattoBorsa');
+  if (nasce.stato === 'fatto') return fatto(a.tipo === 'arena' ? 'fattoArena' : 'fattoBorsa');
   if (nasce.stato === 'da_consegnare') {
     // una consegna a mano aspetta lo streamer: lo sappia (una volta al giorno)
     avvisaStreamer(ch, {

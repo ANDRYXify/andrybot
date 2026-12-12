@@ -7628,6 +7628,25 @@ export const negozio = {
     return db.prepare('SELECT articolo, nome, quanti, ts FROM negozio_borsa WHERE channel=? AND user=? AND quanti>0 ORDER BY ts')
       .all(String(channel || '').toLowerCase(), String(user || '').toLowerCase());
   },
+  // L'OGGETTO PER L'ARENA (docs/NEGOZIO.md, «L'arena»): il primo messo nella
+  // borsa si toglie entrando in una partita, e torna se la partita non si gioca.
+  prendiPerArena(channel, user) {
+    const ch = String(channel || '').toLowerCase(), u = String(user || '').toLowerCase();
+    return db.transaction(() => {
+      const r = db.prepare(`SELECT b.articolo, b.nome, a.dati FROM negozio_borsa b JOIN negozio_articoli a ON a.id = b.articolo AND a.channel = b.channel
+        WHERE b.channel=? AND b.user=? AND b.quanti>0 AND a.tipo='arena' ORDER BY b.ts, b.articolo LIMIT 1`).get(ch, u);
+      if (!r) return null;
+      db.prepare('UPDATE negozio_borsa SET quanti = quanti - 1 WHERE channel=? AND user=? AND articolo=?').run(ch, u, r.articolo);
+      return { articolo: r.articolo, nome: r.nome, oggetto: String(safeJson(r.dati)?.oggetto || '') };
+    })();
+  },
+  rendiInBorsa(channel, user, articolo, nome = '') {
+    const ch = String(channel || '').toLowerCase(), u = String(user || '').toLowerCase();
+    if (!db.prepare('SELECT 1 FROM negozio_articoli WHERE channel=? AND id=?').get(ch, Number(articolo))) return false;
+    db.prepare(`INSERT INTO negozio_borsa (channel, user, articolo, nome, quanti, ts) VALUES (?,?,?,?,1,?)
+      ON CONFLICT(channel, user, articolo) DO UPDATE SET quanti = negozio_borsa.quanti + 1`).run(ch, u, Number(articolo), String(nome || ''), now());
+    return true;
+  },
   // Lo storico si tiene un anno, come le donazioni (privacy.html). Quello che
   // lo streamer deve ancora consegnare non si tocca: non e' storia, e' da fare.
   pota(ora = now()) {

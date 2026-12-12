@@ -29,8 +29,7 @@ Questo documento è il piano.
 ### Cosa fa un articolo
 
 1. **Oggetto da collezione**: va nella borsa dello spettatore e ci resta
-   (`!borsa` lo mostra). Oggi la borsa la legge solo `!borsa`: l'arena non la
-   guarda (vedi «L'arena» qui sotto).
+   (`!borsa` lo mostra).
 2. **Effetto a schermo**: uno degli effetti dell'overlay (suono, immagine,
    video, effetti pronti).
 3. **VIP a tempo**: per N dirette, come il premio della classifica.
@@ -42,6 +41,9 @@ Questo documento è il piano.
 8. **Da consegnare a mano**: «scegli il prossimo gioco», «un saluto in
    diretta». L'acquisto finisce in una coda nel pannello; lo streamer segna
    «fatto», oppure lo rifiuta e le monete tornano indietro.
+9. **Oggetto per l'arena**: spada, scudo o stivali. Va nella borsa, e alla
+   prossima arena in cui entra chi l'ha comprato parte con lui (vedi «L'arena»
+   qui sotto).
 
 ### I requisiti
 
@@ -168,7 +170,7 @@ Classifica & VIP): il negozio le spende soltanto.
 3. I comandi in chat, con le frasi dalla voce del canale.
 4. La scheda Negozio nel pannello.
 5. La pagina pubblica del negozio e l'alert sull'overlay.
-6. Il legame con l'arena: non fatto, e per ora non promesso (vedi «L'arena»).
+6. Il legame con l'arena: l'oggetto per l'arena (vedi «L'arena»).
 7. Manuale, novità, nelle tre lingue.
 
 ## Com'è fatto (punti 1-4)
@@ -263,10 +265,32 @@ cancella il canale. L'informativa lo dice nelle tre lingue.
 - **La pagina pubblica**: fatta, vedi «La pagina» qui sotto.
 - **L'alert sull'overlay**: parte dove l'acquisto diventa «fatto» (o entra in
   coda), in `compra()`.
-- **L'arena**: oggi non legge la borsa. Farlo vuol dire decidere come un
-  oggetto diventa un'emote o un vantaggio in partita, e quella è una scelta di
-  gioco ancora da fare; se si fa, la borsa si legge con
-  `negozio.borsa(canale, persona)` (db.js).
+- **L'arena**: fatta, vedi «L'arena» qui sotto.
+
+## L'arena
+
+Il tipo `arena` vende un oggetto che esiste già nel motore dell'arena: spada,
+scudo o stivali (`OGGETTI_ARENA` in `negozio-tipi.js`). Il cuore no: ridà
+vita, e all'inizio della partita la vita è già piena. Quanto vale ogni oggetto
+lo dicono le regole dell'arena, le stesse di quelli che cadono.
+
+- **Comprato**, va nella borsa come un oggetto (`nascita`: `fatto`, in borsa) e
+  la chat dice che si usa alla prossima arena.
+- **Entrando in una partita** (`arena.js`, `entra`) si toglie dalla borsa il
+  primo oggetto per l'arena comprato (`negozio.prendiPerArena`): uno a
+  partita. Il combattente parte con quell'oggetto: il motore lo riceve
+  nell'elenco chiuso dei combattenti (`A.nuova`, `oggetti`), quindi server e
+  overlay calcolano la stessa partita. Alla partenza una riga in chat dice chi
+  entra con cosa («Dalla borsa: …»).
+- **Se la partita non si gioca** (annullata, fermata prima della vittoria, bot
+  riavviato a iscrizioni aperte) l'oggetto torna nella borsa
+  (`negozio.rendiInBorsa`). Sta con la quota d'ingresso (`arena-quote` in
+  `stato_vivo`), quindi segue la stessa strada della quota, anche dopo un
+  riavvio. Giocata la partita, è usato.
+- **Si spegne** nelle impostazioni dell'arena, «Gli oggetti comprati nel
+  negozio valgono» (`dalNegozio`): spento, la borsa non si tocca. Lo streamer
+  decide anche quali oggetti vendere, a che prezzo e quanti, con gli strumenti
+  di ogni articolo.
 
 ## La pagina (punto 5)
 

@@ -27,7 +27,10 @@ import * as dcApi from './discord-api.js';
 import { normRegole, ruoliNostri, postoDeiRuoli } from './discord-ruoli.js';
 import { assegnaVipLogin, perSempre, giaPerSempre } from './vip.js';
 
-export const TIPI = ['oggetto', 'effetto', 'modulo', 'mano', 'vip', 'discord', 'musica', 'evidenza'];
+export const TIPI = ['oggetto', 'effetto', 'modulo', 'mano', 'vip', 'discord', 'musica', 'evidenza', 'arena'];
+// Gli oggetti dell'arena che si possono comprare. Il cuore no: ridà vita, e
+// all'inizio della partita la vita e' gia' piena.
+export const OGGETTI_ARENA = ['spada', 'scudo', 'stivali'];
 export const COLORI_EVIDENZA = ['primary', 'blue', 'green', 'orange', 'purple'];
 export const MAX_DIRETTE_VIP = 60;
 
@@ -50,6 +53,7 @@ export function normDati(tipo, d) {
     case 'vip': return { dirette: intero(x.dirette, 1, MAX_DIRETTE_VIP, 1) };
     case 'discord': return { ruolo: soloId(x.ruolo), nomeRuolo: String(x.nomeRuolo || '').slice(0, 100) };
     case 'evidenza': return { colore: COLORI_EVIDENZA.includes(x.colore) ? x.colore : 'primary' };
+    case 'arena': return { oggetto: OGGETTI_ARENA.includes(x.oggetto) ? x.oggetto : OGGETTI_ARENA[0] };
     default: return {};
   }
 }
@@ -66,8 +70,9 @@ export function manca(tipo, dati) {
 // risposta alla domanda dello streamer.
 export const serveTesto = (a) => a.tipo === 'musica' || a.tipo === 'evidenza' || (a.tipo === 'mano' && !!a.dati?.domanda);
 
-// Come nasce l'acquisto nello storico, e se va nella borsa.
-export const nascita = (tipo) => (tipo === 'oggetto' ? { stato: 'fatto', inBorsa: true }
+// Come nasce l'acquisto nello storico, e se va nella borsa. L'oggetto per
+// l'arena aspetta nella borsa la prossima partita (features/arena.js).
+export const nascita = (tipo) => (tipo === 'oggetto' || tipo === 'arena' ? { stato: 'fatto', inBorsa: true }
   : tipo === 'mano' ? { stato: 'da_consegnare', inBorsa: false }
     : { stato: 'in_corso', inBorsa: false });
 

@@ -712,7 +712,7 @@ function arenaBattaglia(ev) {
   const lista = (ev.combattenti || []).map((c) => String(c.id));
   for (const c of ev.combattenti || []) ARENA.info.set(String(c.id), c);
   ARENA.d = { fase: 'battaglia', seme: String(ev.seme), t0: Number(ev.t0) || 0, regole: A.regole(ev.regole), lista };
-  ARENA.s = A.nuova(ARENA.d.seme, lista.map((id) => ({ id })), ARENA.d.regole);
+  ARENA.s = A.nuova(ARENA.d.seme, lista.map((id) => ({ id, oggetti: ARENA.info.get(id)?.oggetti || [] })), ARENA.d.regole);
   ARENA.avvio = new Map();
   for (const c of ARENA.s.corpi) {
     const v = ARENA.vista.get(c.id);

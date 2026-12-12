@@ -34,7 +34,7 @@
 //    persona; se no niente, e l'overlay disegna l'iniziale del nome.
 import crypto from 'node:crypto';
 import '../web/public/arena.js';
-import { points, streamers, statoVivo, arenaEmote, EMOTE_URL_OK } from '../db.js';
+import { points, streamers, statoVivo, arenaEmote, EMOTE_URL_OK, negozio as negozioDb } from '../db.js';
 import * as economia from './economia.js';
 import { valoriDi, regoleDa } from './giochi-conf.js';
 import { nomeIn, puoUsare, vivo, moduloAcceso } from './comandi-registro.js';
@@ -64,6 +64,7 @@ export const FRASI = {
   fermata: '⚔️ Arena fermata.{resi}',
   resi: ' L\'ingresso è tornato a chi l\'aveva pagato.',
   parte: '⚔️ Si combatte! {n} combattenti nell\'arena.',
+  dallaBorsa: '🎒 Dalla borsa: {elenco}.',
   vince: '🏆 {nome} vince l\'arena {come}!{premi}',
   vinceATempo: '🏆 Tempo scaduto: vince {nome}, ancora in piedi con più vita di tutti.{premi}',
   conEliminazioni: 'con {k} eliminazioni',
@@ -166,7 +167,7 @@ export function emoteDi({ scelta, parole, twitch } = {}, mappe = {}, id = '') {
   return { nome: k, url: mappe.proprie[k] };
 }
 
-const pubblico = (c) => ({ id: c.id, nome: c.nome, colore: c.colore, emote: c.emote });
+const pubblico = (c) => ({ id: c.id, nome: c.nome, colore: c.colore, emote: c.emote, oggetti: c.oggetti || [] });
 
 // ── la partita ──────────────────────────────────────────────────────────
 
@@ -255,10 +256,12 @@ function ricordaQuote(channel, p) {
 // monete che non scadevano.
 const ricevutaDi = (v) => (Array.isArray(v?.ricevuta) ? v.ricevuta : [{ scade: 0, quanti: Math.max(0, Math.round(Number(v?.q ?? v) || 0)) }]);
 
-// Rende le quote d'ingresso di una partita che non si gioca fino in fondo.
+// Rende le quote d'ingresso di una partita che non si gioca fino in fondo, e
+// l'oggetto preso dalla borsa: torna nella borsa.
+const rendiOggetto = (channel, chi, v) => { if (v?.oggetto) negozioDb.rendiInBorsa(channel, chi, v.oggetto.articolo, v.oggetto.nome); };
 function rendiQuote(channel, p) {
   const resi = [...p.quote];
-  for (const [chi, v] of resi) economia.rendi(channel, chi, ricevutaDi(v));
+  for (const [chi, v] of resi) { economia.rendi(channel, chi, ricevutaDi(v)); rendiOggetto(channel, chi, v); }
   p.quote.clear();
   ricordaQuote(channel, p);
   return resi.length > 0;
@@ -274,8 +277,9 @@ export function rimborsaDopoRiavvio() {
     const chi = [];
     for (const [u, v] of Object.entries(dato || {})) {
       const ricevuta = ricevutaDi(v);
-      if (!ricevuta.some((l) => l.quanti > 0)) continue;
+      if (!ricevuta.some((l) => l.quanti > 0) && !v?.oggetto) continue;
       economia.rendi(channel, u, ricevuta);
+      rendiOggetto(channel, u, v);
       chi.push(u);
     }
     statoVivo.togli(channel, CHIAVE_QUOTE);
@@ -309,6 +313,13 @@ function entra(channel, p, msg, say, { comando = false } = {}) {
     p.quote.set(id, { q: c.costo, ricevuta: presa.ricevuta });
     ricordaQuote(channel, p);
   }
+  // Un oggetto per l'arena comprato nel negozio: uno a partita, il primo messo
+  // nella borsa. Sta con la quota: se la partita non si gioca torna indietro.
+  const comprato = c.dalNegozio === 'no' ? null : negozioDb.prendiPerArena(channel, id);
+  if (comprato) {
+    p.quote.set(id, { ...(p.quote.get(id) || { q: 0, ricevuta: [] }), oggetto: comprato });
+    ricordaQuote(channel, p);
+  }
   const testo = msg.testoScritto ?? msg.text;
   const x = {
     id, nome,
@@ -316,6 +327,7 @@ function entra(channel, p, msg, say, { comando = false } = {}) {
     parole: paroleDi(testo),
     twitch: nativeInMessaggio(msg, testo),
     scelta: arenaEmote.get(channel, id),
+    oggetti: comprato?.oggetto ? [comprato.oggetto] : [],   // il motore tiene solo quelli di partenza
   };
   x.emote = emoteDi(x, p.mappe, id);
   p.combattenti.push(x);
@@ -354,11 +366,13 @@ function chiudi(channel, p) {
   p.fase = 'battaglia';
   p.seme = nuovoSeme();
   p.t0 = orologio.ora();
-  const s = A.corri(A.nuova(p.seme, p.combattenti.map((x) => ({ id: x.id })), p.regole), Infinity);
+  const s = A.corri(A.nuova(p.seme, p.combattenti.map((x) => ({ id: x.id, oggetti: x.oggetti })), p.regole), Infinity);
   p.esito = A.esito(s);
   const fra = Math.ceil(p.esito.passo * 1000 / A.PASSO);
   p.timer = orologio.dopo(() => vittoria(channel, p), fra);
   try { p.say(di(FRASI.parte, { n: p.combattenti.length })); } catch { /* niente */ }
+  const armati = p.combattenti.filter((x) => x.oggetti?.length).map((x) => `${x.nome} (${x.oggetti.join(', ')})`);
+  if (armati.length) try { p.say(di(FRASI.dallaBorsa, { elenco: elenca(armati) })); } catch { /* niente */ }
   manda(channel, { azione: 'battaglia', ora: p.t0, t0: p.t0, seme: p.seme, combattenti: p.combattenti.map(pubblico), regole: p.regole });
 }
 

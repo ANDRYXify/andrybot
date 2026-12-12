@@ -89,6 +89,7 @@
     return { x0: mx, y0: my, x1: W - mx, y1: H - my };
   }
 
+  const DI_PARTENZA = ['spada', 'scudo', 'stivali'];
   function nuova(testoSeme, combattenti, r) {
     const R = regole(r);
     const s = { a: seme(testoSeme), passo: 0, regole: R, corpi: [], oggetti: [], prossimoOggetto: Math.round(R.ogniOggetto * PASSO), corona: null, fine: null, prossimoId: 1 };
@@ -100,7 +101,8 @@
       const x = cw * gx + cw / 2 + (caso(s) - 0.5) * Math.max(0, cw - 2 * R.raggio) * 0.6;
       const y = ch * gy + ch / 2 + (caso(s) - 0.5) * Math.max(0, ch - 2 * R.raggio) * 0.6;
       const [dx, dy] = direzione(s);
-      s.corpi.push({ id: String(c.id), x, y, px: x, py: y, vx: dx * R.velocita, vy: dy * R.velocita, vita: R.vita, max: R.vita, uccisioni: 0, oggetti: [], vivo: true, fuori: -1, colpi: {} });
+      const suoi = (Array.isArray(c.oggetti) ? c.oggetti : []).filter((o, i, a) => DI_PARTENZA.includes(o) && a.indexOf(o) === i);
+      s.corpi.push({ id: String(c.id), x, y, px: x, py: y, vx: dx * R.velocita, vy: dy * R.velocita, vita: R.vita, max: R.vita, uccisioni: 0, oggetti: suoi, vivo: true, fuori: -1, colpi: {} });
     });
     return s;
   }
