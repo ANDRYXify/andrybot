@@ -307,6 +307,62 @@ stessa testata e lo stesso consenso per il lettore di Twitch (`.chiedi-b` di
 `--suacc`, `--r`, `--fd`, `--btxt`…): un tema nuovo vale anche qui senza
 toccarlo.
 
+### Due schede e una barra
+
+Chiesto così: «ad oggi è complicatissimo e controintuitivo per un utente
+gestire attacchi, scegliere o prendere l'attacco voluto in tempo reale o da
+mettere nello zaino», con Viewer Attack come esempio. Viewer Attack funziona
+perché fa una cosa per volta: una griglia di riquadri grandi (immagine, nome,
+un prezzo), comprare e lanciare separati (si compra, finisce in «i tuoi
+attacchi», da lì si lancia), e il lancio è un tocco sulla diretta. La pagina
+prima era quattro passi numerati che cambiavano numero e nome secondo
+l'accesso e la strada, con «lancia subito» nascosto sotto «compra per dopo».
+
+Adesso:
+
+- **A destra uno scaffale con due schede**, «Compra» e «I tuoi …» (col numero
+  di quelli che hai). Un riquadro: anteprima, nome, **un prezzo solo**, quello
+  che puoi spendere davvero (il tuo saldo se hai fatto l'accesso, se no il
+  primo fra euro, monete, Bit, punti); «×N» se ne hai. «I tuoi» c'è sempre
+  quando hai qualcosa, con qualunque strada: prima con `flusso: 'subito'` la
+  pagina nascondeva lo zaino anche a chi ci aveva dentro qualcosa.
+- **Sotto la diretta una barra d'azione**, sempre nello stesso posto: il
+  colpo scelto, una riga sola che dice cosa fare o perché non si può, e i
+  tasti. Sul telefono, con un colpo scelto, la barra resta fissa in fondo
+  allo schermo: prima «Lancia» finiva sotto la chat e sotto tutto l'elenco.
+- **Un tocco su un riquadro decide l'azione**, senza passi:
+  - in «I tuoi»: mira, poi «Lancia»;
+  - in «Compra», con l'accesso, la strada `zaino` e un colpo che si tiene:
+    «Compra · 50 Bit». Comprato, la pagina passa da sola a «I tuoi» col colpo
+    pronto: tocchi la diretta e lanci;
+  - negli altri casi (senza accesso, strada `subito`, colpo che non si tiene):
+    mira, poi «Lancia · 50 Bit» col saldo o «Paga e lancia» col codice.
+- **Ogni tasto spento ha il suo perché nella barra**: diretta spenta, in
+  pausa, «non riceve colpi adesso» (l'overlay non c'è: la parola «overlay»
+  allo spettatore non dice niente), punto protetto, «puoi lanciare di nuovo
+  fra 20 s», «ti mancano 20 Bit».
+- **Il pagamento col codice sta nella barra**: il codice, il primo modo di
+  pagare, e gli altri dentro «Altri modi di pagare», invece del muro di
+  istruzioni di prima.
+- **Saldi, «I tuoi» e lo stato della diretta si aggiornano da soli** ogni 15
+  secondi: un cheer o un premio riscattato si vedono senza ricaricare.
+- **Comprare è sempre libero**: l'attesa fra due colpi (`attesaSec`) e il
+  tetto al minuto (`alMinuto`) proteggono la diretta, quindi valgono per
+  lanciare. Un acquisto per dopo non li tocca (`colpi-servizio.js`, `mira`;
+  `registro.aperteDa` conta solo i lanci): «compro e lo lancio subito» non si
+  sente più dire «riprova fra 30 s».
+
+### La parola
+
+«Pew» è il nome della funzione; come la pagina chiama la cosa che si lancia lo
+decide lo streamer (`colpi.parola`: `uno`, `tanti`, `genere`), nella carta «La
+pagina»: «pew», «attacco», «torta». Vuota, la pagina dice «colpo», «hit» o
+«golpe» nella lingua di chi legge; scritta, usa quella in tutte le lingue.
+`parole(lingua, parola)` in `colpi-pagina.js` ne ricava articoli e accordi
+(il/lo/l'/la, un/uno/un'/una, i/gli/le, «comparso» o «comparsa»; el/la in
+spagnolo; a/an in inglese), e ogni testo della pagina la usa al posto di
+«colpo». Un test fallisce se un testo nomina «colpo» scritto a mano.
+
 ## L'indirizzo corto (`pew.<dominio>/<canale>`)
 
 Come `negozio` e `telegram`: il nome sta nel Caddyfile (validato con Caddy vero
@@ -635,13 +691,9 @@ lancia» resta, come tasto a sé: è la strada di prima (mira, paga, parte).
   spento»). Una configurazione salvata prima, senza `flusso`, prende la strada
   di serie: lo chiede chi ha la pagina. Un colpo che lo streamer non vuole
   nello zaino (`voce.zaino.modo = 'no'`) si compra solo «compra e lancia».
-- **La pagina**, con la strada `zaino`: «Scegli il colpo», «Compralo» (i saldi
-  in un tocco, gli altri modi col codice: tutto finisce nello zaino; e il
-  tasto a sé «Compra e lancia»), «Mira e lancia» (si apre dallo zaino, o da
-  «Compra e lancia»), e «Paga» solo per «compra e lancia» col codice. I numeri
-  dei passi sono quelli dei passi che si vedono, in ordine: con la strada
-  `subito` il passo «Compralo» non c'è e la mira è il 2. Lo zaino sta in
-  cima: ogni colpo ha il suo «Lancia».
+- **La pagina**: due schede, «Compra» e «I tuoi», e una barra d'azione sotto
+  la diretta (vedi «Due schede e una barra»). Lo zaino della pagina è la
+  scheda «I tuoi».
 - **Senza accesso** lo zaino non c'è (è di qualcuno): «Compralo» dice di
   entrare con Twitch o Kick, e «Compra e lancia» funziona col codice come
   prima.

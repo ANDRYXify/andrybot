@@ -61,6 +61,15 @@ comandi diversi da quelli della riga italiana.
   en> The item goes into the bag and is used when joining, one per match; if the match isn't played it comes back. You choose which items to sell, at what price and how many, and you can switch it off in the arena rules.
   es> Las monedas tienen un motivo más
   es> El objeto va a la bolsa y se usa al entrar, uno por partida; si la partida no se juega vuelve. Tú eliges qué objetos vender, a qué precio y cuántos, y lo apagas en las reglas de la arena cuando quieras.
+- [importante] La pagina di Pew è rifatta: chi guarda sceglie, tocca la diretta e lancia da una barra sotto il video, e quelli che ha comprato li ritrova in una scheda sua. [vai: colpi]
+  en: The Pew page has been redone: viewers pick, tap the stream and launch from a bar under the video, and what they bought waits for them in a tab of its own.
+  es: La página de Pew está rehecha: quien mira elige, toca el directo y lanza desde una barra bajo el vídeo, y lo que compró lo encuentra en una pestaña propia.
+  > Comprare e lanciare sono due cose
+  > Si compra quando si vuole, anche più di uno, e si lancia dopo con un tocco: l'attesa e il tetto al minuto valgono solo per il lancio. Sulla pagina i colpi si chiamano con la parola che scegli tu, con gli articoli giusti.
+  en> Buying and launching are two things
+  en> Viewers buy whenever they like, even several, and launch later with one tap: the wait and the per-minute cap only apply to launching. On the page they're called by the word you choose, with the right articles.
+  es> Comprar y lanzar son dos cosas
+  es> Se compra cuando se quiere, también varios, y se lanza después con un toque: la espera y el tope por minuto solo valen para lanzar. En la página se llaman con la palabra que eliges tú, con los artículos correctos.
 
 ## 2026-12-11
 

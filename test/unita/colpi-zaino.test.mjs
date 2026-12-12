@@ -207,3 +207,23 @@ test('«inattivo»: ogni acquisto e ogni lancio tengono vivi tutti i colpi dello
   b.s.daMonete(c, { id: compra(b, c).mira.id, user: 'marta' });
   assert.equal(b.s.zainoDi(c, '21')[0]?.quanti, 1, 'un acquisto nuovo non resuscita quelli scaduti');
 });
+
+// Comprare non tocca lo schermo: l'attesa fra due colpi e il tetto al minuto
+// valgono per lanciare. «Compro e lo lancio subito» non si sente dire «riprova».
+test('comprare e\' sempre libero: l\'attesa e il tetto al minuto valgono solo per lanciare', () => {
+  const b = banco();
+  b.cfg.attesaSec = 30; b.cfg.alMinuto = 1;
+  const c = login();
+  points.dai(c, 'marta', 1000);
+  const p = creaPortaColpi({ servizio: b.s, registro: registroColpi, streamers: { get: () => ({ settings: { colpi: b.cfg } }) },
+    effettoDi: () => ({ tipo: 'immagine', file: 'p.png' }), mezziEuro: () => [], apriPagamento: async () => ({}), inOnda: () => true, overlay: () => true, ora: b.ora });
+  const io = { id: '21', login: 'marta', nome: 'Marta' };
+  for (let i = 0; i < 3; i++) assert.equal(p.lancia(c, { voce: 'pomodoro', con: 'monete', dopo: true }, 'ip', io).ok, true, `il ${i + 1}° acquisto passa`);
+  const primo = p.lancia(c, { voce: 'pomodoro', con: 'zaino', x: 30, y: 30 }, 'ip', io);
+  assert.equal(primo.ok, true, 'e subito dopo si lancia');
+  assert.equal(p.lancia(c, { voce: 'pomodoro', con: 'zaino', x: 40, y: 40 }, 'ip', io).motivo, 'attesa', 'il secondo lancio aspetta');
+  b.avanti(31_000);
+  assert.equal(p.lancia(c, { voce: 'pomodoro', con: 'zaino', x: 40, y: 40 }, 'ip', io).motivo, 'troppi', 'e il tetto al minuto conta i lanci');
+  b.avanti(60_000);
+  assert.equal(p.lancia(c, { voce: 'pomodoro', con: 'zaino', x: 40, y: 40 }, 'ip', io).ok, true);
+});

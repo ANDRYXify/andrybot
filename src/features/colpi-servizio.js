@@ -160,11 +160,13 @@ export function creaServizioColpi({ registro, effects, effettoDi, impostazioni, 
     const punto = dopo ? { ok: true, x: 50, y: 50 } : puntoBuono(cfg, x, y);
     if (!punto.ok) return { ok: false, motivo: punto.motivo };
     const adesso = ora();
-    // le chiavi dell'attesa: l'indirizzo, la persona; la piu' recente comanda
-    const chiavi = (Array.isArray(chiave) ? chiave : [chiave]).map((c) => ch + '|' + String(c || ''));
+    // le chiavi dell'attesa: l'indirizzo, la persona; la piu' recente comanda.
+    // L'attesa e il tetto al minuto proteggono la diretta, quindi valgono per
+    // lanciare: comprare per dopo non tocca lo schermo, ed e' sempre libero.
+    const chiavi = dopo ? [] : (Array.isArray(chiave) ? chiave : [chiave]).map((c) => ch + '|' + String(c || ''));
     const prima = Math.max(0, ...chiavi.map((k) => ultimaDi.get(k) || 0));
-    if (cfg.attesaSec && adesso - prima < cfg.attesaSec * 1000) return { ok: false, motivo: 'attesa', fraSec: Math.ceil((prima + cfg.attesaSec * 1000 - adesso) / 1000) };
-    if (registro.aperteDa(ch, adesso - 60_000) >= cfg.alMinuto) return { ok: false, motivo: 'troppi' };
+    if (!dopo && cfg.attesaSec && adesso - prima < cfg.attesaSec * 1000) return { ok: false, motivo: 'attesa', fraSec: Math.ceil((prima + cfg.attesaSec * 1000 - adesso) / 1000) };
+    if (!dopo && registro.aperteDa(ch, adesso - 60_000) >= cfg.alMinuto) return { ok: false, motivo: 'troppi' };
     const m = {
       id: randomBytes(9).toString('hex'), login: ch, voce: voce.id, comando: voce.comando, nome: voce.nome,
       x: punto.x, y: punto.y, scala: voce.scala, chi: cfg.conNome ? nomeChi(chi) : '',

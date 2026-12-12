@@ -28327,6 +28327,14 @@ function pannelloColpi() {
       <input type="text" id="cl-titolo" maxlength="80" value="${esc(c.titolo || '')}" placeholder="${esc(L('Colpisci la diretta di ', 'Hit the stream of ', 'Golpea el directo de ') + (stato.user?.display || stato.user?.login || ''))}">
       <label class="campo spazio-sopra" for="cl-dida">${L('Sottotitolo', 'Subtitle', 'Subtítulo')}</label>
       <input type="text" id="cl-dida" maxlength="200" value="${esc(c.dida || '')}" placeholder="${esc(L('Scegli un effetto, mira un punto della diretta e fallo comparire lì.', 'Pick an effect, aim at a spot on the stream and make it appear there.', 'Elige un efecto, apunta a un punto del directo y haz que aparezca ahí.'))}">
+      <fieldset class="spazio-sopra cl-parola"><legend class="campo">${L('Come li chiami sulla pagina', 'What you call them on the page', 'Cómo los llamas en la página')}</legend>
+        <div class="riga-flessibile">
+          <label class="cresce">${L('Uno', 'One', 'Uno')}<input type="text" id="cl-parola-uno" maxlength="30" value="${esc(c.parola?.uno || '')}" placeholder="${esc(L('colpo', 'hit', 'golpe'))}"></label>
+          <label class="cresce">${L('Tanti', 'Many', 'Varios')}<input type="text" id="cl-parola-tanti" maxlength="30" value="${esc(c.parola?.tanti || '')}" placeholder="${esc(L('colpi', 'hits', 'golpes'))}"></label>
+          <label>${L('Si dice', 'Gender', 'Se dice')}<select id="cl-parola-genere"><option value="m"${c.parola?.genere === 'f' ? '' : ' selected'}>${L('il, un', 'masculine', 'el, un')}</option><option value="f"${c.parola?.genere === 'f' ? ' selected' : ''}>${L('la, una', 'feminine', 'la, una')}</option></select></label>
+        </div>
+        <p class="suggerimento">${L('Vuoti, la pagina dice «colpo» nella lingua di chi la apre. Scritti, la pagina usa la tua parola in tutte le lingue: «pew», «attacco», «torta». Il genere serve agli articoli in italiano e in spagnolo.', 'Empty, the page says “hit” in the reader’s language. Filled in, the page uses your word in every language: “pew”, “attack”, “pie”. The gender is for the articles in Italian and Spanish.', 'Vacíos, la página dice «golpe» en el idioma de quien la abre. Rellenos, la página usa tu palabra en todos los idiomas: «pew», «ataque», «tarta». El género sirve para los artículos en italiano y en español.')}</p>
+      </fieldset>
       <div class="riga-check spazio-sopra"><input type="checkbox" id="cl-slogan-acceso" ${c.sloganAcceso !== false ? 'checked' : ''}><label for="cl-slogan-acceso">${L('Lo slogan sotto il sottotitolo', 'The slogan under the subtitle', 'El eslogan bajo el subtítulo')}</label></div>
       <input type="text" id="cl-slogan" aria-label="${esc(L('Lo slogan', 'The slogan', 'El eslogan'))}" maxlength="120" value="${esc(c.slogan || '')}" placeholder="${esc(L('Perché pewpew is the new ka-chow', 'Because pewpew è il nuovo ka-chow', 'Porque pewpew is the new ka-chow'))}">
       <p class="suggerimento">${L('Lasciali vuoti per quelli di serie, che ognuno legge nella sua lingua (italiano, inglese o spagnolo). Quello che scrivi tu si legge così com\'è. Si salvano col tasto «Salva» delle regole.', 'Leave them empty for the default ones, which everyone reads in their language (Italian, English or Spanish). What you write is shown as it is. They are saved with the «Save» button in the rules.', 'Déjalos vacíos para los de serie, que cada uno lee en su idioma (italiano, inglés o español). Lo que escribes tú se lee tal cual. Se guardan con el botón «Guardar» de las reglas.')}</p>
@@ -28898,6 +28906,7 @@ function _clLeggi() {
     premiModo: document.getElementById('cl-premi-modo')?.value || 'auto',
     titolo: (document.getElementById('cl-titolo')?.value || '').trim(),
     dida: (document.getElementById('cl-dida')?.value || '').trim(),
+    parola: { uno: (document.getElementById('cl-parola-uno')?.value || '').trim(), tanti: (document.getElementById('cl-parola-tanti')?.value || '').trim(), genere: document.getElementById('cl-parola-genere')?.value === 'f' ? 'f' : 'm' },
     annuncio: {
       attivo: !!document.getElementById('cl-an-attivo')?.checked,
       ogniMin: Number(document.getElementById('cl-an-ogni')?.value) || 20,

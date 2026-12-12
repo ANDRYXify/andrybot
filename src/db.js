@@ -3546,7 +3546,8 @@ export const registroColpi = {
   svuota(id) { return db.prepare("UPDATE colpi SET versati=0 WHERE id=? AND stato='scaduta' AND versati>0").run(String(id)).changes > 0; },
   // quante mire ha aperto questo canale nell'ultimo minuto, e quante da quella stessa persona
   // (le presenze no: un raid che si presenta non toglie il posto a chi paga)
-  aperteDa(login, da) { return db.prepare("SELECT COUNT(*) AS n FROM colpi WHERE login=? AND creata>=? AND metodo<>'presenza'").get(String(login).toLowerCase(), da).n; },
+  // i lanci aperti dal momento dato: un acquisto per dopo non e' un lancio
+  aperteDa(login, da) { return db.prepare("SELECT COUNT(*) AS n FROM colpi WHERE login=? AND creata>=? AND metodo<>'presenza' AND dopo=0").get(String(login).toLowerCase(), da).n; },
   presenzeDa(login, da) { return db.prepare("SELECT COUNT(*) AS n FROM colpi WHERE login=? AND creata>=? AND metodo='presenza'").get(String(login).toLowerCase(), da).n; },
   ultimi(login, n = 30) { return db.prepare("SELECT * FROM colpi WHERE login=? AND stato IN ('pagata','sparata','rimborsata','zaino') ORDER BY pagata_at DESC LIMIT ?").all(String(login).toLowerCase(), Math.max(1, Math.min(200, n | 0))).map((r) => this._leggi(r)); },
   pulisci(ora = now()) {

@@ -68,6 +68,14 @@ function zona(z) {
   return { x, y, w: Math.min(w, 100 - x), h: Math.min(h, 100 - y) };
 }
 
+// La parola dello streamer: singolare, plurale (se manca, uguale al singolare)
+// e genere, che serve agli articoli in italiano e in spagnolo.
+function normParola(p) {
+  const x = p && typeof p === 'object' ? p : {};
+  const uno = testo(x.uno, 30);
+  return { uno, tanti: testo(x.tanti, 30) || uno, genere: x.genere === 'f' ? 'f' : 'm' };
+}
+
 export function normalizza(cfg) {
   const o = cfg && typeof cfg === 'object' ? cfg : {};
   const usati = new Set(), voci = [];
@@ -114,6 +122,9 @@ export function normalizza(cfg) {
     // il titolo e il sottotitolo della pagina, se lo streamer li scrive; vuoti, quelli di serie nella lingua di chi legge
     titolo: testo(o.titolo, 80),
     dida: testo(o.dida, 200),
+    // come lo streamer chiama un colpo sulla pagina (docs/COLPI.md, «La parola»):
+    // «pew», «attacco», «torta». Vuota, quella di serie nella lingua di chi legge
+    parola: normParola(o.parola),
     // lo slogan sotto il sottotitolo (docs/COLPI.md, «Lo slogan»): acceso di
     // serie; vuoto, quello di serie nella lingua di chi legge
     sloganAcceso: o.sloganAcceso !== false,
