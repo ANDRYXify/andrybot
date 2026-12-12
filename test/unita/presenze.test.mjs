@@ -166,3 +166,14 @@ test('la presenza dichiarata (Pewpewify): conta al giro dopo senza aspettare due
   e = p.giroDiretta(C2, { streamId: 'nuova', chatters: [], ora: D0 + GIORNO + 12 * MIN + p.DICHIARATA_MS + 1 });
   assert.deepEqual(e.presenze, [], 'una dichiarazione vecchia di piu\' di due giri non conta piu\'');
 });
+
+// Con l'attività del rapporto (docs/RAPPORTO.md, «A attività finita») e' lei a
+// dire se e' la stessa diretta: la mezz'ora fissa non conta piu'.
+test('con l\'id dell\'attività la diretta la decide l\'attività, non la mezz\'ora', () => {
+  const a = p.direttaDelGiro(null, { streamId: 'att:1', ora: T0, decisa: true });
+  const b = p.direttaDelGiro(a, { streamId: 'att:1', ora: T0 + 45 * MIN, decisa: true });
+  assert.equal(b.nuova, false, 'dopo 45 minuti di pausa, se l\'attività e\' la stessa, la diretta e\' la stessa');
+  const c = p.direttaDelGiro(b, { streamId: 'att:2', ora: T0 + 50 * MIN, decisa: true });
+  assert.equal(c.nuova, true, 'un\'attività nuova e\' una diretta nuova anche dopo cinque minuti');
+  assert.equal(c.precedente, 'att:1');
+});

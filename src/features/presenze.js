@@ -106,12 +106,14 @@ const ordinale = (n) => `${n}ª`;
 const giri = new Map();
 
 // Qual e' la diretta di questo giro: quella corrente, o una nuova. Pura sui
-// dati che riceve; scrive solo lo stato del canale.
-export function direttaDelGiro(prima, { streamId = '', ora = Date.now() } = {}) {
+// dati che riceve; scrive solo lo stato del canale. Con `decisa` l'id e'
+// l'attività del rapporto (docs/RAPPORTO.md, «A attività finita»): e' gia' lei
+// a sapere se una ripartenza e' la stessa diretta, e la mezz'ora non conta.
+export function direttaDelGiro(prima, { streamId = '', ora = Date.now(), decisa = false } = {}) {
   const d = prima || { corrente: '', corrente_ts: 0, precedente: '', ultimo_tick: 0 };
   const id = String(streamId || '');
   const buco = ora - (d.ultimo_tick || 0);
-  const nuova = !d.corrente || (id !== d.corrente && buco >= RIPRESA_MS) || (!id && buco >= RIPRESA_MS);
+  const nuova = !d.corrente || (decisa && id ? id !== d.corrente : (id !== d.corrente && buco >= RIPRESA_MS) || (!id && buco >= RIPRESA_MS));
   if (nuova) return { corrente: id || ('t' + ora), corrente_ts: ora, precedente: d.corrente || '', ultimo_tick: ora, nuova: true };
   return { ...d, ultimo_tick: ora, nuova: false };
 }
@@ -149,13 +151,13 @@ export function dichiara(channel, user, { ora = Date.now() } = {}) {
 // Chiamata dal giro delle ore guardate (ogni cinque minuti, solo in diretta) con
 // la stessa lista di chi e' in chat. Ritorna chi e' diventato presente in questo
 // giro e chi ha toccato un traguardo.
-export function giroDiretta(channel, { streamId = '', chatters = [], ora = Date.now() } = {}) {
+export function giroDiretta(channel, { streamId = '', chatters = [], ora = Date.now(), decisa = false } = {}) {
   const ch = norm(channel);
   const esito = { diretta: '', nuova: false, presenze: [], traguardi: [] };
   if (!ch) return esito;
   const c = cfg(ch);
   if (!c.attivo) return esito;
-  const d = direttaDelGiro(store.diretta(ch), { streamId, ora });
+  const d = direttaDelGiro(store.diretta(ch), { streamId, ora, decisa });
   store.setDiretta(ch, d);
   esito.diretta = d.corrente; esito.nuova = d.nuova;
   if (d.nuova) giri.delete(ch);

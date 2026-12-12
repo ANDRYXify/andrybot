@@ -20,7 +20,7 @@ const MOD = leggi('src/features/modules.js');
 
 test('il bot: stesso giro delle ore, saluto al messaggio, comandi nel vaglio', () => {
   const tick = BOT.slice(BOT.indexOf('async _tickWatchtime() {'), BOT.indexOf('  _giro() {'));
-  assert.ok(tick.includes('presenze.giroDiretta(login, { streamId: diretta.corrente, chatters: presenti, ora })'), 'la lista di chi c\'e\' e\' la stessa delle ore e delle monete, nessuna chiamata in piu\'');
+  assert.ok(tick.includes('presenze.giroDiretta(login, { streamId: diretta.corrente, chatters: presenti, ora, decisa: !!attivita })'), 'la lista di chi c\'e\' e\' la stessa delle ore e delle monete, nessuna chiamata in piu\'');
   assert.ok(tick.includes('watchtime.accredita(login, presenti, passoSec);') && tick.includes('games.giroMonete(login, presenti,'), 'una lista sola per i tre giri');
   assert.ok(tick.includes('for (const t of presenze.annunciDi(login, esito)) this._direAllaSerata(login, t, { suTwitch: !!stream });'), 'i traguardi nelle chat in onda');
   const msg = BOT.slice(BOT.indexOf('_elaboraMessaggio(login, msg, onMessage, parla'), BOT.indexOf('const suo = personalizzati.suoComando(login, msg.text);'));

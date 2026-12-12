@@ -95,7 +95,7 @@ export default {
     { p: ['È quello che mandi a un marchio quando proponi una collaborazione, o quando te la chiedono, fatto come un curriculum: chi sei, i tuoi numeri, i lavori che hai fatto, i marchi con cui hai lavorato, cosa offri e come scriverti. Sta su una, due o tre pagine. Esce in PDF, dove ogni link si apre con un clic e il testo si seleziona e si cerca, o in PNG.'] },
     { h3: 'Da dove vengono i numeri' },
     { ul: [
-      '<strong>Dalle tue dirette degli ultimi 30 giorni</strong>, quelle concluse: il bot le segue mentre sei in onda e a fine serata ne scrive il rapporto. Sono gli stessi numeri della scheda Dirette.',
+      '<strong>Dalle tue dirette degli ultimi 30 giorni</strong>, quelle concluse: il bot le segue mentre sei in onda e a fine diretta ne scrive il rapporto. Sono gli stessi numeri della scheda Dirette.',
       '<strong>Gli spettatori in media</strong> sono pesati sul tempo: una diretta di sei ore conta sei volte una di un\'ora.',
       '<strong>Il picco</strong> è il massimo di spettatori in una diretta del periodo.',
       '<strong>Le persone in chat</strong> sono quelle diverse che hanno scritto almeno una volta, tu escluso.',
@@ -104,7 +104,7 @@ export default {
     ] },
     { p: [
       'Sotto i numeri c\'è sempre scritto di quale periodo sono, chi li ha misurati e quando. I numeri non si cambiano a mano: puoi solo scegliere quali mostrare.',
-      'Con meno di tre dirette nel periodo i numeri delle dirette non escono, e sotto la scheda c\'è scritto quante ne mancano: tre serate sono il minimo per dire qualcosa di vero.',
+      'Con meno di tre dirette nel periodo i numeri delle dirette non escono, e sotto la scheda c\'è scritto quante ne mancano: tre dirette sono il minimo per dire qualcosa di vero.',
     ] },
     { h3: 'Le sezioni' },
     { p: ['Il kit è fatto di sezioni, nell\'ordine in cui si leggono. Ogni sezione si apre, si riempie, si sposta su o giù, si nasconde, e quasi tutte possono stare a tutta riga o a metà: due sezioni a metà una dopo l\'altra stanno affiancate. Il titolo di ogni sezione si può riscrivere.'] },

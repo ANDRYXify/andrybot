@@ -21,10 +21,10 @@ test('il bot: apre all\'online, misura a ogni giro, chiude, salva sempre e poi m
   const live = BOT.slice(BOT.indexOf("_setLive(login, isLive, data, fonte = 'evento', piattaforma = 'twitch') {"), BOT.indexOf('_rapportoDiretta(login) {'));
   assert.ok(live.includes("rapporto.apri(ch, { inizio: Date.parse(data?.started_at) || 0, piattaforma: 'twitch' });"));
   // LA SERATA E' DEL CANALE: si chiude con l'ultima piattaforma in onda, non con Twitch
-  assert.ok(live.includes("rapporto.chiudiPiattaforma(ch, 'twitch');\n      if (!this._inOndaAltrove(ch).length) this._rapportoDiretta(ch).catch("), 'Twitch finita con Kick ancora in onda non chiude la serata');
+  assert.ok(live.includes("rapporto.chiudiPiattaforma(ch, 'twitch');\n      if (this._inOndaAltrove(ch).length) this._chiudiAvvisi(ch);\n      else this._attivitaFerma(ch);"), 'Twitch finita con Kick ancora in onda non chiude l\'attività');
   const altrove = BOT.slice(BOT.indexOf('  async _setLiveAltrove('), BOT.indexOf('  async _giroKick('));
   assert.ok(altrove.includes('rapporto.apri(ch, { inizio: da, piattaforma });') && altrove.includes('if (stato.live) rapporto.apri(ch, { inizio, piattaforma });'), 'Kick apre la sua parte della serata, anche dopo un riavvio');
-  assert.ok(altrove.includes('rapporto.chiudiPiattaforma(ch, piattaforma);') && altrove.includes('if (!this.inOnda(ch)) await this._rapportoDiretta(ch).catch('), 'e la chiude, e il rapporto parte solo se non resta nessuno in onda');
+  assert.ok(altrove.includes('rapporto.chiudiPiattaforma(ch, piattaforma);') && altrove.includes('if (this.inOnda(ch)) await this._chiudiAvvisiAltrove(ch, piattaforma);\n    else await this._attivitaFerma(ch);'), 'e la chiude, e l\'attività finisce solo se non resta nessuno in onda');
   // gli spettatori di Kick dal suo giro, passando dalla vista di Kick (una sola,
   // la aggiorna anche l'evento dei metadati, che pero' il numero non lo porta)
   assert.ok(BOT.includes('if (c.live) this._vistaKick(login, { spettatori: c.spettatori });'), 'gli spettatori di Kick dal suo giro');
@@ -36,8 +36,10 @@ test('il bot: apre all\'online, misura a ogni giro, chiude, salva sempre e poi m
   // Chiedere i titoli delle clip a Twitch ha reso il rapporto una cosa che
   // aspetta: percio' parte e si lascia andare, e un errore suo non puo' fermare
   // il resto di quello che succede quando una diretta finisce.
-  assert.match(live, /this\._rapportoDiretta\(ch\)\.catch\(/,
-    'il rapporto parte a diretta finita, e se qualcosa va storto non trascina giu\' il resto');
+  const fine = BOT.slice(BOT.indexOf('  async _fineAttivita(ch) {'), BOT.indexOf('  async _chiudiAvvisiSpenti(ch) {'));
+  assert.ok(fine.includes('const scritto = this._rapportoDiretta(ch);') && /\} catch \(e\) \{ log\.error\(`fine attività/.test(fine),
+    'il rapporto parte a attività finita, e se qualcosa va storto non trascina giu\' il resto');
+  assert.match(BOT, /\} catch \(e\) \{ log\.debug\(`#\$\{login\} rapporto:`, e\?\.message \|\| e\); return false; \}/, 'il rapporto stesso non lancia');
   assert.ok(BOT.includes('rapporto.osservaGiro(login, { spettatori: stream.viewer_count, categoria: stream.game_name });'), 'gli spettatori e la categoria dallo stesso giro delle ore');
   const f = BOT.slice(BOT.indexOf('_rapportoDiretta(login) {'), BOT.indexOf('_reagisciAllaDiretta(login, isLive) {'));
   assert.ok(f.includes('const id = rapporti.salva(login, { inizio: chiuso.inizio, fine: chiuso.fine, dati });'), 'il rapporto resta, sempre');

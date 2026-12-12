@@ -314,6 +314,7 @@ export class BotManager {
     this._liveState = new Map();     // login → bool: se lo streamer è in live adesso
     this._diretteDelGiro = new Map(); // login → la diretta del giro delle ore (presenze.direttaDelGiro)
     this._statoDiretta = new Map();  // login → { live, visto, assenze }: i segnali delle due fonti (stato-diretta.js)
+    this._sveglieAttivita = new Map(); // login → timer: lo scadere dell'attesa di un'attività in pausa (rapporto.js)
     // La pubblicità, per canale: {prossima, letto, dettoPer, ultimaPausa,
     // secondi, finisceA, dettoDopo}. Sta in memoria e non su disco apposta: è
     // lo stato di una pausa che dura minuti, e un riavvio nel mezzo la fa
@@ -603,6 +604,12 @@ export class BotManager {
     // la sua sveglia all'istante fissato: il giro lo troverebbe solo dopo aver
     // visto la diretta, e per allora l'istante puo' essere passato.
     for (const r of statoVivo.tutti('pubblicita-lancio')) if (streamers.get(r.channel)) this._statoPubblicita(r.channel);
+    // Le attività rimaste aperte all'ultimo spegnimento: se la diretta c'e'
+    // ancora il primo giro le riprende, se no allo scadere scrivono il rapporto.
+    for (const ch of rapporto.ripristinaTutte()) {
+      if (streamers.get(ch)) this._sveglia(ch);
+      else rapporto.chiudi(ch);
+    }
     log.info('SocialBot avviato');
   }
 
@@ -962,8 +969,11 @@ export class BotManager {
         // direttaDelGiro): entro mezz'ora e' la stessa, anche se cambia la
         // piattaforma (Twitch finisce, Kick continua). Cosi' il tetto delle
         // monete e la presenza alla diretta parlano della stessa diretta.
-        const candidata = stream?.id || ('kick:' + (statoVivo.leggi(login, 'diretta:kick')?.da || ''));
-        const diretta = presenze.direttaDelGiro(this._diretteDelGiro.get(login), { streamId: candidata, ora });
+        // In modalità attività la diretta e' l'attività del rapporto: una
+        // ripartenza dentro l'attesa non fa una presenza in piu'.
+        const attivita = rapporto.cfg(login).quando === 'attivita' ? rapporto.idAttivita(login) : '';
+        const candidata = attivita || stream?.id || ('kick:' + (statoVivo.leggi(login, 'diretta:kick')?.da || ''));
+        const diretta = presenze.direttaDelGiro(this._diretteDelGiro.get(login), { streamId: candidata, ora, decisa: !!attivita });
         this._diretteDelGiro.set(login, diretta);
         watchtime.accredita(login, presenti, passoSec);
         // Stesso giro, stessa lista: le monete di presenza non costano
@@ -973,7 +983,7 @@ export class BotManager {
         // Diretta dopo diretta: chi c'e' per due giri e' presente a questa
         // diretta e la sua serie cresce. Stessa lista, e ai traguardi una riga.
         try {
-          const esito = presenze.giroDiretta(login, { streamId: diretta.corrente, chatters: presenti, ora });
+          const esito = presenze.giroDiretta(login, { streamId: diretta.corrente, chatters: presenti, ora, decisa: !!attivita });
           for (const t of presenze.annunciDi(login, esito)) this._direAllaSerata(login, t, { suTwitch: !!stream });
         } catch (e) { log.debug(`#${login} serie di presenze:`, e?.message || e); }
       } catch (e) { log.debug(`#${login} ore:`, e?.message || e); }
@@ -2122,6 +2132,7 @@ export class BotManager {
     // riavvio non lasciava NESSUN rapporto — alla chiusura non c'era niente da
     // chiudere, e quella serata spariva. Percio' la contabilità si fa sempre, e
     // prima: aprirla due volte non la ricomincia.
+    const ripresa = isLive && prev === false && !this._inOndaAltrove(ch).length && this._attivitaRiparte(ch);
     if (isLive) rapporto.apri(ch, { inizio: Date.parse(data?.started_at) || 0, piattaforma: 'twitch' });
     // Primo rilevamento (bot appena avviato): NON è una transizione vera, e
     // gli eventi della diretta (alert, overlay, storia) non ripartono. L'AVVISO
@@ -2137,16 +2148,18 @@ export class BotManager {
     const ev = { channel: ch, type: isLive ? 'stream.online' : 'stream.offline', data: data || {} };
     this._dispatchEvent(ev);
     if (isLive) {
-      this._annunciaTwitch(ch, data).catch((e) => log.error(`avviso live #${ch}:`, e?.message || e));
-      this._storiaDellaDiretta(ch).catch((e) => log.error(`storia della diretta #${ch}:`, e?.message || e));
+      // una ripartenza dentro l'attività non si riannuncia, salvo che lo streamer lo voglia
+      if (!ripresa || rapporto.cfg(ch).riannuncia) {
+        this._annunciaTwitch(ch, data).catch((e) => log.error(`avviso live #${ch}:`, e?.message || e));
+        this._storiaDellaDiretta(ch).catch((e) => log.error(`storia della diretta #${ch}:`, e?.message || e));
+      }
+      if (!ripresa) this._reagisciAllaDiretta(ch, true);   // lei se ne accorge e ti scrive
     } else {
-      this._chiudiAvvisi(ch);
-      this._scalaVipDiretta(ch);
-      // la serata finisce con l'ultima piattaforma, non con Twitch
+      // l'attività finisce con l'ultima piattaforma, non con Twitch
       rapporto.chiudiPiattaforma(ch, 'twitch');
-      if (!this._inOndaAltrove(ch).length) this._rapportoDiretta(ch).catch((e) => log.error(`rapporto #${ch}:`, e?.message || e));
+      if (this._inOndaAltrove(ch).length) this._chiudiAvvisi(ch);
+      else this._attivitaFerma(ch);
     }
-    this._reagisciAllaDiretta(ch, isLive);   // lei se ne accorge e ti scrive (presente/consapevole)
   }
 
   // LA DIRETTA FUORI DA TWITCH (docs/PIATTAFORME.md, «La diretta su Kick»).
@@ -2186,29 +2199,33 @@ export class BotManager {
       // la fine detta dalla piattaforma chiude quello che di lei e' rimasto
       // aperto anche se qui non risultava in onda: chiudere due volte non
       // costa niente, un avviso «e' in diretta» lasciato aperto si'
-      else if (fonte === 'evento') await this._chiudiAvvisiAltrove(ch, piattaforma);
+      // (non durante l'attesa di un'attività: lì l'avviso resta su per chi arriva)
+      else if (fonte === 'evento' && !rapporto.inPausa(ch)) await this._chiudiAvvisiAltrove(ch, piattaforma);
       return;
     }
     const serataPrima = this._liveState?.get(ch) === true || this._inOndaAltrove(ch).length > 0;
     if (stato.live) {
       const da = inizio || Date.now();
       statoVivo.scrivi(ch, 'diretta:' + piattaforma, { live: true, da });
+      const ripresa = !serataPrima && this._attivitaRiparte(ch);
+      const annuncia = !ripresa || rapporto.cfg(ch).riannuncia;
       this._scriviInOnda();
       rapporto.apri(ch, { inizio: da, piattaforma });
       // l'id della diretta e' il suo inizio: l'evento e il giro dicono lo
       // stesso, e lo stesso avviso non parte due volte
-      try {
+      if (annuncia) try {
         const d = avvisi.diretta({ piattaforma, login: ch, titolo: data?.titolo || '', id: String(inizio || data?.titolo || da) });
         if (d) await this.annunciaDiretta(d);
       } catch (e) { log.error(`avviso live ${piattaforma} #${ch}:`, e?.message || e); }
-      if (!serataPrima) this._storiaDellaDiretta(ch).catch((e) => log.error(`storia della diretta #${ch}:`, e?.message || e));
+      if (!serataPrima && annuncia) this._storiaDellaDiretta(ch).catch((e) => log.error(`storia della diretta #${ch}:`, e?.message || e));
+      if (!serataPrima && !ripresa) this._reagisciAllaDiretta(ch, true);
       return;
     }
     statoVivo.togli(ch, 'diretta:' + piattaforma);
     this._scriviInOnda();
     rapporto.chiudiPiattaforma(ch, piattaforma);
-    await this._chiudiAvvisiAltrove(ch, piattaforma);
-    if (!this.inOnda(ch)) await this._rapportoDiretta(ch).catch((e) => log.error(`rapporto #${ch}:`, e?.message || e));
+    if (this.inOnda(ch)) await this._chiudiAvvisiAltrove(ch, piattaforma);
+    else await this._attivitaFerma(ch);
   }
   async _chiudiAvvisiAltrove(ch, piattaforma) {
     try {
@@ -2360,7 +2377,9 @@ export class BotManager {
   async _rapportoDiretta(login) {
     try {
       const chiuso = rapporto.chiudi(login);
-      if (!chiuso) return;
+      if (!chiuso) return false;
+      // sotto la soglia e' una prova: niente rapporto, e nemmeno una diretta
+      if (chiuso.durataMs < rapporto.cfg(login).minimoMin * 60_000) return false;
       const dati = { ...chiuso, ...rapporto.raccogli(login, chiuso) };
       // COSA C'ERA DENTRO QUELLE CLIP. Di nostro sappiamo solo perche' le abbiamo
       // fatte; il titolo, la durata e l'anteprima li fa nascere Twitch dopo, e si
@@ -2391,7 +2410,56 @@ export class BotManager {
           .then(() => rapporti.segnaInviato(id, 'mail'))
           .catch((e) => log.warn(`#${login} rapporto via mail:`, e?.message || e));
       }
-    } catch (e) { log.debug(`#${login} rapporto:`, e?.message || e); }
+      return true;
+    } catch (e) { log.debug(`#${login} rapporto:`, e?.message || e); return false; }
+  }
+
+  // A ATTIVITA' FINITA (docs/RAPPORTO.md). Spenta l'ultima piattaforma, in
+  // modalità «attivita» si aspetta: gli avvisi «è live» restano su, e rapporto,
+  // premi VIP e «com'è andata» partono allo scadere dell'attesa. Una ripartenza
+  // prima dello scadere e' la stessa attività.
+  _attivitaFerma(ch) {
+    if (rapporto.cfg(ch).quando === 'avvio' || !rapporto.sospendi(ch)) return this._fineAttivita(ch);
+    this._sveglia(ch);
+  }
+  _sveglia(ch) {
+    clearTimeout(this._sveglieAttivita.get(ch));
+    const quando = rapporto.scadenza(ch);
+    if (!quando) return this._sveglieAttivita.delete(ch);
+    const t = setTimeout(() => {
+      this._sveglieAttivita.delete(ch);
+      if (!rapporto.inPausa(ch)) return;
+      if (rapporto.scaduta(ch)) this._fineAttivita(ch); else this._sveglia(ch);
+    }, Math.max(0, quando - Date.now()) + 1000);
+    t.unref?.();
+    this._sveglieAttivita.set(ch, t);
+  }
+  // Prima di riaprire: in pausa e' una ripartenza, salvo che l'attesa sia
+  // scaduta e la sveglia non sia ancora suonata; allora si chiude adesso.
+  _attivitaRiparte(ch) {
+    if (!rapporto.inPausa(ch)) return false;
+    if (rapporto.scaduta(ch)) { this._fineAttivita(ch); return false; }
+    if (rapporto.cfg(ch).riannuncia) this._chiudiAvvisiSpenti(ch).catch(() => {});
+    return true;
+  }
+  // Non lancia mai: parte senza che nessuno la aspetti, e un suo errore non
+  // deve fermare il resto di quello che succede quando una diretta finisce.
+  async _fineAttivita(ch) {
+    try {
+      clearTimeout(this._sveglieAttivita.get(ch));
+      this._sveglieAttivita.delete(ch);
+      const scritto = this._rapportoDiretta(ch);   // chiude la sessione subito, prima di ogni attesa
+      await this._chiudiAvvisiSpenti(ch);
+      if (await scritto) {
+        this._scalaVipDiretta(ch);
+        this._reagisciAllaDiretta(ch, false);
+      }
+    } catch (e) { log.error(`fine attività #${ch}:`, e?.message || e); }
+  }
+  // Gli avvisi delle piattaforme spente; chiudere due volte non costa niente.
+  async _chiudiAvvisiSpenti(ch) {
+    if (this._liveState.get(ch) !== true) await this._chiudiAvvisi(ch);
+    for (const p of PIATTAFORME_ALTRE) if (!this.inDirettaSu(ch, p)) await this._chiudiAvvisiAltrove(ch, p);
   }
 
   // Consapevolezza: quando parti/finisci la diretta, LEI se ne accorge e ti scrive

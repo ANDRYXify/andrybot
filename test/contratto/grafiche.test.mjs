@@ -197,12 +197,12 @@ test('la storia della diretta: la prepara il pannello, la pubblica la diretta, e
   const storia = sl.indexOf('this._storiaDellaDiretta(ch)');
   assert.ok(primo > 0 && storia > finePrimo, 'non al primo sguardo dopo un riavvio: solo quando la diretta comincia davvero');
   assert.ok(!sl.slice(primo, finePrimo).includes('_storiaDellaDiretta'), 'il primo sguardo puo\' annunciare, ma la storia no');
-  const accesa = sl.indexOf('    if (isLive) {\n      this._annunciaTwitch(ch, data)');
+  const accesa = sl.indexOf('    if (isLive) {\n', finePrimo);
   const quando = sl.slice(accesa, sl.indexOf('    } else {', accesa));
   assert.ok(accesa > 0 && quando.includes('this._storiaDellaDiretta(ch)'), 'e solo quando comincia, non quando finisce');
   const altrove = sl.slice(sl.indexOf('  async _setLiveAltrove('), sl.indexOf('  async _giroKick() {'));
   const fermo = altrove.indexOf('if (stato.live === eraLive) {');
-  const storiaAltrove = altrove.indexOf('if (!serataPrima) this._storiaDellaDiretta(ch)');
+  const storiaAltrove = altrove.indexOf('if (!serataPrima && annuncia) this._storiaDellaDiretta(ch)');
   assert.ok(fermo > 0 && storiaAltrove > fermo, 'su Kick lo stesso: dopo un riavvio lo stato sul disco non cambia, e la storia non riparte');
   assert.ok(storiaAltrove < altrove.indexOf("statoVivo.togli(ch, 'diretta:' + piattaforma)"), 'e solo quando comincia');
   const sd = BOT.slice(BOT.indexOf('  async _storiaDellaDiretta(login) {'), BOT.indexOf('  // A diretta finita, il rapporto in privato'));

@@ -68,12 +68,12 @@ export default {
       ['«messaggi»', 'I messaggi in chat da inizio diretta.', 'Sempre.'],
       ['«persone in chat»', 'Quanti diversi hanno scritto.', 'Sempre.'],
       ['«nuovi follower»', 'I follow arrivati durante la diretta.', 'Sempre.'],
-      ['sub, raid, bit, clip', 'Quelli della serata.', 'Solo se ce n\'è almeno uno.'],
+      ['sub, raid, bit, clip', 'Quelli della diretta.', 'Solo se ce n\'è almeno uno.'],
     ] },
     { p: [
       'Sotto ci sono «Apri la Regia», solo per i canali Twitch, e «Guarda il canale», che apre la tua pagina sulla piattaforma dove trasmetti.',
       'Su Twitch vale quello che dice Twitch: a diretta appena chiusa, la carta passa subito a «Non sei in diretta». Su Kick e YouTube titolo, categoria e spettatori non arrivano: la carta mostra da quanto sei in onda e i numeri della chat.',
-      'I numeri della serata sono gli stessi che finiscono nel rapporto della diretta: la carta e la scheda «Dirette» non possono dire due cose diverse. Il rapporto è spiegato nel <a href="/manuale/diretta">manuale della diretta</a>.',
+      'I numeri della diretta sono gli stessi che finiscono nel rapporto della diretta: la carta e la scheda «Dirette» non possono dire due cose diverse. Il rapporto è spiegato nel <a href="/manuale/diretta">manuale della diretta</a>.',
     ] },
     { p: ['<strong>Quando non sei in onda</strong> vedi «Non sei in diretta» e due blocchi:'] },
     { ul: [

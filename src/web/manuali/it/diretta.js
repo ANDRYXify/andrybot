@@ -47,7 +47,7 @@ export default {
     { p: ['Funzionano solo <strong>mentre sei in diretta</strong>: fuori onda Twitch le rifiuta e il pannello te lo dice.'] },
     { tabella: [
       ['Azione', 'Cosa fa', 'Cosa vedi'],
-      ['«Crea clip»', 'Fa una clip del momento su Twitch e la apre in una nuova scheda. La clip finisce in «Ultime clip», nel rapporto della serata e nelle statistiche, come quelle automatiche.', '«Clip creata!». Fuori onda: «Nessuna clip: devi essere in diretta.»'],
+      ['«Crea clip»', 'Fa una clip del momento su Twitch e la apre in una nuova scheda. La clip finisce in «Ultime clip», nel rapporto della diretta e nelle statistiche, come quelle automatiche.', '«Clip creata!». Fuori onda: «Nessuna clip: devi essere in diretta.»'],
       ['«Marker»', 'Mette un segno in quel punto della registrazione, con la nota che scrivi in «Nota del marker (facoltativa)», fino a 140 caratteri. Quando monti il video lo ritrovi lì.', '«Marker messo nel VOD». Fuori onda: «devi essere in diretta per mettere un marker».'],
       ['«Manda pubblicità»', 'Fa partire la pubblicità per la durata scelta accanto (30, 60, 90, 120, 150 o 180 secondi, di base 60), al momento scelto nel secondo menù: «adesso», o fra 30 secondi, 1, 2 o 5 minuti. Con l\'anticipo, il conto sull\'overlay parte subito e la chat riceve l\'avviso «Prima che parta».', '«Pubblicità di 60s avviata», oppure «Pubblicità di 60s programmata: il conto è partito». Se non parte, il messaggio dice perché: per esempio «Twitch non ti vede in diretta», «Twitch non ne permette un’altra così presto. Si può fra 7m 40s», «c’è già una pubblicità in corso».'],
       ['«Avvia raid»', 'Manda i tuoi spettatori sul canale che scrivi in «canale da raidare», fino a 30 caratteri. La @ davanti puoi lasciarla.', '«Raid verso … avviata». Se qualcosa non va: «scrivi il canale da raidare», «canale di destinazione non trovato», «non puoi raidare te stesso», «c\'è già una raid in corso», «devi essere in diretta per fare una raid».'],
@@ -118,7 +118,7 @@ export default {
     { p: [
       'Le ultime 20 clip del canale, dalla più recente: il collegamento, il motivo e quando è nata. Ci sono le automatiche, quelle di «Crea clip» in «Regia», quelle dei momenti salienti, quelle chieste in chat e quelle fatte da un modulo o da un comando vocale.',
       'Il motivo dice cosa l\'ha fatta nascere, per esempio «momento hype: la chat esplode di reazioni», «momento hype: la chat è impazzita all’improvviso», «momento hype: raid di …», «momento hype: valanga di bit», «momento hype: nuovo sub», «momento saliente (audio della live)», «richiesta in chat da …», «dalla Regia» (il tasto «Crea clip»), «modulo», «comando vocale».',
-      'Se l\'elenco è vuoto leggi «Nessuna clip ancora: arriveranno nei momenti di hype!». Se dopo una serata trovi troppe clip da scartare, abbassa la sensibilità.',
+      'Se l\'elenco è vuoto leggi «Nessuna clip ancora: arriveranno nei momenti di hype!». Se dopo una diretta trovi troppe clip da scartare, abbassa la sensibilità.',
     ] },
 
     // --------------------------------------------------------------- SUBATHON
@@ -250,8 +250,8 @@ export default {
     ] },
 
     // ---------------------------------------------------------------- DIRETTE
-    { h2: 'Dirette: il rapporto di ogni serata', scheda: 'dirette', p: [
-      'Quando chiudi la diretta, il bot scrive il rapporto della serata con i numeri veri, raccolti mentre trasmettevi. Resta sempre in questa scheda. Se vuoi, ti arriva anche su Telegram o via mail.',
+    { h2: 'Dirette: il rapporto di ogni diretta', scheda: 'dirette', p: [
+      'A diretta finita il bot ne scrive il rapporto, con i numeri veri raccolti mentre trasmettevi. Resta sempre in questa scheda. Se vuoi, ti arriva anche su Telegram o via mail.',
       'Un puntino sulla voce «Dirette» del menù ti dice che c\'è un rapporto nuovo. Al proprietario compare anche «C’è il rapporto dell’ultima diretta: lo trovi in Dirette.». Aprire la scheda lo segna come letto.',
     ] },
 
@@ -269,22 +269,32 @@ export default {
       ['«Più attivi»', 'I tre che hanno scritto di più, tu escluso.'],
     ] },
     { p: [
-      'Sotto ci sono le clip della serata, fino a otto: titolo di Twitch, anteprima, durata e ora. Si aprono con un clic. Se Twitch non ha dato il titolo, al suo posto c\'è il motivo per cui la clip è nata.',
+      'Sotto ci sono le clip della diretta, fino a otto: titolo di Twitch, anteprima, durata e ora. Si aprono con un clic. Se Twitch non ha dato il titolo, al suo posto c\'è il motivo per cui la clip è nata.',
       'Il rapporto tiene anche in che categorie hai trasmesso e per quanto, contate insieme agli spettatori ogni cinque minuti. Nella carta non le vedi: le usa il «Media kit» di «Strumenti» (<a href="/manuale/strumenti">manuale degli strumenti</a>).',
       'Senza nessun rapporto leggi «Ancora nessuna diretta finita da quando SocialBot le conta: la prossima lascerà qui il suo rapporto.»',
-      'Un riavvio del bot a metà serata non perde il rapporto: riparte dall\'inizio della diretta. Al massimo manca il picco di prima del riavvio.',
+      'Un riavvio del bot non perde niente: la diretta in corso si salva ogni cinque minuti e riparte da lì. Se la diretta finisce mentre il bot è spento, il rapporto arriva lo stesso quando riparte.',
     ] },
 
-    { h3: 'Una serata su più piattaforme' },
+    { h3: 'Una diretta su più piattaforme' },
     { p: [
-      'Se hai collegato Kick nella scheda «Accesso e dati», il bot segue anche la diretta su Kick. Se trasmetti su Twitch e su Kick insieme, il rapporto è uno solo: la serata comincia col primo «in onda», su una qualunque delle due, e finisce con l\'ultimo.',
-      'In testa alla carta leggi dove è andata in onda la serata, per esempio «Twitch + Kick». Sotto, «Per piattaforma» dà la durata, il picco e la media di ognuna. Il picco della serata è quello di tutte e due insieme nello stesso momento, non la somma dei due picchi. La media pesa ognuna sul suo tempo in onda.',
-      'Su Kick gli spettatori li legge il bot dal tuo canale ogni due minuti. Una serata solo su Twitch resta com\'era, senza nomi di piattaforme.',
+      'Se hai collegato Kick nella scheda «Accesso e dati», il bot segue anche la diretta su Kick. Se trasmetti su Twitch e su Kick insieme, il rapporto è uno solo: la diretta comincia col primo «in onda», su una qualunque delle due, e finisce con l\'ultimo.',
+      'In testa alla carta leggi dove è andata in onda la diretta, per esempio «Twitch + Kick». Sotto, «Per piattaforma» dà la durata, il picco e la media di ognuna. Il picco della diretta è quello di tutte e due insieme nello stesso momento, non la somma dei due picchi. La media pesa ognuna sul suo tempo in onda.',
+      'Su Kick gli spettatori li legge il bot dal tuo canale ogni due minuti. Una diretta solo su Twitch resta com\'era, senza nomi di piattaforme.',
+    ] },
+
+    { h3: 'Quando ti mando il rapporto' },
+    { p: [
+      'Capita di andare in onda, accorgersi che qualcosa non va, chiudere e ripartire. Nella carta «Quando ti mando il rapporto» decidi tu come contarlo.',
+      '<strong>«A attività finita»</strong> è la scelta di base. Il rapporto arriva quando tutti i tuoi canali restano spenti per il tempo che scrivi in «Spento per … minuti» (da 2 a 60, di base 10). Se riparti prima, è la stessa diretta: un rapporto solo, con la durata in onda senza le pause. In testa alla carta leggi quante riprese ci sono state, per esempio «2 riprese», e sotto quanto sono durate le pause.',
+      '<strong>«A ogni avvio»</strong> scrive un rapporto per ogni volta che vai in onda, anche se chiudi e riapri subito.',
+      '<strong>«Niente rapporto per le dirette più corte di … minuti»</strong> (di base 2) salta le prove: niente rapporto, niente «com’è andata?» e il premio VIP «per N dirette» non scala. Con 0 il rapporto arriva sempre.',
+      '<strong>«Riannuncia quando riparti»</strong> è spento di base. Così chi ti segue riceve un solo «è live» per tutta l’attività, la storia di Instagram parte una volta e l’avviso resta su anche durante le pause. Acceso, ogni ripartenza si annuncia di nuovo.',
+      'La stessa attività vale anche per le presenze: una ripartenza non fa contare due volte chi c’era.',
     ] },
 
     { h3: 'Dove ricevere il rapporto' },
     { p: [
-      'Il rapporto resta sempre nella scheda. In più può arrivarti appena chiudi la diretta.',
+      'Il rapporto resta sempre nella scheda. In più può arrivarti a diretta finita.',
       '<strong>«Su Telegram, in privato»</strong> è acceso di base. Il rapporto arriva nella chat privata del tuo bot Telegram, che si collega nella scheda «Telegram» del gruppo «Community» (piano Base). Quando è collegata vedi «pronto». Se non lo è, la carta te lo dice con il collegamento alla scheda.',
       '<strong>Via mail.</strong> La mail la manda il nostro server. Se sul server la posta non è configurata, i campi sono spenti e la carta dice che il rapporto arriva su Telegram. L\'indirizzo lo mette e lo toglie solo il proprietario.',
     ] },
@@ -304,13 +314,13 @@ export default {
       ['Picco e media degli spettatori', 'sì', 'sì', 'sì'],
       ['Follower, sub, raid, presenti, donazioni', 'sì', 'sì', 'sì'],
       ['Le clip, con il link', 'sì', 'sì', 'sì'],
-      ['I bit della serata e chi ne ha messi di più', 'no', 'sì', 'sì'],
+      ['I bit della diretta e chi ne ha messi di più', 'no', 'sì', 'sì'],
       ['L\'hype train', 'no', 'sì, con il livello e chi l\'ha spinto', 'sì, con il livello'],
       ['La riga d\'apertura con la cosa più notevole', 'no', 'sì', 'sì, anche nell\'oggetto'],
     ] },
     { p: [
-      'La riga d\'apertura segue un ordine fisso: un record di spettatori, i raid, almeno 1.000 bit, almeno 5 € di donazioni, almeno 3 facce nuove, almeno 10 follower, i sub, almeno 200 messaggi, infine quanti messaggi ci sono stati. Senza nemmeno un messaggio: «Serata tranquilla.». Chi fa un cheer anonimo conta nel totale dei bit e resta senza nome.',
-      'La mail apre con quella riga, poi i tre numeri grossi (picco, messaggi, follower), chi ha scritto di più, il resto della serata e le clip. In fondo c\'è il tasto «Apri le tue dirette».',
+      'La riga d\'apertura segue un ordine fisso: un record di spettatori, i raid, almeno 1.000 bit, almeno 5 € di donazioni, almeno 3 facce nuove, almeno 10 follower, i sub, almeno 200 messaggi, infine quanti messaggi ci sono stati. Senza nemmeno un messaggio: «Diretta tranquilla.». Chi fa un cheer anonimo conta nel totale dei bit e resta senza nome.',
+      'La mail apre con quella riga, poi i tre numeri grossi (picco, messaggi, follower), chi ha scritto di più, il resto della diretta e le clip. In fondo c\'è il tasto «Apri le tue dirette».',
       '<strong>Come sai che una mail è nostra.</strong> In fondo a ogni mail c\'è un codice di verifica. Lo trovi solo nella scheda «Accesso e dati», carta «Le mail che ti mandiamo», che vede solo il proprietario. Cambia ogni lunedì ed è diverso per ogni canale. Lì ci sono anche quelli delle settimane passate del mese, per le mail che apri in ritardo. Se il codice non combacia, quella mail non l\'abbiamo scritta noi: non aprire i collegamenti.',
     ] },
 
@@ -334,7 +344,7 @@ export default {
     { p: [
       'Sono gli stessi numeri della scheda «Dirette», non un secondo conto. Una diretta finita conta nel periodo in cui è finita. Di quella in corso conta solo la parte dentro il periodo.',
       'Mentre sei in onda, i riquadri dirette, in onda e picco portano la scritta «adesso» e la scheda si rilegge da sola ogni 30 secondi, finché la finestra è davanti.',
-      'Se nel periodo hai trasmesso su più piattaforme, sotto i riquadri compare «Per piattaforma»: per ognuna quante dirette, quante ore in onda e il picco. Una serata su Twitch e Kick insieme conta una volta nei riquadri e una volta in ognuna. Il picco dei riquadri è quello di tutte insieme nello stesso momento.',
+      'Se nel periodo hai trasmesso su più piattaforme, sotto i riquadri compare «Per piattaforma»: per ognuna quante dirette, quante ore in onda e il picco. Una diretta su Twitch e Kick insieme conta una volta nei riquadri e una volta in ognuna. Il picco dei riquadri è quello di tutte insieme nello stesso momento.',
     ] },
 
     { h3: 'Le classifiche' },

@@ -166,7 +166,7 @@ export default {
       ['«Rileva le ondate di follow (attacco follow-bot)»', 'acceso', '', 'Conta i follow e fa scattare l\'allarme.'],
       ['«Allarme oltre … follow in … secondi»', '10 follow in 30 secondi', 'da 3 a 100 follow, da 5 a 300 secondi', 'Con 10 e 30, il decimo follow nel giro di mezzo minuto fa scattare l\'allarme.'],
       ['«Durante un\'ondata, banna anche i follow sospetti (aggressivo)»', 'spento', '', 'Finché dura l\'allarme, ogni nuovo follow riceve l\'azione di «Cosa fare quando è sicuro», cioè il blocco. Colpisce anche le persone vere arrivate in quel momento.'],
-      ['«Sotto attacco, niente alert dei follow»', 'acceso', '', 'Da «sotto attacco» in su un follow di Twitch non fa partire alert, suoni, voce, effetti, ringraziamenti in chat, muro delle emote e moduli, non cambia «ultimo follower» e obiettivi e non entra nel rapporto della serata né nelle statistiche. Quelli già in fila in scena si buttano, quello a schermo finisce. Quando lo scudo scende a «in difesa», i follow tornano a fare festa.'],
+      ['«Sotto attacco, niente alert dei follow»', 'acceso', '', 'Da «sotto attacco» in su un follow di Twitch non fa partire alert, suoni, voce, effetti, ringraziamenti in chat, muro delle emote e moduli, non cambia «ultimo follower» e obiettivi e non entra nel rapporto della diretta né nelle statistiche. Quelli già in fila in scena si buttano, quello a schermo finisce. Quando lo scudo scende a «in difesa», i follow tornano a fare festa.'],
     ] },
     { p: [
       'L\'allarme finisce nel registro e alza il livello dello scudo. Da solo non banna e non blocca nessuno.',

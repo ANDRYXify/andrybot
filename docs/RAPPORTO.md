@@ -40,14 +40,16 @@ chiama `__proto__`. Li legge il media kit (`docs/STRUMENTI.md`).
 ## L'inizio e la fine
 
 L'inizio è l'istante in cui il bot ha visto partire la diretta
-(`stream.online`, con `started_at` se c'è). Se il bot è ripartito a diretta in
-corso, la sessione non c'è: al primo giro se ne apre una che parte
-dall'inizio della diretta corrente delle presenze (`dirette_viste`), che
-sopravvive ai riavvii. Un riavvio a metà serata perde al più il picco di
-prima, non il rapporto. La fine è l'istante dell'offline.
+(`stream.online`, con `started_at` se c'è). Un riavvio del bot non la perde:
+la sessione sta anche sul disco e all'avvio si rimette in piedi («A attività
+finita», sotto). Solo se sul disco non c'è niente, al primo giro se ne apre
+una che parte dall'inizio della diretta corrente delle presenze
+(`dirette_viste`). La fine è l'ultimo istante in onda.
 
-Con `stream.offline` il bot chiude la sessione, raccoglie, **salva** il
-rapporto (`rapporti.salva`) e poi lo manda dove lo streamer ha scelto:
+Alla fine dell'attività (subito con `quando: 'avvio'`, se no allo scadere
+dell'attesa: «A attività finita», sotto) il bot chiude la sessione, raccoglie,
+**salva** il rapporto (`rapporti.salva`) e poi lo manda dove lo streamer ha
+scelto:
 - su Telegram (`testo`, pura: solo le righe che hanno qualcosa da dire), se la
   chat privata è collegata (`owner_tg_id`) e accesa (`dm_modo` diverso da
   `off`) e l'interruttore Telegram è acceso;
@@ -56,6 +58,45 @@ rapporto (`rapporti.salva`) e poi lo manda dove lo streamer ha scelto:
   del server è attiva.
 Ogni consegna riuscita si segna sul rapporto (`inviato`), così la scheda dice
 dov'è andato. Se un canale manca, silenzio su quel canale: il rapporto è suo.
+
+## A attività finita
+
+Una diretta non è sempre un «in onda» e un «fine»: si parte, qualcosa non va,
+si chiude e si riparte. Lo streamer sceglie come contarla nella scheda Dirette
+(`settings.rapporto`, normalizzato da `normalizza`):
+
+| campo | di serie | cosa fa |
+|---|---|---|
+| `quando` | `attivita` | `attivita`: spenta l'ultima piattaforma l'attività aspetta, e una ripartenza prima dello scadere è la stessa. `avvio`: un rapporto per ogni partenza, come prima |
+| `pausaMin` | 10 | quanto aspettare, da 2 a 60 minuti |
+| `minimoMin` | 2 | sotto questa durata in onda niente rapporto (è una prova); 0 = sempre |
+| `riannuncia` | no | a ogni ripartenza di nuovo «è live» e storia di Instagram |
+
+Il modello: **un'attività finisce quando il bot non la vede in onda su nessuna
+piattaforma per `pausaMin` minuti.** Tutto il resto ne discende.
+
+- Spenta l'ultima piattaforma, `sospendi` segna `ferma` e il bot punta una
+  sveglia (`_sveglia`) alla `scadenza`. Allo scadere `_fineAttivita` chiude:
+  rapporto, avvisi «è live» chiusi, premio VIP scalato, «com'è andata?» del
+  cervello. Se il rapporto non si scrive (sotto `minimoMin`), niente VIP e
+  niente «com'è andata?»: una prova non è una diretta.
+- Una ripartenza prima dello scadere (`_attivitaRiparte`) riapre la stessa
+  sessione: il buco va in `pause`, e non si rimandano l'«è live», la storia e
+  il «come ti senti?», salvo `riannuncia`. Gli avvisi restano su durante la
+  pausa, per chi arriva.
+- La durata del rapporto è il tempo in onda, senza le pause; la `fine` è
+  l'ultima volta in onda, non lo scadere dell'attesa. Il rapporto porta
+  `pause`, e testo, mail e carta dicono le riprese e quanto sono durate.
+- Le presenze contano la stessa attività come la stessa diretta
+  (`direttaDelGiro` con `decisa`): senza, la mezz'ora fissa delle presenze e
+  l'attesa scelta dallo streamer direbbero due cose diverse.
+- **I riavvii.** La sessione si scrive in `stato_vivo` («attivita») a ogni giro
+  e a ogni pausa. All'avvio `ripristinaTutte` la rimette in piedi come una
+  pausa cominciata l'ultima volta che il bot l'ha vista (`riavvio`): se la
+  diretta c'è ancora, il primo giro la riprende senza scrivere una pausa; se è
+  finita mentre il bot era spento, allo scadere il rapporto si scrive lo
+  stesso. Dopo un riavvio si aspettano almeno due giri (`RIAVVIO_MS`), anche
+  in modalità `avvio`, per dare al primo giro il tempo di rivederla.
 
 ## Dove si vede
 

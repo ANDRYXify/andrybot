@@ -127,7 +127,7 @@ export default {
       'Con la chat privata collegata, in privato ti arrivano:',
     ] },
     { ul: [
-      'il rapporto della serata, se nella scheda «Dirette» è accesa «Su Telegram, in privato» (<a href="/manuale/diretta">manuale della diretta</a>);',
+      'il rapporto della diretta, se nella scheda «Dirette» è accesa «Su Telegram, in privato» (<a href="/manuale/diretta">manuale della diretta</a>);',
       'il giorno prima che la tua settimana esca da sola, la richiesta di confermarla, con «Conferma», «Cambiala» e «Non pubblicare». «Conferma» e «Non pubblicare» aprono una pagina col tasto da premere: vale l\'ultimo tasto premuto, fino al momento dell\'uscita, anche dopo aver confermato (<a href="/manuale/vetrina">manuale della vetrina</a>);',
       'un messaggio quando una pubblicazione automatica non è uscita, col perché: la storia prima della diretta, la storia della diretta su Instagram, la settimana;',
       'un avviso se il permesso di Twitch è scaduto e il bot non entra più nella tua chat.',
@@ -383,7 +383,7 @@ export default {
 
     { h3: 'Gli appuntamenti sul calendario' },
     { p: [
-      'L\'avviso dice che sei partito. Questo dice quando torni: la tua settimana finisce sul calendario del server come appuntamenti, e chi ti segue mette il promemoria. Le serate con la stessa ora e la stessa cosa diventano un appuntamento solo, che si ripete ogni settimana.',
+      'L\'avviso dice che sei partito. Questo dice quando torni: la tua settimana finisce sul calendario del server come appuntamenti, e chi ti segue mette il promemoria. Le dirette con la stessa ora e la stessa cosa diventano un appuntamento solo, che si ripete ogni settimana.',
       'Giorni, orari e quanto dura una diretta vengono dalla scheda «Settimana» (<a href="/manuale/vetrina">manuale della vetrina</a>). Se è vuota leggi «La tua settimana è vuota…» e il tasto «Vai a scriverla»; se è piena vedi gli appuntamenti che ne uscirebbero e «Cambiali».',
     ] },
     { tabella: [

@@ -95,16 +95,17 @@ test('la raccolta legge la finestra giusta: chat, eventi, presenze, clip, donazi
     '<a href="u">hype</a>',
   ].join('\n'));
   const vuoto = r.testo({ durataMs: 5 * MIN, giri: 0, messaggi: 0, persone: 0, top: [], follow: 0, sub: 0, regali: 0, raid: 0 });
-  assert.equal(vuoto, '<b>Serata tranquilla.</b>\nSei stato in onda 5m, e in chat sono passate 0 persone.\nChat: 0 messaggi da 0 persone\nNuovi follower: 0 · Sub: 0', 'senza spettatori misurati e senza extra, niente righe vuote');
+  assert.equal(vuoto, '<b>Diretta tranquilla.</b>\nSei stato in onda 5m, e in chat sono passate 0 persone.\nChat: 0 messaggi da 0 persone\nNuovi follower: 0 · Sub: 0', 'senza spettatori misurati e senza extra, niente righe vuote');
   assert.equal(r.testo({ durataMs: 0, top: [{ user: '<b>x', n: 1 }] }).includes('&lt;b&gt;x'), true, 'il nome non rompe l\'HTML di Telegram');
 });
 
 test('si spegne dalle impostazioni, e di serie e\' acceso', () => {
-  assert.deepEqual(r.cfg(CH), { telegram: true, mail: false });
+  const QUANDO = { quando: 'attivita', pausaMin: 10, minimoMin: 2, riannuncia: false };
+  assert.deepEqual(r.cfg(CH), { telegram: true, mail: false, ...QUANDO });
   streamers.setSettings(CH, { rapporto: { attivo: false } });
   assert.equal(r.cfg(CH).telegram, false, 'il nome della prima versione spegne Telegram');
   streamers.setSettings(CH, { rapporto: { telegram: true, mail: true } });
-  assert.deepEqual(r.cfg(CH), { telegram: true, mail: true });
+  assert.deepEqual(r.cfg(CH), { telegram: true, mail: true, ...QUANDO });
   assert.equal(r.durata(59 * MIN + 29_000), '59m'); assert.equal(r.durata(3 * 3600_000 + 5 * MIN), '3h 05m');
 });
 
@@ -133,12 +134,15 @@ test('lo store: il rapporto si salva, si elenca, si segna letto e inviato; l\'in
 });
 
 test('i canali si normalizzano, e la versione mail ha le stesse voci nel guscio del prodotto', () => {
-  assert.deepEqual(r.normalizza({ attivo: false }), { telegram: false, mail: false }, 'il nome della prima versione vale ancora');
-  assert.deepEqual(r.normalizza({ telegram: true, mail: 'si' }), { telegram: true, mail: false });
-  assert.deepEqual(r.normalizza(undefined), { telegram: true, mail: false });
+  const QUANDO = { quando: 'attivita', pausaMin: 10, minimoMin: 2, riannuncia: false };
+  assert.deepEqual(r.normalizza({ attivo: false }), { telegram: false, mail: false, ...QUANDO }, 'il nome della prima versione vale ancora');
+  assert.deepEqual(r.normalizza({ telegram: true, mail: 'si' }), { telegram: true, mail: false, ...QUANDO });
+  assert.deepEqual(r.normalizza(undefined), { telegram: true, mail: false, ...QUANDO });
+  assert.deepEqual(r.normalizza({ quando: 'avvio', pausaMin: 500, minimoMin: -3, riannuncia: true }), { telegram: true, mail: false, quando: 'avvio', pausaMin: 60, minimoMin: 0, riannuncia: true }, 'i minuti stanno nei loro limiti');
+  assert.deepEqual(r.normalizza({ quando: 'boh', pausaMin: 'x', minimoMin: 7.4 }), { telegram: true, mail: false, ...QUANDO, minimoMin: 7 });
   const d = { durataMs: 134 * MIN, fine: Date.UTC(2026, 8, 15, 20, 30), picco: 48, media: 31, giri: 20, messaggi: 3, persone: 2, top: [{ user: 'Marco', n: 2 }], follow: 2, sub: 4, regali: 4, raid: 1, raidSpettatori: 35, presenti: 2, primeVolte: 1, clip: 1, donazioni: 2, donazioniCent: 1500, clipElenco: [{ url: 'https://clips.twitch.tv/Uno', motivo: 'il salto', ts: Date.UTC(2026, 8, 15, 19, 5) }] };
   const h = r.html(d, { display: 'Canale' });
-  for (const pezzo of ['È arrivato un raid, con 35 persone al seguito.', 'Com’è andata martedì sera', 'Marco', '4 (4 regalati)', '1 (35 persone)', '2 (1 nuovo)', '2 · 15,00 €', 'per il canale Canale', 'scheda Dirette', 'La clip della serata', 'https://clips.twitch.tv/Uno', 'il salto', '#dirette']) {
+  for (const pezzo of ['È arrivato un raid, con 35 persone al seguito.', 'Com’è andata martedì sera', 'Marco', '4 (4 regalati)', '1 (35 persone)', '2 (1 nuovo)', '2 · 15,00 €', 'per il canale Canale', 'scheda Dirette', 'La clip della diretta', 'https://clips.twitch.tv/Uno', 'il salto', '#dirette']) {
     assert.ok(h.includes(pezzo), `manca «${pezzo}»`);
   }
   assert.ok(!/<script/i.test(h));
@@ -157,7 +161,7 @@ test('la mail apre con la cosa che salta all\'occhio, e la scelta non e\' un dad
   assert.equal(r.apertura({ ...base, follow: 10 }), '10 persone hanno premuto segui mentre eri in onda.');
   assert.equal(r.apertura({ ...base, sub: 1 }), 'Un abbonamento nuovo, stasera.');
   assert.equal(r.apertura({ ...base, messaggi: 200 }), 'La chat non si è fermata un attimo.');
-  assert.equal(r.apertura({ ...base, messaggi: 0 }), 'Serata tranquilla.');
+  assert.equal(r.apertura({ ...base, messaggi: 0 }), 'Diretta tranquilla.');
   assert.equal(r.oggetto({ ...base, messaggi: 0 }), r.apertura({ ...base, messaggi: 0 }), 'ed e\' anche l\'oggetto: e\' la riga che decide se la mail si apre');
   assert.equal(r.cornice({ ...base, persone: 1, durataMs: 90 * MIN }), 'Sei stato in onda 1h 30m, e in chat sono passate una persona.');
   assert.equal(r.quandoParlato(Date.UTC(2026, 8, 15, 20, 30)), 'martedì sera');
@@ -175,7 +179,7 @@ test('le clip si possono riaprire: link nella mail, link su Telegram, indirizzo 
   assert.ok(!/<[a-z]/i.test(p), 'nel testo semplice non restano segni');
   assert.ok(p.includes('il salto: https://clips.twitch.tv/Uno'), 'e l\'indirizzo si legge per esteso');
   const h = r.html(d, {});
-  assert.ok(h.includes('Le clip della serata (2)') && h.includes('clips.twitch.tv'), 'nella mail sono due, con il loro nome');
+  assert.ok(h.includes('Le clip della diretta (2)') && h.includes('clips.twitch.tv'), 'nella mail sono due, con il loro nome');
 });
 
 // UN RIAVVIO NON CANCELLA LA SERATA.
@@ -317,8 +321,81 @@ test('con un nome, la riga d\'apertura dei Bit lo dice; sotto i mille resta un d
   const base = { durataMs: 60 * MIN, persone: 1, messaggi: 1, follow: 0, sub: 0, raid: 0, donazioniCent: 0, primeVolte: 0 };
   assert.equal(r.apertura({ ...base, bit: 4500, bitChi: 'Giada', bitChiQuanti: 3000 }),
     '4.500 Bit stasera, e Giada ne ha messi 3.000.');
-  assert.equal(r.apertura({ ...base, messaggi: 0, bit: 900, bitChi: 'Giada', bitChiQuanti: 900 }), 'Serata tranquilla.',
+  assert.equal(r.apertura({ ...base, messaggi: 0, bit: 900, bitChi: 'Giada', bitChiQuanti: 900 }), 'Diretta tranquilla.',
     'novecento Bit sono una bella cosa, non IL fatto della serata');
   assert.equal(r.apertura({ ...base, bit: 4500, bitChi: 'Giada', bitChiQuanti: 3000, raid: 1, raidSpettatori: 9 }),
     'È arrivato un raid, con 9 persone al seguito.', 'e un raid resta piu\' notevole');
+});
+
+// A ATTIVITA' FINITA (docs/RAPPORTO.md): chi chiude e riapre dentro l'attesa fa
+// un'attività sola, con le pause scritte e fuori dalla durata.
+const ALTRO = 'attivo';
+streamers.upsertApproved(ALTRO, 'Attivo');
+
+test('spento tutto, l\'attività aspetta; una ripartenza prima dello scadere e\' la stessa, con la pausa scritta', () => {
+  streamers.setSettings(ALTRO, { rapporto: { pausaMin: 10 } });
+  r.apri(ALTRO, { ora: T0, inizio: T0 });
+  r.osservaGiro(ALTRO, { spettatori: 20, ora: T0 + 5 * MIN });
+  const id = r.idAttivita(ALTRO);
+  r.chiudiPiattaforma(ALTRO, 'twitch', { ora: T0 + 30 * MIN });
+  assert.equal(r.sospendi(ALTRO, { ora: T0 + 30 * MIN }), true);
+  assert.equal(r.inCorso(ALTRO), null, 'in pausa non c\'e\' niente in onda');
+  assert.equal(r.scadenza(ALTRO), T0 + 40 * MIN);
+  assert.equal(r.scaduta(ALTRO, T0 + 39 * MIN), false);
+  assert.equal(r.scaduta(ALTRO, T0 + 40 * MIN), true);
+  r.apri(ALTRO, { ora: T0 + 34 * MIN, inizio: T0 + 34 * MIN });
+  assert.equal(r.inPausa(ALTRO), false);
+  assert.equal(r.idAttivita(ALTRO), id, 'la stessa attività, non una nuova');
+  r.osservaGiro(ALTRO, { spettatori: 50, ora: T0 + 40 * MIN });
+  r.chiudiPiattaforma(ALTRO, 'twitch', { ora: T0 + 60 * MIN });
+  r.sospendi(ALTRO, { ora: T0 + 60 * MIN });
+  const c = r.chiudi(ALTRO, { ora: T0 + 70 * MIN });
+  assert.equal(c.fine, T0 + 60 * MIN, 'la fine e\' l\'ultima volta in onda, non lo scadere');
+  assert.equal(c.durataMs, 56 * MIN, 'la pausa di 4 minuti non e\' tempo in onda');
+  assert.deepEqual(c.pause, [{ da: T0 + 30 * MIN, a: T0 + 34 * MIN }]);
+  assert.equal(c.picco, 50);
+  assert.equal(c.piattaforme[0].durataMs, 56 * MIN);
+  assert.equal(r.riprese(c), 2);
+  assert.match(r.cornice({ ...c, persone: 3 }), /Sei stato in onda 56m, in 2 riprese, e in chat/);
+  assert.match(r.testo({ ...c, persone: 3 }), /\nPausa: 4m\n/);
+  assert.equal(r.pauseDette({ pause: [{ da: 0, a: 40_000 }, { da: 0, a: 4 * MIN }, { da: 0, a: 61 * MIN }] }), '40s, 4m e 1h 01m');
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM stato_vivo WHERE channel=? AND chiave='attivita'").get(ALTRO).n, 0, 'chiusa, sul disco non resta niente');
+});
+
+test('in modalità «a ogni avvio» non si aspetta', () => {
+  streamers.setSettings(ALTRO, { rapporto: { quando: 'avvio' } });
+  r.apri(ALTRO, { ora: T0, inizio: T0 });
+  r.chiudiPiattaforma(ALTRO, 'twitch', { ora: T0 + 10 * MIN });
+  r.sospendi(ALTRO, { ora: T0 + 10 * MIN });
+  assert.equal(r.scaduta(ALTRO, T0 + 10 * MIN), true);
+  r.chiudi(ALTRO);
+});
+
+test('un riavvio non perde l\'attività: in pausa riparte la sua attesa, in onda la riprende il primo giro', async () => {
+  streamers.setSettings(ALTRO, { rapporto: { pausaMin: 15 } });
+  r.apri(ALTRO, { ora: T0, inizio: T0 });
+  r.osservaGiro(ALTRO, { spettatori: 30, ora: T0 + 5 * MIN });
+  r.chiudiPiattaforma(ALTRO, 'twitch', { ora: T0 + 20 * MIN });
+  r.sospendi(ALTRO, { ora: T0 + 20 * MIN });
+  // un processo nuovo: la memoria e' vuota, il disco no
+  const dopo = await import('../../src/features/rapporto.js?riavvio=1');
+  assert.ok(dopo.ripristinaTutte().includes(ALTRO), 'rimessa in piedi dal disco');
+  assert.equal(dopo.inPausa(ALTRO), true);
+  assert.equal(dopo.scadenza(ALTRO), T0 + 35 * MIN, 'la pausa vera tiene la sua attesa');
+  const c = dopo.chiudi(ALTRO, { ora: T0 + 40 * MIN });
+  assert.equal(c.picco, 30); assert.equal(c.durataMs, 20 * MIN);
+
+  // in onda al riavvio: l'ultima volta vista e' una pausa del bot, non dello streamer
+  streamers.setSettings(ALTRO, { rapporto: { pausaMin: 2 } });
+  dopo.apri(ALTRO, { ora: T0, inizio: T0 });
+  dopo.osservaGiro(ALTRO, { spettatori: 12, ora: T0 + 5 * MIN });
+  const terzo = await import('../../src/features/rapporto.js?riavvio=2');
+  terzo.ripristinaTutte();
+  assert.equal(terzo.scadenza(ALTRO), T0 + 15 * MIN, 'dopo un riavvio si aspetta almeno due giri');
+  terzo.apri(ALTRO, { ora: T0 + 7 * MIN, inizio: T0 });
+  terzo.osservaGiro(ALTRO, { spettatori: 15, ora: T0 + 10 * MIN });
+  const c2 = terzo.chiudi(ALTRO, { ora: T0 + 30 * MIN });
+  assert.deepEqual(c2.pause, [], 'il buco del riavvio non e\' una pausa');
+  assert.equal(c2.durataMs, 30 * MIN); assert.equal(c2.picco, 15);
+  dopo.chiudi(ALTRO);
 });

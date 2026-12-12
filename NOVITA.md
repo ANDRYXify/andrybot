@@ -41,6 +41,18 @@ questa non è una cosa da ricordarsi: il cancello boccia una riga pubblica senza
 traduzione, una traduzione staccata dalla sua riga, o una che dice numeri e
 comandi diversi da quelli della riga italiana.
 
+## 2026-12-12
+
+- [importante] Se chiudi e riapri la diretta perché qualcosa non va, il rapporto ora arriva a attività finita: uno solo, con le riprese e le pause, quando tutti i canali restano spenti per i minuti che scegli tu. [vai: dirette]
+  en: If you end and restart the stream because something is wrong, the report now arrives when your activity is over: just one, with the restarts and the breaks, once all your channels stay offline for the minutes you choose.
+  es: Si cierras y vuelves a empezar el directo porque algo falla, el informe ahora llega al terminar la actividad: uno solo, con los reinicios y las pausas, cuando todos tus canales se quedan apagados los minutos que elijas.
+  > Una ripartenza non è una diretta nuova
+  > Nella scheda Dirette scegli «A attività finita» (di base, 10 minuti di attesa) o «A ogni avvio». Chi ti segue riceve un solo «è live», le presenze contano la diretta una volta e le prove sotto i 2 minuti non fanno rapporto. Se il bot si riavvia, la diretta non si perde.
+  en> A restart is not a new stream
+  en> In the Streams tab choose «When your activity is over» (the default, waiting 10 minutes) or «Every time you go live». Your followers get a single live announcement, attendance counts the stream once and tests under 2 minutes leave no report. If the bot restarts, the stream is not lost.
+  es> Un reinicio no es un directo nuevo
+  es> En Directos eliges «Al terminar la actividad» (por defecto, 10 minutos) o «En cada inicio». Quien te sigue recibe un solo aviso, la asistencia cuenta el directo una vez y las pruebas de menos de 2 minutos no dejan informe. Si el bot se reinicia, el directo no se pierde.
+
 ## 2026-12-11
 
 - In chat ci sono !coda, che dice le prossime canzoni e chi le ha chieste, e !annulla, che toglie la tua ultima richiesta e ti rende le monete.

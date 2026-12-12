@@ -12,7 +12,7 @@
 // L'inizio della diretta e' l'istante in cui il bot l'ha vista partire; se e'
 // ripartito a diretta in corso, e' l'inizio della diretta corrente delle
 // presenze (dirette_viste), che sopravvive ai riavvii. La fine e' adesso.
-import { db, streamers, presenze as store, padroneDi } from '../db.js';
+import { db, streamers, presenze as store, padroneDi, statoVivo } from '../db.js';
 import { config } from '../config.js';
 import { migliaia as migliaiaBit, chiHaCheerato } from './bit.js';
 import { regaliDaRaffica } from './regali.js';
@@ -43,14 +43,26 @@ export const nomePiattaforma = (p) => NOMI_PIATTAFORMA[normP(p)] || normP(p);
 
 // Dove va il rapporto: Telegram di serie (se la chat privata c'e'), la mail
 // solo se lo streamer l'ha accesa. `attivo` e' il nome della prima versione.
-export function cfg(channel) {
-  const r = streamers.get(norm(channel))?.settings?.rapporto || {};
-  return { telegram: (r.telegram ?? r.attivo) !== false, mail: r.mail === true };
-}
+//
+// E QUANDO (docs/RAPPORTO.md, «A attività finita»): «attivita», di serie,
+// aspetta che tutti i canali restino spenti per `pausaMin` minuti, e una
+// ripartenza nel frattempo e' la stessa attività; «avvio» scrive un rapporto
+// per ogni partenza, come prima. Sotto `minimoMin` minuti in onda il rapporto
+// non si scrive: e' una prova. `riannuncia` rimanda l'«è live» a ogni ripartenza.
+export const PAUSA_MIN = 10, MINIMO_MIN = 2;
+const entro = (v, da, a, base) => (v == null || v === '' || !Number.isFinite(Number(v)) ? base : Math.min(a, Math.max(da, Math.round(Number(v)))));
 export function normalizza(b) {
   const r = (b && typeof b === 'object') ? b : {};
-  return { telegram: (r.telegram ?? r.attivo) !== false, mail: r.mail === true };
+  return {
+    telegram: (r.telegram ?? r.attivo) !== false,
+    mail: r.mail === true,
+    quando: r.quando === 'avvio' ? 'avvio' : 'attivita',
+    pausaMin: entro(r.pausaMin, 2, 60, PAUSA_MIN),
+    minimoMin: entro(r.minimoMin, 0, 30, MINIMO_MIN),
+    riannuncia: r.riannuncia === true,
+  };
 }
+export const cfg = (channel) => normalizza(streamers.get(norm(channel))?.settings?.rapporto);
 
 // DA QUANDO E' COMINCIATA non e' una cosa che ci ricordiamo noi: e' una cosa
 // che sappiamo. La dice la piattaforma quando va in onda, e quando non ce
@@ -64,8 +76,60 @@ function daQuando(ch, inizio, ora) {
 }
 
 const nuovaPiattaforma = (inizio) => ({ primo: inizio, inizio, fine: 0, prima: 0, picco: 0, somma: 0, giri: 0, ultimo: null });
-const nuovaSerata = (inizio) => ({ inizio, picco: 0, giri: 0, categorie: new Map(), piattaforme: new Map() });
+// `ferma`: da quando nessuna piattaforma e' in onda (0 se qualcuna lo e');
+// `pause`: i buchi gia' chiusi da una ripartenza; `riavvio`: la pausa l'ha
+// messa un riavvio del bot, non lo streamer, e se riparte non e' un buco.
+const nuovaSerata = (inizio) => ({ id: 'att:' + inizio, inizio, picco: 0, giri: 0, categorie: new Map(), piattaforme: new Map(), pause: [], ferma: 0, riavvio: false });
 const altreInOnda = (s, p) => [...s.piattaforme].some(([q, x]) => q !== p && !x.fine);
+
+// L'ATTIVITA' SOPRAVVIVE AI RIAVVII: la sessione si scrive sul disco a ogni
+// giro e a ogni pausa (stato_vivo, «attivita»), e all'avvio si rimette in piedi
+// come una pausa cominciata l'ultima volta che il bot l'ha vista. Se la diretta
+// c'e' ancora, il primo giro la riprende; se e' finita mentre il bot era
+// spento, allo scadere dell'attesa il rapporto si scrive lo stesso.
+export const RIAVVIO_MS = 10 * 60_000;
+function ricorda(ch, s, ora = Date.now()) {
+  statoVivo.scrivi(ch, 'attivita', { ...s, visto: ora, categorie: [...s.categorie], piattaforme: [...s.piattaforme] });
+}
+export function ripristina(channel, d) {
+  const ch = norm(channel);
+  if (!ch || !d || !Number(d.inizio) || sessioni.has(ch)) return null;
+  const visto = Number(d.visto) || Number(d.inizio);
+  const s = { ...nuovaSerata(Number(d.inizio)), ...d, categorie: new Map(d.categorie || []), piattaforme: new Map(d.piattaforme || []), pause: d.pause || [] };
+  if (!s.ferma) {
+    s.ferma = visto; s.riavvio = true;
+    for (const x of s.piattaforme.values()) if (!x.fine) x.fine = visto;
+  }
+  delete s.visto;
+  sessioni.set(ch, s);
+  return s;
+}
+export function ripristinaTutte() {
+  return statoVivo.tutti('attivita', 7 * 86_400_000).filter((r) => ripristina(r.channel, r.dato)).map((r) => r.channel);
+}
+
+// Tutti i canali spenti: l'attività aspetta. Quanto, lo dice lo streamer; dopo
+// un riavvio almeno due giri, per dare al primo il tempo di rivederla.
+export function sospendi(channel, { ora = Date.now() } = {}) {
+  const ch = norm(channel);
+  const s = sessioni.get(ch);
+  if (!s || s.ferma || [...s.piattaforme.values()].some((x) => !x.fine)) return false;
+  s.ferma = ora;
+  ricorda(ch, s, ora);
+  return true;
+}
+export const inPausa = (channel) => !!sessioni.get(norm(channel))?.ferma;
+export function scadenza(channel) {
+  const ch = norm(channel);
+  const s = sessioni.get(ch);
+  if (!s?.ferma) return 0;
+  const c = cfg(ch);
+  const attesa = c.quando === 'avvio' ? 0 : c.pausaMin * 60_000;
+  return s.ferma + (s.riavvio ? Math.max(attesa, RIAVVIO_MS) : attesa);
+}
+export const scaduta = (channel, ora = Date.now()) => inPausa(channel) && ora >= scadenza(channel);
+// L'attività in corso, per chi deve dire «è la stessa diretta» (le presenze).
+export const idAttivita = (channel) => sessioni.get(norm(channel))?.id || '';
 
 export function apri(channel, { ora = Date.now(), inizio = 0, piattaforma = PIATTAFORMA_DI_SERIE } = {}) {
   const ch = norm(channel);
@@ -80,13 +144,20 @@ export function apri(channel, { ora = Date.now(), inizio = 0, piattaforma = PIAT
   // inizio sulla stessa piattaforma e' una serata nuova, ma solo se nessun'altra
   // piattaforma e' in onda: se no e' la stessa serata, ripresa li'.
   if (sua && !sua.fine && (sua.inizio === da || altreInOnda(s, p))) return s;
-  if (s && sua && !altreInOnda(s, p)) s = null;
+  // In pausa e' la stessa attività che riparte: il buco resta scritto, tranne
+  // quello di un riavvio, quando la diretta probabilmente c'era. Scaduta la
+  // pausa, chi chiama ha gia' chiuso l'attività (bot.js, _attivitaRiparte).
+  if (s?.ferma) {
+    if (!s.riavvio) s.pause.push({ da: s.ferma, a: Math.max(s.ferma, Math.min(da, ora)) });
+    s.ferma = 0; s.riavvio = false;
+  } else if (s && sua && !altreInOnda(s, p)) s = null;
   if (!s) { s = nuovaSerata(da); sessioni.set(ch, s); }
   s.inizio = Math.min(s.inizio, da);
   const gia = s.piattaforme.get(p);
   // ripartita dentro la stessa serata: il tratto di prima resta, col suo tempo
   if (gia) { gia.prima += Math.max(0, gia.fine - gia.inizio); gia.inizio = Math.max(da, gia.fine); gia.fine = 0; }
   else s.piattaforme.set(p, nuovaPiattaforma(da));
+  ricorda(ch, s, ora);
   return s;
 }
 
@@ -115,6 +186,7 @@ export function osservaGiro(channel, { spettatori = null, categoria = '', ora = 
     const c = String(categoria || '').replace(/\s+/g, ' ').trim().slice(0, 80);
     if (c) s.categorie.set(c, (s.categorie.get(c) || 0) + 1);
   }
+  ricorda(ch, s, ora);
   return s;
 }
 
@@ -137,7 +209,8 @@ const mediaDi = (x) => (x.giri ? Math.round(x.somma / x.giri) : 0);
 
 // I numeri di ogni piattaforma e quelli della serata, a un certo istante.
 function numeri(s, ora) {
-  const durataMs = Math.max(0, ora - s.inizio);
+  const fine = s.ferma || ora;
+  const durataMs = Math.max(0, fine - s.inizio - s.pause.reduce((t, b) => t + (b.a - b.da), 0));
   const piattaforme = [...s.piattaforme].map(([piattaforma, x]) => {
     const fine = x.fine || ora;
     return { piattaforma, inizio: x.primo, fine, durataMs: x.prima + Math.max(0, fine - x.inizio), picco: x.picco, media: mediaDi(x), giri: x.giri };
@@ -148,13 +221,15 @@ function numeri(s, ora) {
   return { inizio: s.inizio, durataMs, picco: s.picco, media, giri: s.giri, piattaforme };
 }
 
+// La fine e' l'ultima volta che qualcosa era in onda, non lo scadere dell'attesa.
 export function chiudi(channel, { ora = Date.now() } = {}) {
   const ch = norm(channel);
   const s = sessioni.get(ch);
   sessioni.delete(ch);
+  statoVivo.togli(ch, 'attivita');
   if (!s) return null;
   const n = numeri(s, ora);
-  return { inizio: n.inizio, fine: ora, durataMs: n.durataMs, picco: n.picco, media: n.media, giri: n.giri, categorie: categorieDi(s), piattaforme: n.piattaforme };
+  return { inizio: n.inizio, fine: s.ferma || ora, durataMs: n.durataMs, picco: n.picco, media: n.media, giri: n.giri, categorie: categorieDi(s), piattaforme: n.piattaforme, pause: s.pause };
 }
 
 export function aperta(channel) { return sessioni.has(norm(channel)); }
@@ -168,7 +243,7 @@ export function aperta(channel) { return sessioni.has(norm(channel)); }
 // secondo conto da qualche altra parte che poi non torna.
 export function inCorso(channel, { ora = Date.now() } = {}) {
   const s = sessioni.get(norm(channel));
-  if (!s) return null;
+  if (!s || s.ferma) return null;
   const n = numeri(s, ora);
   return { inizio: n.inizio, durataMs: n.durataMs, picco: n.picco, media: n.media, piattaforme: n.piattaforme };
 }
@@ -310,6 +385,13 @@ export function durata(ms) {
   const h = Math.floor(min / 60);
   return h ? `${h}h ${String(min % 60).padStart(2, '0')}m` : `${min}m`;
 }
+// Le ripartenze di un'attività: quante riprese, e le pause in mezzo
+// («40s e 4m»: una pausa di venti secondi non e' «0m»).
+export const riprese = (d) => (Array.isArray(d?.pause) ? d.pause.length : 0) + 1;
+export function pauseDette(d) {
+  const p = (Array.isArray(d?.pause) ? d.pause : []).map((b) => { const ms = Math.max(0, b.a - b.da); return ms < 60_000 ? `${Math.round(ms / 1000)}s` : durata(ms); });
+  return p.length > 1 ? `${p.slice(0, -1).join(', ')} e ${p[p.length - 1]}` : (p[0] || '');
+}
 const euro = (cent) => (cent / 100).toFixed(2).replace('.', ',') + ' €';
 const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -332,7 +414,7 @@ const PIU_NOTEVOLE = [
   [(d) => d.sub > 0, (d) => `${d.sub === 1 ? 'Un abbonamento nuovo' : `${d.sub} abbonamenti nuovi`}, stasera.`],
   [(d) => d.messaggi >= 200, () => 'La chat non si è fermata un attimo.'],
   [(d) => d.messaggi > 0, (d) => `${d.messaggi === 1 ? 'Un messaggio' : `${d.messaggi} messaggi`} in chat.`],
-  [() => true, () => 'Serata tranquilla.'],
+  [() => true, () => 'Diretta tranquilla.'],
 ];
 // L'hype train, detto come lo direbbe una persona: il livello a cui e'
 // arrivato, e chi ce l'ha portato. Se ne sono passati piu' d'uno si dice
@@ -367,7 +449,8 @@ export function perPiattaforma(d) {
 export function cornice(dati) {
   const d = dati || {};
   const p = d.persone === 1 ? 'una persona' : `${d.persone | 0} persone`;
-  return `Sei stato in onda ${durata(d.durataMs || 0)}${dove(d)}, e in chat sono passate ${p}.`;
+  const volte = riprese(d) > 1 ? `, in ${riprese(d)} riprese` : '';
+  return `Sei stato in onda ${durata(d.durataMs || 0)}${dove(d)}${volte}, e in chat sono passate ${p}.`;
 }
 
 // «martedì sera», «domenica pomeriggio»: come lo direbbe uno, non una data.
@@ -398,6 +481,7 @@ export function html(dati, { display = '', quando = '', codice = '' } = {}) {
   // volta» andrebbe a capo male. Dice la stessa cosa in meta' larghezza.
   const resto = [];
   if (d.giri > 0) resto.push(rigaHtml('In media', `${d.media} spettatori`));
+  if (pauseDette(d)) resto.push(rigaHtml(d.pause.length === 1 ? 'Pausa' : 'Pause', pauseDette(d)));
   for (const x of perPiattaforma(d)) resto.push(rigaHtml(x.nome, x.detto));
   if (d.sub) resto.push(rigaHtml('Sub', `${d.sub}${d.regali ? ` (${d.regali} regalat${d.regali === 1 ? 'o' : 'i'})` : ''}`));
   if (d.raid) resto.push(rigaHtml('Raid', `${d.raid} (${d.raidSpettatori} person${d.raidSpettatori === 1 ? 'a' : 'e'})`));
@@ -421,9 +505,9 @@ ${numeriHtml([
   ])}
 ${dueColonneHtml(
     d.top?.length ? sezioneHtml('Chi ha scritto di più') + podioHtml(d.top, { che: 'messaggi' }) : '',
-    resto.length ? sezioneHtml('Il resto della serata') + `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">${resto.join('')}</table>` : '',
+    resto.length ? sezioneHtml('Il resto della diretta') + `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">${resto.join('')}</table>` : '',
   )}
-${clip.length ? sezioneHtml(`${clip.length === 1 ? 'La clip della serata' : `Le clip della serata (${clip.length})`}`)
+${clip.length ? sezioneHtml(`${clip.length === 1 ? 'La clip della diretta' : `Le clip della diretta (${clip.length})`}`)
     + clip.map((c) => cartaLinkHtml({ titolo: nomeClip(c), link: c.url, nota: [ORA_IT(c.ts), notaClip(c), dominioDi(c.url)].filter(Boolean).join(' · ') })).join('') : ''}
 <div style="margin-top:22px;">${tastoHtml('Apri le tue dirette', `${config.baseUrl}/#dirette`)}</div>`;
   return guscioHtml({
@@ -449,6 +533,7 @@ export function testo(dati) {
   const d = dati || {};
   const righe = [`<b>${apertura(d)}</b>`, cornice(d)];
   if (d.giri > 0) righe.push(`Spettatori: picco ${d.picco}, in media ${d.media}`);
+  if (pauseDette(d)) righe.push(`${d.pause.length === 1 ? 'Pausa' : 'Pause'}: ${pauseDette(d)}`);
   const sue = perPiattaforma(d);
   if (sue.length) righe.push(sue.map((x) => `${x.nome}: ${x.detto}`).join(' · '));
   righe.push(`Chat: ${d.messaggi | 0} messaggi da ${d.persone | 0} ${d.persone === 1 ? 'persona' : 'persone'}`);

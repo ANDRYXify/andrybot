@@ -113,14 +113,16 @@ test('Twitch e Kick insieme: una lista sola, e chi ha lo stesso nome sulle due c
   const io = bot({ twitch: ['casa'], stream: { casa: { id: 's1', viewer_count: 3, game_name: 'x' } }, chatters: { casa: ['marco', 'anna'] } });
   await io._tickWatchtime();
   assert.deepEqual(['marco', 'anna', 'luca'].map((u) => sec('casa', u)), [300, 300, 300]);
-  assert.equal(statoVivo.leggi('casa', 'economia')?.diretta, 's1');
+  // la diretta e' l'attività del rapporto (docs/RAPPORTO.md, «A attività finita»)
+  const diretta = statoVivo.leggi('casa', 'economia')?.diretta;
+  assert.match(diretta, /^att:/);
   // Twitch finisce, Kick continua: la stessa diretta, e Twitch non si chiama
   const dopo = bot({ twitch: ['casa'], chatters: { casa: ['anna'] } });
   dopo._diretteDelGiro = io._diretteDelGiro;
   await dopo._tickWatchtime();
   assert.deepEqual(dopo.chiesti, [], 'senza diretta su Twitch, l\'elenco di Twitch non serve');
   assert.deepEqual(['marco', 'anna', 'luca'].map((u) => sec('casa', u)), [600, 300, 600], 'su Kick il secondo giro del messaggio');
-  assert.equal(statoVivo.leggi('casa', 'economia')?.diretta, 's1', 'la diretta e\' la stessa');
+  assert.equal(statoVivo.leggi('casa', 'economia')?.diretta, diretta, 'la diretta e\' la stessa');
   fuoriDaKick('casa');
 });
 
@@ -140,7 +142,7 @@ test('solo Twitch: come prima, e chi ha scritto su Kick a Kick spento non conta'
   await io._tickWatchtime();
   assert.equal(sec('solotw', 'bea'), 300);
   assert.equal(sec('solotw', 'furbo'), 0);
-  assert.equal(statoVivo.leggi('solotw', 'economia')?.diretta, 't9');
+  assert.match(statoVivo.leggi('solotw', 'economia')?.diretta, /^att:/);
 });
 
 test('i traguardi si dicono nelle chat in onda: Twitch, Kick, tutte e due; YouTube mai', () => {

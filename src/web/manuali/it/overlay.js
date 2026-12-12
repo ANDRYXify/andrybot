@@ -38,7 +38,7 @@ export default {
       'Un\'<strong>occasione</strong> è un\'aggiunta sopra l\'overlay che hai già. La accendi e compare, la spegni e torna tutto com\'era. Il link in OBS resta lo stesso.',
       'La tendina «Occasione» parte da «Tutti i giorni», cioè l\'overlay di sempre. Scegli un\'occasione e sopra la tela compare la fascia «Stai modificando», col nome e il riassunto di cosa cambia. Da quel momento quello che accendi, spegni e sposti finisce nell\'occasione. I livelli lo segnano con «in più», «via» e «spostato».',
       'Scegliere un\'occasione non la manda in onda. La manda la spunta «In onda adesso» nella fascia. In onda ce n\'è una sola per overlay, e nella tendina porta «· in onda». Il pannello conferma con «In onda. Su OBS non tocchi niente.» e, quando la spegni, con «Spenta: torna tutto com\'era.»',
-      '«Nuova…» apre quattro modelli, ognuno con l\'anteprima su questo overlay e la riga di cosa cambierebbe davvero. «Subathon» accende conto alla rovescia, obiettivi e hype train. «Torno subito» toglie alert, chat, ultimo follower e ultimo sub, e tiene musica e conto alla rovescia. «Serata speciale» accende cartelli, effetti e obiettivi. «La faccio io» parte uguale a com\'è adesso. Se un modello dice «queste cose ce le hai già così», su questo overlay quella roba è già accesa.',
+      '«Nuova…» apre quattro modelli, ognuno con l\'anteprima su questo overlay e la riga di cosa cambierebbe davvero. «Subathon» accende conto alla rovescia, obiettivi e hype train. «Torno subito» toglie alert, chat, ultimo follower e ultimo sub, e tiene musica e conto alla rovescia. «Diretta speciale» accende cartelli, effetti e obiettivi. «La faccio io» parte uguale a com\'è adesso. Se un modello dice «queste cose ce le hai già così», su questo overlay quella roba è già accesa.',
       'Il nome, in «Come la chiami», arriva a 40 caratteri. Le occasioni sono al massimo 8 per overlay: alla nona compare «Massimo 8 occasioni per overlay.»',
       '«Torna a tutti i giorni» chiude la fascia. «Elimina» toglie l\'occasione dopo una conferma, e l\'overlay di sempre resta com\'è.',
       'L\'occasione tiene solo quello che differisce dall\'overlay di sempre. Rimettere una cosa com\'era la toglie dall\'occasione. Se domani cambi l\'overlay di sempre, l\'occasione segue le modifiche, tranne su quello che nomina lei.',
@@ -314,7 +314,7 @@ export default {
 
     { h3: 'Cartelli' },
     { p: [
-      'Una scritta o un\'immagine tua, ferma in scena: il titolo della serata, le regole, il logo, un «torno subito». Nessun evento la muove. Ne puoi avere <strong>fino a 8</strong>; al nono leggi «Otto cartelli sono il massimo.» Premi «Aggiungi cartello»: il cartello compare sulla tela, già scelto. Ogni riga mostra l\'interruttore, il nome, «scritta» o «immagine», poi «Dov’è» e «Togli».',
+      'Una scritta o un\'immagine tua, ferma in scena: il titolo della diretta, le regole, il logo, un «torno subito». Nessun evento la muove. Ne puoi avere <strong>fino a 8</strong>; al nono leggi «Otto cartelli sono il massimo.» Premi «Aggiungi cartello»: il cartello compare sulla tela, già scelto. Ogni riga mostra l\'interruttore, il nome, «scritta» o «immagine», poi «Dov’è» e «Togli».',
       'Il contenuto e l\'aspetto sono <strong>uno solo per il canale</strong>. Per ogni overlay scegli se si vede e dove sta. Per avere due vesti diverse in due scene fai due cartelli.',
     ] },
     { tabella: [
@@ -450,7 +450,7 @@ export default {
     { d: 'Posso usare overlay diversi in scene diverse?', r: 'Sì, fino a 12. Ognuno ha il suo link, i suoi elementi, le sue posizioni e l\'aspetto di alert, chat e widget. «Nuovo…» o «Duplica» ne fanno uno in più.' },
     { d: 'Voglio un obiettivo con due colori diversi in due scene.', r: 'L\'aspetto di un obiettivo è uno per il canale. Fai due obiettivi che contano la stessa cosa, dai a ognuno la sua veste e in ogni overlay accendi quello giusto: salgono insieme.' },
     { d: 'Chi ha il link può fare danni?', r: 'Può far comparire cose nel tuo overlay. Non entra nel pannello né nel tuo account. Se il link è scappato, il proprietario preme due volte la chiave accanto al link: il vecchio smette subito di funzionare.' },
-    { d: 'Stasera è una serata diversa: devo rifare l\'overlay?', r: 'No. Crea un\'occasione con «Nuova…», accendi e sposti quello che serve e spunta «In onda adesso». A fine serata la spegni e torna tutto com\'era.' },
+    { d: 'Stasera è una diretta diversa: devo rifare l\'overlay?', r: 'No. Crea un\'occasione con «Nuova…», accendi e sposti quello che serve e spunta «In onda adesso». A fine diretta la spegni e torna tutto com\'era.' },
     { d: 'I moderatori possono lavorare sull\'overlay?', r: 'Sì: spostano, accendono, vestono e salvano. Fare un link nuovo e le prove di alert, chat, ultimo follower e sub e delle figure del muro restano al proprietario.' },
     { d: 'Il player è rimasto su una canzone vecchia.', r: 'Succede quando Spotify non risponde: il player tiene la canzone che c\'era finché non arriva una lettura nuova, e quindici secondi dopo la fine di quella canzone fa come con la musica ferma. Se capita spesso, controlla nella scheda «Musica» che Spotify sia ancora collegato.' },
     { d: 'L\'obiettivo conta anche a canale spento?', r: 'Conta gli eventi che arrivano, e i follow arrivano anche offline. Se non li vuoi, spegnilo e riaccendilo quando serve.' },

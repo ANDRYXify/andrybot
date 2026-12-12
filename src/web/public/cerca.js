@@ -40,7 +40,7 @@
     colpi: 'colpi attacchi viewer attack spettatori mira bersaglio bit punti canale pagina hits golpes',
     negozio: 'negozio shop tienda compra comprare acquisti articoli borsa monete spendere premi vip ruolo richiesta da consegnare storico scorte requisiti buy store items bag tienda comprar pagina del negozio vetrina indirizzo shop page',
     statistiche: 'statistiche numeri classifiche ore viste spettatori picco follower grafici estadísticas clasificaciones',
-    dirette: 'dirette rapporto fine diretta riassunto serata mail telegram storico directos informe resumen',
+    dirette: 'dirette rapporto fine diretta attività finita ripartenza riprese pausa riassunto serata mail telegram storico directos informe resumen',
     consolify: 'consolify tasti plancia telefono tablet tastiera macro scorciatoie teclas botones atajos',
     donazioni: 'donazioni dona mance stripe satispay kofi ko-fi soglie grazie pagamenti donaciones propinas pagos',
     pagina: 'pagina link bio linktree profilo vetrina sito i miei link logo avatar página enlaces',
