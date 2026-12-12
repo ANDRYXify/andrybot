@@ -2207,9 +2207,9 @@ export class BotManager {
     if (stato.live) {
       const da = inizio || Date.now();
       statoVivo.scrivi(ch, 'diretta:' + piattaforma, { live: true, da });
+      this._scriviInOnda();
       const ripresa = !serataPrima && this._attivitaRiparte(ch);
       const annuncia = !ripresa || rapporto.cfg(ch).riannuncia;
-      this._scriviInOnda();
       rapporto.apri(ch, { inizio: da, piattaforma });
       // l'id della diretta e' il suo inizio: l'evento e il giro dicono lo
       // stesso, e lo stesso avviso non parte due volte
