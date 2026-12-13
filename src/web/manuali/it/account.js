@@ -256,6 +256,11 @@ export default {
       'Quando ha finito, il pannello dice «Fatto: non è rimasto niente di tuo. Adesso esci.» e il tasto «Esci» chiude la sessione.',
     ] },
 
+    { h2: 'Sicurezza', scheda: 'account', p: [
+      'I token dei tuoi account, le chiavi di pagamento e i backup stanno sul server chiusi in due cifrature diverse, una dentro l\'altra: AES-256 e ChaCha20, ognuna con la sua chiave, e ogni valore con chiavi sue. Se un giorno uno dei due metodi venisse rotto, l\'altro tiene. Le chiavi API non si conservano: ne resta solo l\'impronta.',
+      'Anche contro i computer quantistici: quelli che si conoscono indeboliscono una chiave di questo tipo solo a metà, e 128 bit restano fuori portata. Il collegamento fra il tuo browser e il sito usa lo scambio di chiavi post-quantistico quando il browser lo sa fare (le versioni recenti di Chrome, Edge e Firefox).',
+    ] },
+
     { h2: 'Personalizzazione', scheda: 'personalizza', p: [
       'Una pagina sola per tutto quello che cambia il pannello per te: il tema, la lingua, i colori, i caratteri, il menù e da che lato sta. Le scelte sono tue e non del canale: ti seguono su ogni dispositivo, anche quando gestisci il canale di un altro, e la pagina la vedono anche i moderatori, ognuno con le sue.',
       'Ci arrivi dal menù (Account → Personalizzazione) o dai due tasti nel piede del menù: «Sistema il menù» porta alla carta del menù, quello con la tavolozza alla carta dell\'aspetto.',
@@ -399,6 +404,7 @@ export default {
     ] },
   ],
   faq: [
+    { d: 'I miei dati sono protetti anche da un computer quantistico?', r: 'Sì, per quello che sta sul server: due cifrature diverse da 256 bit, una dentro l\'altra, che un computer quantistico indebolisce solo a metà. Il collegamento usa lo scambio di chiavi post-quantistico coi browser che lo supportano.' },
     { d: 'Il bot smette se non pago?', r: 'No. L\'Essenziale non scade, e il bot resta in chat anche se un abbonamento finisce o un rinnovo non passa.' },
     { d: 'Serve la carta per registrarsi?', r: 'No, e nemmeno per usare l\'Essenziale.' },
     { d: 'Che succede ai miei comandi se torno all\'Essenziale?', r: 'Restano tutti. Quelli che dipendono da un extra spento non scattano, ma non vengono cancellati: riaccendendo l\'extra ripartono da soli.' },
