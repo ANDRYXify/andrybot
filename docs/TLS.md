@@ -1,4 +1,6 @@
 <!-- © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live -->
+<!-- Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live -->
+<!-- © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live -->
 # TLS 1.2 che si spegne da solo
 
 TLS 1.3 con Caddy recente scambia le chiavi in modo post-quantistico

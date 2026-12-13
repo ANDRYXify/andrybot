@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
+# Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 # TLS 1.2 SI SPEGNE DA SOLO (docs/TLS.md). TLS 1.2 non ha lo scambio di chiavi
 # post-quantistico. Caddy registra ogni richiesta (versione, metodo, percorso:
 # niente IP ne' cookie) in /data/accessi-tls.log. Dopo 24 ore di registro, se
