@@ -41,6 +41,12 @@ questa non è una cosa da ricordarsi: il cancello boccia una riga pubblica senza
 traduzione, una traduzione staccata dalla sua riga, o una che dice numeri e
 comandi diversi da quelli della riga italiana.
 
+## 2026-12-13
+
+- Nella scrittura a mano la z e l'1 non si scambiano più: la z ha la forma della Z, e l'1 ha perso il piede che lo faceva leggere «ł».
+  en: In the handwritten font the z and the 1 no longer get mixed up: the z has the shape of the Z, and the 1 lost the foot that made it read like «ł».
+  es: En la letra a mano la z y el 1 ya no se confunden: la z tiene la forma de la Z, y el 1 perdió el pie que lo hacía leer «ł».
+
 ## 2026-12-12
 
 - [importante] Se chiudi e riapri la diretta perché qualcosa non va, il rapporto ora arriva a attività finita: uno solo, con le riprese e le pause, quando tutti i canali restano spenti per i minuti che scegli tu. [vai: dirette]

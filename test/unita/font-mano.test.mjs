@@ -114,3 +114,18 @@ for (const p of PESI) {
     for (const g of t) assert.ok(g.bb[0] >= 0 && g.bb[2] <= g.avanza, `${g.nome} esce dalla sua colonna`);
   });
 }
+
+// Le lettere che si scambiavano. La z del foglio, piccola, chiudeva il taglio
+// e si leggeva a («mizu» → «miau»): ora e' la Z della stessa mano alla x, con
+// le sue proporzioni. L'1 col piede obliquo si leggeva «ł»: ora e' asta e
+// bandierina, stretto, ma piu' largo della l che e' un'asta sola.
+test('la z ha la forma della Z, e l\'1 non ha il piede che lo faceva leggere ł', () => {
+  const prop = (g) => (g.bb[2] - g.bb[0]) / (g.bb[3] - g.bb[1]);
+  for (const p of PESI) {
+    const m = misure[p.file];
+    assert.ok(Math.abs(prop(di(m, 'z')) - prop(di(m, 'Z'))) < 0.06, `${p.file}: z ${prop(di(m, 'z')).toFixed(2)} contro Z ${prop(di(m, 'Z')).toFixed(2)}`);
+    assert.ok(dentro(di(m, 'z').bb[3], X), `${p.file}: la z sta sulla x`);
+    assert.ok(prop(di(m, '1')) < 0.35, `${p.file}: l'1 e' largo ${prop(di(m, '1')).toFixed(2)}: il piede e' tornato`);
+    assert.ok(prop(di(m, '1')) > prop(di(m, 'l')) * 1.3, `${p.file}: l'1 ha la sua bandierina, non e' una l`);
+  }
+});

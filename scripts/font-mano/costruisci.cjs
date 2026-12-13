@@ -19,8 +19,26 @@ const pxU = (x) => (x / PXMM) * K, pyU = (y) => (G.base - y / PXMM) * K;
 // ç e Ç scritte in un tratto solo con la coda: si compongono dalla c e dalla cediglia
 const DA_COMPORRE = new Set(['ç', 'Ç']);
 const celle = dati.celle.filter((c) => !c.riserva && c.inchiostro > 5 && !(DA_COMPORRE.has(c.carattere) && !c.alternativa));
+// L'1 SENZA PIEDE. Il piede obliquo attraversa l'asta in basso, e in «13s»
+// o «17» l'1 si leggeva «ł». Si tiene bandierina e asta: l'asta e' la riga
+// piu' stretta della meta' bassa della cella, e dalla prima riga sotto in cui
+// l'inchiostro si allarga (il piede che comincia) resta solo la sua colonna.
+const SENZA_PIEDE = new Set(['1']);
+function senzaPiede(c, px) {
+  const riga = (y) => { let a = c.w, b = -1; for (let x = 0; x < c.w; x++) if (px[y * c.w + x] > 127) { a = Math.min(a, x); b = Math.max(b, x); } return b < 0 ? null : [a, b]; };
+  const righe = [];
+  for (let y = 0; y < c.h; y++) { const r = riga(y); if (r) righe.push([y, ...r]); }
+  const y0 = righe[0][0], alto = righe[righe.length - 1][0] - y0;
+  const meta = righe.filter(([y]) => y >= y0 + alto * 0.4 && y <= y0 + alto * 0.85);
+  const [ys, x0, x1] = meta.reduce((m, r) => (r[2] - r[1] < m[2] - m[1] ? r : m));
+  const largo = x1 - x0;
+  const taglio = (righe.find(([y, a, b]) => y > ys && b - a > largo + 6) || [c.h])[0];
+  const out = Buffer.from(px);
+  for (let y = taglio; y < c.h; y++) for (let x = 0; x < c.w; x++) if (x < x0 - 2 || x > x1 + 2) out[y * c.w + x] = 0;
+  return out;
+}
 function anelliDi(c) {
-  const px = Buffer.from(c.px, 'base64');
+  const px = SENZA_PIEDE.has(c.carattere) && !c.alternativa ? senzaPiede(c, Buffer.from(c.px, 'base64')) : Buffer.from(c.px, 'base64');
   return contorni(px, c.w, c.h).map((r) => r.map(([x, y]) => [pxU(x), pyU(y)]));
 }
 const area = (r) => { let s = 0; for (let i = 0; i < r.length; i++) { const [x1, y1] = r[i], [x2, y2] = r[(i + 1) % r.length]; s += x1 * y2 - x2 * y1; } return s / 2; };
@@ -177,10 +195,15 @@ function ingrossa(anelli, d, nome = '', chiusi = null) {
     return out;
   });
 }
+// LA z PICCOLA E' LA Z DELLA STESSA MANO, PORTATA ALLA x. La z del foglio ha
+// il taglio in mezzo: alla misura della x il taglio si chiude, e in un nome si
+// legge una a («mizu» diventava «miau»). La Z resta netta anche piccola.
+const DALLA_MAIUSCOLA = { z: 'Z' };
+const cellaDi = new Map(celle.filter((c) => !c.alternativa).map((c) => [c.carattere, c]));
 const disegni = new Map(), prima = [];
 for (const c of celle) {
   const nome = c.alternativa ? `alt.${c.carattere}` : [...c.carattere].length > 1 ? `lig.${c.carattere}` : `u.${c.carattere}`;
-  const grezzo = anelliDi(c);
+  const grezzo = anelliDi(!c.alternativa && DALLA_MAIUSCOLA[c.carattere] ? cellaDi.get(DALLA_MAIUSCOLA[c.carattere]) : c);
   const ch = [...c.carattere][0];
   // le doppie si trattano come una lettera sola della classe della prima
   const norm = CLASSE(ch) ? normalizza(ch, grezzo) : zona(ch, grezzo);
