@@ -114,6 +114,33 @@
 # (pew.socialbot.live/<canale>): gli spettatori colpiscono la diretta da li'.
 # La radice rimanda al sito. Stessa regola: il nome va qui.
 socialbot.live, dona.socialbot.live, sostieni.socialbot.live, discord.socialbot.live, negozio.socialbot.live, telegram.socialbot.live, pew.socialbot.live {
+	# TLS 1.2 non ha lo scambio di chiavi post-quantistico. Si spegne da solo
+	# (server/tls13.sh) quando in 24 ore nessuna richiesta che serve al bot
+	# arriva in 1.2; TLS_MINIMO nel .env, e --riaccendi per tornare indietro.
+	tls {
+		protocols {$TLS_MINIMO:tls1.2} tls1.3
+	}
+	# Il registro per decidere: versione TLS, host, metodo e percorso. Niente
+	# IP, intestazioni (cookie) o query (chiavi degli overlay).
+	log {
+		output file /data/accessi-tls.log {
+			roll_size 5MiB
+			roll_keep 4
+			roll_uncompressed
+		}
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>headers delete
+				request>uri regexp \?.* ""
+				resp_headers delete
+				user_id delete
+			}
+		}
+	}
 	# zstd prima di gzip: Chrome lo prende e comprime meglio, gli altri
 	# ricadono su gzip. app.js e un file grosso, qui si vede.
 	encode zstd gzip

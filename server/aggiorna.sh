@@ -118,6 +118,8 @@ contiene() { local parola="$1" out; shift; out="$("$@" 2>/dev/null)" || true; [[
 prime() { local n="$1" righe=(); shift; mapfile -t righe < <("$@"); if (( ${#righe[@]} )); then printf '%s\n' "${righe[@]:0:n}"; fi; }
 
 cd "$(dirname "$0")/.."
+# TLS 1.2 si spegne da solo quando nessuno che serve al bot lo usa (docs/TLS.md).
+bash server/tls13.sh || true
 RADICE="$(pwd)"
 [ -d .git ] || muori "qui non c'è un repository git ($RADICE)"
 
