@@ -14,6 +14,7 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 ENV=.env; STATO=data/tls.json; DA=data/.tls-osservo-da
 ORE="${TLS_OSSERVA_ORE:-24}"
+ADESSO="${TLS_ADESSO:-$(date +%s)}"   # l'ora la puo' dare chi prova lo script
 # Quello che serve al bot: tutto tranne GET/HEAD/OPTIONS, e le GET di overlay,
 # API, webhook, pagamenti e accessi.
 IMPORTANTE='"method":"(POST|PUT|PATCH|DELETE)"|"uri":"/(api|overlay|won|tracking|telegram|tg|tgapp|stripe|kick|dona|sostieni|auth|u/)'
@@ -28,8 +29,8 @@ if [ "${1:-}" = "--riaccendi" ]; then
   imposta tls1.2; rm -f "$DA"; scrivi tls1.2 "TLS 1.2 riacceso a mano: si osserva di nuovo per $ORE ore"; exit 0
 fi
 [ "$(minimo)" = "tls1.3" ] && exit 0
-[ -f "$DA" ] || date +%s > "$DA"
-[ $(( $(date +%s) - $(cat "$DA") )) -ge $(( ORE * 3600 )) ] || exit 0
+[ -f "$DA" ] || echo "$ADESSO" > "$DA"
+[ $(( ADESSO - $(cat "$DA") )) -ge $(( ORE * 3600 )) ] || exit 0
 REG="$(docker compose exec -T caddy sh -c 'cat /data/accessi-tls.log* 2>/dev/null' 2>/dev/null || true)"
 if [ -z "$REG" ]; then scrivi tls1.2 "il registro e' vuoto o illeggibile: TLS 1.2 resta"; exit 0; fi
 TUTTE12="$(printf '%s\n' "$REG" | grep -c '"version":771' || true)"

@@ -20,7 +20,7 @@ function giro(registro, { ore = 25, env = 'TLS_MINIMO=tls1.2\n', arg = [] } = {}
     writeFileSync(join(d, 'registro'), registro.join('\n'));
     writeFileSync(join(d, 'bin/docker'), `#!/usr/bin/env bash\necho "$*" >> "${d}/docker.log"\ncase "$*" in *exec*) cat "${d}/registro" ;; esac\n`);
     chmodSync(join(d, 'bin/docker'), 0o755);
-    const r = spawnSync('bash', [join(d, 'server/tls13.sh'), ...arg], { encoding: 'utf8', env: { ...process.env, PATH: `${join(d, 'bin')}:${process.env.PATH}` } });
+    const r = spawnSync('bash', [join(d, 'server/tls13.sh'), ...arg], { encoding: 'utf8', env: { ...process.env, TLS_ADESSO: String(Math.floor(Date.now() / 1000)), PATH: `${join(d, 'bin')}:${process.env.PATH}` } });
     const docker = existsSync(join(d, 'docker.log')) ? readFileSync(join(d, 'docker.log'), 'utf8') : '';
     return { out: r.stdout + r.stderr, env: readFileSync(join(d, '.env'), 'utf8'), stato: existsSync(join(d, 'data/tls.json')) ? JSON.parse(readFileSync(join(d, 'data/tls.json'), 'utf8')) : null, riparte: /up -d caddy/.test(docker) };
   } finally { rmSync(d, { recursive: true, force: true }); }
