@@ -1610,13 +1610,16 @@ export class Brain {
 
   // Anti AUTO-ripetizione: la risposta ripete quasi uguale qualcosa che il bot ha
   // GIÀ detto di recente (stessa frase, stessa apertura di 4 parole, o forte
-  // sovrapposizione)? Un bot che si ripete suona finto: meglio tacere. Le frasi
-  // cortissime non contano (saluti e simili si possono ripetere).
+  // sovrapposizione)? Un bot che si ripete suona finto: meglio tacere. La frase
+  // IDENTICA non passa mai, nemmeno cortissima: «ti leggo!» due volte di fila
+  // alla stessa persona era proprio questo. Apertura e somiglianza valgono solo
+  // dalle tre parole in su.
   _eAutoRipetizione(channel, testo) {
     try {
       const t = this._norm(testo);
       const parole = t.split(' ').filter(Boolean);
-      if (parole.length < 3) return false;
+      if (!parole.length) return false;
+      if (parole.length < 3) return memory.recentMessages(channel, 40).some((r) => r.from_bot && this._norm(r.text) === t);
       const apertura = parole.slice(0, 4).join(' ');
       const setT = new Set(parole);
       for (const r of memory.recentMessages(channel, 40)) {

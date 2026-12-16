@@ -41,6 +41,12 @@ questa non è una cosa da ricordarsi: il cancello boccia una riga pubblica senza
 traduzione, una traduzione staccata dalla sua riga, o una che dice numeri e
 comandi diversi da quelli della riga italiana.
 
+## 2026-12-16
+
+- Il bot non ripete più la stessa frase di fila in chat, nemmeno una cortissima come «ti leggo!».
+  en: The bot no longer repeats the same line in chat, not even a very short one like «I'm reading you!».
+  es: El bot ya no repite la misma frase en el chat, ni siquiera una cortísima como «¡te leo!».
+
 ## 2026-12-13
 
 - Nella scrittura a mano la z e l'1 non si scambiano più: la z ha la forma della Z, e l'1 ha perso il piede che lo faceva leggere «ł».
