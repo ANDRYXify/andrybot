@@ -41,6 +41,12 @@ questa non è una cosa da ricordarsi: il cancello boccia una riga pubblica senza
 traduzione, una traduzione staccata dalla sua riga, o una che dice numeri e
 comandi diversi da quelli della riga italiana.
 
+## 2026-12-17
+
+- La pagina Privacy spiega come i dati sono protetti anche dai computer quantistici.
+  en: The Privacy page now explains how your data is protected from quantum computers too.
+  es: La página de Privacidad explica cómo tus datos están protegidos también frente a los ordenadores cuánticos.
+
 ## 2026-12-16
 
 - Il bot non ripete più la stessa frase di fila in chat, nemmeno una cortissima come «ti leggo!».

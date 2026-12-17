@@ -38,7 +38,7 @@
   <meta name="twitter:description" content="Qué datos recoge SocialBot, por qué, cuánto tiempo los guarda y cómo descargarlos o borrarlos. Los tokens siguen cifrados en el servidor y nunca llegan al navegador.">
   <meta name="twitter:image" content="https://socialbot.live/icons/og.png?v=9">
   <meta name="twitter:image:alt" content="SocialBot, el bot que en el chat escribe con tu nombre, para Twitch y Kick">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://socialbot.live/es/privacidad#webpage","url":"https://socialbot.live/es/privacidad","name":"Privacidad y seguridad en SocialBot","inLanguage":"es-ES","isPartOf":{"@type":"WebSite","@id":"https://socialbot.live/#website","url":"https://socialbot.live/","name":"SocialBot"},"publisher":{"@type":"Organization","@id":"https://socialbot.live/#org","name":"andryxify.it","url":"https://andryxify.it"},"dateModified":"2026-12-10"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://socialbot.live/es/privacidad#webpage","url":"https://socialbot.live/es/privacidad","name":"Privacidad y seguridad en SocialBot","inLanguage":"es-ES","isPartOf":{"@type":"WebSite","@id":"https://socialbot.live/#website","url":"https://socialbot.live/","name":"SocialBot"},"publisher":{"@type":"Organization","@id":"https://socialbot.live/#org","name":"andryxify.it","url":"https://andryxify.it"},"dateModified": "2026-12-17"}</script>
 </head>
 <body>
   <div class="wrap">
@@ -346,6 +346,7 @@
         <span class="pill">Tokens en el servidor</span>
         <span class="pill">IA local</span>
         <span class="pill">Servidor en la UE</span>
+        <span class="pill">Anticuántico</span>
       </div>
       <ul>
         <li><strong>Acceso "en laberinto":</strong> el panel no es accesible desde fuera. Solo se entra con un
@@ -364,13 +365,19 @@
           externos o de pago.</li>
         <li><strong>Moderación:</strong> el antispam integrado elimina el spam y los enlaces no autorizados y aplica un timeout a los
           reincidentes, para proteger el chat.</li>
+        <li><strong>Preparados para los ordenadores cuánticos:</strong> lo que guardamos en el servidor (tokens, claves, contactos)
+          está cerrado con <strong>dos cifrados distintos de 256 bits</strong>, uno dentro del otro (AES-256-GCM y ChaCha20-Poly1305),
+          con una clave nueva para cada dato. Un ordenador cuántico reduce a la mitad la fuerza de claves así, y quedan 128 bits:
+          fuera de alcance. La conexión entre tu navegador y el sitio usa el <strong>intercambio de claves poscuántico</strong>
+          (X25519MLKEM768) con los navegadores que lo admiten, es decir, las versiones recientes de Chrome, Edge y Firefox: quien
+          grabe el tráfico hoy para descifrarlo mañana no obtiene nada.</li>
         <li><strong>Todo en la UE, todo en HTTPS</strong>, con registros técnicos mínimos.</li>
       </ul>
     </section>
 
     <footer>
       <p><a href="/es">← Volver al panel</a> · <a href="https://www.andryxify.it">andryxify.it</a></p>
-      <p class="aggiornato">SocialBot, política de privacidad resumida y transparente. Última actualización: <time class="aggiornato-il" datetime="2026-12-10">10 de diciembre de 2026</time>.</p>
+      <p class="aggiornato">SocialBot, política de privacidad resumida y transparente. Última actualización: <time class="aggiornato-il" datetime="2026-12-17">17 de diciembre de 2026</time>.</p>
     </footer>
   </div>
 
