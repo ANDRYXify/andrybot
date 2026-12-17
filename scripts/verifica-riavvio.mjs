@@ -71,6 +71,7 @@ const DECISO = [
   ['features/boss.js', 'silenzi', 'volatile', 'quando ripetere «nessun boss in giro»: al peggio lo si dice una volta in piu\''],
   ['features/colpo.js', 'colpi', 'volatile', 'la banda in raccolta non ha dato monete a nessuno: si pagano solo alla fine, e un riavvio fa saltare il colpo senza che nessuno perda niente'],
   ['features/coccole.js', 'mani', 'volatile', 'una mano alzata per il cinque dura al massimo mezzo minuto: dopo un riavvio la si rialza'],
+  ['bolla.js', 'aperte', 'volatile', 'le bolle di sicurezza aperte: la loro chiave non deve stare sul disco, apposta. Un riavvio le richiude e l\'utente le riapre con la passkey o la parola; i dati restano sigillati nel database, niente si perde (docs/BOLLA.md)'],
   ['features/games.js', 'sfide', 'volatile', 'una sfida con la posta in attesa non tiene monete da parte: un riavvio la annulla e nessuno perde niente'],
 
   ['features/battute.js', 'inAscolto', 'volatile', 'la finestra di 45 secondi in cui si contano le risate: perderne una a meta\' non toglie niente a nessuno, e la battuta esce di nuovo un\'altra volta'],
