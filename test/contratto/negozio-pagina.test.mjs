@@ -9,7 +9,7 @@
 //  · il canale viene SOLO dall'indirizzo per chi guarda e SOLO dalla sessione
 //    per chi modifica: mai dal corpo o dalla domanda di una richiesta;
 //  · la pagina «non c'e'» parla la lingua del browser, non quella del canale;
-//  · l'indirizzo corto porta al negozio di QUEL canale, e la radice al sito;
+//  · l'indirizzo corto porta al negozio di QUEL canale, e la radice all'elenco di chi segui;
 //  · il pannello monta lo stesso editor delle altre pagine, nella scheda Negozio.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,12 +70,12 @@ test('chi modifica la pagina e\' il proprietario, e quello che manda e\' quello 
   assert.match(salva, /tema: LP\.tema, blocchi: LP\.blocchi/);
 });
 
-test('l\'indirizzo corto e\' il negozio di quel canale, e la radice e\' il sito', () => {
+test('l\'indirizzo corto e\' il negozio di quel canale, e la radice e\' l\'elenco di chi segui', () => {
   const m = tratto(SRV, 'if (config.negozioHost && String(req.hostname', 700);
   assert.match(m, /if \(legaleIn\('privacy'\)\.some\(\(x\) => x\.via === req\.path\)\) return next\(\);/, 'l\'informativa e\' un indirizzo, non un canale');
   assert.match(m, /const d = RE_CANALE_IN_VIA\.exec\(req\.path\);/);
   assert.match(m, /req\.url = '\/u\/' \+ d\[1\]\.toLowerCase\(\) \+ '\/negozio'/);
-  assert.match(m, /if \(req\.path === '\/'\) return res\.redirect\(302, config\.baseUrl \+ '\/'\);/, 'senza un canale non si elencano negozi');
+  assert.match(m, /if \(req\.path === '\/'\) return alElenco\(req, next, 'negozio'\);/, 'senza accesso la radice spiega e basta: i negozi li vede solo chi segue (docs/ELENCO.md)');
   assert.ok(leggi('src/config.js').includes("negozioHostSpento: /^(no|off)$/i.test(env('NEGOZIO_HOST', ''))"));
   assert.match(SRV, /sondaHost\(!config\.negozioHost && !config\.negozioHostSpento \? donazioni\.candidatoHost\(config\.baseUrl, 'negozio'\) : '',/);
   assert.match(leggi('Caddyfile'), /^socialbot\.live,[^{]*\bnegozio\.socialbot\.live\b[^{]*\{/m, 'Caddy conosce il nome');

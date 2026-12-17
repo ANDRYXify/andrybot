@@ -119,7 +119,7 @@ const VESTITO = `
   h1{margin-bottom:clamp(.4rem,2vw,1rem)}
   @media (max-width:30rem){.dida{justify-self:stretch;max-width:none}}`;
 
-const guscio = (lang, titolo, corpo, robots = 'noindex, follow', conIcona = true) => iniettaHtml(`<!doctype html>
+const guscio = (lang, titolo, corpo, robots = 'noindex, follow', conIcona = true, stile = '') => iniettaHtml(`<!doctype html>
 <!-- ${COPYRIGHT} -->
 <!-- Proprietà intellettuale · ${FIRMA} -->
 <html lang="${lang}">
@@ -129,7 +129,7 @@ const guscio = (lang, titolo, corpo, robots = 'noindex, follow', conIcona = true
 <title>${esc(titolo)}</title>
 <meta name="robots" content="${robots}">
 ${conIcona ? '<link rel="icon" href="/icons/icon-192.png?v=9">\n<link rel="stylesheet" href="/font.css">' : ''}
-<style>${conIcona ? '' : MANO_INLINE}${VESTITO}</style>
+<style>${conIcona ? '' : MANO_INLINE}${VESTITO}${stile}</style>
 </head>
 <body>
 <main class="tavola">
@@ -208,4 +208,41 @@ export function paginaManutenzione() {
     <p class="dida coda"><span lang="en">${esc(en[2])}</span><br><span lang="es">${esc(es[2])}</span></p>
   </div>
   <div class="vie"><a class="primo" href="/">${esc(it[3])}</a></div>`, 'noindex, nofollow', false);
+}
+
+// LA PAGINA DI UN SERVIZIO VISTA DALLA RADICE DEL SUO SOTTODOMINIO
+// (docs/ELENCO.md): cosa fa, e dopo l'accesso gli streamer che segui e che ce
+// l'hanno. Stesso vestito, stesso ordine di lettura.
+const STILE_ELENCO = `
+  .voci{list-style:none;justify-self:stretch;display:grid;gap:.5rem;text-align:left}
+  .voci a{display:flex;justify-content:space-between;gap:.8rem;align-items:center;padding:.6rem .9rem;
+    text-decoration:none;font-weight:600;color:var(--testo);background:var(--surface-2-tinta);
+    border:2px solid var(--contorno);border-width:var(--tratto-mano);
+    border-radius:var(--ang-mano);box-shadow:var(--ombra-ink)}
+  .voci a span{font-weight:400;font-size:.86rem;color:var(--testo-2)}
+  .voci a:active{transform:translate(2px,3px);box-shadow:none}
+  .voci a:focus-visible,.nota a:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+  .nota a{color:var(--testo)}
+  .tuo a.primo{background:var(--acc);color:var(--su-acc)}
+`;
+
+export function paginaElenco(lingua, { titolo, h1, dida, tuo = null, voci = null, vuoto = '', note = [], vie = [] }) {
+  const l = LINGUE_SERVIZIO.includes(lingua) ? lingua : 'it';
+  return guscio(l, titolo, `  <div class="vignetta">
+    <h1>${esc(h1)}</h1>
+    <p class="dida">${esc(dida)}</p>${voci?.length ? `
+    <ul class="voci">${voci.map((v) => `
+      <li><a href="${esc(v.href)}">${esc(v.nome)}<span>${esc(v.dida)}</span></a></li>`).join('')}
+    </ul>` : ''}${voci && !voci.length && vuoto ? `
+    <p class="dida coda">${esc(vuoto)}</p>` : ''}${tuo ? `
+    <div class="tuo">
+      <p class="tuo-t">${esc(tuo.titolo)}</p>
+      <p>${esc(tuo.testo)}</p>${tuo.via ? `
+      <a class="primo" href="${esc(tuo.via.href)}">${esc(tuo.via.testo)}</a>` : ''}
+    </div>` : ''}
+  </div>${note.map((n) => `
+  <p class="nota">${esc(n.testo)}${n.via ? ` <a href="${esc(n.via.href)}">${esc(n.via.testo)}</a>` : ''}</p>`).join('')}
+  <div class="vie">${vie.map((v, i) => `
+    <a${i === 0 && !v.spento ? ' class="primo"' : ''} href="${esc(v.href)}">${esc(v.testo)}</a>`).join('')}
+  </div>`, 'noindex, follow', true, STILE_ELENCO);
 }

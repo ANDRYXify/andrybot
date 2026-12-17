@@ -7,7 +7,7 @@
 // l'indirizzo con la pagina (colpi.test.mjs); qui si fissa che il server li usi
 // nel modo giusto:
 //  · pew.<dominio>/<canale> e' la pagina di QUEL canale, il resto passa, la
-//    radice va al sito; il nome sta nel Caddyfile e la sonda lo accende;
+//    radice e' l'elenco di chi segui (docs/ELENCO.md); il nome sta nel Caddyfile e la sonda lo accende;
 //  · l'accesso da pew parte sul sito col segno di quel browser, torna col
 //    biglietto, ed entra solo col segno giusto;
 //  · l'indirizzo si scrive in un posto solo.
@@ -27,12 +27,12 @@ const tratto = (da, quanto) => {
   return SRV.slice(i, i + quanto);
 };
 
-test('pew.<dominio>/<canale> e\' la pagina di quel canale, e la radice e\' il sito', () => {
+test('pew.<dominio>/<canale> e\' la pagina di quel canale, e la radice e\' l\'elenco di chi segui', () => {
   const m = tratto('if (config.pewHost && String(req.hostname', 600);
   assert.match(m, /if \(legaleIn\('privacy'\)\.some\(\(x\) => x\.via === req\.path\)\) return next\(\);/, 'l\'informativa e\' un indirizzo, non un canale');
   assert.match(m, /const d = RE_CANALE_IN_VIA\.exec\(req\.path\);/, 'si traduce solo /<canale>: le rotte della pagina passano com\'e\'');
   assert.match(m, /req\.url = '\/u\/' \+ d\[1\]\.toLowerCase\(\) \+ '\/colpo' \+ \(q >= 0 \? req\.url\.slice\(q\) : ''\);/, 'col ritorno ?dona= dei pagamenti');
-  assert.match(m, /if \(req\.path === '\/'\) return res\.redirect\(302, config\.baseUrl \+ '\/'\);/);
+  assert.match(m, /if \(req\.path === '\/'\) return alElenco\(req, next, 'pew'\);/, 'la radice e\' l\'elenco di chi segui (docs/ELENCO.md)');
   assert.ok(SRV.indexOf('if (config.pewHost && String(req.hostname') < SRV.indexOf('const guscio = creaGuscio(publicDir);'), 'prima del cancello');
   assert.ok(leggi('src/config.js').includes("pewHostSpento: /^(no|off)$/i.test(env('PEW_HOST', ''))"));
   assert.match(SRV, /sondaHost\(!config\.pewHost && !config\.pewHostSpento \? donazioni\.candidatoHost\(config\.baseUrl, 'pew'\) : '',/);

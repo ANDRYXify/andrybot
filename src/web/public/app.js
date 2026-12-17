@@ -12830,6 +12830,12 @@ function pannelloAccount() {
       <div id="bolla-box">${attesaHtml()}</div>
     </div>` : ''}
     ${proprietario ? `
+    <div class="carta" id="elenchi-carta">
+      <h2>${_hIco(ICO.occhio)}${L('Negli elenchi di chi ti segue', 'In your followers’ lists', 'En las listas de quien te sigue')}</h2>
+      <p>${L('Chi ti segue su Twitch, entrando in pew.socialbot.live, telegram.socialbot.live e negli altri indirizzi dei servizi, vede quali dei suoi streamer hanno quel servizio attivo. Ti vede solo chi ha fatto l’accesso e ti segue già. Puoi toglierti da ogni elenco.', 'Your Twitch followers who open pew.socialbot.live, telegram.socialbot.live and the other service addresses see which of their streamers have that service on. Only people who signed in and already follow you see you. You can leave any list.', 'Quien te sigue en Twitch y entra en pew.socialbot.live, telegram.socialbot.live y las demás direcciones de los servicios ve cuáles de sus streamers tienen ese servicio activo. Solo te ve quien ha entrado y ya te sigue. Puedes salir de cada lista.')}</p>
+      <div id="elenchi-box">${attesaHtml()}</div>
+    </div>` : ''}
+    ${proprietario ? `
     <div class="carta">
       <h2>${_hIco(ICO.utenti)}${L('Moderatori', 'Moderators', 'Moderadores')}</h2>
       ${muroPacchetto('moderatori', L('Avere dei moderatori sul pannello', 'Having moderators on the panel', 'Tener moderadores en el panel'))}
@@ -40512,7 +40518,7 @@ async function conErrore(fn) {
 function caricaDatiScheda(id) {
   if (schedaBloccata(id)) return;
   if (id === 'stato') { caricaAdesso(); caricaProvaGenerale(); }
-  if (id === 'account') { caricaStoriaImpostazioni(); caricaPasskey(); caricaSicurezza(); caricaBolla(); caricaModeratori(); caricaRichiesteMod(); caricaMieRichieste(); caricaPiattaforme(); caricaCodiciPosta(); caricaRecensione(); collegaCancella(); collegaAvvisiManca(); caricaCollegamenti(); caricaPreferenze(); }
+  if (id === 'account') { caricaStoriaImpostazioni(); caricaPasskey(); caricaSicurezza(); caricaBolla(); caricaElenchi(); caricaModeratori(); caricaRichiesteMod(); caricaMieRichieste(); caricaPiattaforme(); caricaCodiciPosta(); caricaRecensione(); collegaCancella(); collegaAvvisiManca(); caricaCollegamenti(); caricaPreferenze(); }
   if (id === 'personalizza') { disegnaGenerali(); disegnaMenuMisura(); disegnaAspetto(); }
   if (id === 'avatar') caricaMente3d();
   if (id === 'promo') { collegaPromo(); caricaPromo(); }
@@ -46077,6 +46083,36 @@ function disegnaBolla(d, riserva) {
     <button class="btn secondario" id="btn-bolla-parola">${L('Cambiala', 'Change it', 'Cámbiala')}</button></div>
     <p class="riga-flessibile spazio-sopra"><button class="btn" id="btn-bolla-chiudi">${L('Chiudila adesso', 'Lock it now', 'Ciérrala ahora')}</button>
     <span id="bolla-togli-box"><button class="btn testo" id="btn-bolla-togli">${L('Togli la bolla', 'Remove the bubble', 'Quitar la burbuja')}</button></span></p>`;
+}
+
+const _ELENCHI = {
+  pew: () => L('Pewpewify', 'Pewpewify', 'Pewpewify'),
+  telegram: () => L('Gruppo Telegram', 'Telegram group', 'Grupo de Telegram'),
+  negozio: () => L('Negozio del canale', 'Channel shop', 'Tienda del canal'),
+  discord: () => L('Ruoli Discord', 'Discord roles', 'Roles de Discord'),
+  dona: () => L('Donazioni', 'Donations', 'Donaciones'),
+};
+
+async function caricaElenchi() {
+  const box = document.getElementById('elenchi-box');
+  if (!box) return;
+  let d;
+  try { d = await api('/api/elenchi'); } catch (e) { box.textContent = e.message; return; }
+  box.innerHTML = d.voci.map((v) => `<div class="riga-interruttore spazio-sopra">
+    <label class="interruttore"><input type="checkbox" data-elenco="${esc(v.servizio)}"${v.visibile ? ' checked' : ''}><span class="levetta"></span></label>
+    <span class="etichetta-stato"><a href="${esc(v.indirizzo)}" target="_blank" rel="noopener">${esc(_ELENCHI[v.servizio]?.() || v.servizio)}</a>${v.attivo ? '' : ` · ${L('il servizio è spento: comparirai quando lo accendi', 'the service is off: you will show up once you turn it on', 'el servicio está apagado: aparecerás cuando lo enciendas')}`}</span>
+  </div>`).join('');
+  if (box.dataset.collegata) return;
+  box.dataset.collegata = '1';
+  box.addEventListener('change', async (ev) => {
+    const c = ev.target.closest('[data-elenco]');
+    if (!c) return;
+    c.disabled = true;
+    try {
+      await api('/api/elenchi', { method: 'POST', body: { servizio: c.dataset.elenco, visibile: c.checked } });
+      toast(c.checked ? L('Ci sei, in quell’elenco', 'You are in that list', 'Estás en esa lista') : L('Tolto da quell’elenco', 'Removed from that list', 'Quitado de esa lista'));
+    } catch (e) { c.checked = !c.checked; toast(e.message, 'errore'); } finally { c.disabled = false; }
+  });
 }
 
 async function caricaBolla() {

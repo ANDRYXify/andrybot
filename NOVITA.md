@@ -43,6 +43,9 @@ comandi diversi da quelli della riga italiana.
 
 ## 2026-12-17
 
+- Sulla pagina principale di pew.socialbot.live, telegram.socialbot.live e degli altri servizi, accedendo con Twitch, vedi quali degli streamer che segui li hanno. Uno streamer può togliersi in Il tuo account.
+  en: On the main page of pew.socialbot.live, telegram.socialbot.live and the other services, sign in with Twitch to see which streamers you follow have them. A streamer can opt out in Your account.
+  es: En la página principal de pew.socialbot.live, telegram.socialbot.live y los demás servicios, entra con Twitch y ves cuáles de los streamers que sigues los tienen. Un streamer puede salir en Tu cuenta.
 - Nuova bolla di sicurezza facoltativa: una chiave solo tua, nata dalla tua passkey, chiude le chiavi delle dirette anche a chi entrasse nel server. La trovi in Il tuo account, e il bot non si ferma mai.
   en: New optional security bubble: a key of your own, from your passkey, locks your stream keys even from someone who got into the server. Find it in Your account; the bot never stops.
   es: Nueva burbuja de seguridad opcional: una clave solo tuya, nacida de tu passkey, cierra las claves de los directos incluso a quien entrara en el servidor. Está en Tu cuenta y el bot nunca se detiene.

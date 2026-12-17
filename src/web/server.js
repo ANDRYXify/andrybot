@@ -107,6 +107,8 @@ import * as storiaImp from '../features/storia-impostazioni.js';
 import * as provaGenerale from '../features/prova-generale.js';
 import { montaMieiDati } from './rotte-miei-dati.js';
 import { montaBolla } from './rotte-bolla.js';
+import { montaElenco } from './rotte-elenco.js';
+import { SERVIZI as SERVIZI_ELENCO } from '../features/elenco.js';
 import { statoBollaPerPannello } from './rotte-bolla.js';
 import { ritira } from '../features/revoca.js';
 import { daiSocial } from '../features/ingresso-aiuto.js';
@@ -317,6 +319,12 @@ const PEZZI_GRAFICHE = {
 };
 const CANALE_IN_VIA = LOGIN_RE.source.replace(/^\^|\$$/g, '');
 const RE_CANALE_IN_VIA = new RegExp(`^/(${CANALE_IN_VIA})/?$`, 'i');
+// La radice di un sottodominio di servizio e' l'elenco di chi segui (docs/ELENCO.md).
+const alElenco = (req, next, servizio) => {
+  const q = req.url.indexOf('?');
+  req.url = `/elenco/${servizio}` + (q >= 0 ? req.url.slice(q) : '');
+  next();
+};
 const RE_DONA_IN_VIA = new RegExp(`^/(${CANALE_IN_VIA})(/privacy)?/?$`, 'i');
 const RE_TELEGRAM_IN_VIA = new RegExp(`^/(${CANALE_IN_VIA})(/verifica)?/?$`, 'i');
 // LE CHAT CHE UN OVERLAY MOSTRA. Una chat non e' un elemento a se': e' una
@@ -617,7 +625,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
         req.url = '/collega/' + d[1].toLowerCase() + (q >= 0 ? req.url.slice(q) : '');
         return next();
       }
-      if (req.path === '/') return res.redirect(302, config.baseUrl + '/');
+      if (req.path === '/') return alElenco(req, next, 'discord');
       return next();
     }
     // La pagina del negozio: negozio.<dominio>/<canale> E' il negozio di quel
@@ -632,7 +640,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
         req.url = '/u/' + d[1].toLowerCase() + '/negozio' + (q >= 0 ? req.url.slice(q) : '');
         return next();
       }
-      if (req.path === '/') return res.redirect(302, config.baseUrl + '/');
+      if (req.path === '/') return alElenco(req, next, 'negozio');
       return next();
     }
     // La pagina di Pewpewify: pew.<dominio>/<canale> E' la pagina dei colpi di
@@ -646,7 +654,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
         req.url = '/u/' + d[1].toLowerCase() + '/colpo' + (q >= 0 ? req.url.slice(q) : '');
         return next();
       }
-      if (req.path === '/') return res.redirect(302, config.baseUrl + '/');
+      if (req.path === '/') return alElenco(req, next, 'pew');
       return next();
     }
     // La porta del gruppo Telegram: telegram.<dominio>/<canale> E' la porta di
@@ -660,7 +668,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
         req.url = '/telegram/' + d[1].toLowerCase() + (d[2] ? '/verifica' : '') + (q >= 0 ? req.url.slice(q) : '');
         return next();
       }
-      if (req.path === '/') return res.redirect(302, config.baseUrl + '/');
+      if (req.path === '/') return alElenco(req, next, 'telegram');
       return next();
     }
     if (!config.donaHost || String(req.hostname || '').toLowerCase() !== config.donaHost) return next();
@@ -673,7 +681,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
       req.url = '/dona/' + m[1].toLowerCase() + (m[2] ? '/privacy' : '') + (q >= 0 ? req.url.slice(q) : '');
       return next();
     }
-    if (req.path === '/') return res.redirect(302, config.baseUrl + '/');
+    if (req.path === '/') return alElenco(req, next, 'dona');
     next();
   });
 
@@ -1054,6 +1062,13 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
     const m = new RegExp('^/won/([a-z0-9_.]{1,60})' + coda + '$').exec(via);
     return !!m && eLoginNostro(m[1]) && normWalkon(streamers.get(m[1])?.settings?.walkon).attivo;
   };
+  // L'ELENCO DI CHI SEGUI (docs/ELENCO.md): la radice dei sottodomini di servizio
+  // e il suo giro d'accesso. Senza accesso la pagina non nomina nessuno.
+  const viaElenco = (coda) => (via) => new RegExp(`^/elenco/(${SERVIZI_ELENCO.join('|')})${coda}$`).test(via);
+  guscio.porta('/elenco/:servizio', viaElenco(''));
+  guscio.porta('/elenco/:servizio/accedi', viaElenco('/accedi'));
+  guscio.porta('/elenco/:servizio/entra', viaElenco('/entra'));
+  guscio.porta('/elenco/:servizio/esci', viaElenco('/esci'));
   guscio.porta('/won/:canale', viaWon(''));
   guscio.porta('/won/:canale/dati', viaWon('/dati'));
   guscio.porta('/won/:canale/effetto/:comando', viaWon('/effetto/[^/]{1,40}'));
@@ -2771,6 +2786,16 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
     if (chiave) req.session.spettatore = chiave;
     res.redirect(sulPew(req) ? '/' + login : `/u/${login}/colpo`);
   });
+  const giroElenco = montaElenco(app, {
+    config, auth, helix, ritira, streamers, eLoginNostro, extRateOk, requireOwner, currentUser, notFound, log,
+    attivo: (servizio, l) => ({
+      pew: () => !!portaColpi.aperti(l),
+      telegram: () => tgPorta.aperta(l),
+      negozio: () => negozio.aperto(l),
+      discord: () => dcCollega.attivo() && dcCollega.apertoA(l),
+      dona: () => !!paginaDona.get(l)?.attiva,
+    })[servizio]?.() || false,
+  });
   app.post('/u/:user/colpo/esci', (req, res) => {
     accessiColpi.togli(req.session?.spettatore);
     if (req.session) delete req.session.spettatore;
@@ -3984,6 +4009,7 @@ ${abbonamenti.prezziPerAssistenti()}
   // (b) il moderatore che fa login per gestire un canale, (c) il login
   // self-service per abbonarsi. Pubblico: il cancello lo lascia passare.
   app.get('/auth/callback', wrap(async (req, res) => {
+    if (await giroElenco.ritorno(req, res)) return;
     // ── chi entra dalla pagina del walk-on (docs/WALKON.md): nessun permesso, solo chi e' ──
     const wf = req.session?.wonFlow;
     if (wf) delete req.session.wonFlow;
