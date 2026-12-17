@@ -1570,6 +1570,11 @@ function apiDemo(percorso, opzioni = {}) {
   if (via === '/api/lanci') return fetch('/api/lanci', { headers: { Accept: 'application/json' } }).then((r) => r.json());
   if (via.startsWith('/api/avvisi-smart/')) return apiServer(percorso, opzioni);
   if (via.startsWith('/api/streamer/walkon')) return Promise.resolve().then(() => _demoWalkon(via, metodo, opzioni.body || {}));
+  if (via === '/api/elenchi') {
+    const nascosti = _demoScritture.elenchi ||= {};
+    if (metodo === 'POST') nascosti[opzioni.body?.servizio] = !opzioni.body?.visibile;
+    return Promise.resolve(metodo === 'POST' ? { ok: true, visibile: !!opzioni.body?.visibile } : { voci: ['pew', 'telegram', 'negozio', 'discord', 'dona'].map((servizio) => ({ servizio, attivo: servizio !== 'dona', visibile: !nascosti[servizio], indirizzo: `https://${servizio}.socialbot.live/` })) });
+  }
   if (via.startsWith('/api/streamer/subathon')) return Promise.resolve().then(() => _demoSubathon(via, metodo, opzioni.body || {}));
   if (via === '/api/streamer/effetti/lancio') return Promise.resolve(_demoLancio(opzioni.body || {}));
   if (metodo === 'GET' && via === '/api/streamer/libreria') return Promise.resolve(_demoLibreria(percorso));
