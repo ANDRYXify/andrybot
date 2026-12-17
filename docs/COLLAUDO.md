@@ -6,7 +6,8 @@
 
 `npm test` — gira in pochi secondi, non chiede rete, non tocca il database vero.
 Gira anche da solo su GitHub a ogni push e a ogni pull request
-(`.github/workflows/collaudo.yml`), su Node 20 e 22.
+(`.github/workflows/collaudo.yml`), su Node 22: il bot usa il WebSocket
+di Node, che nelle versioni prima non c'è.
 
 ## Perché esiste
 
