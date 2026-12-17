@@ -68,9 +68,11 @@ export const testo = (h) => {
 const git = (...a) => execFileSync('git', a, { cwd: RAD, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 
 // Il giorno in cui il testo di `via` e' cambiato l'ultima volta, o '' se la
-// storia non c'e' (una copia senza .git non si misura).
+// storia non c'e' o e' troncata (una copia senza .git o un clone a profondita'
+// 1 non si misura: il primo commit visibile sembrerebbe il cambio).
 function ultimoCambioDelTesto(via) {
   let storia;
+  try { if (git('rev-parse', '--is-shallow-repository').trim() === 'true') return ''; } catch { return ''; }
   try { storia = git('log', '--format=%H %cs', '--', via).trim().split('\n').filter(Boolean).map((r) => r.split(' ')); } catch { return ''; }
   if (!storia.length) return '';
   const versione = (h) => { try { return testo(git('show', `${h}:${via}`)); } catch { return ''; } };
