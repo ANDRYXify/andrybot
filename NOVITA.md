@@ -43,6 +43,9 @@ comandi diversi da quelli della riga italiana.
 
 ## 2026-12-17
 
+- Nuova bolla di sicurezza facoltativa: una chiave solo tua, nata dalla tua passkey, chiude le chiavi delle dirette anche a chi entrasse nel server. La trovi in Il tuo account, e il bot non si ferma mai.
+  en: New optional security bubble: a key of your own, from your passkey, locks your stream keys even from someone who got into the server. Find it in Your account; the bot never stops.
+  es: Nueva burbuja de seguridad opcional: una clave solo tuya, nacida de tu passkey, cierra las claves de los directos incluso a quien entrara en el servidor. Está en Tu cuenta y el bot nunca se detiene.
 - La pagina Privacy spiega come i dati sono protetti anche dai computer quantistici.
   en: The Privacy page now explains how your data is protected from quantum computers too.
   es: La página de Privacidad explica cómo tus datos están protegidos también frente a los ordenadores cuánticos.

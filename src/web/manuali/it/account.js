@@ -404,6 +404,7 @@ export default {
     ] },
   ],
   faq: [
+    { d: 'Cos\'è la bolla di sicurezza?', r: 'Una chiave solo tua, facoltativa, che nasce dalla tua passkey o da una parola che sai tu e sul server non resta mai scritta. Chiude le chiavi delle tue dirette e, se vuoi, quelle dei pagamenti: nemmeno chi entrasse nel server potrebbe leggerle. Dopo un aggiornamento del server resta chiusa finché non la riapri; il bot e Lia in chat lavorano lo stesso. Tieni da parte il codice di riserva: senza passkey, parola e codice non la riapre nessuno, nemmeno noi.' },
     { d: 'I miei dati sono protetti anche da un computer quantistico?', r: 'Sì, per quello che sta sul server: due cifrature diverse da 256 bit, una dentro l\'altra, che un computer quantistico indebolisce solo a metà. Il collegamento usa lo scambio di chiavi post-quantistico coi browser che lo supportano.' },
     { d: 'Il bot smette se non pago?', r: 'No. L\'Essenziale non scade, e il bot resta in chat anche se un abbonamento finisce o un rinnovo non passa.' },
     { d: 'Serve la carta per registrarsi?', r: 'No, e nemmeno per usare l\'Essenziale.' },

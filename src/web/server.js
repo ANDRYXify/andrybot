@@ -106,6 +106,7 @@ import { ritiraTutto } from '../features/revoca.js';
 import * as storiaImp from '../features/storia-impostazioni.js';
 import * as provaGenerale from '../features/prova-generale.js';
 import { montaMieiDati } from './rotte-miei-dati.js';
+import { montaBolla, statoBollaPerPannello } from './rotte-bolla.js';
 import { ritira } from '../features/revoca.js';
 import { daiSocial } from '../features/ingresso-aiuto.js';
 import { avvisoPer, legaLeSessioni, utenteAperto } from './rotte-ingresso.js';
@@ -1286,6 +1287,8 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
 
   // wrapper per le route async: qualsiasi errore → 500 JSON (mai HTML)
   const wrap = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => {
+    // la bolla chiusa non e' un guasto: chi scrive una chiave nuova la deve aprire prima
+    if (e?.codice === 'bolla-chiusa' && !res.headersSent) return res.status(423).json({ errore: e.message, codice: e.codice });
     log.error(req.method, req.path, '→', e?.message || e);
     // Al client un messaggio GENERICO: il testo grezzo di un errore SQLite/filesystem
     // rivela percorsi, nomi di vincoli e struttura interna — ricognizione per un
@@ -3832,6 +3835,7 @@ ${abbonamenti.prezziPerAssistenti()}
     recensioniCambiate();
     res.json({ ok: true });
   }));
+  montaBolla(app, { wrap, requireOwner, currentUser, identitaDi, passkeys, streamers, rimandaFino });
   app.post('/api/recensione/invito', requireOwner, wrap(async (req, res) => {
     const login = currentUser(req).login;
     const suo = streamers.get(login);
@@ -4777,6 +4781,7 @@ ${abbonamenti.prezziPerAssistenti()}
       avvisi: avvisiDi(req, user),
       avvisiSpenti: isOwner(req) ? streamers.get(user.login)?.settings?.avvisiSpenti === true : undefined,
       recensione: { invito: statoRecensione(req, user).invito },
+      bolla: isOwner(req) ? statoBollaPerPannello(user.login, streamers.get(user.login)?.settings || {}) : null,
     });
   }));
 

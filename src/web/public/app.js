@@ -412,6 +412,7 @@ async function caricaStato() {
   _fmAvvia().catch(() => {});
   autoAllAvvio();
   avvisoCosaManca();
+  invitoBolla();
   invito();
   invitoRecensione();
 }
@@ -12823,6 +12824,11 @@ function pannelloAccount() {
       <h3>${L('Il registro degli accessi', 'The sign-in log', 'El registro de accesos')}</h3>
       <ul class="lista-voci" id="sic-registro">${attesaHtml('li')}</ul>
     </div>
+    ${proprietario ? `
+    <div class="carta" id="bolla-carta">
+      <h2>${_hIco(ICO.scudo)}${L('La tua bolla di sicurezza', 'Your security bubble', 'Tu burbuja de seguridad')}</h2>
+      <div id="bolla-box">${attesaHtml()}</div>
+    </div>` : ''}
     ${proprietario ? `
     <div class="carta">
       <h2>${_hIco(ICO.utenti)}${L('Moderatori', 'Moderators', 'Moderadores')}</h2>
@@ -40506,7 +40512,7 @@ async function conErrore(fn) {
 function caricaDatiScheda(id) {
   if (schedaBloccata(id)) return;
   if (id === 'stato') { caricaAdesso(); caricaProvaGenerale(); }
-  if (id === 'account') { caricaStoriaImpostazioni(); caricaPasskey(); caricaSicurezza(); caricaModeratori(); caricaRichiesteMod(); caricaMieRichieste(); caricaPiattaforme(); caricaCodiciPosta(); caricaRecensione(); collegaCancella(); collegaAvvisiManca(); caricaCollegamenti(); caricaPreferenze(); }
+  if (id === 'account') { caricaStoriaImpostazioni(); caricaPasskey(); caricaSicurezza(); caricaBolla(); caricaModeratori(); caricaRichiesteMod(); caricaMieRichieste(); caricaPiattaforme(); caricaCodiciPosta(); caricaRecensione(); collegaCancella(); collegaAvvisiManca(); caricaCollegamenti(); caricaPreferenze(); }
   if (id === 'personalizza') { disegnaGenerali(); disegnaMenuMisura(); disegnaAspetto(); }
   if (id === 'avatar') caricaMente3d();
   if (id === 'promo') { collegaPromo(); caricaPromo(); }
@@ -45979,6 +45985,7 @@ async function creaPasskey() {
     excludeCredentials: (opt.excludeCredentials || []).map((c) => ({ id: b64urlToBuf(c.id), type: 'public-key' })),
     timeout: opt.timeout,
     attestation: opt.attestation,
+    extensions: { prf: {} },
   } });
   const nome = (navigator.userAgentData?.platform || navigator.platform || 'Passkey');
   await api('/api/passkey/registra/fine', { method: 'POST', body: {
@@ -45988,6 +45995,182 @@ async function creaPasskey() {
   } });
   try { localStorage.setItem('passkey:qui', '1'); } catch {}
   return true;
+}
+
+const _BOLLA_NO = {
+  'bolla-chiusa': () => L('La bolla è chiusa: aprila prima.', 'The bubble is locked: unlock it first.', 'La burbuja está cerrada: ábrela primero.'),
+  sbagliato: () => L('Non si apre: controlla e riprova.', 'It does not open: check and try again.', 'No se abre: revísalo y vuelve a intentarlo.'),
+  troppe: () => L('Troppi tentativi. Aspetta un quarto d’ora.', 'Too many tries. Wait fifteen minutes.', 'Demasiados intentos. Espera un cuarto de hora.'),
+  misura: () => L('La parola della bolla va da 10 a 200 caratteri.', 'The bubble passphrase must be 10 to 200 characters.', 'La frase de la burbuja va de 10 a 200 caracteres.'),
+  passkey: () => L('Questa passkey non sa aprire la bolla su questo dispositivo: usa la parola.', 'This passkey cannot unlock the bubble on this device: use the passphrase.', 'Esta passkey no sabe abrir la burbuja en este dispositivo: usa la frase.'),
+  esiste: () => L('La bolla c’è già.', 'The bubble already exists.', 'La burbuja ya existe.'),
+};
+const _bollaErrore = (e) => (_BOLLA_NO[e?.dati?.codice] || (() => e?.message || L('Errore', 'Error', 'Error')))();
+
+async function _bollaPrf(d, soloSue) {
+  const ids = soloSue ? (d.passkey || []).filter((id) => (d.mie || []).includes(id)) : (d.mie || []);
+  if (!window.PublicKeyCredential || !d.sale || !ids.length) return null;
+  let cred;
+  try {
+    cred = await navigator.credentials.get({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)),
+      allowCredentials: ids.map((id) => ({ id: b64urlToBuf(id), type: 'public-key' })),
+      userVerification: 'required',
+      timeout: 60000,
+      extensions: { prf: { eval: { first: b64urlToBuf(d.sale) } } },
+    } });
+  } catch { return null; }
+  const out = cred?.getClientExtensionResults?.()?.prf?.results?.first;
+  if (!out) throw Object.assign(new Error(''), { dati: { codice: 'passkey' } });
+  return { id: bufToB64url(cred.rawId), segreto: bufToB64url(out) };
+}
+
+function _bollaRiservaHtml(codice) {
+  return `<div role="status"><p><strong>${L('Il tuo codice di riserva', 'Your backup code', 'Tu código de reserva')}</strong></p>
+    <p><code class="primo-piano">${esc(codice)}</code></p>
+    <p class="suggerimento">${L('Scrivilo su carta o nel gestore di password. Lo vedi solo adesso: se perdi passkey e parola, è l’unico modo di riaprire la bolla. Noi non possiamo.', 'Write it on paper or in your password manager. You only see it now: if you lose your passkey and passphrase, it is the only way back into the bubble. We cannot help.', 'Escríbelo en papel o en tu gestor de contraseñas. Solo lo ves ahora: si pierdes la passkey y la frase, es la única forma de volver a abrir la burbuja. Nosotros no podemos.')}</p></div>`;
+}
+
+let _bollaDati = null;
+function disegnaBolla(d, riserva) {
+  _bollaDati = d;
+  const box = document.getElementById('bolla-box');
+  if (!box) return;
+  const dentro = `<ul>
+      <li>${L('Dentro: le chiavi delle tue dirette dallo Studio', 'Inside: the stream keys you use from the Studio', 'Dentro: las claves de tus directos desde el Studio')}${d.extra ? L(' e le chiavi dei pagamenti (Stripe, Satispay).', ' and your payment keys (Stripe, Satispay).', ' y las claves de los pagos (Stripe, Satispay).') : '.'}</li>
+      <li>${L('Fuori, sempre: quello che serve a Lia e al bot per lavorare in chat e imparare. La bolla non li ferma mai.', 'Always outside: what Lia and the bot need to work in chat and learn. The bubble never stops them.', 'Siempre fuera: lo que Lia y el bot necesitan para trabajar en el chat y aprender. La burbuja nunca los detiene.')}</li></ul>`;
+  const extraRiga = (on) => `<div class="riga-flessibile"><span class="cresce">${L('Metti dentro anche le chiavi dei pagamenti', 'Also put payment keys inside', 'Meter también las claves de los pagos')}</span>
+      <label class="interruttore"><input type="checkbox" id="chk-bolla-extra" ${on ? 'checked' : ''}><span class="levetta"></span></label></div>
+    <p class="suggerimento">${L('Più blindato, ma dopo ogni aggiornamento del server le donazioni restano ferme finché non riapri la bolla.', 'Tighter, but after every server update donations stay paused until you unlock the bubble again.', 'Más blindado, pero tras cada actualización del servidor las donaciones se quedan paradas hasta que vuelvas a abrir la burbuja.')}</p>`;
+  if (!d.esiste) {
+    box.innerHTML = `<p>${L('Una chiave tutta tua, che sul server non resta mai scritta: nasce dalla tua passkey o da una parola che sai solo tu. Nemmeno chi entra nel server, persona o programma, può aprire quello che c’è dentro.', 'A key that is yours alone and is never stored on the server: it comes from your passkey or a passphrase only you know. Not even someone who gets into the server, person or program, can open what is inside.', 'Una clave solo tuya que nunca queda escrita en el servidor: nace de tu passkey o de una frase que solo tú sabes. Ni siquiera quien entre en el servidor, persona o programa, puede abrir lo que hay dentro.')}</p>
+      ${dentro}${extraRiga(false)}
+      <label for="bolla-parola-nuova">${L('La parola della bolla (almeno 10 caratteri)', 'The bubble passphrase (at least 10 characters)', 'La frase de la burbuja (al menos 10 caracteres)')}</label>
+      <div class="riga-flessibile"><input type="password" id="bolla-parola-nuova" class="cresce" autocomplete="new-password" minlength="10" maxlength="200">
+      <button class="btn" id="btn-bolla-crea">${L('Crea la bolla', 'Create the bubble', 'Crear la burbuja')}</button></div>
+      <p class="suggerimento">${d.mie?.length ? L('Ti chiederemo anche la passkey: così la apri al volo da questo dispositivo.', 'We will also ask for your passkey, so you can unlock it in a tap from this device.', 'También te pediremos la passkey: así la abres al momento desde este dispositivo.') : L('Con una passkey la apriresti al volo: la crei qui sopra.', 'With a passkey you could unlock it in a tap: create one above.', 'Con una passkey la abrirías al momento: créala aquí arriba.')}</p>`;
+    return;
+  }
+  const miaQui = (d.passkey || []).some((id) => (d.mie || []).includes(id));
+  if (!d.aperta) {
+    box.innerHTML = `${riserva ? _bollaRiservaHtml(riserva) : ''}<p><strong class="primo-piano">${L('Chiusa.', 'Locked.', 'Cerrada.')}</strong> ${L('Quello che c’è dentro non si legge finché non la apri.', 'What is inside cannot be read until you unlock it.', 'Lo que hay dentro no se lee hasta que la abras.')}</p>
+      ${miaQui ? `<p><button class="btn" id="btn-bolla-apri-pk">${L('Aprila con la passkey', 'Unlock with your passkey', 'Ábrela con la passkey')}</button></p>` : ''}
+      <label for="bolla-parola">${L('Oppure con la parola', 'Or with the passphrase', 'O con la frase')}</label>
+      <div class="riga-flessibile"><input type="password" id="bolla-parola" class="cresce" autocomplete="current-password" maxlength="200">
+      <button class="btn ${miaQui ? 'secondario' : ''}" id="btn-bolla-apri">${L('Apri', 'Unlock', 'Abrir')}</button></div>
+      <details><summary>${L('Ho perso passkey e parola', 'I lost my passkey and passphrase', 'He perdido la passkey y la frase')}</summary>
+      <div class="riga-flessibile"><input type="text" id="bolla-riserva" class="cresce" autocomplete="off" spellcheck="false" maxlength="60" aria-label="${esc(L('Il codice di riserva', 'The backup code', 'El código de reserva'))}" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
+      <button class="btn secondario" id="btn-bolla-riserva">${L('Apri col codice', 'Unlock with the code', 'Abrir con el código')}</button></div></details>`;
+    return;
+  }
+  const qui = (d.mie || []).filter((id) => !(d.passkey || []).includes(id)).length;
+  box.innerHTML = `${riserva ? _bollaRiservaHtml(riserva) : ''}<p><strong class="primo-piano">${L('Aperta.', 'Unlocked.', 'Abierta.')}</strong> ${L('Resta aperta fino al prossimo aggiornamento del server o finché non la chiudi tu.', 'It stays unlocked until the next server update or until you lock it.', 'Sigue abierta hasta la próxima actualización del servidor o hasta que la cierres.')}</p>
+    ${dentro}${extraRiga(d.extra)}
+    <h3>${L('Come si apre', 'How it unlocks', 'Cómo se abre')}</h3>
+    <p>${L('Passkey', 'Passkeys', 'Passkeys')}: <strong class="primo-piano">${(d.passkey || []).length}</strong> · ${L('parola', 'passphrase', 'frase')} · ${d.riserva ? L('codice di riserva', 'backup code', 'código de reserva') : L('nessun codice di riserva', 'no backup code', 'sin código de reserva')}</p>
+    <p class="riga-flessibile">
+      ${qui ? `<button class="btn secondario" id="btn-bolla-pk">${L('Aggiungi la passkey di questo dispositivo', 'Add this device’s passkey', 'Añadir la passkey de este dispositivo')}</button>` : ''}
+      ${(d.passkey || []).length ? `<button class="btn secondario" id="btn-bolla-pk-via">${L('Togli le passkey', 'Remove passkeys', 'Quitar las passkeys')}</button>` : ''}
+      <button class="btn secondario" id="btn-bolla-riserva-nuova">${L('Fai un codice di riserva nuovo', 'Make a new backup code', 'Hacer un código de reserva nuevo')}</button></p>
+    <label for="bolla-parola-cambia">${L('Cambia la parola', 'Change the passphrase', 'Cambiar la frase')}</label>
+    <div class="riga-flessibile"><input type="password" id="bolla-parola-cambia" class="cresce" autocomplete="new-password" minlength="10" maxlength="200">
+    <button class="btn secondario" id="btn-bolla-parola">${L('Cambiala', 'Change it', 'Cámbiala')}</button></div>
+    <p class="riga-flessibile spazio-sopra"><button class="btn" id="btn-bolla-chiudi">${L('Chiudila adesso', 'Lock it now', 'Ciérrala ahora')}</button>
+    <span id="bolla-togli-box"><button class="btn testo" id="btn-bolla-togli">${L('Togli la bolla', 'Remove the bubble', 'Quitar la burbuja')}</button></span></p>`;
+}
+
+async function caricaBolla() {
+  const box = document.getElementById('bolla-box');
+  if (!box) return;
+  try { disegnaBolla(await api('/api/bolla')); } catch (e) { box.textContent = _bollaErrore(e); }
+  if (box.dataset.collegata) return;
+  box.dataset.collegata = '1';
+  const val = (id) => document.getElementById(id)?.value || '';
+  const fa = async (b, giro) => {
+    if (b) b.disabled = true;
+    try { await giro(); } catch (e) { toast(_bollaErrore(e), 'errore'); } finally { if (b) b.disabled = false; }
+  };
+  const manda = (via, body, metodo = 'POST') => api('/api/bolla' + via, { method: metodo, body });
+  box.addEventListener('change', (ev) => {
+    if (ev.target.id !== 'chk-bolla-extra' || !_bollaDati?.esiste) return;
+    fa(ev.target, async () => disegnaBolla(await manda('/extra', { si: ev.target.checked })));
+  });
+  box.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    const id = b.id;
+    if (id === 'btn-bolla-crea') fa(b, async () => {
+      const parola = val('bolla-parola-nuova');
+      if (parola.length < 10) throw { dati: { codice: 'misura' } };
+      let r = await manda('/crea', { parola, extra: !!document.getElementById('chk-bolla-extra')?.checked });
+      const riserva = r.riserva;
+      let passkey = null;
+      try { passkey = await _bollaPrf(r, false); } catch { passkey = null; }
+      if (passkey) r = await manda('/passkey', { passkey });
+      disegnaBolla(r, riserva);
+      toast(passkey ? L('Bolla creata: si apre con la passkey o con la parola.', 'Bubble created: it unlocks with your passkey or passphrase.', 'Burbuja creada: se abre con la passkey o con la frase.') : L('Bolla creata: si apre con la parola.', 'Bubble created: it unlocks with the passphrase.', 'Burbuja creada: se abre con la frase.'));
+    });
+    else if (id === 'btn-bolla-apri-pk') fa(b, async () => {
+      const p = await _bollaPrf(_bollaDati, true);
+      if (p) { disegnaBolla(await manda('/apri', { passkey: p })); toast(L('Bolla aperta', 'Bubble unlocked', 'Burbuja abierta')); }
+    });
+    else if (id === 'btn-bolla-apri') fa(b, async () => { disegnaBolla(await manda('/apri', { parola: val('bolla-parola') })); toast(L('Bolla aperta', 'Bubble unlocked', 'Burbuja abierta')); });
+    else if (id === 'btn-bolla-riserva') fa(b, async () => { disegnaBolla(await manda('/apri', { riserva: val('bolla-riserva') })); toast(L('Bolla aperta: cambia la parola, se l’avevi persa.', 'Bubble unlocked: change the passphrase if you had lost it.', 'Burbuja abierta: cambia la frase si la habías perdido.')); });
+    else if (id === 'btn-bolla-pk') fa(b, async () => {
+      const p = await _bollaPrf({ ..._bollaDati, mie: (_bollaDati.mie || []).filter((x) => !(_bollaDati.passkey || []).includes(x)) }, false);
+      if (p) { disegnaBolla(await manda('/passkey', { passkey: p })); toast(L('Ora la apri anche con questa passkey', 'Now it also unlocks with this passkey', 'Ahora también se abre con esta passkey')); }
+    });
+    else if (id === 'btn-bolla-pk-via') fa(b, async () => {
+      let d = _bollaDati;
+      for (const x of d.passkey || []) d = await manda('/passkey', { id: x }, 'DELETE');
+      disegnaBolla(d);
+    });
+    else if (id === 'btn-bolla-riserva-nuova') fa(b, async () => { const r = await manda('/riserva', {}); disegnaBolla(r, r.riserva); });
+    else if (id === 'btn-bolla-parola') fa(b, async () => { disegnaBolla(await manda('/parola', { parola: val('bolla-parola-cambia') })); toast(L('Parola cambiata', 'Passphrase changed', 'Frase cambiada')); });
+    else if (id === 'btn-bolla-chiudi') fa(b, async () => { disegnaBolla(await manda('/chiudi', {})); toast(L('Bolla chiusa', 'Bubble locked', 'Burbuja cerrada')); });
+    else if (id === 'btn-bolla-togli') {
+      document.getElementById('bolla-togli-box').innerHTML = `${L('I dati escono dalla bolla e restano nella cifratura normale.', 'Your data leaves the bubble and stays under the normal encryption.', 'Los datos salen de la burbuja y quedan con el cifrado normal.')}
+        <button class="btn pericolo mini" id="btn-bolla-togli-si">${L('Sì, toglila', 'Yes, remove it', 'Sí, quítala')}</button>
+        <button class="btn testo mini" id="btn-bolla-togli-no">${L('Lascia stare', 'Never mind', 'Déjalo')}</button>`;
+    } else if (id === 'btn-bolla-togli-no') disegnaBolla(_bollaDati);
+    else if (id === 'btn-bolla-togli-si') fa(b, async () => { disegnaBolla(await manda('', {}, 'DELETE')); toast(L('Bolla tolta', 'Bubble removed', 'Burbuja quitada')); });
+  });
+}
+
+function invitoBolla() {
+  const s = stato?.bolla;
+  if (DEMO || !s || (s.esiste ? s.aperta : !s.invito)) return;
+  setTimeout(function mostra() {
+    if (occupatoPerInvito()) { setTimeout(mostra, RECENSIONE_RIPROVA_MS); return; }
+    const el = document.createElement('section');
+    el.className = 'rec-invito';
+    el.setAttribute('aria-labelledby', 'bolla-inv-tit');
+    el.innerHTML = s.esiste
+      ? `<h2 id="bolla-inv-tit">${L('La tua bolla di sicurezza è chiusa', 'Your security bubble is locked', 'Tu burbuja de seguridad está cerrada')}</h2>
+        <p>${L('Il server si è aggiornato: aprila per usare quello che c’è dentro. Lia e la chat lavorano lo stesso.', 'The server was updated: unlock it to use what is inside. Lia and the chat keep working anyway.', 'El servidor se ha actualizado: ábrela para usar lo que hay dentro. Lia y el chat siguen trabajando igual.')}</p>
+        <div class="rec-invito-azioni"><button type="button" class="btn mini" data-bolla-vai>${L('Aprila', 'Unlock it', 'Ábrela')}</button>
+        <button type="button" class="btn secondario mini" data-bolla-via>${L('Più tardi', 'Later', 'Más tarde')}</button></div>`
+      : `<h2 id="bolla-inv-tit">${L('Vuoi una bolla di sicurezza tutta tua?', 'Want a security bubble of your own?', '¿Quieres una burbuja de seguridad solo tuya?')}</h2>
+        <p>${L('Una chiave che nasce dalla tua passkey o da una parola tua e sul server non resta mai: nemmeno chi entrasse nel server potrebbe leggere quello che ci metti dentro. È facoltativa, la crei da telefono, tablet o computer.', 'A key that comes from your passkey or your own passphrase and is never kept on the server: not even someone who got into the server could read what you put inside. It is optional, and you can create it from your phone, tablet or computer.', 'Una clave que nace de tu passkey o de una frase tuya y nunca se queda en el servidor: ni siquiera quien entrara en el servidor podría leer lo que metes dentro. Es opcional y la creas desde el teléfono, la tableta o el ordenador.')}</p>
+        <div class="rec-invito-azioni"><button type="button" class="btn mini" data-bolla-vai>${L('Creala', 'Create it', 'Créala')}</button>
+        <button type="button" class="btn secondario mini" data-bolla-dopo>${L('Più tardi', 'Later', 'Más tarde')}</button>
+        <button type="button" class="btn testo mini" data-bolla-mai>${L('Non chiedermelo più', 'Do not ask me again', 'No me lo vuelvas a preguntar')}</button></div>`;
+    document.body.appendChild(el);
+    const via = (azione) => {
+      if (azione) api('/api/bolla/invito', { method: 'POST', body: { azione } }).catch(() => {});
+      stato.bolla = { ...s, invito: false, aperta: true };
+      el.classList.add('esce');
+      setTimeout(() => el.remove(), _duraUscita() + 20);
+    };
+    el.querySelector('[data-bolla-vai]').addEventListener('click', () => {
+      via(null);
+      vaiAScheda('account');
+      setTimeout(() => document.getElementById('bolla-carta')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+    });
+    el.querySelector('[data-bolla-via]')?.addEventListener('click', () => via(null));
+    el.querySelector('[data-bolla-dopo]')?.addEventListener('click', () => via('dopo'));
+    el.querySelector('[data-bolla-mai]')?.addEventListener('click', () => via('mai'));
+  }, 1500);
 }
 
 function mostraInvito(invito) {

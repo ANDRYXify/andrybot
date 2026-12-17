@@ -9,6 +9,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { config } from './config.js';
 import { cifra, decifra, eCifrato, eAttuale } from './segreti.js';
+import * as bolla from './bolla.js';
 import { istruzioneGenere } from './ai/genere.js';
 import { nomeSu, eLoginNostro } from './identita.js';
 import { makeLog } from './logger.js';
@@ -950,6 +951,13 @@ CREATE TABLE IF NOT EXISTS conti_donazioni (   -- il conto Stripe dello streamer
   prodotto TEXT NOT NULL DEFAULT '',           -- prod_… «Donazione», creato nel suo conto quando la chiave si verifica
   nota TEXT NOT NULL DEFAULT '',               -- cosa non va con la chiave, con le parole di Stripe (vuota = tutto bene)
   rimborsi INTEGER NOT NULL DEFAULT 0          -- 1 se la chiave ha il permesso «Refunds» (provato alla verifica): serve ai colpi pagati in euro
+);
+CREATE TABLE IF NOT EXISTS bolle (             -- la bolla di sicurezza di chi l'ha creata (src/bolla.js, docs/BOLLA.md)
+  login TEXT PRIMARY KEY,
+  sale TEXT NOT NULL,                          -- il sale che la passkey usa per dare il suo segreto (non e' un segreto)
+  serrature TEXT NOT NULL,                     -- i modi di aprirla: la chiave della bolla incartata da ognuno (nella busta)
+  extra INTEGER NOT NULL DEFAULT 0,            -- 1 se dentro ci sono anche le chiavi dei pagamenti
+  creata INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS conti_satispay (    -- il conto Satispay Business dello streamer (suo), per le donazioni
   login TEXT PRIMARY KEY,
@@ -3147,17 +3155,153 @@ export const subscriptions = {
 // Il conto Stripe dello streamer: suo, aperto da solo e gestito da solo. Qui
 // sta solo la chiave con restrizioni che ci ha affidato, nella busta come
 // ogni altro token, e l'id del prodotto «Donazione» creato nel suo conto.
+// ---------------------------------------------------------------- la bolla
+// Cosa entra nella bolla di chi l'ha creata (docs/BOLLA.md). Mai quello che
+// serve al bot e a Lia per lavorare in chat: i token delle piattaforme e tutto
+// il resto restano solo nella busta. 'base' entra sempre, 'extra' (le chiavi
+// dei pagamenti) solo se l'utente lo sceglie.
+export const IN_BOLLA = Object.freeze({
+  diretta_dest: { livello: 'base', riga: (r) => r.login + '/' + r.id },
+  conti_donazioni: { livello: 'extra', riga: (r) => r.login },
+  conti_satispay: { livello: 'extra', riga: (r) => r.login },
+});
+
+const _bollaDi = (l) => db.prepare('SELECT * FROM bolle WHERE login=?').get(l) || null;
+const _entra = (l, tabella) => {
+  const b = _bollaDi(l);
+  return !!b && (IN_BOLLA[tabella].livello === 'base' || !!b.extra);
+};
+
+// Si legge guardando il valore, non il registro: un valore sigillato resta
+// sigillato finche' non lo si apre, comunque sia cambiata la bolla nel frattempo.
+function _apriDaBolla(l, chiaro, dove) {
+  if (!bolla.eSigillato(chiaro)) return { v: chiaro, chiusa: false };
+  const k = bolla.memoria.chiave(l);
+  return k ? { v: bolla.dissigilla(k, l, chiaro, dove), chiusa: false } : { v: '', chiusa: true };
+}
+
+// Si scrive guardando il registro. A bolla chiusa: un valore che non cambia
+// resta com'era (la sua busta, intatta); uno nuovo non si puo' scrivere, perche'
+// finirebbe fuori dalla bolla senza che l'utente lo sappia.
+function _scriviInBolla(l, tabella, chiaro, grezzaDaTenere, dove) {
+  if (grezzaDaTenere) return grezzaDaTenere;
+  if (!chiaro || !_entra(l, tabella)) return cifra(chiaro, dove);
+  const k = bolla.memoria.chiave(l);
+  if (!k) throw new bolla.BollaChiusa();
+  return cifra(bolla.sigilla(k, l, chiaro, dove), dove);
+}
+
+// Quello che c'era prima, per riscrivere la riga: a bolla chiusa i campi veri
+// dal database (non quelli mascherati da get) e la busta della chiave da tenere.
+function _primaPerScrivere(tabella, l, letta) {
+  if (!letta?.chiusa) return letta || {};
+  const r = db.prepare(`SELECT * FROM ${tabella} WHERE login=?`).get(l);
+  return { ...r, chiave: '', grezza: r.chiave };
+}
+
+// Rifa' i sigilli di tutte le righe dell'utente secondo la bolla di adesso.
+// Serve aperta: un valore sigillato che non si puo' aprire ferma tutto, prima
+// di aver scritto qualcosa.
+function _risigilla(l) {
+  const righe = [];
+  for (const [tabella] of Object.entries(IN_BOLLA)) {
+    for (const r of db.prepare(`SELECT * FROM ${tabella} WHERE login=?`).all(l)) {
+      if (!r.chiave) continue;
+      const dove = _dove(tabella, 'chiave', IN_BOLLA[tabella].riga(r));
+      const { v, chiusa } = _apriDaBolla(l, decifra(r.chiave, dove), dove);
+      if (chiusa) throw new bolla.BollaChiusa();
+      righe.push({ tabella, r, v, dove });
+    }
+  }
+  const scrivi = db.transaction(() => {
+    for (const { tabella, r, v, dove } of righe) {
+      const chiave = _scriviInBolla(l, tabella, v, null, dove);
+      if (tabella === 'diretta_dest') db.prepare('UPDATE diretta_dest SET chiave=? WHERE login=? AND id=?').run(chiave, l, r.id);
+      else db.prepare(`UPDATE ${tabella} SET chiave=? WHERE login=?`).run(chiave, l);
+    }
+  });
+  scrivi();
+}
+
+export const bolle = {
+  di(login) {
+    const r = _bollaDi(String(login).toLowerCase());
+    if (!r) return null;
+    const serrature = JSON.parse(decifra(r.serrature, _dove('bolle', 'serrature', r.login)) || '[]');
+    return { login: r.login, sale: r.sale, extra: !!r.extra, creata: r.creata, serrature };
+  },
+  aperta(login) { return !!bolla.memoria.chiave(login); },
+  _salva(l, { sale, serrature, extra, creata }) {
+    db.prepare(`INSERT INTO bolle (login, sale, serrature, extra, creata) VALUES (?,?,?,?,?)
+      ON CONFLICT(login) DO UPDATE SET sale=excluded.sale, serrature=excluded.serrature, extra=excluded.extra`)
+      .run(l, sale, cifra(JSON.stringify(serrature), _dove('bolle', 'serrature', l)), extra ? 1 : 0, creata || now());
+  },
+  // La crea con la parola (sempre) e la passkey (se il dispositivo sa dare il
+  // suo segreto). Torna il codice di riserva, che non si rivede piu'.
+  crea(login, { parola, passkey = null, extra = false }) {
+    const l = String(login).toLowerCase();
+    if (_bollaDi(l)) throw new Error('bolla: esiste gia\'');
+    const k = bolla.nuovaChiave();
+    const riserva = bolla.nuovoCodiceRiserva();
+    const serrature = [bolla.serratura(l, k, 'parola', parola), bolla.serratura(l, k, 'riserva', bolla.segretoRiserva(riserva))];
+    if (passkey) serrature.push(bolla.serratura(l, k, 'passkey', passkey.segreto, passkey.id));
+    bolla.memoria.metti(l, k);
+    db.transaction(() => { this._salva(l, { sale: bolla.nuovoSale(), serrature, extra }); _risigilla(l); })();
+    return riserva;
+  },
+  // Prova un modo di aprirla. Torna vero se si e' aperta.
+  apri(login, { tipo, segreto, id = '' }) {
+    const b = this.di(login);
+    if (!b) return false;
+    const segretoVero = tipo === 'riserva' ? bolla.segretoRiserva(segreto) : segreto;
+    for (const s of b.serrature.filter((x) => x.t === tipo && (tipo !== 'passkey' || x.id === id))) {
+      const k = bolla.provaSerratura(b.login, s, segretoVero);
+      if (k) { bolla.memoria.metti(b.login, k); return true; }
+    }
+    return false;
+  },
+  chiudi(login) { bolla.memoria.togli(login); },
+  // Cambia i modi di aprirla: serve aperta. `via` toglie le serrature che
+  // soddisfano la condizione, `aggiungi` ne mette una nuova.
+  serrature(login, { via = () => false, aggiungi = null } = {}) {
+    const b = this.di(login);
+    const k = b && bolla.memoria.chiave(b.login);
+    if (!k) throw new bolla.BollaChiusa();
+    const nuove = b.serrature.filter((s) => !via(s));
+    if (aggiungi) nuove.push(bolla.serratura(b.login, k, aggiungi.tipo, aggiungi.segreto, aggiungi.id || ''));
+    this._salva(b.login, { ...b, serrature: nuove });
+  },
+  nuovaRiserva(login) {
+    const codice = bolla.nuovoCodiceRiserva();
+    this.serrature(login, { via: (s) => s.t === 'riserva', aggiungi: { tipo: 'riserva', segreto: bolla.segretoRiserva(codice) } });
+    return codice;
+  },
+  extra(login, si) {
+    const b = this.di(login);
+    if (!b || !bolla.memoria.chiave(b.login)) throw new bolla.BollaChiusa();
+    db.transaction(() => { this._salva(b.login, { ...b, extra: si }); _risigilla(b.login); })();
+  },
+  // La toglie: i dati escono dalla bolla e tornano solo nella busta.
+  togli(login) {
+    const l = String(login).toLowerCase();
+    if (!_bollaDi(l)) return;
+    if (!bolla.memoria.chiave(l)) throw new bolla.BollaChiusa();
+    db.transaction(() => { db.prepare('DELETE FROM bolle WHERE login=?').run(l); _risigilla(l); })();
+    bolla.memoria.togli(l);
+  },
+};
+
 export const contiDonazioni = {
   get(login) {
     const l = String(login).toLowerCase();
     const r = db.prepare('SELECT * FROM conti_donazioni WHERE login=?').get(l);
     if (!r) return null;
-    const chiave = decifra(r.chiave, _dove('conti_donazioni', 'chiave', l));
-    return { ...r, chiave, coda: chiave.slice(-4) };
+    const { v: chiave, chiusa } = _apriDaBolla(l, decifra(r.chiave, _dove('conti_donazioni', 'chiave', l)), _dove('conti_donazioni', 'chiave', l));
+    return chiusa ? { ...r, chiave: '', coda: '', pronto: 0, chiusa } : { ...r, chiave, coda: chiave.slice(-4) };
   },
   set(login, { chiave, prodotto, pronto, verificato, nota, rimborsi } = {}) {
     const l = String(login).toLowerCase();
-    const prima = this.get(l) || {};
+    const prima = _primaPerScrivere('conti_donazioni', l, this.get(l));
     const ch = chiave !== undefined ? String(chiave || '') : (prima.chiave || '');
     // una chiave nuova non eredita il permesso dei rimborsi della vecchia: si riprova
     const rim = rimborsi !== undefined ? !!rimborsi : (chiave !== undefined && ch !== prima.chiave ? false : !!prima.rimborsi);
@@ -3165,7 +3309,7 @@ export const contiDonazioni = {
       VALUES (?,?,?,?,?,?,?,?)
       ON CONFLICT(login) DO UPDATE SET chiave=excluded.chiave, prodotto=excluded.prodotto,
         pronto=excluded.pronto, verificato_at=excluded.verificato_at, updated_at=excluded.updated_at, nota=excluded.nota, rimborsi=excluded.rimborsi`)
-      .run(l, cifra(ch, _dove('conti_donazioni', 'chiave', l)), prodotto ?? prima.prodotto ?? '',
+      .run(l, _scriviInBolla(l, 'conti_donazioni', ch, chiave === undefined && prima.grezza, _dove('conti_donazioni', 'chiave', l)), prodotto ?? prima.prodotto ?? '',
         (pronto ?? !!prima.pronto) ? 1 : 0, verificato ? now() : (prima.verificato_at || 0), now(),
         nota !== undefined ? String(nota || '').slice(0, 300) : (prima.nota || ''), rim ? 1 : 0);
     return this.get(l);
@@ -3180,17 +3324,18 @@ export const contiSatispay = {
     const l = String(login).toLowerCase();
     const r = db.prepare('SELECT * FROM conti_satispay WHERE login=?').get(l);
     if (!r) return null;
-    return { ...r, chiave: decifra(r.chiave, _dove('conti_satispay', 'chiave', l)), coda: String(r.key_id || '').slice(-4) };
+    const { v: chiave, chiusa } = _apriDaBolla(l, decifra(r.chiave, _dove('conti_satispay', 'chiave', l)), _dove('conti_satispay', 'chiave', l));
+    return chiusa ? { ...r, chiave: '', coda: String(r.key_id || '').slice(-4), pronto: 0, chiusa } : { ...r, chiave, coda: String(r.key_id || '').slice(-4) };
   },
   set(login, { keyId, chiave, pronto, verificato, nota } = {}) {
     const l = String(login).toLowerCase();
-    const prima = this.get(l) || {};
+    const prima = _primaPerScrivere('conti_satispay', l, this.get(l));
     const ch = chiave !== undefined ? String(chiave || '') : (prima.chiave || '');
     db.prepare(`INSERT INTO conti_satispay (login, key_id, chiave, pronto, nota, verificato_at, updated_at)
       VALUES (?,?,?,?,?,?,?)
       ON CONFLICT(login) DO UPDATE SET key_id=excluded.key_id, chiave=excluded.chiave, pronto=excluded.pronto,
         nota=excluded.nota, verificato_at=excluded.verificato_at, updated_at=excluded.updated_at`)
-      .run(l, keyId ?? prima.key_id ?? '', cifra(ch, _dove('conti_satispay', 'chiave', l)), (pronto ?? !!prima.pronto) ? 1 : 0,
+      .run(l, keyId ?? prima.key_id ?? '', _scriviInBolla(l, 'conti_satispay', ch, chiave === undefined && prima.grezza, _dove('conti_satispay', 'chiave', l)), (pronto ?? !!prima.pronto) ? 1 : 0,
         nota !== undefined ? String(nota || '').slice(0, 300) : (prima.nota || ''), verificato ? now() : (prima.verificato_at || 0), now());
     return this.get(l);
   },
@@ -3209,16 +3354,20 @@ export const direttaDest = {
   conChiave(login, id) {
     const l = String(login).toLowerCase();
     const r = db.prepare('SELECT * FROM diretta_dest WHERE login=? AND id=?').get(l, String(id));
-    return r ? { id: r.id, nome: r.nome, server: r.server, attiva: !!r.attiva, chiave: decifra(r.chiave, _dove('diretta_dest', 'chiave', l + '/' + r.id)) } : null;
+    if (!r) return null;
+    const dove = _dove('diretta_dest', 'chiave', l + '/' + r.id);
+    const { v: chiave, chiusa } = _apriDaBolla(l, decifra(r.chiave, dove), dove);
+    return { id: r.id, nome: r.nome, server: r.server, attiva: !!r.attiva, chiave, ...(chiusa ? { chiusa, grezza: r.chiave } : {}) };
   },
   salva(login, { id, nome, server, chiave, attiva = true }) {
     const l = String(login).toLowerCase();
     const i = String(id);
     const prima = this.conChiave(l, i);
     const ch = chiave ? String(chiave) : (prima?.chiave || '');
+    const tieni = !chiave && prima?.chiusa ? prima.grezza : null;
     db.prepare(`INSERT INTO diretta_dest (login, id, nome, server, chiave, attiva, updated_at) VALUES (?,?,?,?,?,?,?)
       ON CONFLICT(login, id) DO UPDATE SET nome=excluded.nome, server=excluded.server, chiave=excluded.chiave, attiva=excluded.attiva, updated_at=excluded.updated_at`)
-      .run(l, i, String(nome || '').slice(0, 40), String(server || ''), cifra(ch, _dove('diretta_dest', 'chiave', l + '/' + i)), attiva ? 1 : 0, now());
+      .run(l, i, String(nome || '').slice(0, 40), String(server || ''), _scriviInBolla(l, 'diretta_dest', ch, tieni, _dove('diretta_dest', 'chiave', l + '/' + i)), attiva ? 1 : 0, now());
     return this.elenco(l);
   },
   togli(login, id) { db.prepare('DELETE FROM diretta_dest WHERE login=? AND id=?').run(String(login).toLowerCase(), String(id)); },
