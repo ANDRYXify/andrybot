@@ -818,7 +818,11 @@ nel pannello. Il battito (`effects.ping`, ogni 15 s) agli overlay arriva come
 e senza vederlo non può distinguere una linea viva da una morta a metà. Al
 ritorno la pagina rilegge il tema: gli eventi persi nel frattempo non tornano,
 lo stato sì. Il guaio si racconta una volta per caduta (`flusso-caduto`) e una
-al ritorno (`flusso-tornato`, con i tentativi), non a ogni prova.
+al ritorno (`flusso-tornato`, con i tentativi e i secondi senza segnale), non a
+ogni prova. Una caduta che torna da sola entro un minuto è la rete, non un
+guasto: nel registro è un avviso e non sposta lo stato del sistema. Diventa un
+errore (e conta per «degradato») solo un buco da un minuto in su, perché lì gli
+alert persi si notano (`livelloGuaio` in `effects.js`).
 
 Le sorgenti rimaste aperte da prima di questo cambiamento hanno la pagina
 vecchia: vanno ricaricate una volta.

@@ -1631,13 +1631,14 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
     const dove = String(req.body?.dove || '').replace(/[^a-z0-9_:-]/gi, '').slice(0, 40);
     const perche = String(req.body?.perche || '').replace(/\s+/g, ' ').trim().slice(0, 200);
     if (!dove) return res.status(400).json({ errore: 'dove manca' });
+    const fermoMs = Math.max(0, Number(req.body?.fermoMs) || 0);
     // Un overlay che sbaglia sbaglia in fretta e tante volte: si racconta una
     // volta al minuto per tipo di guaio, se no il registro diventa il problema.
     const k = `${login}|${dove}`;
     const ora = Date.now();
     if (ora - (_guaioUltimo.get(k) || 0) < 60000) return res.json({ ok: true, gia: true });
     _guaioUltimo.set(k, ora);
-    logOverlay.error(`#${login} ${dove}: ${perche || 'senza motivo'}`);
+    logOverlay[effectsMod.livelloGuaio(dove, fermoMs)](`#${login} ${dove}: ${perche || 'senza motivo'}`);
     res.json({ ok: true });
   });
 

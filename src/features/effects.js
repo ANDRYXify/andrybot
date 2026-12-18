@@ -17,6 +17,16 @@ import { normChroma, chromaDi } from './chroma.js';
 export const MAX_SSE_CANALE = 32;
 export const MAX_SSE_TOTALE = 4000;
 
+// Un flusso che cade e torna da solo in pochi secondi e' la rete, non un guasto:
+// si annota senza far suonare l'allarme. Diventa un errore quando l'overlay e'
+// rimasto cieco abbastanza a lungo da perdere degli alert (docs/OVERLAY.md).
+export const FERMO_GRAVE_MS = 60_000;
+export function livelloGuaio(dove, fermoMs = 0) {
+  if (dove === 'flusso-caduto') return 'warn';
+  if (dove === 'flusso-tornato') return fermoMs >= FERMO_GRAVE_MS ? 'error' : 'warn';
+  return 'error';
+}
+
 const log = makeLog('effects');
 
 // Un utente è VIP se ha il badge 'vip/' oppure il tag vip=1.

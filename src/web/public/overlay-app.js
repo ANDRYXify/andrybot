@@ -208,7 +208,7 @@ function posizionaEffetto(el, pos) {
 const inAscolto = new Set();
 
 const _guaiDetti = {};
-function guaio(dove, perche) {
+function guaio(dove, perche, misure) {
   const chiave = dove + '|' + String(perche || '');
   const ora = Date.now();
   if (_guaiDetti[chiave] && ora - _guaiDetti[chiave] < 60000) return;
@@ -216,7 +216,7 @@ function guaio(dove, perche) {
   try {
     fetch(urlGuaio, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ dove: dove, perche: String(perche || '') }),
+      body: JSON.stringify(Object.assign({ dove: dove, perche: String(perche || '') }, misure || {})),
     }).catch(function () {  });
   } catch (e) {  }
 }
@@ -1576,7 +1576,7 @@ function connetti() {
     suMessaggio: ricevi,
     suAperto: () => caricaTema(),
     suCaduta: () => guaio('flusso-caduto', 'il flusso si e\' interrotto, riprovo'),
-    suRitorno: (n) => { caricaTema(); guaio('flusso-tornato', n ? 'dopo ' + n + ' tentativi' : 'al primo colpo'); },
+    suRitorno: (n, fermoMs) => { caricaTema(); guaio('flusso-tornato', (n ? 'dopo ' + n + ' tentativi' : 'al primo colpo') + ', senza segnale per ' + Math.round((fermoMs || 0) / 1000) + ' s', { fermoMs: fermoMs || 0 }); },
   });
 }
 

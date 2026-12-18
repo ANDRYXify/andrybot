@@ -64,7 +64,8 @@ test('l\'overlay ignora il battito, riapre da solo e al ritorno rilegge il tema'
   assert.ok(/if \(dati\.tipo === 'battito'\) \{ campioneOra\(dati\.ora\); return; \}/.test(o), 'il battito non e\' un evento da mostrare: porta solo l\'ora del server');
   assert.ok(/suAperto: \(\) => caricaTema\(\),/.test(o), 'il tema si legge a ogni apertura riuscita, anche la prima dopo dei tentativi falliti');
   assert.ok(/SB_FLUSSO\.apri\(urlStream,\s*\{[^}]*silenzio:\s*75000/.test(o), 'il flusso dell\'overlay ha un silenzio ammesso');
-  assert.ok(/suRitorno: \(n\) => \{ caricaTema\(\);/.test(o), 'al ritorno rilegge il tema');
+  assert.ok(/suRitorno: \(n, fermoMs\) => \{ caricaTema\(\);/.test(o), 'al ritorno rilegge il tema');
+  assert.ok(/guaio\('flusso-tornato'[^\n]*\{ fermoMs: fermoMs \|\| 0 \}\)/.test(o), 'e racconta quanto e\' rimasto senza segnale, come numero');
   assert.ok(/suCaduta: \(\) => guaio\('flusso-caduto'/.test(o), 'una caduta si racconta al server');
 });
 
@@ -74,4 +75,39 @@ test('il ponte della regia manda un battito visibile e la pagina lo aspetta', ()
   const a = leggi('src/web/public/app.js');
   assert.ok(/SB_FLUSSO\.apri\('\/api\/streamer\/regia\/ponte',\s*\{\s*silenzio:\s*75000/.test(a), 'il pannello aspetta il battito');
   assert.ok(/d\.tipo !== 'regia' \|\| !d\.passo\) return/.test(a), 'e ignora quello che non e\' un passo di regia');
+});
+
+test('una caduta che torna da sola e\' un avviso; un buco da un minuto e\' un errore', async () => {
+  const { livelloGuaio, FERMO_GRAVE_MS } = await import('../../src/features/effects.js');
+  assert.equal(livelloGuaio('flusso-caduto'), 'warn', 'la caduta da sola non dice ancora niente');
+  assert.equal(livelloGuaio('flusso-tornato', 3000), 'warn', 'tre secondi di rete ballerina non degradano il sistema');
+  assert.equal(livelloGuaio('flusso-tornato'), 'warn', 'un overlay vecchio che non misura il buco vale come buco corto');
+  assert.equal(livelloGuaio('flusso-tornato', FERMO_GRAVE_MS), 'error', 'un minuto senza segnale e\' un errore');
+  assert.equal(livelloGuaio('video', 0), 'error', 'gli altri guai restano errori');
+  const s = leggi('src/web/server.js');
+  assert.match(s, /logOverlay\[effectsMod\.livelloGuaio\(dove, fermoMs\)\]/, 'il server sceglie il livello da li\'');
+});
+
+test('al ritorno il flusso dice quanti tentativi e quanto e\' rimasto senza segnale', async () => {
+  const { runInNewContext } = await import('node:vm');
+  let adesso = 0;
+  const timer = [], sorgenti = [];
+  class FintoES { constructor(url) { this.url = url; this.readyState = 0; sorgenti.push(this); } close() { this.readyState = 2; } }
+  const finestra = {};
+  runInNewContext(leggi('src/web/public/flusso.js'), {
+    window: finestra, EventSource: FintoES, performance: { now: () => adesso },
+    setTimeout: (f, ms) => { timer.push({ f, quando: adesso + ms }); return timer.length; },
+    clearTimeout: () => {}, setInterval: () => 0, clearInterval: () => {}, Promise,
+  });
+  const ritorni = [];
+  finestra.SB_FLUSSO.apri('/flusso', { suRitorno: (n, ms) => ritorni.push([n, ms]) });
+  const avanti = (ms) => { adesso += ms; for (const t of timer.splice(0)) if (t.quando <= adesso) t.f(); else timer.push(t); };
+  sorgenti.at(-1).onopen();
+  adesso = 10_000;
+  sorgenti.at(-1).onerror();
+  avanti(1000);
+  sorgenti.at(-1).onerror();
+  avanti(2000);
+  sorgenti.at(-1).onopen();
+  assert.deepEqual(ritorni, [[2, 3000]], 'due tentativi, tre secondi senza segnale');
 });
