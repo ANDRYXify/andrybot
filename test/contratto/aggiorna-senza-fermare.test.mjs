@@ -26,6 +26,7 @@ const usaEGetta = cartellaUsaEGetta('andrybot-in-onda-');
 const { statoVivo } = await import('../../src/db.js');
 const { BotManager } = await import('../../src/bot.js');
 const { config } = await import('../../src/config.js');
+const { inOnda } = await import('../../src/in-onda.js');
 process.on('exit', () => usaEGetta.pulisci());
 
 const AGG = readFileSync(new URL('../../server/aggiorna.sh', import.meta.url), 'utf8');
@@ -38,6 +39,7 @@ function bot() {
   io._liveState = new Map();
   io.units = new Map();
   io._overlay = new Map();
+  io.listeners = new Map();
   io.effects = { collegati: (c) => io._overlay.get(c) || 0 };
   io.syncChannels = async () => {};
   return io;
@@ -52,12 +54,23 @@ test('il bot scrive chi e\' in onda col bot al lavoro, su Twitch e su Kick, e ne
   statoVivo.scrivi('carla', 'diretta:kick', { live: true });
   io._overlay.set('carla', 1);
   io._liveState.set('dario', true);
+  // collegato e basta: il bot e' nella sua chat e non ci ha mai fatto niente
+  io._liveState.set('fabio', true);
+  io.units.set('fabio', {});
+  // qui invece non parla nessuno, ma il bot ascolta la voce per le clip
+  io._liveState.set('gaia', true);
+  io.listeners.set('gaia', {});
+  inOnda.segnaLavoro('anna');
   statoVivo.scrivi('elena', 'diretta:kick', { live: true });
   io._scriviInOnda();
-  assert.deepEqual(letto().canali, ['anna', 'carla'],
-    'dario ed elena sono in diretta ma il bot non lavora per loro (niente chat, niente overlay): un riavvio non li tocca');
+  assert.deepEqual(letto().canali, ['anna', 'carla', 'gaia'],
+    'fabio ha il bot in chat e non lo usa; dario ed elena sono in diretta ma il bot non lavora per loro (niente chat, niente overlay): un riavvio non li tocca');
   statoVivo.togli('elena', 'diretta:kick');
   statoVivo.togli('carla', 'diretta:kick');
+  // chi lo usa per la prima volta conta da quell'istante, senza aspettare un giro
+  inOnda.segnaLavoro('fabio');
+  assert.deepEqual(letto().canali, ['anna', 'fabio', 'gaia']);
+  for (const c of ['fabio', 'gaia']) io._liveState.set(c, false);
   io._liveState.set('anna', false);
   io._scriviInOnda();
   assert.deepEqual(letto().canali, [], 'finite le dirette, il file lo dice');

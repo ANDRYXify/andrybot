@@ -264,6 +264,15 @@ firma_codice() {
 SEGNO="$RADICE/data/.deployato"
 GIRA="$(cat "$SEGNO" 2>/dev/null || echo '')"
 ATTESO="$(firma_codice)"
+# SI TORNA A QUELLO CHE GIRA, non a quello che c'e' nella cartella. Un giro
+# fermato a mano mentre aspetta una diretta lascia qui il codice nuovo: per il
+# giro dopo il «prima» era quello, e tornare indietro rimetteva la stessa
+# versione che non andava.
+if [ -z "$RIPRESO" ] && [ -n "$GIRA" ]; then
+  read -r GIRA_BOT GIRA_LIA <<< "$GIRA" || true
+  if git merge-base --is-ancestor "$GIRA_BOT" HEAD 2>/dev/null; then PRIMA="$GIRA_BOT"; fi
+  if [ "$SERVE_LIA" = "1" ] && [ -n "${GIRA_LIA:-}" ] && git -C "$LIA_DIR" merge-base --is-ancestor "$GIRA_LIA" HEAD 2>/dev/null; then LIA_PRIMA="$GIRA_LIA"; fi
+fi
 # L'ULTIMO CONTROLLO. Il giro che non trova niente di nuovo non scrive l'esito
 # (resta quello dell'ultimo giro che ha fatto qualcosa), ma lascia l'ora: il
 # pannello cosi' dice anche che chi controlla e' vivo, e un «fermo» di tre

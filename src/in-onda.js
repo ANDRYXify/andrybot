@@ -24,9 +24,14 @@ import { log } from './logger.js';
 // caduto) non deve impedire le dirette per sempre.
 export const RIAVVIO_VALE_MS = 3 * 60_000;
 
+// Per quanto un canale resta «al lavoro» dopo l'ultima cosa fatta dal bot. E'
+// la durata di una diretta lunga: chi lo usa all'inizio conta fino alla fine.
+export const LAVORATO_MS = 6 * 3600_000;
+
 export function creaInOnda({ dataDir, ora = () => Date.now(), log = null } = {}) {
   const fonti = new Map();   // nome → () => Iterable<login>
   const ascolta = new Set();
+  const lavorato = new Map();   // login → l'ultima volta che il bot ha parlato o moderato
   let ultimi = new Set();
   const file = join(dataDir, '.in-onda');
   const segnale = join(dataDir, '.riavvio');
@@ -57,6 +62,17 @@ export function creaInOnda({ dataDir, ora = () => Date.now(), log = null } = {})
     cambiato: scrivi,
     canali: () => [...canali()].sort(),
     inOnda: (login) => canali().has(String(login || '').toLowerCase()),
+    // IL BOT HA FATTO QUALCOSA QUI. Lo dice chi scrive in chat e chi modera.
+    // Essere collegati non basta: chi si registra ha il bot acceso anche se non
+    // lo usa mai, e la sua diretta teneva fermo un aggiornamento.
+    segnaLavoro(login) {
+      const c = String(login || '').toLowerCase();
+      if (!c) return;
+      const nuovo = !(ora() - lavorato.get(c) <= LAVORATO_MS);
+      lavorato.set(c, ora());
+      if (nuovo && fonti.size) scrivi();
+    },
+    haLavorato: (login) => ora() - lavorato.get(String(login || '').toLowerCase()) <= LAVORATO_MS,
     suCambio(f) { ascolta.add(f); return () => ascolta.delete(f); },
     // aggiorna.sh scrive il segnale, POI rilegge il file. Da quel momento una
     // diretta nuova dallo Studio non parte (la pagina riprova da sola): quelle
@@ -79,6 +95,8 @@ export const inOnda = {
   cambiato: () => questo().cambiato(),
   canali: () => questo().canali(),
   inOnda: (login) => questo().inOnda(login),
+  segnaLavoro: (login) => questo().segnaLavoro(login),
+  haLavorato: (login) => questo().haLavorato(login),
   suCambio: (f) => questo().suCambio(f),
   riavvioImminente: () => questo().riavvioImminente(),
   dimenticaRiavvio: () => questo().dimenticaRiavvio(),

@@ -180,6 +180,17 @@ test('l\'attesa di una diretta che non finisce, la costruzione che non riesce, u
   }
 });
 
+test('un giro fermato mentre aspettava lascia qui il codice nuovo: tornando indietro si torna a quello che gira', () => {
+  const b = banco({ botSu: 'B', cervelloNuovo: false });
+  try {
+    b.segna('.deployato', `${b.A} ${b.L1}`);
+    const r = b.lancia([], { DOCKER_BUILD_ESITO: '1' });
+    assert.equal(r.codice, 1, r.uscita);
+    assert.equal(b.bot(), b.A, 'il repository torna alla versione accesa, non a quella che non si costruisce');
+    assert.equal(b.cervello(), b.L1);
+  } finally { b.pulisci(); }
+});
+
 test('un codice bocciato il giro da solo non lo riprova; quello a mano sì', () => {
   const b = banco({ botSu: 'A' });
   try {

@@ -9,6 +9,7 @@ import { makeLog } from '../logger.js';
 import { streamers } from '../db.js';
 import { programmaDa } from '../features/pubblicita.js';
 import { VOCI } from '../features/sondaggi.js';
+import { inOnda } from '../in-onda.js';
 
 const log = makeLog('helix');
 
@@ -788,6 +789,7 @@ export class Helix {
 
   // Elimina un singolo messaggio della chat. Ritorna { ok } o { ok:false, motivo }.
   async deleteMessage(channelLogin, messageId) {
+    inOnda.segnaLavoro(channelLogin);
     const s = streamers.get(channelLogin);
     if (!s?.user_id || !messageId) return { ok: false, motivo: 'dati mancanti' };
     const token = await this.auth.getToken('broadcaster', channelLogin);
@@ -1052,6 +1054,7 @@ export class Helix {
 
   // Timeout (o ban se durataSec = 0) di un utente. Ritorna { ok } o { ok:false }.
   async timeoutUser(channelLogin, userId, durataSec = 60, reason = '') {
+    inOnda.segnaLavoro(channelLogin);
     const s = streamers.get(channelLogin);
     if (!s?.user_id || !userId) return { ok: false, motivo: 'dati mancanti' };
     const token = await this.auth.getToken('broadcaster', channelLogin);

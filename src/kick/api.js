@@ -13,6 +13,7 @@ import { tokens } from '../db.js';
 import { makeLog } from '../logger.js';
 import { rinnova, daRinnovare, SCOPE_MOD, SCOPE_DIRETTA, PERMESSI_NUOVI } from './auth.js';
 import { segna } from './eco.js';
+import { inOnda } from '../in-onda.js';
 
 const log = makeLog('kick');
 const API = 'https://api.kick.com/public/v1';
@@ -281,8 +282,8 @@ export async function sbanna(login, userId, { fetchImpl } = {}) {
 
 // La forma di helix, per chi modera senza sapere su quale piattaforma.
 export const moderatoreKick = Object.freeze({
-  deleteMessage: (canale, id) => cancellaMessaggio(canale, id),
-  timeoutUser: (canale, utente, secondi, motivo) => pausa(canale, utente, secondi, motivo),
+  deleteMessage: (canale, id) => { inOnda.segnaLavoro(canale); return cancellaMessaggio(canale, id); },
+  timeoutUser: (canale, utente, secondi, motivo) => { inOnda.segnaLavoro(canale); return pausa(canale, utente, secondi, motivo); },
   unbanUser: (canale, utente) => sbanna(canale, utente),
 });
 

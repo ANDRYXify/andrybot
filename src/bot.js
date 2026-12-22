@@ -1444,7 +1444,7 @@ export class BotManager {
     // e' la stessa ragione per cui la voce sta scritta in un posto solo. Su
     // Twitch si applica due volte (anche in say) e non fa danno.
     const genere = streamers.get(msg?.channel)?.settings?.genere;
-    const con = (dire) => (t, o) => dire(accorda(t, genere), o);
+    const con = (dire) => (t, o) => { inOnda.segnaLavoro(msg?.channel); return dire(accorda(t, genere), o); };
     if (msg?.piattaforma === 'kick') { const v = voceKick(msg.channel); return con((t, o) => v.say(msg.channel, t, o)); }
     if (msg?.piattaforma === 'youtube') {
       const v = voceYoutube(msg.channel, { chatDiAdesso: (l) => this.chatYT.chatDi(l) });
@@ -2176,15 +2176,19 @@ export class BotManager {
   // il file dice sempre quello che sa il processo che gira, non uno morto prima.
   // Il file e' di src/in-onda.js, che ci mette anche le dirette dello Studio:
   // qui si dichiara la fonte delle piattaforme, e poi si dice quando cambia.
-  // Il bot lavora su una diretta se ne legge la chat (l'unita' di Twitch, la
-  // chat di YouTube, Kick collegato col bot al lavoro) o se un overlay del
-  // canale e' aperto. Solo queste un riavvio le disturba: chi si e' registrato
-  // e trasmette senza usare il bot non deve tenere fermo un aggiornamento.
+  // Il bot lavora su una diretta se un overlay del canale e' aperto, se ne
+  // ascolta la voce, o se e' nella sua chat (l'unita' di Twitch, la chat di
+  // YouTube, Kick collegato col bot al lavoro) e nelle ultime ore ci ha fatto
+  // qualcosa: parlato o moderato. Solo queste un riavvio le disturba. Collegato
+  // alla chat non basta: chi si registra ha il bot acceso anche se non lo usa
+  // mai, e trasmettendo non deve tenere fermo un aggiornamento.
   _lavoraSu(ch) {
     const c = String(ch || '').toLowerCase();
     if (!c) return false;
-    if (this.units.has(c) || this.chatYT?.giri?.has?.(c)) return true;
     try { if (this.effects?.collegati?.(c) > 0) return true; } catch { /* senza overlay si guarda il resto */ }
+    if (this.listeners.has(c)) return true;
+    if (!inOnda.haLavorato(c)) return false;
+    if (this.units.has(c) || this.chatYT?.giri?.has?.(c)) return true;
     const s = streamers.get(c);
     if (!s) return false;
     try { return kickCollegati().some((x) => String(x).toLowerCase() === c) && alLavoro(s, { inDiretta: true }); } catch { return false; }

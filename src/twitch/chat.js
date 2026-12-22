@@ -7,6 +7,7 @@
 import { EventEmitter } from 'node:events';
 import { makeLog } from '../logger.js';
 import { memory } from '../db.js';
+import { inOnda } from '../in-onda.js';
 
 const log = makeLog('chat');
 
@@ -149,6 +150,7 @@ export class ChatBot extends EventEmitter {
     this._queue.push({ channel: c, text: t, rispondiA: idRisposta(rispondiA), ts: Date.now() });
     while (this._queue.length > QUEUE_MAX) this._queue.shift();   // non accumulare all'infinito
     this._pump();
+    inOnda.segnaLavoro(c);
   }
 
   // ------------------------------------------------------------- connessione

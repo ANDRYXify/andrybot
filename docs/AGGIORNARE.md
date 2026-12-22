@@ -51,10 +51,12 @@ Una diretta che ne sostituisce un'altra (riprendere con una codifica diversa)
 si scrive una volta sola, alla fine: in mezzo il canale non manca mai.
 
 Delle piattaforme conta solo una diretta in cui **il bot lavora**
-(`_lavoraSu`): ne legge la chat (l'unità di Twitch, la chat di YouTube, Kick
-collegato col bot al lavoro) o un overlay del canale è aperto. Chi si è solo
-registrato e trasmette senza usare il bot non tiene fermo niente: un riavvio
-non gli toglie nulla. Il file si riscrive anche a ogni giro dei canali, quindi
+(`_lavoraSu`): un overlay del canale è aperto, il bot ne ascolta la voce, o è
+nella sua chat e nelle ultime sei ore (`LAVORATO_MS`) ci ha parlato o moderato
+(`segnaLavoro`). Essere collegato alla chat non basta: chi si registra ha il bot
+acceso anche se non lo usa, e la sua diretta teneva fermo un aggiornamento per
+ore. Chi trasmette senza usarlo non tiene fermo niente: un riavvio non gli
+toglie nulla. Il file si riscrive anche a ogni giro dei canali, quindi
 una chat che si accende o si spegne lo cambia entro un minuto.
 
 E un bot che non è **acceso e sano** non protegge nessuno. `aggiorna.sh`

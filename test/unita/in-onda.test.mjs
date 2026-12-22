@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, writeFileSync, utimesSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaUsaEGetta } from '../aiuto.mjs';
-import { creaInOnda, RIAVVIO_VALE_MS } from '../../src/in-onda.js';
+import { creaInOnda, RIAVVIO_VALE_MS, LAVORATO_MS } from '../../src/in-onda.js';
 import { creaTramite } from '../../src/features/diretta.js';
 import { creaRisorse } from '../../src/risorse.js';
 
@@ -113,4 +113,28 @@ test('il segnale di riavvio vale tre minuti, e lo toglie il processo nuovo', () 
   assert.equal(existsSync(f), false);
   assert.equal(io.riavvioImminente(), false);
   io.dimenticaRiavvio();
+});
+
+test('un canale e\' al lavoro da quando il bot ci fa qualcosa, per la durata di una diretta lunga', () => {
+  let adesso = 1_000_000;
+  const io = creaInOnda({ dataDir: nuova(), ora: () => adesso });
+  assert.equal(io.haLavorato('anna'), false, 'mai visto');
+  io.segnaLavoro('Anna');
+  assert.equal(io.haLavorato('ANNA'), true, 'maiuscole e minuscole sono lo stesso canale');
+  assert.equal(io.haLavorato('bruno'), false);
+  adesso += LAVORATO_MS;
+  assert.equal(io.haLavorato('anna'), true);
+  adesso += 1;
+  assert.equal(io.haLavorato('anna'), false);
+});
+
+test('parlare e moderare contano, su Twitch e su Kick', () => {
+  const src = (f) => readFileSync(new URL('../../src/' + f, import.meta.url), 'utf8');
+  const chat = src('twitch/chat.js'), helix = src('twitch/helix.js'), kick = src('kick/api.js'), bot = src('bot.js');
+  assert.match(chat, /this\._pump\(\);\n\s*inOnda\.segnaLavoro\(c\);/);
+  for (const f of ['deleteMessage', 'timeoutUser']) {
+    assert.match(helix, new RegExp(`async ${f}\\([^\\n]*\\) \\{\\n\\s*inOnda\\.segnaLavoro\\(channelLogin\\);`), f);
+    assert.match(kick, new RegExp(`${f}: \\([^)]*\\) => \\{ inOnda\\.segnaLavoro\\(canale\\);`), f + ' su Kick');
+  }
+  assert.match(bot, /inOnda\.segnaLavoro\(msg\?\.channel\); return dire/, 'la voce delle altre piattaforme');
 });
