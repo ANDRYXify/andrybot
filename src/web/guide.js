@@ -33,6 +33,8 @@ import { GUIDE_ES } from './guide/es.js';
 import { viaLegale } from './legali.js';
 
 const SITO = 'https://socialbot.live';
+// Il profilo di SocialBot. La home italiana lo scrive a mano in index.html: test/contratto/instagram-sito.test.mjs li tiene uguali.
+export const INSTAGRAM = 'https://www.instagram.com/socialbot.live/';
 
 export const DENTRO = DENTRI.it;
 
@@ -292,7 +294,7 @@ function piede(l = 'it') {
   const t = T[lin(l)], v = VIE[lin(l)];
   return `<footer class="g-piede"><div>
 <span>© 2024–2026 Andrea Taliento (ANDRYXify)</span>
-<a href="${v.home}">socialbot.live</a><a href="${v.privacy}">${t.privacy}</a><a href="${v.termini}">${t.termini}</a>
+<a href="${v.home}">socialbot.live</a><a href="${v.privacy}">${t.privacy}</a><a href="${v.termini}">${t.termini}</a><a href="${INSTAGRAM}" rel="noopener">Instagram</a>
 </div></footer>`;
 }
 // L'ancora di una sezione: si ricava dal titolo, così l'indice e i titoli non
