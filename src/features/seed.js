@@ -21,10 +21,9 @@ const log = makeLog('seed');
 // che i manuali raccontano.
 export const SETTINGS_DEFAULT = {
   tono: 'scherzoso',
-  spontaneita: 0.05,          // un po' vivace, non invadente
   rispostaMenzioni: true,
-  proattivo: true,
-  promoSocial: true,
+  // di suo osserva, e chiede quando ha visto abbastanza (ai/autonomia.js)
+  permessi: { domande: 'osserva', saluti: 'osserva', discorsi: 'osserva', promemoria: 'osserva', battute: 'osserva' },
   adattaCanale: true,
   giochi: true,
   nomeMonete: 'monete',

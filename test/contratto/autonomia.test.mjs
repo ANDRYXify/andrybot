@@ -74,24 +74,21 @@ test('ogni gioco del giro ha la sua etichetta nel registro del pannello', async 
   for (const gioco of new Set(VOCI.map((v) => v.gioco))) assert.match(riga, new RegExp(`[{ ]${gioco}: L\\('`), `«${gioco}» partito da solo si legge con le parole del pannello, non col nome interno`);
 });
 
-test('il cursore parte dal kit, e un valore che manca e\' zero dappertutto', async () => {
-  // Il valore «di base» e' quello che ogni canale trova al primo ingresso: lo
-  // mette il kit di partenza. Se manca, pannello, bot e cervello leggono zero.
+test('un canale nuovo osserva, e senza permesso non guarda nemmeno i momenti', async () => {
   const { SETTINGS_DEFAULT } = await import('../../src/features/seed.js');
-  const kit = Math.round(SETTINGS_DEFAULT.spontaneita * 100);
-  assert.match(MAN, new RegExp(`\\['«?Chat autonoma»?', '${kit}%'`), `il manuale dice ${kit}%, il valore del kit`);
-  assert.match(APP, /spontaneita: typeof s\.spontaneita === 'number' \? s\.spontaneita : 0,/, 'il pannello mostra 0 a chi non l\'ha');
-  const BRAIN = readFileSync(join(RAD, 'src/ai/brain.js'), 'utf8');
-  assert.match(BRAIN, /const dose = Number\(settings\.spontaneita\) \|\| 0;/, 'e il cervello legge zero, non un numero suo');
-  const sp = readFileSync(join(RAD, 'src/features/spontanea.js'), 'utf8');
-  assert.match(sp, /Number\(dose\) \|\| 0/, 'e il bot legge «non impostata» come zero');
+  const { AREE, permessiDi } = await import('../../src/ai/autonomia.js');
+  assert.deepEqual(permessiDi(SETTINGS_DEFAULT), Object.fromEntries(AREE.map((a) => [a, 'osserva'])));
+  assert.equal(SETTINGS_DEFAULT.spontaneita, undefined, 'il cursore non c\'e\' piu\'');
+  assert.doesNotMatch(APP, /rng-spontaneita|chk-proattivo'/);
+  assert.match(MAN, /\['«Cosa fa da solo»', '«Osserva, poi chiede»'/, 'e il manuale dice lo stesso');
   // «a zero non guarda nemmeno i momenti» adesso passa da spontanea.vietato, che
   // e' lo stesso posto da cui lo sa chi decide: prima era scritto due volte.
-  const iDose = BOT.indexOf('const dose = Number(s.settings?.spontaneita) || 0;');
+  const iDose = BOT.indexOf('const { ha, prova } = this._dosi(login, s.settings);');
   const iMomenti = BOT.indexOf('this._momenti.vedi(', iDose);
   assert.ok(iDose > 0 && iMomenti > iDose, 'la dose si legge prima dei momenti');
   const prima = BOT.slice(iDose, iMomenti);
-  assert.match(prima, /spontanea\.vietato\(\{ dose[\s\S]*?continue;/, 'a zero non guarda nemmeno i momenti');
+  assert.match(prima, /spontanea\.vietato\(\{ dose[\s\S]*?continue;/, 'senza niente da dire ne\' da osservare si ferma qui');
+  assert.match(prima, /autonomia\.zitto\(login, ora\)/, 'e se gli hanno detto zitto anche');
   // e il silenzio che non si e' scelto non diventa credito da spendere dopo
   assert.match(prima, /spontanea\.riposaOra\(riposi, login, ora\);/, 'quando parlare era vietato, i riposi vanno avanti con l\'ora');
   assert.match(BOT, /if \(!momenti\.length\) \{ spontanea\.riposaOra\(riposi, login, ora\); continue; \}/, 'e anche quando non c\'era niente da dire');
@@ -117,15 +114,25 @@ test('cosa ha detto da solo si vede, e solo a chi e\' entrato', () => {
   assert.match(APP, /if \(id === 'personalita'\) \{ caricaGuide\(\); caricaSpontanee\(\);[^}]*\}/, 'quando si apre la scheda');
 });
 
-test('i motivi per farsi avanti: si scelgono, si salvano ripuliti, e il perche\' si vede', async () => {
-  const { MOTIVI, VOGLIE, TIPI } = await import('../../src/ai/convenienza.js');
-  const elenco = APP.slice(APP.indexOf('const motiviBot = () => ['), APP.indexOf('function disegnaScelte('));
-  assert.deepEqual([...elenco.matchAll(/^ {2}\['(\w+)'/gm)].map((m) => m[1]), MOTIVI, 'il pannello offre i motivi che il conto conosce');
-  for (const v of Object.keys(VOGLIE)) assert.ok(APP.includes(`['${v}', L(`), `si puo' scegliere «${v}»`);
-  assert.match(SRV, /if \(b\.motivi !== undefined\) out\.motivi = normMotivi\(b\.motivi\);/);
-  assert.match(SRV, /scelte: manager\.scelte\?\.\(login\) \|\| \[\]/);
+test('i permessi: il pannello offre quelli che esistono, il server li ripulisce, e il perche\' si vede', async () => {
+  const { AREE, STATI } = await import('../../src/ai/autonomia.js');
+  const { TIPI } = await import('../../src/ai/convenienza.js');
+  const nomi = APP.slice(APP.indexOf('const AREE_BOT = () => ({'), APP.indexOf('const STATI_AREA'));
+  assert.deepEqual([...nomi.matchAll(/^ {2}(\w+): \[L\(/gm)].map((m) => m[1]), AREE);
+  for (const v of STATI) assert.match(APP, new RegExp(`\\['${v}', L\\(`), v);
+  assert.match(SRV, /out\.permessi = normPermessi\(\{ \.\.\.permessiDi\(out\), \.\.\.b\.permessi \}\);/, 'cambiarne uno non tocca gli altri');
+  const rotta = SRV.slice(SRV.indexOf("app.post('/api/streamer/autonomia'"), SRV.indexOf("app.delete('/api/streamer/autonomia'"));
+  assert.match(rotta, /requireLogin/); assert.match(rotta, /if \(!AREE\.includes\(area\)\) return res\.status\(400\)/);
   const disegno = APP.slice(APP.indexOf('function disegnaScelte('), APP.indexOf('async function caricaSpontanee()'));
-  for (const k of [...Object.keys(TIPI), 'vale', 'vuota', 'presto', 'poco', 'mai']) assert.match(disegno, new RegExp(`\\b${k}: L\\(`), `«${k}» ha il suo nome nel pannello`);
+  for (const k of [...Object.keys(TIPI), 'vale', 'vuota', 'presto', 'poco', 'mai', 'osserva']) assert.match(disegno, new RegExp(`\\b${k}: L\\(`), `«${k}» ha il suo nome nel pannello`);
+  assert.match(APP, /if \(id === 'stato'\) \{[^}]*caricaRichiesta\(\);/, 'la richiesta si trova appena si entra');
+});
+
+test('il saluto al cursore: solo a chi lo aveva, una volta, e fermo per chi non vuole movimento', () => {
+  const f = APP.slice(APP.indexOf('function addioCursoreHtml()'), APP.indexOf('async function caricaSpontanee()'));
+  assert.match(f, /typeof stato\?\.streamer\?\.settings\?\.spontaneita !== 'number'\) return ''/);
+  assert.match(f, /localStorage\.getItem\(ADDIO_CURSORE\)\) return ''/);
+  assert.match(readFileSync(join(RAD, 'src/web/public/style.css'), 'utf8'), /prefers-reduced-motion: reduce\) \{ \.addio \* \{ animation: none !important; \} \}/);
 });
 
 test('il freno dei momenti seri: si sceglie, si salva, e ferma tutto quello che parte da solo', () => {
@@ -143,11 +150,11 @@ test('ogni checkbox della scheda del bot mostra lo stesso default che il codice 
   // pannello mentirebbe a chi non ha mai salvato — e salvando il tono si
   // porterebbe a casa lo stato che vede.
   const norm = APP.slice(APP.indexOf('function impostazioni() {'), APP.indexOf('\n}\n', APP.indexOf('function impostazioni() {')));
-  const accese = ['battuteAuto', 'rispostaMenzioni', 'iaLocale', 'proattivo', 'proattivoTg', 'internet', 'adattaCanale', 'giochi', 'promoSocial', 'clipAuto'];
+  const accese = ['rispostaMenzioni', 'iaLocale', 'proattivoTg', 'internet', 'adattaCanale', 'giochi', 'clipAuto'];
   for (const k of accese) assert.match(norm, new RegExp(`${k}: s\\.${k} !== false,`), `${k}: acceso se non detto`);
   for (const k of ['ascoltoLive', 'proattivoSoloLive']) assert.match(norm, new RegExp(`${k}: s\\.${k} === true,`), `${k}: spento se non detto`);
   const codice = BOT + readFileSync(join(RAD, 'src/features/clips.js'), 'utf8') + readFileSync(join(RAD, 'src/ai/brain.js'), 'utf8');
-  for (const k of ['proattivo', 'iaLocale', 'clipAuto', 'proattivoTg']) assert.match(codice, new RegExp(`settings\\??\\.${k} === false`), `il codice legge ${k} come acceso se non detto`);
+  for (const k of ['iaLocale', 'clipAuto', 'proattivoTg']) assert.match(codice, new RegExp(`settings\\??\\.${k} === false`), `il codice legge ${k} come acceso se non detto`);
   assert.match(codice, /settings\?\.ascoltoLive === true/);
   assert.match(codice, /settings\?\.proattivoSoloLive === true/);
 });

@@ -60,6 +60,8 @@ import * as quotes from './features/quotes.js';
 import * as battute from './features/battute.js';
 import * as spontanea from './features/spontanea.js';
 import { normPausa } from './ai/momento-serio.js';
+import { AREE, areaDi, permessiDi } from './ai/autonomia.js';
+import { righeFraDue } from './ai/convenienza.js';
 import { MemoriaVoce, pulita, riposato, daRiposato } from './features/memoria-voce.js';
 import { Momenti } from './features/momenti.js';
 import * as motoreBattute from './features/battute-motore.js';
@@ -724,6 +726,7 @@ export class BotManager {
   _dettaDaSolo(channel, tipo, text, opzioni) {
     this.say(channel, text, opzioni);
     spontanea.registra(this._spontanee, channel, { ts: Date.now(), tipo, testo: text });
+    if (areaDi(tipo)) this.brain?.autonomia.detto(channel, areaDi(tipo), streamers.get(channel)?.settings);
     log.info(`#${channel} da solo (${tipo}): ${String(text).slice(0, 120)}`);
   }
 
@@ -771,14 +774,13 @@ export class BotManager {
   // Lo streamer la vuole via: registri vuoti, e i riposi ricominciano da adesso,
   // cosi' non parla solo perche' ha dimenticato.
   scordaVoce(login) {
-    this._mettiVoce(login, { ...pulita({}), risposta: Date.now() });
+    this._mettiVoce(login, { ...pulita({}), risposta: Date.now(), autonomia: this.brain?.autonomia?.memoria(login) });
     this._memoriaVoce.scorda(login);
   }
 
   // Battito dell'anima: l'umore "respira" (torna piano alla calma) e, se lo
-  // streamer lascia la proattività accesa, ogni tanto il bot dice qualcosa di
-  // sua iniziativa — dosato dalla stessa manopola "Chat autonoma", e solo se
-  // c'è gente che parla (mai in una chat vuota).
+  // streamer gli ha dato il permesso, ogni tanto il bot dice qualcosa di sua
+  // iniziativa, solo se c'è gente che parla (ai/autonomia.js).
   // Passa a ritirare la posta di Lei: quello che ha messo fuori, non quello che
   // pensa. Ogni tanto, e senza chiedere niente — se la cassetta e' vuota, e' vuota.
   async _ritiraPostaDiLei() {
@@ -813,14 +815,16 @@ export class BotManager {
       const ora = Date.now();
       for (const login of this.units.keys()) {
         const s = streamers.get(login);
-        if (!s || s.settings?.proattivo === false) continue;
-        const dose = Number(s.settings?.spontaneita) || 0;
+        if (!s) continue;
+        this.brain?.autonomia.scade(login, ora);
         const live = this._liveState.get(login) === true;
         // I riposi sono orologi, non code: quando parlare era vietato o
         // impossibile vanno avanti con l'ora, se no il silenzio diventa credito e
         // il credito si spende tutto insieme appena la chat riprende.
         const riposi = [this._ultimaSpontanea, this._ultimaBattuta, this._ultimaPromo];
-        if (spontanea.vietato({ dose, live, soloLive: s.settings?.proattivoSoloLive === true })) {
+        const { ha, prova } = this._dosi(login, s.settings);
+        const dose = Math.max(...Object.values(ha), ...Object.values(prova));
+        if (this.brain?.autonomia.zitto(login, ora) || spontanea.vietato({ dose, live, soloLive: s.settings?.proattivoSoloLive === true })) {
           spontanea.riposaOra(riposi, login, ora);
           continue;
         }
@@ -828,17 +832,21 @@ export class BotManager {
         if (!momenti.length) { spontanea.riposaOra(riposi, login, ora); continue; }
         // una battuta e' pronta solo se il serbatoio ne ha una, e' passato il suo
         // riposo, e non si sta ancora misurando se la precedente ha fatto ridere
-        const battutaPronta = s.settings?.battuteAuto !== false && !battute.stoAscoltando(login)
+        const battutaPronta = !battute.stoAscoltando(login)
           && ora - spontanea.ultimoNoto(this._ultimaBattuta, login, this._nato) > 20 * 60_000;
-        const scelta = spontanea.scegliMomento({
-          ora, dose, live, soloLive: s.settings?.proattivoSoloLive === true, momenti,
-          ultimaSpontanea: spontanea.ultimoNoto(this._ultimaSpontanea, login, this._nato),
+        const comune = {
+          ora, live, soloLive: s.settings?.proattivoSoloLive === true, momenti,
           ultimaPromo: spontanea.ultimoNoto(this._ultimaPromo, login, this._nato),
           ultimoTipo: this._ultimoTipo.get(login) || '',
-          promoAccesa: s.settings?.promoSocial !== false,
           battutaPronta,
-          righe: memory.righeDopo(login, spontanea.ultimoNoto(this._ultimaSua, login, this._nato)),
-        });
+        };
+        const spont = spontanea.ultimoNoto(this._ultimaSpontanea, login, this._nato), sua = spontanea.ultimoNoto(this._ultimaSua, login, this._nato);
+        // Quello che non ha ancora il permesso di dire lo conta e basta: servira'
+        // a chiederlo (ai/autonomia.js).
+        const finta = this.brain?.autonomia.ultimaFinta(login) || 0;
+        const direbbe = spontanea.scegliMomento({ ...comune, dosi: prova, ultimaSpontanea: Math.max(spont, finta), righe: memory.righeDopo(login, Math.max(sua, finta)) });
+        if (direbbe.tipo) this.brain.autonomia.vede(login, areaDi(direbbe.tipo), ora);
+        const scelta = spontanea.scegliMomento({ ...comune, dosi: ha, ultimaSpontanea: spont, righe: memory.righeDopo(login, sua) });
         if (!scelta.tipo) continue;
         // Il riposo si segna QUI, quando si decide, non quando la riga esce: una
         // cosa chiesta al cervello arriva dopo, e nel frattempo un altro giro non
@@ -850,6 +858,26 @@ export class BotManager {
         this._eseguiMomento(login, s, scelta, ora);
       }
     } catch (e) { log.error('momenti:', e?.message || e); }
+  }
+
+  // Le dosi di quello che ha il permesso di dire, e di quello che sta ancora
+  // osservando: la stessa cosa sta in una delle due, mai in tutte e due.
+  _dosi(login, settings) {
+    const permessi = permessiDi(settings), ha = {}, prova = {};
+    for (const tipo of ['domanda', 'hype', 'rilancio', 'iniziativa', 'battuta', 'promo']) {
+      const area = areaDi(tipo), dose = this.brain?.autonomia.dose(login, area, settings) || 0;
+      ha[tipo] = permessi[area] === 'si' ? dose : 0;
+      prova[tipo] = permessi[area] === 'osserva' ? dose : 0;
+    }
+    return { ha, prova };
+  }
+
+  // I permessi visti dal pannello, con la prossima richiesta se ce n'e' una.
+  autonomia(login) {
+    const s = streamers.get(login)?.settings || {}, a = this.brain?.autonomia;
+    if (!a) return null;
+    const permessi = permessiDi(s);
+    return { aree: AREE.map((area) => ({ area, stato: permessi[area], righe: righeFraDue(a.dose(login, area, s)) })), richiesta: a.daChiedere(login, s) };
   }
 
   // IL PROMEMORIA DEI LINK rimanda alla SUA pagina sul sito (siteUrl/u/<canale>):
@@ -1480,6 +1508,13 @@ export class BotManager {
     return [...nomi].map((n) => 'kick.com/' + n);
   }
 
+  // Come la prende la chat, dopo una sua riga che nessuno gli aveva chiesto.
+  _reazione(login, msg) {
+    if (!this.brain || msg.dalBot || String(msg.text || '').startsWith('!')) return;
+    const aChi = msg.isSelf ? '' : this.brain._aChi(login, msg.text, msg.tags || null, login).a;
+    this.brain.autonomia.reazione(login, { testo: msg.text, aChi, comanda: !!(msg.isSelf || msg.isMod || msg.isBroadcaster) });
+  }
+
   // Elaborazione normale di un messaggio (chiamata solo se non gestito prima).
   _elaboraMessaggio(login, msg, onMessage, parla = this.vocePer(msg), arrivo = undefined) {
     onMessage(msg).catch(e => log.error(`#${login} gestione messaggio:`, e?.message || e));
@@ -1488,6 +1523,7 @@ export class BotManager {
       try { this._momenti.osserva(login, { ts: Date.now(), user: msg.user, display: msg.display, testo: msg.text, isSelf: !!msg.isSelf, id: msg.id, rispostaA: msg.rispostaA }); }
       catch (e) { log.debug(`#${login} momenti:`, e?.message || e); }
     }
+    try { this._reazione(login, msg); } catch (e) { log.debug(`#${login} reazione:`, e?.message || e); }
     if (!msg.isSelf) this.clips.onActivity(msg);   // rilevatore "hype" per le clip automatiche (chat)
     try { this.alerts?.onChat(login, msg); } catch (e) { log.debug(`#${login} chat overlay:`, e?.message || e); }
     try { this.muro?.suChat(login, msg); } catch (e) { log.debug(`#${login} muro:`, e?.message || e); }

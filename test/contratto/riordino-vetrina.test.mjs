@@ -45,11 +45,10 @@ test('il riquadro dei feed non dice piu\' che Instagram non si puo\' collegare',
   assert.ok(!/modo stabile|ponti di terzi/.test(APP), 'era vero prima del tasto: sopra il tasto vero diceva il contrario');
 });
 
-test('la promo social sta con la personalita\', e si salva con lei', () => {
-  const pers = funzione('pannelloPersonalita');
-  assert.ok(pers.includes('id="chk-promo"'), 'accanto a «si fa vivo da solo»');
-  assert.match(APP, /proattivoSoloLive: document\.getElementById\('chk-proattivo-live'\)\.checked,\n\s+promoSocial: document\.getElementById\('chk-promo'\)\.checked,/);
-  assert.ok(!APP.includes('btn-salva-promo'), 'e non ha piu\' un salvataggio suo in un\'altra scheda');
+test('la promo social sta con la personalita\', fra le cose che il bot fa da solo', () => {
+  assert.ok(funzione('pannelloPersonalita').includes('id="aree-bot"'));
+  assert.match(APP, /^ {2}promemoria: \[L\('Ricordare i tuoi link, in diretta'/m);
+  assert.ok(!APP.includes('btn-salva-promo') && !APP.includes('chk-promo'), 'e non ha piu\' un salvataggio suo da nessuna parte');
 });
 
 test('la diretta in prima pagina sta accanto alla pagina link, non in Stato', () => {

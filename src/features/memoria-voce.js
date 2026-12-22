@@ -16,7 +16,7 @@ import { esportaTurno, importaTurno } from '../ai/turno.js';
 export const CHIAVE = 'voce-bot';
 const TURNO = 'voce-turno';
 const CASA = '[proprieta]';
-export const SCADE_MS = 30 * 24 * 60 * 60_000;
+export const SCADE_MS = 365 * 24 * 60 * 60_000;
 
 const istante = (n, ora) => { const v = Number(n) || 0; return v > 0 && v <= ora ? v : 0; };
 const lista = (l, max) => (Array.isArray(l) ? l.filter((v) => v && Number(v.ts) > 0).slice(-max) : []);
@@ -38,6 +38,7 @@ export function pulita(d, ora = Date.now()) {
     riposi: Object.fromEntries(RIPOSI.filter((k) => Number.isInteger(o.riposi?.[k]) && o.riposi[k] >= 0).map((k) => [k, Math.min(180, o.riposi[k])])),
     tipo: String(o.tipo || '').slice(0, 20),
     dette: lista(o.dette, 30), scelte: lista(o.scelte, 30),
+    autonomia: o.autonomia && typeof o.autonomia === 'object' ? o.autonomia : {},   // la ripulisce ai/autonomia.js
   };
 }
 

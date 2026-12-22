@@ -17,6 +17,7 @@ import { daAssistente } from './registro.js';
 import { aChi, chiedeLaDurata, chiedeIlGioco, soloUnaChiamata } from './destinatario.js';
 import { genereDi, scegliAccordando, istruzioneGenere } from './genere.js';
 import { tipoDi, valeLaPena } from './convenienza.js';
+import { Autonomia, areaDi, permessiDi } from './autonomia.js';
 import { aTurno } from './turno.js';
 import { gravita, normPausa } from './momento-serio.js';
 import * as conti from '../features/conti.js';
@@ -415,6 +416,8 @@ export class Brain {
     this._lastDistill = new Map();      // canale → ts ultima distillazione (allenamento)
     this._conversazione = new Map();    // canale → { user, ts, turni }: con chi sto parlando (per il follow-up)
     this._nato = Date.now();            // «non so quando ho parlato» vale come adesso (spontanea.js)
+    this.autonomia = new Autonomia();   // i permessi e quanto si fidano di lui, canale per canale
+    this._inArrivo = new Map();         // canale → l'area della risposta che sta per dare senza essere chiamato
     this._scelte = new Map();           // canale → le ultime volte che ha pesato se parlare, e com'e' finita
     this._rivisto = new Map();          // canale|persona → ts: quando le ha parlato l'ultima volta
     this._svago = new Set();            // canali a cui l'ultima volta ha raccontato un suo svago
@@ -926,6 +929,9 @@ export class Brain {
   // continua il filo senza aspettare il cooldown pieno. Chiamato dopo ogni risposta.
   segnaConversazione(channel, user) {
     if (!channel || !user) return;
+    const { area, settings } = this._inArrivo.get(channel) || {};
+    this._inArrivo.delete(channel);
+    this.autonomia.detto(channel, area, settings);
     const u = String(user).toLowerCase();
     const prima = this._conversazione.get(channel);
     const turni = prima?.user === u && Date.now() - prima.ts < FOLLOWUP_MS ? (prima.turni || 1) + 1 : 1;
@@ -942,8 +948,9 @@ export class Brain {
   }
 
   // Quello che deve sopravvivere a un riavvio (features/memoria-voce.js).
-  memoria(channel) { return { risposta: this._ultimaRisposta.get(channel) || 0, scelte: this._scelte.get(channel) || [] }; }
-  ricorda(channel, { risposta, scelte }) {
+  memoria(channel) { return { risposta: this._ultimaRisposta.get(channel) || 0, scelte: this._scelte.get(channel) || [], autonomia: this.autonomia.memoria(channel) }; }
+  ricorda(channel, { risposta, scelte, autonomia }) {
+    this.autonomia.ricorda(channel, autonomia);
     if (risposta) this._ultimaRisposta.set(channel, risposta); else this._ultimaRisposta.delete(channel);
     this._scelte.set(channel, [...(scelte || [])]);
   }
@@ -1029,6 +1036,7 @@ export class Brain {
         }
         this._ultimaMenzione.set(suo, adesso);
         this._ultimaMenzioneCanale.set(channel, adesso);
+        this._inArrivo.delete(channel);
         return true;
       }
 
@@ -1036,22 +1044,30 @@ export class Brain {
       const cooldown = inFollowUp ? COOLDOWN_FOLLOWUP : COOLDOWN_RISPOSTA;
       if (Date.now() - (this._ultimaRisposta.get(channel) || 0) < cooldown) return false;
 
-      // Nessuno l'ha chiamato: parla se ne vale la pena, e il conto sta in
-      // convenienza.js. A cursore zero non si fa nemmeno.
-      const dose = Number(settings.spontaneita) || 0;
-      if (dose <= 0) return false;
+      // Nessuno l'ha chiamato: parla se ha il permesso (autonomia.js) e se ne vale
+      // la pena (convenienza.js).
+      if (this.autonomia.zitto(channel)) return false;
       const tipo = tipoDi(text, { filo: inFollowUp, sa: (t) => this.saQualcosa(channel, t) });
       if (!tipo) return false;
-      const ultima = this._ultimaRisposta.get(channel) || this._nato;
+      const area = areaDi(tipo), permesso = permessiDi(settings)[area];
+      if (permesso === 'no') { this._segnaScelta(channel, { parla: false, tipo, perche: 'mai' }); return false; }
+      const prova = permesso === 'osserva';
+      const ultima = Math.max(this._ultimaRisposta.get(channel) || this._nato, prova ? this.autonomia.ultimaFinta(channel) : 0);
       const scelta = valeLaPena({
-        tipo, dose, motivi: settings.motivi,
+        tipo, dose: this.autonomia.dose(channel, area, settings),
         amico: persona.amicizia(uLow).livello >= 2,
         daUltimaMs: Date.now() - ultima,
         righe: memory.righeDopo(channel, ultima),
         ritmo: memory.messageRate?.(channel) || 0,
         turni: inFollowUp ? conv.turni || 1 : 0,
       });
+      if (prova && scelta.parla) {
+        this.autonomia.vede(channel, area);
+        this._segnaScelta(channel, { parla: false, tipo, perche: 'osserva' });
+        return false;
+      }
       this._segnaScelta(channel, scelta);
+      if (scelta.parla) this._inArrivo.set(channel, { area, settings });
       return scelta.parla;
     } catch (e) {
       log.error('shouldReply:', e?.message || e);

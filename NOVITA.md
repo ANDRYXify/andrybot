@@ -43,15 +43,18 @@ comandi diversi da quelli della riga italiana.
 
 ## 2026-12-22
 
-- [importante] Il bot non decide più a caso se rispondere a chi non lo chiama: pesa se ne vale la pena. In «Personalità» scegli per cosa si fa avanti, e vedi perché ha risposto o taciuto. [vai: personalita]
-  en: The bot no longer decides at random whether to reply when nobody calls it: it weighs if it is worth it. In “Personality” you pick what it steps in for, and see why it replied or stayed quiet.
-  es: El bot ya no decide al azar si responde cuando nadie lo llama: sopesa si vale la pena. En «Personalidad» eliges por qué interviene, y ves por qué respondió o calló.
-  > Il bot parla quando ha un motivo
-  > Pesa quanto serve la risposta, quanto rischia di sbagliare e quanto disturba. Il cursore «Chat autonoma» ora è una quota della chat: a 5% aspetta almeno 20 righe vostre fra una sua e l'altra. Per domande, saluti, discorsi aperti e sfoghi scegli «Mai», «Normale» o «Volentieri».
-  en> The bot speaks when it has a reason
-  en> It weighs how useful the answer is, how likely it is to be wrong and how much it disturbs. “Autonomous chatting” is now a share of your chat: at 5% it waits for at least 20 lines from you. For questions, greetings, open talks and feelings, pick “Never”, “Normal” or “Gladly”.
-  es> El bot habla cuando tiene un motivo
-  es> Sopesa cuánto sirve la respuesta, cuánto riesgo hay de equivocarse y cuánto molesta. El cursor «Chat autónomo» ahora es una cuota del chat: al 5% espera al menos 20 líneas vuestras entre una suya y otra. Para preguntas, saludos, charlas abiertas y desahogos eliges «Nunca», «Normal» o «Con gusto».
+- [importante] Via il cursore della chat autonoma: ora il bot osserva, e quando ha visto abbastanza ti chiede il permesso, una cosa alla volta. Quanto parlare lo impara dalla tua chat. [vai: personalita]
+  en: The autonomous chatting slider is gone: the bot now watches, and once it has seen enough it asks for permission, one thing at a time. It learns how much to talk from your chat.
+  es: Adiós al cursor del chat autónomo: ahora el bot observa y, cuando ha visto bastante, te pide permiso, una cosa cada vez. Cuánto hablar lo aprende de tu chat.
+  > Il bot ti chiede il permesso
+  > Rispondere alle domande, salutare, dire la sua, ricordare i link, dire una battuta: per ognuna scegli «Fa da solo», «Osserva, poi chiede» o «Mai». Se ridono o gli rispondono si fa avanti di più, se gli dite «zitto» di meno. Quello che faceva prima continua a farlo.
+  en> The bot asks for permission
+  en> Answering questions, greeting, joining in, mentioning links, telling a joke: for each, pick “Does it on its own”, “Watches, then asks” or “Never”. If chat laughs or replies it steps in more, if you tell it to “shut up” it does so less. What it did before, it still does.
+  es> El bot te pide permiso
+  es> Responder preguntas, saludar, participar, recordar enlaces, contar un chiste: para cada cosa eliges «Lo hace solo», «Observa y luego pregunta» o «Nunca». Si se ríen o le responden interviene más, si le decís «cállate» menos. Lo que hacía antes lo sigue haciendo.
+- Quando nessuno lo chiama, il bot risponde solo se ne vale la pena, non più a caso. In «Personalità» vedi perché ha risposto o taciuto.
+  en: When nobody calls it, the bot replies only if it is worth it, no longer at random. In “Personality” you can see why it replied or stayed quiet.
+  es: Cuando nadie lo llama, el bot responde solo si vale la pena, ya no al azar. En «Personalidad» ves por qué respondió o calló.
 - Il bot non riparte più da zero dopo un riavvio: si ricorda quando ha parlato, cosa ha detto da solo e perché ha taciuto. In «Personalità» puoi svuotare gli elenchi.
   en: The bot no longer starts from scratch after a restart: it remembers when it spoke, what it said on its own and why it stayed quiet. You can clear the lists in “Personality”.
   es: El bot ya no empieza de cero tras un reinicio: recuerda cuándo habló, qué dijo por su cuenta y por qué calló. En «Personalidad» puedes vaciar las listas.

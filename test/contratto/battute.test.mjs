@@ -184,7 +184,7 @@ test('il bot ne dice una da solo, ma non mentre sta ancora ascoltando', () => {
   assert.ok(giro.length > 0, 'e finiscono prima dei premi periodici');
   assert.ok(/battute\.prossimaDa\(/.test(giro), 'a discorso che scorre il bot pesca una battuta dal serbatoio');
   assert.ok(/battute\.stoAscoltando\(/.test(giro), 'e non ne dice una mentre misura la precedente');
-  assert.ok(/battuteAuto/.test(giro), 'e lo streamer puo\' spegnerlo');
+  assert.ok(/dosi: ha/.test(giro) && /areaDi\(tipo\)/.test(giro), 'e solo se lo streamer gli ha dato il permesso');
 });
 
 test('l\'elenco si gestisce anche dalla dashboard', () => {
@@ -195,7 +195,6 @@ test('l\'elenco si gestisce anche dalla dashboard', () => {
   const app = readFileSync(join(RAD, 'src/web/public/app.js'), 'utf8');
   assert.ok(app.includes('id="lista-battute"'), 'la lista c\'è');
   assert.ok(app.includes('btn-aggiungi-battuta'), 'e il modo di aggiungerne');
-  assert.ok(/battuteAuto:\s*!!b\.battuteAuto/.test(srv) || srv.includes('battuteAuto'), 'l\'interruttore si salva');
 });
 
 // ------------------------------------------------- chi chiama non si ignora
@@ -246,18 +245,14 @@ test('il respiro delle chiacchiere spontanee resta dov\'era', async () => {
   assert.deepEqual(Object.keys(b.scelte('c-spont')[0]).sort(), ['parla', 'perche', 'tipo', 'ts']);
 });
 
-test('l\'interruttore delle battute autonome non mente', () => {
-  // Stava in Giochi, ma la funzione parte solo se in Personalita' e' accesa la
-  // chat autonoma: si poteva spuntarlo, vederlo spuntato, e non succedere niente.
-  // Un comando che sembra fare qualcosa e non fa niente e' il difetto di casa.
+test('il permesso di dire una battuta sta in un posto solo', () => {
+  // C'era una spunta in Giochi che funzionava solo con la chat autonoma accesa in
+  // Personalita': si poteva vederla spuntata e non succedere niente. Ora decide il
+  // permesso, e Giochi dice dove sta.
   const app = readFileSync(join(RAD, 'src/web/public/app.js'), 'utf8');
-  const i = app.indexOf('chk-battute-auto');
-  assert.ok(i > 0, 'l\'interruttore c\'è');
-  const intorno = app.slice(i - 700, i + 900);
-  assert.ok(/proattivo !== false/.test(intorno) && /spontaneita/.test(intorno),
-    'guarda se la chat autonoma è accesa');
-  assert.ok(/disabled/.test(intorno), 'e si spegne quando non potrebbe funzionare');
-  assert.ok(/chat autonoma/i.test(intorno), 'dicendo perché, invece di restare muto');
+  assert.ok(!app.includes('chk-battute-auto'), 'nessuna seconda spunta che possa contraddirlo');
+  const carta = app.slice(app.indexOf('id="btn-aggiungi-battuta"'), app.indexOf('id="lista-battute"'));
+  assert.match(carta, /href="#personalita"/);
 });
 
 test('quando tace dopo essere stato chiamato, lo scrive nel registro', () => {

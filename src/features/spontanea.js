@@ -4,7 +4,7 @@
 //
 // I momenti li riconosce momenti.js guardando la chat. Qui si decide se coglierne
 // uno, e quale, con quattro cose in mano: la dose scelta dallo streamer (il
-// cursore «chat autonoma»), i riposi (mai due volte troppo vicine, il promemoria
+// fiducia che ha, ai/autonomia.js), i riposi (mai due volte troppo vicine, il promemoria
 // dei link raramente), la diretta se richiesta, e cosa ha detto l'ultima volta —
 // due volte di fila la stessa cosa e' il modo piu' rapido di sembrare un bot.
 // Niente caso: fra cose che vanno bene tutte si va a turno, e l'intervallo si
@@ -44,33 +44,38 @@ export function vietato({ dose, live, soloLive } = {}) {
   return '';
 }
 
-export function scegliMomento({ ora, dose, live, soloLive, momenti = [], ultimaSpontanea = 0, ultimaPromo = 0, ultimoTipo = '', promoAccesa = true, battutaPronta = false, righe = Infinity }) {
-  const d = Math.min(DOSE_MAX, Math.max(0, Number(dose) || 0));
-  const no = vietato({ dose: d, live, soloLive });
+// `dosi` da' una dose a ogni cosa che sa dire: zero vuol dire che non ha il
+// permesso (ai/autonomia.js). Senza, vale `dose` per tutte.
+export function scegliMomento({ ora, dose, dosi = null, live, soloLive, momenti = [], ultimaSpontanea = 0, ultimaPromo = 0, ultimoTipo = '', promoAccesa = true, battutaPronta = false, righe = Infinity }) {
+  const di = (tipo) => Math.min(DOSE_MAX, Math.max(0, Number(dosi ? dosi[tipo] : dose) || 0));
+  const no = vietato({ dose: dosi ? Math.max(0, ...Object.values(dosi)) : dose, live, soloLive });
   if (no) return { tipo: null, perche: no };
   if (!momenti.length) return { tipo: null, perche: 'nessun momento' };
   const daUltima = ora - (Number(ultimaSpontanea) || 0);
   const ordinati = [...momenti].sort((a, b) => PRIORITA.indexOf(a.tipo) - PRIORITA.indexOf(b.tipo));
 
+  // La dose e' una quota della chat: se gli altri hanno scritto troppo poco
+  // dall'ultima sua, un'altra riga sua sarebbe un monologo.
+  const puo = (tipo) => di(tipo) > 0 && righe >= righeFraDue(di(tipo));
   for (const m of ordinati) {
     if (m.tipo === 'domanda') {
-      if (daUltima < FLOOR_DOMANDA_MS) continue;
+      if (!di('domanda') || daUltima < FLOOR_DOMANDA_MS) continue;
       return { tipo: 'domanda', momento: m };
     }
     if (daUltima < FLOOR_MS) continue;
-    // Il cursore e' una quota della chat: se gli altri hanno scritto troppo poco
-    // dall'ultima sua, un'altra riga sua sarebbe un monologo.
-    if (righe < righeFraDue(d)) continue;
-    if (m.tipo === 'hype' || m.tipo === 'rilancio') return { tipo: m.tipo, momento: m };
+    if (m.tipo === 'hype' || m.tipo === 'rilancio') { if (puo(m.tipo)) return { tipo: m.tipo, momento: m }; continue; }
     if (m.tipo === 'flusso') {
       // A chat che corre basta il 75% dell'intervallo, a chat lenta serve il 125%.
       const vivace = Math.min(1, Math.max(0, ((Number(m.dati?.ritmo) || 1) - 1) / 9));
-      if (daUltima < intervalloDose(d) * (1.25 - 0.5 * vivace)) continue;
-      const promoOk = promoAccesa !== false && live === true && ora - (Number(ultimaPromo) || 0) >= PROMO_MIN_MS;
-      const pronta = { iniziativa: true, battuta: battutaPronta && !m.cauto, promo: promoOk && !m.cauto };
+      const riposato = (tipo) => daUltima >= intervalloDose(di(tipo)) * (1.25 - 0.5 * vivace);
+      const pronta = {
+        iniziativa: true, battuta: battutaPronta && !m.cauto,
+        promo: promoAccesa !== false && live === true && !m.cauto && ora - (Number(ultimaPromo) || 0) >= PROMO_MIN_MS,
+      };
       // il giro riparte da dopo l'ultima detta, quindi quella torna per ultima
       const da = GIRO.indexOf(ultimoTipo) + 1;
-      return { tipo: [...GIRO.slice(da), ...GIRO.slice(0, da)].find((t) => pronta[t]), momento: m };
+      const tipo = [...GIRO.slice(da), ...GIRO.slice(0, da)].find((t) => pronta[t] && puo(t) && riposato(t));
+      if (tipo) return { tipo, momento: m };
     }
   }
   return { tipo: null, perche: 'troppo presto' };

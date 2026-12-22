@@ -55,7 +55,7 @@ test('niente nomi di chi scrive sul disco, e un dato rovinato non ferma il bot',
   b._salvaVoce();
   assert.doesNotMatch(JSON.stringify(statoVivo.leggi(C, CHIAVE)), /spettatore_segreto/);
   for (const rotto of [null, 'x', { riposi: 'no', dette: 7, scelte: [null], risposta: 'ieri' }, { risposta: Date.now() + 1e9, riposi: { promo: -4 } }]) {
-    assert.deepEqual(pulita(rotto), { risposta: 0, sua: 0, riposi: {}, tipo: '', dette: [], scelte: [] });
+    assert.deepEqual(pulita(rotto), { risposta: 0, sua: 0, riposi: {}, tipo: '', dette: [], scelte: [], autonomia: {} });
   }
 });
 

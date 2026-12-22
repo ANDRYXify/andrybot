@@ -220,20 +220,15 @@ function impostazioni() {
     tono: ['scherzoso', 'amichevole', 'serio'].includes(s.tono) ? s.tono : 'scherzoso',
     genere: ['neutro', 'femminile', 'maschile'].includes(s.genere) ? s.genere : 'neutro',
     carattere: typeof s.carattere === 'string' ? s.carattere : '',
-    battuteAuto: s.battuteAuto !== false,
-    spontaneita: typeof s.spontaneita === 'number' ? s.spontaneita : 0,
     rispostaMenzioni: s.rispostaMenzioni !== false,
-    motivi: (s.motivi && typeof s.motivi === 'object') ? s.motivi : {},
     momentoSerio: [0, 5, 15, 30].includes(s.momentoSerio) ? s.momentoSerio : 15,
     modalita: s.modalita === 'live' ? 'live' : 'sempre',
     iaLocale: s.iaLocale !== false,
-    proattivo: s.proattivo !== false,
     proattivoSoloLive: s.proattivoSoloLive === true,
     proattivoTg: s.proattivoTg !== false,
     internet: s.internet !== false,
     adattaCanale: s.adattaCanale !== false,
     giochi: s.giochi !== false,
-    promoSocial: s.promoSocial !== false,
     vetrinaLive: s.vetrinaLive === true,
     ia: { pagine: s.ia?.pagine === true },
     nomeMonete: (typeof s.nomeMonete === 'string' && s.nomeMonete.trim()) || 'monete',
@@ -1029,8 +1024,8 @@ function statoDemo() {
       status: 'approved',
       botEnabled: true,
       settings: {
-        tono: 'scherzoso', genere: 'neutro', carattere: '', spontaneita: 0.05, rispostaMenzioni: true, modalita: 'sempre',
-        iaLocale: true, proattivo: true, proattivoTg: true, internet: true, adattaCanale: true, giochi: true, promoSocial: true,
+        tono: 'scherzoso', genere: 'neutro', carattere: '', permessi: { domande: 'si', saluti: 'osserva', discorsi: 'osserva', promemoria: 'si', battute: 'osserva' }, rispostaMenzioni: true, modalita: 'sempre',
+        iaLocale: true, proattivoTg: true, internet: true, adattaCanale: true, giochi: true,
         nomeMonete: 'scudi', clipAuto: true, clipAutoSoglia: 25, ascoltoLive: false, ascoltoSensibilita: 5,
         cambioCategoria: { attivo: true, trigger: COMANDO_CATEGORIA, annuncia: true },
         cambioTitolo: { attivo: false, trigger: COMANDO_TITOLO, annuncia: true },
@@ -1103,6 +1098,15 @@ function statoDemo() {
 }
 
 const _demoScritture = {};
+const _demoPermessi = { righe: { domande: 6, saluti: 12, discorsi: 14, promemoria: 20, battute: 10 }, chiede: true };
+function _demoAutonomia(metodo, b) {
+  const st = stato.streamer.settings, p = st.permessi ||= {}, o = Date.now();
+  if (metodo === 'POST' && b.passo) _demoPermessi.righe[b.area] = Math.max(2, Math.min(50, Math.round(_demoPermessi.righe[b.area] * (b.passo > 0 ? .62 : 1.62))));
+  else if (metodo === 'POST') { _demoPermessi.chiede = false; if (b.risposta !== 'dopo') p[b.area] = b.risposta; }
+  const chiede = _demoPermessi.chiede && p.saluti === 'osserva';
+  return { ok: true, aree: Object.entries(_demoPermessi.righe).map(([area, righe]) => ({ area, righe, stato: p[area] || 'osserva' })), richiesta: chiede ? { area: 'saluti', volte: 23, giorni: 9 } : null, voci: [{ ts: o - 9e5, tipo: 'domanda', testo: 'Uso uno Shure MV7, se è questo che chiedevi' }],
+    scelte: [['sa', 'vale', true], ['saluto', 'osserva'], ['sa', 'vuota'], ['nonsa', 'poco']].map(([tipo, perche, parla], i) => ({ tipo, perche, parla: !!parla, ts: o - (i + 1) * 4e5 })) };
+}
 
 function _demoContBase() {
   return { mostra: false, x: 4, y: 94, r: 0, colore: '#ffffff', sfondo: 'rgba(0,0,0,0.55)', dim: 40, grassetto: true, font: 'system', formato: '{emoji} {etichetta}: {valore}', parolaOn: '', parolaOff: '' };
@@ -1657,6 +1661,7 @@ function apiDemo(percorso, opzioni = {}) {
   }
   if (via === '/api/streamer/regia/pubblicita/messaggi') return Promise.resolve({ ok: true, pubblicita: { ...(opzioni.body?.pubblicita || {}) } });
   if (via.startsWith('/api/streamer/regia/pubblicita')) return _demoPubblicita(via, opzioni.body || {});
+  if (via === '/api/streamer/autonomia') return Promise.resolve(_demoAutonomia(metodo, opzioni.body || {}));
   if (metodo === 'GET') return Promise.resolve(_demoGet(via));
 
   if (via === '/api/streamer/impostazioni' && Array.isArray(opzioni.body?.overlays)) {
@@ -5333,7 +5338,7 @@ const GUIDE = {
   account: { serve: ['Collegare le piattaforme, entrare con una passkey, far entrare i moderatori e decidere dei tuoi dati.', 'Connect your platforms, sign in with a passkey, let your moderators in and decide about your data.', 'Conectar tus plataformas, entrar con una passkey, dejar entrar a tus moderadores y decidir sobre tus datos.'],
     come: [['Collega Kick e YouTube se trasmetti anche lì: il canale resta uno solo.', 'Connect Kick and YouTube if you stream there too: the channel stays one.', 'Conecta Kick y YouTube si también emites allí: el canal sigue siendo uno.', '#piattaforme-box'], ['Crea una passkey: rientri con l’impronta o il volto, senza password.', 'Create a passkey: you sign back in with your fingerprint or face, no password.', 'Crea una passkey: vuelves a entrar con tu huella o tu cara, sin contraseña.', '#btn-crea-passkey'], ['Scarica i tuoi dati quando vuoi: sono tuoi.', 'Download your data whenever you want: it’s yours.', 'Descarga tus datos cuando quieras: son tuyos.', '#btn-esporta']] },
   personalita: { serve: ['Dare al bot il tono e il carattere con cui parla in chat.', 'Give the bot the tone and character it speaks with in chat.', 'Darle al bot el tono y el carácter con que habla en el chat.'],
-    come: [['Scegli il tono, e con «Chat autonoma» quanto interviene da solo.', 'Pick the tone, and with “Autonomous chatting” how often it chimes in on its own.', 'Elige el tono, y con «Chat autónomo» cuánto interviene solo.', '#sel-tono'], ['Aggiungi regole che rispetterà SEMPRE.', 'Add rules it will ALWAYS follow.', 'Añade reglas que respetará SIEMPRE.', '#inp-guida'], ['Salva: il nuovo stile parte subito.', 'Save: the new style takes effect right away.', 'Guarda: el nuevo estilo se aplica al instante.', '#btn-salva-personalita']] },
+    come: [['Scegli il tono, e cosa può fare da solo.', 'Pick the tone, and what it may do on its own.', 'Elige el tono, y qué puede hacer por su cuenta.', '#sel-tono'], ['Aggiungi regole che rispetterà SEMPRE.', 'Add rules it will ALWAYS follow.', 'Añade reglas que respetará SIEMPRE.', '#inp-guida'], ['Salva: il nuovo stile parte subito.', 'Save: the new style takes effect right away.', 'Guarda: el nuevo estilo se aplica al instante.', '#btn-salva-personalita']] },
   conoscenza: { serve: ['Decidere cosa il bot sa di te e come deve rispondere.', 'Decide what the bot knows about you and how it should reply.', 'Decidir qué sabe el bot de ti y cómo debe responder.'],
     come: [
       ['Compila la tua scheda: chi sei, gli orari, dove ti trovano, cosa non deve dire di te.', 'Fill in your card: who you are, your schedule, where to find you, what it must not say about you.', 'Rellena tu ficha: quién eres, tus horarios, dónde encontrarte, qué no debe decir de ti.', '#sc-chi'],
@@ -12739,7 +12744,7 @@ function pannelloStato() {
     </div>`;
 
   return pannello('stato', `
-    ${bannerMod}${cardChatKO}${cardPermessi}${cardScope}
+    ${bannerMod}${cardChatKO}${cardPermessi}<div id="richiesta-bot"></div>${cardScope}
     ${cartaAdessoHtml()}
     ${proprietario ? cartaProvaGenerale() : ''}
     <div class="carta">
@@ -13118,7 +13123,6 @@ function _giornoLungo(ms) {
 
 function pannelloPersonalita() {
   const s = impostazioni();
-  const perc = Math.round(s.spontaneita * 100);
   return pannello('personalita', `
     <div class="carta">
       <h2>${_hIco(ICO.persona)}${L('Personalità', 'Personality', 'Personalidad')}</h2>
@@ -13143,14 +13147,11 @@ function pannelloPersonalita() {
       </select>
       <p class="suggerimento">${L('In italiano non si può dire «sono apparso» senza scegliere un genere. Se non scegli, il bot gira la frase per non doverlo dire.', 'In Italian the bot cannot say “I showed up” without picking a gender. If you do not pick one, it rephrases to avoid saying it.', 'En italiano el bot no puede decir «he aparecido» sin elegir un género. Si no eliges, reformula para no tener que decirlo.')}</p>
 
-      <label class="campo" for="rng-spontaneita">${L('Chat autonoma:', 'Autonomous chatting:', 'Chat autónomo:')} <span id="val-spontaneita">${perc}%</span></label>
-      <input type="range" id="rng-spontaneita" min="0" max="50" step="1" value="${perc}">
-      <p class="suggerimento">${L('Quanto partecipa da solo alla conversazione, come una persona. È una quota della chat: a 5% aspetta almeno 20 righe vostre fra una sua e l’altra, a 50% almeno 2. A 0 parla solo se lo chiami.', 'How much it joins the conversation on its own, like a person. It is a share of your chat: at 5% it waits for at least 20 lines from you between its own, at 50% at least 2. At 0 it only speaks when called.', 'Cuánto participa por sí solo en la conversación, como una persona. Es una cuota del chat: al 5% espera al menos 20 líneas vuestras entre una suya y otra, al 50% al menos 2. A 0 solo habla si lo llamas.')}</p>
-
-      <p class="campo">${L('Quando nessuno lo chiama, si fa avanti per', 'When nobody calls it, it steps in for', 'Cuando nadie lo llama, interviene por')}</p>
-      <div class="griglia-classifiche">${motiviBot().map(([k, nome]) => `<div><label class="campo" for="sel-motivo-${k}">${nome}</label>
-      <select id="sel-motivo-${k}">${[['mai', L('Mai', 'Never', 'Nunca')], ['normale', L('Normale', 'Normal', 'Normal')], ['volentieri', L('Volentieri', 'Gladly', 'Con gusto')]].map(([v, t]) => `<option value="${v}" ${(s.motivi[k] || 'normale') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`).join('')}</div>
-      <p class="suggerimento">${L('Pesa quanto serve la risposta, quanto rischia di sbagliare e da quanto non parla. Se non ne vale la pena, tace. Sulle chiacchiere fra di voi non risponde mai.', 'It weighs how useful the answer is, how likely it is to be wrong and how long it has been quiet. If it is not worth it, it stays quiet. It never replies to small talk between viewers.', 'Sopesa cuánto sirve la respuesta, cuánto riesgo hay de equivocarse y cuánto lleva callado. Si no vale la pena, calla. Nunca responde a la charla entre vosotros.')}</p>
+      ${addioCursoreHtml()}
+      <h3>${L('Cosa fa da solo', 'What it does on its own', 'Qué hace por su cuenta')}</h3>
+      <p class="suggerimento">${L('All’inizio osserva e basta. Quando ha visto abbastanza ti chiede il permesso, una cosa alla volta. Quanto spesso farsi avanti lo impara da come lo prende la chat.', 'At first it only watches. Once it has seen enough it asks for permission, one thing at a time. How often to step in, it learns from how chat takes it.', 'Al principio solo observa. Cuando ha visto bastante te pide permiso, una cosa cada vez. Cada cuánto intervenir lo aprende de cómo lo recibe el chat.')}</p>
+      <div id="richiesta-bot-personalita"></div>
+      <div id="aree-bot">${attesaHtml()}</div>
 
       <label class="campo" for="sel-serio">${L('Quando qualcuno dice una cosa seria', 'When someone says something serious', 'Cuando alguien dice algo serio')}</label>
       <select id="sel-serio">${[[0, L('Continua come sempre', 'Carry on as usual', 'Sigue como siempre')], ...[5, 15, 30].map((n) => [n, L(`Sta zitto per ${n} minuti`, `Stay quiet for ${n} minutes`, `Calla durante ${n} minutos`)])].map(([v, t]) => `<option value="${v}" ${s.momentoSerio === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
@@ -13162,18 +13163,14 @@ function pannelloPersonalita() {
       </div>
 
       <div class="riga-check">
-        <input type="checkbox" id="chk-proattivo" ${s.proattivo ? 'checked' : ''}>
-        <label for="chk-proattivo">${L('Personalità proattiva — ogni tanto si fa vivo da solo', 'Proactive personality — chimes in on its own now and then', 'Personalidad proactiva — de vez en cuando interviene solo')}</label>
-      </div>
-      <div class="riga-check">
         <input type="checkbox" id="chk-proattivo-live" ${s.proattivoSoloLive ? 'checked' : ''}>
         <label for="chk-proattivo-live">${L('Solo mentre sono in diretta', 'Only while I am live', 'Solo mientras estoy en directo')}</label>
       </div>
-      <p class="suggerimento">${L('Parla quando c’è un motivo, non a caso: una domanda rimasta senza risposta che sa; la chat che si ferma dopo un momento vivo; un’esplosione di messaggi; e, a discorso che scorre, ogni tanto una parola sua. Il cursore dice quanto spesso al massimo: da una volta ogni tre ore a una ogni quarto d’ora, mai due di fila uguali, il promemoria dei tuoi link al più ogni tre quarti d’ora. Se hai appena scritto tu, lascia a te.', 'It speaks when there is a reason, not at random: a question left unanswered that it knows; chat going quiet after a lively moment; a burst of messages; and, when the conversation flows, a word of its own now and then. The slider sets how often at most: from once every three hours to once every fifteen minutes, never the same kind twice in a row, the reminder of your links at most every forty-five minutes. If you just wrote, it leaves it to you.', 'Habla cuando hay un motivo, no al azar: una pregunta sin respuesta que sabe; el chat que se para tras un momento vivo; una explosión de mensajes; y, con la conversación en marcha, de vez en cuando una palabra suya. El cursor dice cada cuánto como mucho: de una vez cada tres horas a una cada cuarto de hora, nunca dos iguales seguidas, el recordatorio de tus enlaces como mucho cada tres cuartos de hora. Si acabas de escribir tú, te deja a ti.')}</p>
+      <p class="suggerimento">${L('Parla quando ne vale la pena: una domanda rimasta sola che sa, la chat che si ferma dopo un momento vivo, un’esplosione di messaggi, un discorso a cui aggiungersi. Mai due volte in sei minuti, mai se hai appena scritto tu, mai in mezzo a due che parlano fra loro. Se tu o un moderatore gli scrivete «zitto», tace per mezz’ora.', 'It speaks when it is worth it: a question left alone that it can answer, chat going quiet after a lively moment, a burst of messages, a conversation to join. Never twice in six minutes, never right after you wrote, never between two people talking to each other. If you or a moderator tell it to “shut up”, it stays quiet for half an hour.', 'Habla cuando vale la pena: una pregunta sin respuesta que sabe, el chat que se para tras un momento vivo, una explosión de mensajes, una charla a la que sumarse. Nunca dos veces en seis minutos, nunca si acabas de escribir tú, nunca entre dos que hablan entre ellos. Si tú o un moderador le decís «cállate», calla media hora.')}</p>
       <div class="spazio-sopra">
         <p class="campo">${L('Cosa ha detto da solo', 'What it said on its own', 'Qué ha dicho por su cuenta')}</p>
         <ul class="lista-voci" id="lista-spontanee">${attesaHtml('li')}</ul>
-        <p class="suggerimento">${L('Le ultime volte che ha parlato senza che nessuno lo chiamasse, con l’ora e il motivo. È qui che vedi se la dose è quella giusta.', 'The last times it spoke without being called, with time and reason. This is where you see whether the dose is right.', 'Las últimas veces que habló sin que nadie lo llamara, con la hora y el motivo. Aquí ves si la dosis es la correcta.')}</p>
+        <p class="suggerimento">${L('Le ultime volte che ha parlato senza che nessuno lo chiamasse, con l’ora e il motivo.', 'The last times it spoke without being called, with time and reason.', 'Las últimas veces que habló sin que nadie lo llamara, con la hora y el motivo.')}</p>
       </div>
 
       <div class="spazio-sopra">
@@ -13182,12 +13179,6 @@ function pannelloPersonalita() {
         <p class="suggerimento">${L('Le ultime volte che ha valutato una riga che non lo chiamava. Se lo ricorda anche dopo un riavvio. Qui non compare chi ha scritto né cosa.', 'The last times it weighed a line that was not calling it. It remembers them even after a restart. Who wrote and what they wrote is not shown.', 'Las últimas veces que valoró una línea que no lo llamaba. Las recuerda incluso tras un reinicio. No aparece quién escribió ni qué.')}</p>
         <button type="button" class="btn secondario" id="btn-scorda-voce">${L('Svuota questi due elenchi', 'Clear these two lists', 'Vaciar estas dos listas')}</button>
       </div>
-
-      <div class="riga-check spazio-sopra">
-        <input type="checkbox" id="chk-promo" ${s.promoSocial ? 'checked' : ''}>
-        <label for="chk-promo">${L('Ricorda i tuoi social in chat, nei momenti giusti', 'Remind viewers of your socials in chat, at the right moments', 'Recuerda tus redes en el chat, en los momentos adecuados')}</label>
-      </div>
-      <p class="suggerimento">${L('Non è un timer: in diretta, quando la chat sta parlando, ricorda la tua pagina link, al massimo una volta ogni 45 minuti. Con la pagina link spenta non lo fa.', 'It is not a timer: while you are live and the chat is talking, it mentions your link page, at most once every 45 minutes. With the link page off it does not.', 'No es un temporizador: en directo, cuando el chat está hablando, recuerda tu página de enlaces, como mucho una vez cada 45 minutos. Con la página de enlaces apagada no lo hace.')}</p>
 
       <div class="riga-check">
         <input type="checkbox" id="chk-adatta" ${s.adattaCanale ? 'checked' : ''}>
@@ -13548,18 +13539,90 @@ async function salvaFrasiBot() {
   await caricaFrasiBot();
 }
 
-const motiviBot = () => [
-  ['domande', L('Una domanda', 'A question', 'Una pregunta')],
-  ['filo', L('Chi continua a parlare con lui', 'Someone still talking to it', 'Quien sigue hablando con él')],
-  ['saluti', L('Un saluto o un grazie', 'A greeting or a thank you', 'Un saludo o un gracias')],
-  ['emozioni', L('Chi dice come si sente', 'Someone saying how they feel', 'Quien dice cómo se siente')],
-];
+const AREE_BOT = () => ({
+  domande: [L('Rispondere alle domande che sa', 'Answering questions it knows', 'Responder a las preguntas que sabe'), L('rispondere da solo alle domande che so', 'answer on my own the questions I know', 'responder por mi cuenta a las preguntas que sé'), L('avrei risposto a una domanda', 'I would have answered a question', 'habría respondido a una pregunta')],
+  saluti: [L('Salutare e rispondere a chi dice come sta', 'Greeting, and replying to how people feel', 'Saludar y responder a quien dice cómo está'), L('salutare chi arriva e rispondere a chi dice come sta', 'greet people and reply to how they feel', 'saludar a quien llega y responder a quien dice cómo está'), L('avrei salutato o risposto a qualcuno', 'I would have greeted or replied to someone', 'habría saludado o respondido a alguien')],
+  discorsi: [L('Dire la sua nei discorsi', 'Joining the conversation', 'Participar en las charlas'), L('dire la mia quando la chat chiacchiera', 'join in when chat is talking', 'participar cuando el chat charla'), L('avrei avuto qualcosa da dire', 'I would have had something to say', 'habría tenido algo que decir')],
+  promemoria: [L('Ricordare i tuoi link, in diretta', 'Reminding people of your links, when live', 'Recordar tus enlaces, en directo'), L('ricordare i tuoi link al momento giusto', 'mention your links at the right moment', 'recordar tus enlaces en el momento adecuado'), L('avrei ricordato i tuoi link', 'I would have mentioned your links', 'habría recordado tus enlaces')],
+  battute: [L('Dire una battuta', 'Telling a joke', 'Contar un chiste'), L('dire una delle tue battute ogni tanto', 'tell one of your jokes now and then', 'contar uno de tus chistes de vez en cuando'), L('avrei detto una battuta', 'I would have told a joke', 'habría contado un chiste')],
+});
+const STATI_AREA = () => [['si', L('Fa da solo', 'Does it on its own', 'Lo hace solo')], ['osserva', L('Osserva, poi chiede', 'Watches, then asks', 'Observa y luego pregunta')], ['no', L('Mai', 'Never', 'Nunca')]];
+
+function disegnaRichiesta(r) {
+  for (const id of ['richiesta-bot', 'richiesta-bot-personalita']) {
+    const box = document.getElementById(id);
+    if (!box) continue;
+    const nomi = r && AREE_BOT()[r.area];
+    if (!nomi) { box.innerHTML = ''; continue; }
+    box.innerHTML = `<div class="carta evidenziata">
+      <h2>${_hIco(ICO.persona)}${L('Il bot ti chiede una cosa', 'The bot is asking you something', 'El bot te pide algo')}</h2>
+      <p>${esc(L(`Negli ultimi ${r.giorni} giorni, per ${r.volte} volte, ${nomi[2]}. Mi lasci ${nomi[1]}?`, `In the last ${r.giorni} days, ${r.volte} times, ${nomi[2]}. May I ${nomi[1]}?`, `En los últimos ${r.giorni} días, ${r.volte} veces, ${nomi[2]}. ¿Me dejas ${nomi[1]}?`))}</p>
+      <p class="riga-flessibile">
+        <button type="button" class="btn" data-permesso="si">${L('Sì, fallo', 'Yes, go ahead', 'Sí, hazlo')}</button>
+        <button type="button" class="btn secondario" data-permesso="dopo">${L('Non ancora', 'Not yet', 'Todavía no')}</button>
+        <button type="button" class="btn secondario" data-permesso="no">${L('No', 'No', 'No')}</button>
+      </p>
+      <p class="suggerimento">${L('Puoi cambiare idea quando vuoi, in Personalità.', 'You can change your mind anytime, in Personality.', 'Puedes cambiar de idea cuando quieras, en Personalidad.')}</p>
+    </div>`;
+    box.querySelectorAll('[data-permesso]').forEach((b) => b.addEventListener('click', () => conErrore(() => chiediAutonomia({ area: r.area, risposta: b.dataset.permesso }, b.dataset.permesso === 'si' ? L('Grazie! Ci provo ✓', 'Thanks! I’ll give it a go ✓', '¡Gracias! Lo intento ✓') : L('Va bene ✓', 'All right ✓', 'De acuerdo ✓')))));
+  }
+}
+
+function disegnaAree(aree) {
+  const box = document.getElementById('aree-bot');
+  if (!box) return;
+  box.innerHTML = `<div class="griglia-classifiche">${aree.map(({ area, stato: come, righe }) => `<div class="area-bot">
+      <label class="campo" for="sel-area-${area}">${AREE_BOT()[area][0]}</label>
+      <select id="sel-area-${area}" data-area="${area}">${STATI_AREA().map(([v, t]) => `<option value="${v}" ${come === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      ${come !== 'si' ? '' : `<p class="suggerimento">${area === 'domande' ? L(`Aspetta che scriviate almeno ${righe} righe, o che nessuno risponda.`, `It waits for at least ${righe} lines from you, or for nobody to answer.`, `Espera a que escribáis al menos ${righe} líneas, o a que nadie responda.`) : L(`Aspetta che scriviate almeno ${righe} righe dalla sua ultima.`, `It waits for at least ${righe} lines from you since its last one.`, `Espera a que escribáis al menos ${righe} líneas desde la última suya.`)}</p>
+      <p class="riga-flessibile"><button type="button" class="btn secondario mini" data-passo="-1" data-area="${area}">${L('Un po’ meno', 'A bit less', 'Un poco menos')}</button> <button type="button" class="btn secondario mini" data-passo="1" data-area="${area}">${L('Un po’ di più', 'A bit more', 'Un poco más')}</button></p>`}
+    </div>`).join('')}</div>`;
+  box.querySelectorAll('select[data-area]').forEach((el) => el.addEventListener('change', () => conErrore(async () => {
+    await salvaImpostazioni({ permessi: { [el.dataset.area]: el.value } }, L('Salvato ✓', 'Saved ✓', 'Guardado ✓'));
+    caricaSpontanee();
+  })));
+  box.querySelectorAll('[data-passo]').forEach((b) => b.addEventListener('click', () => conErrore(() => chiediAutonomia({ area: b.dataset.area, passo: Number(b.dataset.passo) }, L('Fatto ✓', 'Done ✓', 'Hecho ✓')))));
+}
+
+async function chiediAutonomia(body, detto) {
+  const d = await api('/api/streamer/autonomia', { method: 'POST', body });
+  disegnaRichiesta(d?.richiesta);
+  disegnaAree(Array.isArray(d?.aree) ? d.aree : []);
+  toast(detto);
+}
+
+async function caricaRichiesta() {
+  try { disegnaRichiesta((await api('/api/streamer/autonomia'))?.richiesta); } catch { disegnaRichiesta(null); }
+}
+
+const ADDIO_CURSORE = 'sb-addio-cursore';
+function addioCursoreHtml() {
+  if (typeof stato?.streamer?.settings?.spontaneita !== 'number') return '';
+  try { if (localStorage.getItem(ADDIO_CURSORE)) return ''; } catch { return ''; }
+  return `<div class="addio" id="addio-cursore">
+      <svg viewBox="0 0 360 130" aria-hidden="true" focusable="false">
+        <path class="addio-terra" d="M8 108q60 4 120 0t112 1 112-1"/>
+        <path class="addio-binario" d="M30 74q70-3 150 0t150-1"/>
+        <g class="addio-bot"><path d="M36 106v-34q0-9 9-9h30q9 0 9 9v34"/><path d="M60 63v-12"/><circle cx="60" cy="47" r="4"/><circle class="addio-pieno" cx="51" cy="79" r="2.6"/><circle class="addio-pieno" cx="69" cy="79" r="2.6"/><path d="M53 89q7 6 14 0"/><g class="addio-posso"><path d="M96 28q0-12 14-12h62q14 0 14 12v10q0 12-14 12h-58l-14 12 3-13q-7-2-7-11z"/><text x="141" y="39" text-anchor="middle">${L('Posso?', 'May I?', '¿Puedo?')}</text></g></g>
+        <g class="addio-via"><g class="addio-passo">
+          <path class="addio-gamba" d="M214 89v16h7"/><path class="addio-gamba due" d="M228 89v16h7"/>
+          <circle class="addio-corpo" cx="221" cy="72" r="19"/><circle class="addio-pieno" cx="215" cy="69" r="2.4"/><circle class="addio-pieno" cx="228" cy="69" r="2.4"/><path d="M214 78q7 6 14 0"/>
+          <path class="addio-mano" d="M203 68q-10-8-9-22"/>
+          <path d="M239 78q8 4 11 9"/><path class="addio-valigia" d="M241 88h22v15h-22z"/><path d="M247 88v-4h10v4"/>
+        </g></g>
+      </svg>
+      <div><p class="campo">${L('Il cursore se n’è andato', 'The slider has left', 'El cursor se ha ido')}</p>
+      <p>${L('Una percentuale non dice se ti fidi. Ora il bot ti chiede il permesso, una cosa alla volta, e quanto parlare lo impara dalla tua chat. Quello che faceva prima continua a farlo.', 'A percentage does not say whether you trust it. Now the bot asks for permission, one thing at a time, and learns how much to talk from your chat. What it did before, it still does.', 'Un porcentaje no dice si te fías. Ahora el bot te pide permiso, una cosa cada vez, y aprende de tu chat cuánto hablar. Lo que hacía antes lo sigue haciendo.')}</p>
+      <button type="button" class="btn secondario mini" id="btn-addio">${L('Ciao, cursore', 'Bye, slider', 'Adiós, cursor')}</button></div>
+    </div>`;
+}
+
 function disegnaScelte(scelte) {
   const ul = document.getElementById('lista-scelte');
   if (!ul) return;
-  if (!scelte.length) { ul.innerHTML = `<li class="vuoto">${L('Niente, finora: con la chat autonoma a 0 non valuta nulla.', 'Nothing yet: with autonomous chatting at 0 it weighs nothing.', 'Nada, por ahora: con el chat autónomo a 0 no valora nada.')}</li>`; return; }
+  if (!scelte.length) { ul.innerHTML = `<li class="vuoto">${L('Niente, finora: non ha ancora valutato niente.', 'Nothing yet: it has not weighed anything.', 'Nada, por ahora: aún no ha valorado nada.')}</li>`; return; }
   const TIPO = { sa: L('domanda che sa', 'question it can answer', 'pregunta que sabe'), nonsa: L('domanda che non sa', 'question it cannot answer', 'pregunta que no sabe'), filo: L('discorso aperto con lui', 'ongoing talk with it', 'charla abierta con él'), saluto: L('saluto o grazie', 'greeting or thanks', 'saludo o gracias'), emozione: L('qualcuno dice come si sente', 'someone says how they feel', 'alguien dice cómo se siente') };
-  const PERCHE = { vale: L('Si è fatto avanti: ne valeva la pena.', 'It stepped in: it was worth it.', 'Intervino: valía la pena.'), vuota: L('Ha taciuto: dall’ultima sua riga avete scritto troppo poco.', 'It stayed quiet: you have written too little since its last line.', 'Calló: desde su última línea habéis escrito muy poco.'), presto: L('Ha taciuto: aveva parlato da poco.', 'It stayed quiet: it had spoken recently.', 'Calló: había hablado hace poco.'), poco: L('Ha taciuto: il disturbo superava l’utile.', 'It stayed quiet: more bother than help.', 'Calló: molestaba más de lo que ayudaba.'), mai: L('Ha taciuto: gliel’hai chiesto tu, qui sopra.', 'It stayed quiet: you asked it to, above.', 'Calló: se lo pediste tú, aquí arriba.') };
+  const PERCHE = { vale: L('Si è fatto avanti: ne valeva la pena.', 'It stepped in: it was worth it.', 'Intervino: valía la pena.'), vuota: L('Ha taciuto: dall’ultima sua riga avete scritto troppo poco.', 'It stayed quiet: you have written too little since its last line.', 'Calló: desde su última línea habéis escrito muy poco.'), presto: L('Ha taciuto: aveva parlato da poco.', 'It stayed quiet: it had spoken recently.', 'Calló: había hablado hace poco.'), poco: L('Ha taciuto: il disturbo superava l’utile.', 'It stayed quiet: more bother than help.', 'Calló: molestaba más de lo que ayudaba.'), osserva: L('Avrebbe risposto, ma sta ancora osservando.', 'It would have replied, but it is still watching.', 'Habría respondido, pero aún está observando.'), mai: L('Ha taciuto: gliel’hai chiesto tu, qui sopra.', 'It stayed quiet: you asked it to, above.', 'Calló: se lo pediste tú, aquí arriba.') };
   ul.innerHTML = scelte.slice(0, 10).map((v) => `<li>
       <div class="testo-voce">
         <div class="domanda"><span class="badge${v.parla ? ' verde' : ''}">${esc(TIPO[v.tipo] || v.tipo)}</span> <span class="meta">${esc(new Date(v.ts).toLocaleTimeString(localePannello(), { hour: '2-digit', minute: '2-digit' }))}</span></div>
@@ -13574,6 +13637,8 @@ async function caricaSpontanee() {
   let d;
   try { d = await api('/api/streamer/autonomia'); } catch { ul.innerHTML = ''; disegnaScelte([]); return; }
   disegnaScelte(Array.isArray(d?.scelte) ? d.scelte : []);
+  disegnaRichiesta(d?.richiesta);
+  disegnaAree(Array.isArray(d?.aree) ? d.aree : []);
   const voci = Array.isArray(d?.voci) ? d.voci : [];
   if (!voci.length) { ul.innerHTML = `<li class="vuoto">${L('Niente, finora: non ha ancora parlato di sua iniziativa.', 'Nothing yet: it has not spoken on its own.', 'Nada, por ahora: no ha hablado por iniciativa propia.')}</li>`; return; }
   const TIPO = { promo: L('promemoria dei link', 'link reminder', 'recordatorio de enlaces'), battuta: L('battuta', 'joke', 'broma'), iniziativa: L('una cosa sua', 'its own remark', 'una cosa suya'), manche: L('manche', 'round', 'ronda'), boss: L('boss arrivato da solo', 'boss that came on its own', 'jefe llegado solo'), arena: L('arena aperta da sola', 'arena opened on its own', 'arena abierta sola'), catena: L('catena di parole partita da sola', 'word chain started on its own', 'cadena de palabras empezada sola'), conta: L('conta partita da sola', 'count started on its own', 'cuenta empezada sola'), corsa: L('corsa partita da sola', 'race started on its own', 'carrera empezada sola'), domanda: L('risposta a una domanda rimasta sola', 'answer to an unanswered question', 'respuesta a una pregunta sin respuesta'), rilancio: L('rilancio a chat ferma', 'restart after silence', 'relanzamiento con el chat parado'), hype: L('sull’onda della chat', 'riding the chat wave', 'con la ola del chat') };
@@ -33540,20 +33605,12 @@ function pannelloGiochi() {
 
     <div class="carta" data-zona="battute">
       <h2>${_hIco(ICO.persona)}${L('Battute', 'Jokes', 'Chistes')}</h2>
-      <p>${L('Quelle che funzionano nel tuo canale le sai tu. Il bot le dice con !battuta, e ogni tanto da solo se lasci accesa la chat autonoma.', 'You know which ones work in your channel. The bot tells them with !battuta, and now and then on its own if you leave autonomous chatting on.', 'Tú sabes cuáles funcionan en tu canal. El bot los cuenta con !battuta, y de vez en cuando solo si dejas activado el chat autónomo.')}</p>
+      <p>${L('Quelle che funzionano nel tuo canale le sai tu. Il bot le dice con !battuta, e ogni tanto da solo se gli dai il permesso.', 'You know which ones work in your channel. The bot tells them with !battuta, and now and then on its own if you let it.', 'Tú sabes cuáles funcionan en tu canal. El bot los cuenta con !battuta, y de vez en cuando por su cuenta si le das permiso.')}</p>
       <div class="riga-flessibile">
         <input type="text" id="inp-battuta" maxlength="300" aria-label="${esc(L('Scrivi una battuta', 'Write a joke', 'Escribe un chiste'))}" placeholder="${esc(L('Scrivi una battuta…', 'Write a joke…', 'Escribe un chiste…'))}">
         <button class="btn" id="btn-aggiungi-battuta">${L('Aggiungi', 'Add', 'Añadir')}</button>
       </div>
-      ${(() => {
-        const i = impostazioni();
-        const autonomia = i.proattivo !== false && Number(i.spontaneita || 0) > 0;
-        return `<div class="riga-check">
-        <input type="checkbox" id="chk-battute-auto" ${i.battuteAuto !== false ? 'checked' : ''}${autonomia ? '' : ' disabled'}>
-        <label for="chk-battute-auto">${L('Ogni tanto ne dice una da solo', 'Now and then it tells one on its own', 'De vez en cuando cuenta uno solo')}</label>
-      </div>
-      ${autonomia ? '' : `<p class="suggerimento">${L('Per questo serve la <strong>chat autonoma</strong> accesa in Personalità: senza, il bot non parla mai di sua iniziativa e questo interruttore non cambierebbe niente.', 'This needs <strong>autonomous chatting</strong> switched on under Personality: without it the bot never speaks on its own and this switch would change nothing.', 'Para esto hace falta el <strong>chat autónomo</strong> activado en Personalidad: sin él el bot nunca habla por su cuenta y este interruptor no cambiaría nada.')}</p>`}`;
-      })()}
+      <p class="suggerimento">${L('Se può dirne una da solo lo decidi in <a href="#personalita">Personalità</a>, «Dire una battuta».', 'Whether it can tell one on its own is up to you in <a href="#personalita">Personality</a>, “Telling a joke”.', 'Si puede contar uno por su cuenta lo decides en <a href="#personalita">Personalidad</a>, «Contar un chiste».')}</p>
       <p class="suggerimento">${L('Esce sempre la meno detta di recente, e quelle che fanno ridere escono più spesso: dopo ogni battuta il bot conta quante persone ridono davvero.', 'The least recently told one comes out, and the ones that land come out more often: after each joke the bot counts how many people actually laugh.', 'Sale el menos contado recientemente, y los que funcionan salen más a menudo: tras cada chiste el bot cuenta cuántas personas se ríen de verdad.')}</p>
       <ul class="lista-voci" id="lista-battute">${attesaHtml('li')}</ul>
     </div>`);
@@ -38655,13 +38712,9 @@ function attivaPiattaforma() {
       tono: document.getElementById('sel-tono').value,
       genere: document.getElementById('sel-genere').value,
       carattere: document.getElementById('inp-carattere').value,
-      spontaneita: Number(document.getElementById('rng-spontaneita').value) / 100,
       momentoSerio: Number(document.getElementById('sel-serio').value),
-      motivi: Object.fromEntries(motiviBot().map(([k]) => [k, document.getElementById(`sel-motivo-${k}`).value])),
       rispostaMenzioni: document.getElementById('chk-menzioni').checked,
-      proattivo: document.getElementById('chk-proattivo').checked,
       proattivoSoloLive: document.getElementById('chk-proattivo-live').checked,
-      promoSocial: document.getElementById('chk-promo').checked,
       adattaCanale: document.getElementById('chk-adatta').checked,
       iaLocale: document.getElementById('chk-ialocale').checked,
       internet: document.getElementById('chk-internet').checked,
@@ -39331,10 +39384,6 @@ function attivaPiattaforma() {
     inp.value = '';
     toast(L('Battuta aggiunta!', 'Joke added!', '¡Chiste añadido!'));
     caricaBattute();
-  }));
-  document.getElementById('chk-battute-auto')?.addEventListener('change', (ev) => conErrore(async () => {
-    await salvaImpostazioni({ battuteAuto: ev.target.checked },
-      L('Salvato', 'Saved', 'Guardado'));
   }));
 
   document.getElementById('btn-salva-giochisito')?.addEventListener('click', () => conErrore(async () => {
@@ -40114,14 +40163,15 @@ function attivaPiattaforma() {
     await salvaImpostazioni({ arrivi: { pausa } }, L('Salvato', 'Saved', 'Guardado'));
   }));
 
+  document.getElementById('btn-addio')?.addEventListener('click', () => {
+    try { localStorage.setItem(ADDIO_CURSORE, '1'); } catch {  }
+    document.getElementById('addio-cursore')?.remove();
+  });
   document.getElementById('btn-scorda-voce')?.addEventListener('click', () => conErrore(async () => {
     await api('/api/streamer/autonomia', { method: 'DELETE' });
     caricaSpontanee();
     toast(L('Elenchi svuotati ✓', 'Lists cleared ✓', 'Listas vaciadas ✓'));
   }));
-  document.getElementById('rng-spontaneita')?.addEventListener('input', (ev) => {
-    document.getElementById('val-spontaneita').textContent = ev.target.value + '%';
-  });
 
   document.getElementById('toggle-ascolto')?.addEventListener('change', (ev) => {
     const acceso = ev.target.checked;
@@ -40568,7 +40618,7 @@ async function conErrore(fn) {
 
 function caricaDatiScheda(id) {
   if (schedaBloccata(id)) return;
-  if (id === 'stato') { caricaAdesso(); caricaProvaGenerale(); }
+  if (id === 'stato') { caricaAdesso(); caricaProvaGenerale(); caricaRichiesta(); }
   if (id === 'account') { caricaStoriaImpostazioni(); caricaPasskey(); caricaSicurezza(); caricaBolla(); caricaElenchi(); caricaModeratori(); caricaRichiesteMod(); caricaMieRichieste(); caricaPiattaforme(); caricaCodiciPosta(); caricaRecensione(); collegaCancella(); collegaAvvisiManca(); caricaCollegamenti(); caricaPreferenze(); }
   if (id === 'personalizza') { disegnaGenerali(); disegnaMenuMisura(); disegnaAspetto(); }
   if (id === 'avatar') caricaMente3d();

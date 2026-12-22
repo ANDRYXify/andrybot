@@ -51,7 +51,7 @@ import { spazioCartella, inMega } from '../features/spazio.js';
 import { creaArchivio, eNomeArchivio } from '../features/archivio.js';
 import { creaMediaEffetti } from '../features/media-effetti.js';
 import * as spontanea from '../features/spontanea.js';
-import { normMotivi } from '../ai/convenienza.js';
+import { AREE, normPermessi, permessiDi } from '../ai/autonomia.js';
 import { normPausa } from '../ai/momento-serio.js';
 import { paginaManuale, paginaIndiceManuali, aiutiPerScheda } from './manuali.js';
 import { conOccasione, normOccasioni, accendi as accendiOccasione } from '../features/occasioni.js';
@@ -8244,16 +8244,8 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       if (typeof b.carattere !== 'string') return res.status(400).json({ errore: 'carattere non valido' });
       out.carattere = b.carattere.replace(/\s+/g, ' ').trim().slice(0, 300);
     }
-    if (b.battuteAuto !== undefined) {
-      out.battuteAuto = !!b.battuteAuto;
-    }
-    if (b.spontaneita !== undefined) {
-      const n = Number(b.spontaneita);
-      if (!Number.isFinite(n)) return res.status(400).json({ errore: 'spontaneita non valida' });
-      out.spontaneita = Math.min(0.5, Math.max(0, n));
-    }
+    if (b.permessi !== undefined) out.permessi = normPermessi({ ...permessiDi(out), ...b.permessi });
     if (b.momentoSerio !== undefined) out.momentoSerio = normPausa(b.momentoSerio);
-    if (b.motivi !== undefined) out.motivi = normMotivi(b.motivi);   // quando nessuno lo chiama (ai/convenienza.js)
     if (b.rispostaMenzioni !== undefined) out.rispostaMenzioni = !!b.rispostaMenzioni;
     // «fammi comparire fra le dirette sulla home»: e' un si' che si dice, e si
     // toglie. Di serie non c'e', quindi nessuno finisce in vetrina per distrazione.
@@ -8512,7 +8504,6 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     }
     // anima: adatta la personalità al canale (autonomo) + proattività
     if (b.adattaCanale !== undefined) out.adattaCanale = !!b.adattaCanale;
-    if (b.proattivo !== undefined) out.proattivo = !!b.proattivo;
     if (b.proattivoSoloLive !== undefined) out.proattivoSoloLive = !!b.proattivoSoloLive;
     // proattività su Telegram: lei ti scrive per prima in privato (curiosa)
     if (b.proattivoTg !== undefined) out.proattivoTg = !!b.proattivoTg;
@@ -8580,7 +8571,6 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     }
     // giochi + promo social automatica
     if (b.giochi !== undefined) out.giochi = !!b.giochi;
-    if (b.promoSocial !== undefined) out.promoSocial = !!b.promoSocial;
     // Le manche automatiche di prima non si scrivono piu' da qui: i giochi
     // automatici hanno la loro porta (/api/streamer/giro), e quello che c'era
     // resta solo da leggere, per chi non ha ancora salvato il giro.
@@ -9407,6 +9397,22 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     res.json({ ok: !!p });
   }));
 
+  // Lo streamer risponde alla richiesta del bot, o gli dice «un po' meno» e «un
+  // po' di piu'» su una cosa sola.
+  app.post('/api/streamer/autonomia', requireLogin, wrap(async (req, res) => {
+    const login = currentUser(req).login, s = streamers.get(login), a = manager.brain?.autonomia;
+    if (!s || !a) return res.status(404).json({ errore: 'streamer sconosciuto' });
+    const { area, risposta, passo } = req.body || {};
+    if (!AREE.includes(area)) return res.status(400).json({ errore: 'cosa non valida' });
+    if (passo) a.ritocca(login, area, Number(passo), s.settings);
+    else {
+      const permessi = a.risponde(login, s.settings, area, risposta);
+      if (!permessi) return res.status(400).json({ errore: 'risposta non valida' });
+      streamers.setSettings(login, { ...(s.settings || {}), permessi });
+    }
+    res.json({ ok: true, ...manager.autonomia(login) });
+  }));
+
   app.delete('/api/streamer/autonomia', requireLogin, wrap(async (req, res) => {
     manager.scordaVoce?.(currentUser(req).login);
     res.json({ ok: true });
@@ -9418,7 +9424,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   app.get('/api/streamer/autonomia', requireLogin, wrap(async (req, res) => {
     const login = currentUser(req).login;
     res.set('Cache-Control', 'private, no-store');
-    res.json({ voci: manager.spontanee?.(login) || [], scelte: manager.scelte?.(login) || [], tetti: { fraDueMs: spontanea.SPONTANEA_MIN_MS, promoMs: spontanea.PROMO_MIN_MS } });
+    res.json({ ...(manager.autonomia?.(login) || {}), voci: manager.spontanee?.(login) || [], scelte: manager.scelte?.(login) || [], tetti: { fraDueMs: spontanea.SPONTANEA_MIN_MS, promoMs: spontanea.PROMO_MIN_MS } });
   }));
 
   app.get('/api/streamer/overlay-url', requireLogin, wrap(async (req, res) => {

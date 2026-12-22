@@ -322,7 +322,7 @@ export default {
     { h3: 'Battute' },
     { p: [
       'Le battute che funzionano nel tuo canale. Scrivi la battuta (fino a 300 caratteri) e premi «Aggiungi». Una battuta già presente, o più corta di tre caratteri, non entra.',
-      'Il bot le dice con <code>!battuta</code>, e <code>!battuta 3</code> dice la numero 3. Con «Ogni tanto ne dice una da solo» acceso le dice anche di sua iniziativa. Serve la chat autonoma accesa nella scheda «Personalità» (vedi il <a href="/manuale/bot">manuale del bot</a>): senza, la spunta è bloccata e il pannello lo spiega.',
+      'Il bot le dice con <code>!battuta</code>, e <code>!battuta 3</code> dice la numero 3. Di sua iniziativa le dice solo se gli dai il permesso «Dire una battuta», nella scheda «Personalità» (vedi il <a href="/manuale/bot">manuale del bot</a>).',
       'Esce sempre la battuta meno detta di recente, e quelle che fanno ridere escono più spesso: dopo ogni battuta il bot conta quante persone ridono davvero in chat. Nell\'elenco vedi «risate» (risate su volte detta), «mai detta» per quelle nuove, «inventata» per quelle che il bot si è inventato con l\'IA, e il tasto «Rimuovi».',
       'In chat <code>!battuta aggiungi testo</code> e <code>!battuta togli 3</code> li usano mod e streamer.',
     ] },

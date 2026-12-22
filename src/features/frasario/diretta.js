@@ -981,7 +981,7 @@ export const MOMENTI = {
 
   'promemoria-link': {
     titolo: ['Il promemoria dei link', 'The links reminder', 'El recordatorio de enlaces'],
-    quando: ['In diretta, a chat viva, al massimo ogni tre quarti d’ora, con «Ricorda i tuoi social» acceso.', 'While live and chat is active, at most every forty-five minutes, with “Remind viewers of your socials” on.', 'En directo, con el chat activo, como mucho cada tres cuartos de hora, con «Recuerda tus redes» activado.'],
+    quando: ['In diretta, a chat viva, al massimo ogni tre quarti d’ora, se ha il permesso di ricordare i tuoi link.', 'While live and chat is active, at most every forty-five minutes, if it is allowed to mention your links.', 'En directo, con el chat activo, como mucho cada tres cuartos de hora, si tiene permiso para recordar tus enlaces.'],
     dati: { link: 'sempre' },
     esempio: { link: 'socialbot.live/u/luna' },
     spegnibile: true,
