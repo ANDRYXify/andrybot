@@ -54,7 +54,23 @@ bot parla di quella; in una chat veloce era già uscita dalle ultime otto, e il
 bot riceveva «sì, proprio quello» senza sapere cosa. Ora quella riga, presa dal
 messaggio di Twitch, entra in testa al discorso se non c'è già.
 
-Le prove sono in `test/contratto/conoscenza.test.mjs`.
+**8. Una parola in comune bastava.** «che cam usi?» riceveva la risposta delle
+cuffie, perché tutte e due le domande hanno «usi». E «mic?» restava senza, perché
+la voce dice «microfono». Ora si guarda di cosa parla la domanda: le parole di
+contorno («usi», «dimmi», «trovo») non bastano mai da sole, una cosa vale con
+tutti i suoi nomi e anche per quello a cui serve («cosa usi per la voce?»). Se
+chiede altro (quando invece di quale), nega, o parla anche di cose che la voce non
+sa, la voce c'entra ma non è la risposta: arriva al cervello, non in chat da sola.
+
+**9. Le alternative con «/» erano una frase sola.** Il campo suggerisce «che pc
+usi? / setup / configurazione», e a «setup?» il bot non rispondeva. Ora ogni pezzo
+vale da solo.
+
+**10. Con l'IA accesa la regola era un'altra**, basata sulla somiglianza fra le
+parole della chat, e non guardava il «quando». Ora è una sola.
+
+Le prove sono in `test/contratto/conoscenza.test.mjs` e
+`test/unita/attinenza.test.mjs`.
 
 ## La scheda
 
@@ -74,8 +90,7 @@ la conoscenza: sono il fondo su cui tutto il resto si appoggia.
 1. Si scartano le voci fuori tempo (`quando` che non corrisponde a live/offline)
    e quelle imparate dalla chat (sono messaggi veri di altre persone).
 2. Le **fissate** entrano per prime, sempre.
-3. Le altre si ordinano per punteggio: parole in comune con il messaggio diviso
-   parole della voce, con un bonus alle parole lunghe (più distintive).
+3. Le altre si ordinano per quanto c'entrano (`src/ai/attinenza.js`).
 4. Si taglia a sei.
 
 Lo stesso punteggio decide anche la scorciatoia: se una voce c'entra molto

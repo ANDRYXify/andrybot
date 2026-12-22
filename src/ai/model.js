@@ -280,40 +280,6 @@ function contieneVietate(testo, vietate) {
   return vietate.some((p) => t.includes(p));
 }
 
-// -------------------------------------------------------- conoscenza semantica
-// Trova la voce di conoscenza più pertinente unendo due segnali: parole in
-// comune (lessicale, robusto anche a semantica "fredda") + similarità
-// semantica (capisce le parafrasi). Ritorna { risposta, score } o null.
-export function bestKnowledge(channel, text) {
-  const m = getModel(channel);
-  const voci = knowledge.list(channel);
-  if (!voci.length) return null;
-  const paroleUtente = new Set(normalizza(text));
-  if (!paroleUtente.size) return null;
-  const vUtente = embedM(m, text);
-
-  let migliore = null, migliorScore = 0;
-  for (const voce of voci) {
-    // niente risposte "imparate dalla chat": sono messaggi veri degli utenti e
-    // ripeterli è sgradevole. Solo conoscenza curata (profilo del sito/dashboard).
-    if (voce.fonte === 'chat') continue;
-    const paroleVoce = new Set(normalizza(voce.domanda));
-    if (!paroleVoce.size) continue;
-    // lessicale (come prima): parole in comune / parole della voce, con bonus lunghe
-    let comuni = 0, bonus = 0;
-    for (const w of paroleVoce) { if (paroleUtente.has(w)) { comuni++; if (w.length >= 5) bonus += 0.05; } }
-    const lessicale = comuni / paroleVoce.size + Math.min(0.25, bonus);
-    // semantico: coseno tra le due frasi
-    const semantico = coseno(vUtente, embedM(m, voce.domanda));
-    // fusione: il semantico aiuta ma non deve "sparare" da solo su match deboli
-    const score = Math.max(lessicale, 0.35 * lessicale + 0.9 * semantico);
-    // serve comunque un minimo di aggancio reale (una parola o forte semantica)
-    if (comuni < 1 && semantico < 0.55) continue;
-    if (score > migliorScore) { migliorScore = score; migliore = voce; }
-  }
-  return migliorScore >= 0.5 ? { risposta: migliore.risposta, score: migliorScore } : null;
-}
-
 // -------------------------------------------------------- ripesca dalla chat
 // Cerca tra i messaggi recenti (umani, "da risposta") quello più pertinente al
 // testo in arrivo: una frase vera della community, spesso più naturale di

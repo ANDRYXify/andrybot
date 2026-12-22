@@ -9,6 +9,7 @@ import { db, memory, knowledge, voceStreamer, guide, streamers, diario, schedaPu
 import * as internet from '../features/web.js';
 import { checkRisposta } from '../features/moderation.js';
 import * as learn from './learn.js';
+import { attinenza, BASTA } from './attinenza.js';
 import * as model from './model.js';
 import * as persona from './persona.js';
 import * as brainpy from './brainpy.js';
@@ -1181,13 +1182,11 @@ export class Brain {
         if (dove) return dove;
       }
 
-      // ---- b. CONOSCENZA (semantica + lessicale) ----------------------
-      // Con l'IA locale il match "capisce" anche le parafrasi (es. "dove ti
-      // seguo" → la voce sui social), così servono molte meno risposte scritte
-      // a mano. Se l'IA è spenta o "fredda", si ripiega sul match lessicale.
-      let daConoscenza = null;
-      if (iaOn) { const bk = model.bestKnowledge(channel, text); if (bk) daConoscenza = bk.risposta; }
-      if (!daConoscenza) daConoscenza = this._cercaConoscenza(channel, text);
+      // ---- b. CONOSCENZA ----------------------------------------------
+      // Una regola sola, con l'IA accesa o spenta: di cosa parla la domanda
+      // (ai/attinenza.js). Prima con l'IA accesa decideva la somiglianza fra le
+      // parole della chat, che scambiava le cuffie per la webcam.
+      const daConoscenza = this._cercaConoscenza(channel, text);
       if (daConoscenza) {
         // IL FATTO È GIUSTO, LA FRASE NO. La risposta salvata è vera, ma detta
         // sempre con le stesse parole si sente che è un disco: la facciamo DIRE
@@ -1475,29 +1474,6 @@ export class Brain {
   }
 
 
-  // Cerca nella knowledge la voce che meglio combacia con il testo.
-  // Punteggio: parole in comune / parole della voce, con bonus per i
-  // match "pesanti" (parole lunghe, più distintive).
-  // Quanto una voce c'entra con quello che è stato scritto: parole in comune
-  // diviso parole della voce, con un bonus alle parole lunghe (più distintive).
-  // Le voci corte si accontentano di una parola sola, le lunghe ne vogliono due:
-  // sennò «pc» aggancerebbe qualunque frase in cui compare.
-  _punteggioVoce(voce, paroleUtente) {
-    if (!paroleUtente.size) return 0;
-    const paroleVoce = new Set(learn.normalizza(voce.domanda));
-    if (!paroleVoce.size) return 0;
-    let comuni = 0;
-    let bonus = 0;
-    for (const w of paroleVoce) {
-      if (!paroleUtente.has(w)) continue;
-      comuni++;
-      if (w.length >= 5) bonus += 0.05;
-    }
-    const minime = paroleVoce.size <= 2 ? 1 : 2;
-    if (comuni < minime) return 0;
-    return comuni / paroleVoce.size + Math.min(0.25, bonus);
-  }
-
   // LA SUA PAGINA LINK come conoscenza VIVA.
   //
   // Su /u/<login> lo streamer ha gia' scritto quello che il bot dovrebbe sapere:
@@ -1568,13 +1544,12 @@ export class Brain {
   // recenti (l'elenco arriva già in quell'ordine e l'ordinamento è stabile).
   _vociConoscenza(channel, testo) {
     const live = !!memory.streamContext(channel);
-    const paroleUtente = new Set(learn.normalizza(testo || ''));
     const scelte = [];
     for (const voce of [...knowledge.list(channel), ...this._vociDallaPagina(channel)]) {
       if (voce.fonte === 'chat') continue;
       const quando = voce.quando || 'sempre';
       if ((quando === 'live' && !live) || (quando === 'offline' && live)) continue;
-      scelte.push({ voce, p: this._punteggioVoce(voce, paroleUtente), fissata: !!voce.fissata });
+      scelte.push({ voce, p: attinenza(voce.domanda, testo), fissata: !!voce.fissata });
     }
     return scelte.sort((a, b) => (b.fissata - a.fissata) || (b.p - a.p));
   }
@@ -1611,7 +1586,7 @@ export class Brain {
   _cercaConoscenza(channel, testo) {
     const migliore = this._vociConoscenza(channel, testo).reduce(
       (a, b) => (b.p > (a?.p ?? 0) ? b : a), null);
-    return migliore && migliore.p >= 0.5 ? migliore.voce.risposta : null;
+    return migliore && migliore.p >= BASTA ? migliore.voce.risposta : null;
   }
 
   // Normalizza per confronti "è la stessa frase?": minuscolo, senza

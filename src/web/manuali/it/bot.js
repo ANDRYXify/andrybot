@@ -202,7 +202,8 @@ export default {
     { h3: 'Insegnagli qualcosa' },
     { p: ['Una voce è una coppia domanda e risposta. Quando l\'argomento compare in chat, il bot sa cosa dire.'] },
     { ul: [
-      '«Domanda / parole chiave»: la domanda come la farebbe uno spettatore, oppure alcune parole chiave separate da <code>/</code>. Fino a 300 caratteri.',
+      '«Domanda / parole chiave»: la domanda come la farebbe uno spettatore, oppure alcune parole chiave separate da <code>/</code>. Ogni pezzo vale da solo. Fino a 300 caratteri.',
+      'Non serve scrivere tutti i modi di chiederlo. Con «che microfono usi?» il bot risponde anche a «mic?», «ke microfono è» e «cosa usi per la voce?». Non risponde a «il microfono non si sente!», che è un\'altra cosa.',
       '«Risposta»: quello che deve dire. Fino a 450 caratteri.',
       'Il menù dice quando vale: «vale sempre», «solo quando sei in diretta» (il codice sconto dello sponsor), «solo quando sei offline» (quando torni).',
       '«fissata» fa passare la voce davanti alle altre.',

@@ -38,7 +38,7 @@ const STOPWORDS = new Set([
 ]);
 
 // toglie gli accenti (perché → perche, città → citta)
-const senzaAccenti = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export const senzaAccenti = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 // Normalizza un testo per il matching: minuscolo, niente URL, niente
 // punteggiatura né accenti, stopword eliminate. Ritorna l'array di parole.

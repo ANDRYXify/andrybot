@@ -19,6 +19,7 @@
 // Se il bot ha il PERMESSO di farsi avanti lo dice autonomia.js, e lo guarda chi
 // chiama. Puro: niente database e niente orologio, i dati arrivano da fuori.
 import { chiedeLaDurata, chiedeIlGioco } from './destinatario.js';
+import { chiede } from './attinenza.js';
 
 export const DOSE_MAX = 0.5;
 const PESO_DANNO = 2;
@@ -48,6 +49,8 @@ export function tipoDi(testo, { filo = false, sa = () => false } = {}) {
   if (chiedeLaDurata(t) || chiedeIlGioco(t)) return 'sa';
   if (SALUTI.test(t)) return 'saluto';
   if (domanda) return sa(t) ? 'sa' : 'nonsa';
+  // Senza il punto di domanda ci si fida solo se la risposta c'e' gia'.
+  if (chiede(t) && sa(t)) return 'sa';
   if (EMOZIONI.test(t)) return 'emozione';
   return null;
 }

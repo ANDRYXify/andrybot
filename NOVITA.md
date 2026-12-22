@@ -64,6 +64,12 @@ comandi diversi da quelli della riga italiana.
 - Il carattere disegnato si legge male? Il tasto «Aa» in alto lo cambia con uno più semplice, in tutto il sito, e un altro tocco lo riporta.
   en: Is the hand-drawn font hard to read? The “Aa” button at the top swaps it for a simpler one across the site, and another tap brings it back.
   es: ¿Cuesta leer la letra dibujada? El botón «Aa» de arriba la cambia por una más sencilla en todo el sitio, y otro toque la devuelve.
+- Insegna al bot «che microfono usi?» e risponde anche a «mic?» o «cosa usi per la voce?»: capisce di cosa si parla. E non scambia più le cuffie per la webcam.
+  en: Teach the bot “what mic do you use?” and it also answers “mic?” or “what do you use for your voice?”: it gets what you mean. And it no longer mixes up headphones and webcam.
+  es: Enséñale al bot «¿qué micro usas?» y responde también a «¿mic?» o «¿qué usas para la voz?»: entiende de qué se habla. Y ya no confunde los auriculares con la webcam.
+- Nella Conoscenza, le alternative separate da «/» valgono ognuna da sola, come promesso dal campo. E «solo in diretta» vale sempre, anche con l'IA accesa.
+  en: In Knowledge, alternatives separated by “/” each count on their own, as the field promised. And “only while you are live” always applies, even with AI on.
+  es: En Conocimiento, las alternativas separadas por «/» valen cada una por sí sola, como prometía el campo. Y «solo cuando estás en directo» vale siempre, también con la IA activa.
 - Le frasi pronte del bot escono a turno: prima di ripeterne una, le dice tutte.
   en: The bot’s ready-made lines now take turns: it says them all before repeating one.
   es: Las frases preparadas del bot salen por turno: las dice todas antes de repetir una.
