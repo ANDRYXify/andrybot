@@ -37,7 +37,7 @@ window.__ax2 = '4f7b-taliento';
     aggiorna();
   });
   document.addEventListener('DOMContentLoaded', function () {
-    if (!document.querySelector('[data-scrittura-toggle], script[src*="/app.js"]')) {
+    if (!document.querySelector('[data-scrittura-toggle], #area-utente')) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'scrittura-tasto';
       b.setAttribute('data-scrittura-toggle', '');

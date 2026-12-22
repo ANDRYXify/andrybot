@@ -34,4 +34,6 @@ test('vince anche su un aspetto personalizzato, e il tasto del pannello c\'e\'',
   const css = leggi('src/web/public/tema.css');
   assert.match(css, /:root\[data-scrittura="semplice"\] \{ --mano: var\(--semplice\) !important; --testo-font: var\(--semplice\) !important; \}/);
   assert.match(leggi('src/web/public/app.js'), /const tema = toggleScritturaHtml\(\) \+ toggleTemaHtml\(\);/);
+  assert.match(leggi('src/web/vetrina-vista.js'), /class="lingua-sel"[\s\S]{0,400}data-scrittura-toggle/, 'e sulla pagina iniziale sta accanto alla lingua');
+  assert.doesNotMatch(leggi('src/web/public/tema.js'), /app\.js/, 'tema.js e\' di tutti: se nomina il programma del pannello, il cancello lo apre a chiunque');
 });

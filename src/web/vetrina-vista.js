@@ -149,7 +149,7 @@ export const META_VETRINA = {
 };
 const selettoreLingua = (attiva, L) =>
   `<div class="lingua-sel" role="group" aria-label="${esc(L('Lingua', 'Language', 'Idioma'))}">${LINGUE.map((x) =>
-    `<a class="lingua-btn${x === attiva ? ' on' : ''}" href="${VIA_LINGUA[x]}" hreflang="${x}"${x === attiva ? ' aria-current="true"' : ''}>${x.toUpperCase()}</a>`).join('')}</div>`;
+    `<a class="lingua-btn${x === attiva ? ' on' : ''}" href="${VIA_LINGUA[x]}" hreflang="${x}"${x === attiva ? ' aria-current="true"' : ''}>${x.toUpperCase()}</a>`).join('')}</div><button type="button" class="scrittura-tasto breve" data-scrittura-toggle aria-pressed="false" aria-label="${esc(L('Usa un carattere più semplice', 'Use a simpler font', 'Usar una letra más sencilla'))}">Aa</button>`;
 
 const NOME_ADDON = {
   base: ['Base', 'Base', 'Base'],

@@ -25,6 +25,7 @@ const GG = await import('../../src/features/giro-giochi.js');
 const G = await import('../../src/features/giochi-conf.js');
 const games = await import('../../src/features/games.js');
 const { BotManager } = await import('../../src/bot.js');
+const { Momenti } = await import('../../src/features/momenti.js');
 test.after(() => casa.pulisci());
 
 let n = 0;
@@ -153,6 +154,7 @@ function bot(ch, live) {
   b.units = new Map([[ch, {}]]);
   b._liveState = new Map([[ch, live]]);
   b._giroProx = new Map();
+  b._momenti = new Momenti();
   b.detti = [];
   b.say = (c, t) => b.detti.push(t);
   b._dettaDaSolo = (c, gioco, t) => b.detti.push(`[${gioco}] ${t}`);
@@ -171,6 +173,18 @@ test('il bot: pianifica, scatta quando e\' l\'ora, e ripianifica fra min e max',
   assert.ok(games.mancheInCorso(ch), 'e\' scattato');
   assert.match(b.detti[0], /^\[manche\] /, 'la prima riga e\' detta da solo, col suo gioco');
   assert.ok(b._giroProx.get(ch) > Date.now() + 2 * 60_000, 'e ripianifica');
+});
+
+test('il bot: dopo una cosa seria in chat il gioco aspetta, poi parte', () => {
+  const ch = canale({ ...soloVoci({ calcolo: 1 }), chatMin: 0 });
+  const b = bot(ch, true);
+  b._giroProx.set(ch, 0);
+  b._momenti.osserva(ch, { ts: Date.now(), user: 'anna', testo: 'mio padre è in ospedale' });
+  b._giro();
+  assert.equal(games.mancheInCorso(ch), null);
+  b._momenti = new Momenti();
+  b._giro();
+  assert.ok(games.mancheInCorso(ch), 'passato il momento, tocca a lui');
 });
 
 test('il bot: spento, a canale spento o a chat ferma non parte niente', () => {
