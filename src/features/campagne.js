@@ -37,9 +37,9 @@ export const RE_ID = /^[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?$/;
 
 // Le campagne di partenza. L'anteprima e' il file che c'era gia' per loro.
 export const SEME = [
-  { id: 'nyc', lingua: 'en', fuso: 'America/New_York', luogo: 'Times Square', anteprima: '/icons/campagna-nyc.png?v=9' },
-  { id: 'milano', lingua: 'it', fuso: 'Europe/Rome', luogo: 'Milano', anteprima: '/icons/campagna-milano.png?v=9' },
-  { id: 'napoli', lingua: 'it', fuso: 'Europe/Rome', luogo: 'Napoli', anteprima: '/icons/campagna-napoli.png?v=9' },
+  { id: 'nyc', lingua: 'en', fuso: 'America/New_York', luogo: 'Times Square', anteprima: '/icons/campagna-nyc.png?v=10' },
+  { id: 'milano', lingua: 'it', fuso: 'Europe/Rome', luogo: 'Milano', anteprima: '/icons/campagna-milano.png?v=10' },
+  { id: 'napoli', lingua: 'it', fuso: 'Europe/Rome', luogo: 'Napoli', anteprima: '/icons/campagna-napoli.png?v=10' },
 ];
 
 // Di quanto il fuso è avanti rispetto a UTC in quell'istante, in millisecondi.

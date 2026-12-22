@@ -2,13 +2,14 @@
 <!-- Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live -->
 # Le sorgenti del marchio
 
-Qui stanno i due disegni **originali**, a sfondo trasparente:
+Qui stanno i disegni **originali**, a sfondo trasparente:
 
-- `sbot.png` — il **segno**: la S e «bot», compatto. È quello che diventa
-  l'icona dell'app, la favicon e il bollo nella barra in alto.
+- `faccina.png` — il **segno**: il robottino della «o» del logo. È quello che
+  diventa l'icona dell'app, la favicon e il bollo nelle pagine.
 - `socialbot.png` — il **logo esteso**: la parola intera. Sta dove c'è
   larghezza — l'immagine di anteprima social, e ovunque serva il nome per
   disteso.
+- `sbot.png` — il segno di prima, la S e «bot». Non genera più niente.
 
 Non stanno in `src/web/public/` di proposito: quella cartella la serve il
 browser, e qui dentro ci sono i file **da cui si generano** gli altri, non

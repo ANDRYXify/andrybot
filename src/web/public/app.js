@@ -9761,7 +9761,7 @@ function caricaMotorePromo() {
   _promoMotore = (window.SB_PENNA ? Promise.resolve() : script('/penna.js'))
     .then(() => (window.SB_PROMO ? null : script('/promo.js')))
     .then(() => window.SB_PROMO.pronti())
-    .then(() => window.SB_PROMO.prepara('/icons/logo-esteso.png?v=9'))
+    .then(() => window.SB_PROMO.prepara('/icons/logo-esteso.png?v=10'))
     .then((logo) => { PROMO.logo = logo; return logo; })
     .catch((e) => { _promoMotore = null; throw e; });
   return _promoMotore;
@@ -41899,7 +41899,7 @@ const _DEMO_EMOTE = {
   sette: { canale: [{ id: '01DEMO7TVPEPEGAAAAAAAAAAAA', nome: 'demoPepe' }, { id: '01DEMO7TVCATJAMAAAAAAAAAAA', nome: 'demoJam' }], globali: [{ id: '01DEMO7TVEZAAAAAAAAAAAAAAA', nome: 'demoEZ' }] },
   twitch: { canale: [{ id: 'emotesv2_demo1', nome: 'andryxCuore', animata: false }], globali: [{ id: 'emotesv2_demo2', nome: 'demoKappa', animata: false }] },
 };
-const _DEMO_EMOTE_FILE = { '01DEMO7TVPEPEGAAAAAAAAAAAA': '/icons/icon-192.png?v=9', '01DEMO7TVCATJAMAAAAAAAAAAA': '/icons/marchio.png?v=9', '01DEMO7TVEZAAAAAAAAAAAAAAA': '/icons/marchio-barra.png?v=9', emotesv2_demo1: '/icons/icon-192.png?v=9', emotesv2_demo2: '/icons/marchio.png?v=9' };
+const _DEMO_EMOTE_FILE = { '01DEMO7TVPEPEGAAAAAAAAAAAA': '/icons/icon-192.png?v=10', '01DEMO7TVCATJAMAAAAAAAAAAA': '/icons/marchio.png?v=10', '01DEMO7TVEZAAAAAAAAAAAAAAA': '/icons/marchio-barra.png?v=10', emotesv2_demo1: '/icons/icon-192.png?v=10', emotesv2_demo2: '/icons/marchio.png?v=10' };
 
 const _demoPezzi = {};
 function _urlPezzo(x) {

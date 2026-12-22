@@ -43,6 +43,9 @@ comandi diversi da quelli della riga italiana.
 
 ## 2026-12-22
 
+- SocialBot ha una faccina: la nuova icona nel browser, sul telefono e nelle pagine è il robottino del logo, lo stesso dei social.
+  en: SocialBot has a face: the new icon in the browser, on your phone and on the pages is the little robot from the logo, the same as on social media.
+  es: SocialBot tiene cara: el nuevo icono en el navegador, en el móvil y en las páginas es el robot del logo, el mismo de las redes.
 - Quando non è sicuro di aver capito, il bot chiede «intendi il microfono?», e dalla risposta impara. In «Conoscenza» lo provi, vedi cosa ha imparato e lo spegni.
   en: When it isn’t sure it understood, the bot asks “you mean the mic?” and learns from the answer. In “Knowledge” you can try it, see what it learned and turn it off.
   es: Cuando no está seguro de haber entendido, el bot pregunta «¿dices el micrófono?» y aprende de la respuesta. En «Conocimiento» lo pruebas, ves qué aprendió y lo apagas.

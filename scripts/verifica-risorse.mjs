@@ -127,7 +127,7 @@ for (const m of mancanti) dice(false, '  manca ' + m);
 
 // Il marchio si genera dai disegni: se sparisce la sorgente, nessuno puo' piu'
 // rifare le misure e il giorno che il logo cambia si e' fermi.
-for (const s of ['assets/marchio/sbot.png', 'assets/marchio/socialbot.png']) {
+for (const s of ['assets/marchio/faccina.png', 'assets/marchio/socialbot.png']) {
   dice(existsSync(join(RAD, s)), `la sorgente del marchio c'e': ${s}`);
 }
 

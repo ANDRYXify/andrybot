@@ -6,7 +6,7 @@ Due disegni, non uno.
 
 | | cos'è | dove va |
 |---|---|---|
-| **Sbot** | il **segno**: la S e «bot», compatto | icona dell'app, favicon, bollo nella barra, splash |
+| **La faccina** | il **segno**: il robottino della «o» del logo | icona dell'app, favicon, bollo nelle pagine, splash, foto profilo dei social |
 | **Socialbot** | il **logo esteso**: la parola per intero | dove c'è larghezza — l'anteprima social |
 
 Gli originali stanno in `assets/marchio/`, a sfondo trasparente. **Non** in
@@ -76,18 +76,16 @@ esattamente dove si dice di chi è un progetto.
 
 ## La forma conta
 
-Il segno è largo **una volta e mezza** la sua altezza. Infilarlo in un quadrato
-da 30px buttava via un terzo della larghezza in aria, e a quella misura la
-parola non si leggeva più. Il bollo della barra ha quindi la forma del segno,
-non un quadrato: alla stessa altezza, il disegno è **1,6 volte più grande**.
+Il bollo ha la forma del segno, non quella di un quadrato: la faccina è alta un po'
+più che larga (0,82), e nelle pagine `width` e `height` seguono quella misura.
 
 Lo stesso vale nelle altre pagine: moderatori, sblocca, privacy, termini, Mini
 App e splash mostrano il segno con la sua forma, senza targa.
 
-Resta un limite onesto: a **16px** un marchio che contiene una parola è una
-macchia. Da 32px in su si legge. Se un giorno servisse anche il francobollo,
-la strada è un dettaglio del disegno (il robottino della «o») — ma è una scelta
-sul marchio, non una cosa da decidere di nascosto.
+Fino al 22 dicembre 2026 il segno era «Sbot», la S e «bot» compatti. A **16px**, cioè
+nella scheda del browser, una parola è una macchia; e su Instagram la pagina aveva
+già il robottino come foto profilo. Ora è lo stesso dappertutto. `sbot.png` resta in
+`assets/marchio/` come disegno, ma non genera più niente.
 
 ## Cosa si è tirato dietro
 

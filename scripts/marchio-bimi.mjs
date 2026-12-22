@@ -31,7 +31,7 @@ import { tinta } from '../src/web/tavolozza.js';
 
 const QUI = dirname(fileURLToPath(import.meta.url));
 const RAD = join(QUI, '..');
-const SORG = join(RAD, 'assets', 'marchio', 'sbot.png');
+const SORG = join(RAD, 'assets', 'marchio', 'faccina.png');
 const FUORI = join(RAD, 'src', 'web', 'public', 'bimi');
 const FILE = join(FUORI, 'socialbot.svg');
 const CHROMIUM = process.env.CHROMIUM || '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';

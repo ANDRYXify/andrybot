@@ -2,9 +2,9 @@
 // Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 
 
-const CACHE = 'socialbot-v5';
-const DA_TENERE = ['/icons/icon-192.png?v=9', '/icons/icon-512.png?v=9',
-  '/icons/marchio-barra.png?v=9', '/icons/logo-barra.png?v=9', '/manifest.webmanifest'];
+const CACHE = 'socialbot-v6';
+const DA_TENERE = ['/icons/icon-192.png?v=10', '/icons/icon-512.png?v=10',
+  '/icons/marchio-barra.png?v=10', '/icons/logo-barra.png?v=10', '/manifest.webmanifest'];
 const SHELL = DA_TENERE.map((v) => v.split('?')[0]);
 
 self.addEventListener('install', (ev) => {

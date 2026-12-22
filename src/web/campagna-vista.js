@@ -23,7 +23,7 @@ const nomi = (c) => c.pacchetti.map((id) => ADDON.find((a) => a.id === id)?.nome
 const elenco = (v, e) => (v.length < 2 ? v.join('') : `${v.slice(0, -1).join(', ')} ${e} ${v[v.length - 1]}`);
 
 // L'anteprima di chi non ne ha una sua: quella del sito, nella lingua giusta.
-export const ANTEPRIMA_SITO = { it: '/icons/og.png?v=9', en: '/icons/og-en.png?v=9', es: '/icons/og-es.png?v=9' };
+export const ANTEPRIMA_SITO = { it: '/icons/og.png?v=10', en: '/icons/og-en.png?v=10', es: '/icons/og-es.png?v=10' };
 
 const T = {
   it: {
