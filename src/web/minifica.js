@@ -56,6 +56,23 @@ export async function minificaJs(sorgente) {
 // da non regalare. Rifarle costava secondi per niente (human.js e' un 1,5 MB).
 export const eNostro = (percorso) => /^\/[^/]+\.js$/.test(String(percorso || ''));
 
+// I FOGLI DI STILE escono stretti: via gli spazi che non dicono niente e i
+// commenti che non sono la filigrana. Stringhe, `url()` e spazi fra i selettori
+// o nei conti restano come sono. Bastano pochi millesimi anche per il piu'
+// grosso, quindi si fa subito e il foglio resta eterno fin dalla prima volta.
+export const eFoglio = (percorso) => /^\/[^/]+\.css$/.test(String(percorso || ''));
+const INTATTI = /(\/\*[\s\S]*?\*\/|url\(\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^"')]*)\s*\)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/;
+export function stringiCss(sorgente) {
+  const pezzi = String(sorgente).split(INTATTI);
+  const senzaNote = pezzi.map((p, i) => (i % 2 && p.startsWith('/*') && !FIRMA.test(p) ? ' ' : p)).join('');
+  return senzaNote.split(INTATTI).map((p, i, tutti) => {
+    if (i % 2) return p;
+    const q = p.replace(/\s+/g, ' ').replace(/ ?([{}]) ?/g, '$1').replace(/(?<!:) ?; ?/g, ';')
+      .replace(/, /g, ',').replace(/: (?=[^;} ])/g, ':').replace(/;}/g, '}');
+    return tutti[i - 1]?.startsWith('/*') ? q.trimStart() : q;
+  }).join('').trim();
+}
+
 // IL LAVORO SI FA FUORI DAL FILO PRINCIPALE.
 //
 // Misurato: minificare app.js richiede circa dieci secondi, e in quei dieci
@@ -156,6 +173,15 @@ export function creaMinifica(publicDir, { lavora = null, scalda = true } = {}) {
     return promessa;
   }
 
+  function foglio(percorso, f) {
+    const gia = pronti.get(percorso);
+    if (gia?.chiave === f.chiave) return gia;
+    const codice = stringiCss(readFileSync(f.file, 'utf8'));
+    const fuori = { chiave: f.chiave, codice, etag: 'W/"m' + f.st.mtimeMs.toString(36) + '-' + codice.length.toString(36) + '"' };
+    pronti.set(percorso, fuori);
+    return fuori;
+  }
+
   async function scaldaTutti() {
     let nomi = [];
     try { nomi = readdirSync(publicDir).filter((n) => extname(n) === '.js').sort(); } catch { return; }
@@ -166,16 +192,17 @@ export function creaMinifica(publicDir, { lavora = null, scalda = true } = {}) {
     if (spento || req.method !== 'GET') return next();
     let percorso;
     try { percorso = decodeURIComponent(req.path); } catch { return next(); }
-    if (!eNostro(percorso) || percorso.includes('..')) return next();
+    const css = eFoglio(percorso);
+    if (!(css || eNostro(percorso)) || percorso.includes('..')) return next();
     const f = statDi(percorso);
     if (!f) return next();
-    const r = pronti.get(percorso);
+    const r = css ? foglio(percorso, f) : pronti.get(percorso);
     if (!r || r.chiave !== f.chiave) {
       prepara(percorso).catch(() => null);
       res.locals.eterno = false;
       return next();
     }
-    res.set('Content-Type', 'text/javascript; charset=utf-8');
+    res.set('Content-Type', (css ? 'text/css' : 'text/javascript') + '; charset=utf-8');
     res.set('ETag', r.etag);
     res.set('Cache-Control', res.locals?.eterno ? CACHE_ETERNA : CACHE_FRESCA);
     if (req.get('if-none-match') === r.etag) return res.status(304).end();

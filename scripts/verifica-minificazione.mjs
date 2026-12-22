@@ -17,6 +17,9 @@
 //    il sito si romperebbe in modi difficili da capire — e questo lo prende
 //    prima, controllando che una manciata di nomi noti sia ancora li'.
 //
+// 4. I FOGLI DI STILE stretti devono dire LE STESSE COSE: un browser vero legge
+//    il sorgente e la versione servita, e le regole devono essere identiche.
+//
 // Uso: node scripts/verifica-minificazione.mjs
 //      node scripts/verifica-minificazione.mjs --selftest   (deve diventare rosso)
 
@@ -24,7 +27,8 @@ import './_dati-usa-e-getta.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { minificaJs } from '../src/web/minifica.js';
+import { minificaJs, stringiCss } from '../src/web/minifica.js';
+import { apriBrowser } from './_sito.mjs';
 
 const RAD = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUB = join(RAD, 'src/web/public');
@@ -80,6 +84,31 @@ for (const nome of files) {
   }
 }
 
+const fogli = readdirSync(PUB).filter((f) => extname(f) === '.css').sort();
+let stileDentro = 0, stileFuori = 0, confrontati = false;
+const b = await apriBrowser();
+if (!b) console.log('Chromium non c\'e\' su questa macchina: il confronto dei fogli di stile e\' saltato.');
+const pagina = b ? await b.newPage() : null;
+for (const nome of fogli) {
+  const sorgente = readFileSync(join(PUB, nome), 'utf8');
+  let stretto = stringiCss(sorgente);
+  if (SELFTEST && nome === fogli[0]) stretto = stretto.replace(/ /g, '');
+  stileDentro += sorgente.length; stileFuori += stretto.length;
+  if (!/ANDRYX-IP/.test(stretto) || !/Andrea Taliento/.test(stretto)) guai.push(`${nome}: la filigrana non sopravvive alla minificazione`);
+  if (stretto.length >= sorgente.length) guai.push(`${nome}: minificato non e' piu' piccolo dell'originale`);
+  if (!pagina) continue;
+  confrontati = true;
+  const diversa = await pagina.evaluate(([a, c]) => {
+    const leggi = (t) => { const s = new CSSStyleSheet(); s.replaceSync(t); return [...s.cssRules].map((r) => r.cssText.replace(/\s+/g, ' ').replace(/([,:]) /g, '$1')); };
+    const x = leggi(a), y = leggi(c);
+    if (x.length !== y.length) return `${x.length} regole contro ${y.length}`;
+    const i = x.findIndex((r, n) => r !== y[n]);
+    return i < 0 ? '' : `${x[i].slice(0, 120)} → ${y[i].slice(0, 120)}`;
+  }, [sorgente, stretto]);
+  if (diversa) guai.push(`${nome}: stretto dice altro — ${diversa}`);
+}
+await b?.close();
+
 const risparmio = byteDentro ? Math.round((1 - byteFuori / byteDentro) * 100) : 0;
 const dice = (ok, testo, extra = '') => { console.log(`  ${ok ? '✓' : '✗'} ${testo}${!ok && extra ? ` — ${extra}` : ''}`); return ok; };
 console.log('\nQuel che il browser scarica non regala la mappa.\n');
@@ -91,8 +120,11 @@ verde = dice(!guai.some((g) => /filigrana/.test(g)), 'la filigrana sopravvive a 
 verde = dice(!guai.some((g) => /sparisce|piu' piccolo/.test(g)),
   `${risparmio}% in meno da scaricare, e i nomi che i file si scambiano restano`,
   guai.filter((g) => /sparisce|piu' piccolo/.test(g)).slice(0, 3).join(' · ')) && verde;
+const altro = guai.filter((g) => /dice altro/.test(g));
+verde = dice(!altro.length, `fogli di stile: ${fogli.length}, ${Math.round((1 - stileFuori / stileDentro) * 100)}% in meno${confrontati ? ', e dicono le stesse cose' : ''}`, altro.slice(0, 3).join(' · ')) && verde;
 
 if (SELFTEST) {
+  if (confrontati && !altro.length) { console.log('\nAutoprova FALLITA: un foglio di stile guasto passa.\n'); process.exit(1); }
   if (!verde) { console.log('\nAutoprova: un file che non si minifica fa diventare rosso il cancello. ✓\n'); process.exit(0); }
   console.log('\nAutoprova FALLITA: il cancello non si accorge di un file che non passa.\n');
   process.exit(1);

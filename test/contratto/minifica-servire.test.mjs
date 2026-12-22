@@ -22,7 +22,7 @@ import express from 'express';
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readFileSync, utimesSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { creaMinifica, creaLavoratore } from '../../src/web/minifica.js';
+import { creaMinifica, creaLavoratore, stringiCss } from '../../src/web/minifica.js';
 import { creaImpronte, montaStatici, CACHE_ETERNA, CACHE_FRESCA } from '../../src/web/impronte.js';
 
 const radice = mkdtempSync(join(tmpdir(), 'andrybot-minifica-'));
@@ -133,6 +133,22 @@ test('le librerie di vendor/ escono come sono', async () => {
     assert.equal(await r.text(), 'var libreria = 3;\n');
     assert.equal(f.lavori.length, 0, 'nessun lavoro per un file che non e\' nostro');
   } finally { await s.chiudi(); }
+});
+
+test('un foglio di stile esce stretto ed eterno gia\' dalla prima richiesta', async () => {
+  writeFileSync(join(radice, 'stile.css'), '/* © Andrea Taliento */\n/* una nota */\n.a .b ,\n.c {\n  color: red;\n  width: calc(1px + 2px);\n}\n');
+  const s = await servi(creaMinifica(radice, { lavora: lavoratoreFinto().lavora, scalda: false }));
+  try {
+    const r = await fetch(s.base + '/stile.css?v=' + s.impronte.di('/stile.css'));
+    assert.equal(await r.text(), '/* © Andrea Taliento */.a .b ,.c{color:red;width:calc(1px + 2px)}');
+    assert.match(r.headers.get('content-type'), /text\/css/);
+    assert.equal(r.headers.get('cache-control'), CACHE_ETERNA);
+  } finally { await s.chiudi(); }
+});
+
+test('stringhe, indirizzi e valori vuoti di un foglio non si toccano', () => {
+  assert.equal(stringiCss('a { content: "x ;  }"; }'), 'a{content: "x ;  }"}');
+  assert.equal(stringiCss(`a { background: url("data:image/svg+xml, <svg d='M0 ; 0)'>") ; --vuota: ; }`), `a{background: url("data:image/svg+xml, <svg d='M0 ; 0)'>");--vuota: }`);
 });
 
 test('all\'avvio si preparano tutti i nostri script', async () => {

@@ -70,6 +70,9 @@ comandi diversi da quelli della riga italiana.
 - Nella Conoscenza, le alternative separate da «/» valgono ognuna da sola, come promesso dal campo. E «solo in diretta» vale sempre, anche con l'IA accesa.
   en: In Knowledge, alternatives separated by “/” each count on their own, as the field promised. And “only while you are live” always applies, even with AI on.
   es: En Conocimiento, las alternativas separadas por «/» valen cada una por sí sola, como prometía el campo. Y «solo cuando estás en directo» vale siempre, también con la IA activa.
+- Pagine più leggere: anche i fogli di stile arrivano compatti, come gli script.
+  en: Lighter pages: stylesheets now arrive compact too, like the scripts.
+  es: Páginas más ligeras: las hojas de estilo también llegan compactas, como los scripts.
 - Le frasi pronte del bot escono a turno: prima di ripeterne una, le dice tutte.
   en: The bot’s ready-made lines now take turns: it says them all before repeating one.
   es: Las frases preparadas del bot salen por turno: las dice todas antes de repetir una.

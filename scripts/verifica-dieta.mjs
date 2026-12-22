@@ -30,6 +30,7 @@ import { fileURLToPath } from 'node:url';
 import { guscioVetrina, guscioPannello, RISORSE_VETRINA } from '../src/web/vetrina-vista.js';
 
 import { chromiumQui } from './_sito.mjs';
+import { stringiCss } from '../src/web/minifica.js';
 const { pianiPubblici } = await import('../src/features/abbonamenti.js');
 const PIANI = pianiPubblici();
 
@@ -155,6 +156,10 @@ const SELFTEST = process.argv.includes('--selftest');
 // 'SocialBot Testo') con le sue riserve metriche: 64518, 6 sopra. Invece di
 // alzare il tetto sono uscite le due riserve di Archivo, che servivano solo a
 // non far saltare il testo quando era in Archivo: 64482.
+//
+// Il 22 dicembre e' entrato il tasto «Aa» per chi legge male la calligrafia: 902
+// byte, 872 sopra il tetto. Invece di alzarlo, i fogli di stile si servono
+// stretti come gli script: 1,2 kB in meno qui e di piu' sul pannello.
 const TETTO_KB = 63;
 
 let chromium;
@@ -198,7 +203,9 @@ const srv = http.createServer((req, res) => {
   const f = path.join(PUB, q);
   if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'content-type': TIPI[path.extname(f)] || 'application/octet-stream' });
-  res.end(fs.readFileSync(f));
+  // i fogli di stile escono come li serve il sito (minifica.js); gli script no,
+  // si pesano i sorgenti: e' una misura piu' severa, e non cambia con terser
+  res.end(path.extname(f) === '.css' ? stringiCss(fs.readFileSync(f, 'utf8')) : fs.readFileSync(f));
 });
 await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
 const PORTA = srv.address().port;

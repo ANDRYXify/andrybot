@@ -143,6 +143,9 @@ Le regole adesso, e nessuna dipende da quanto e' veloce la macchina:
   preparano tutti i nostri script;
 - **un posto per file**, che si rifa' solo quando cambia quel file;
 - **`immutable` lo decide l'impronta**, in un posto solo, anche per gli script;
+- **i fogli di stile escono stretti** (`stringiCss`): via gli spazi inutili e i
+  commenti, in pochi millesimi e quindi alla prima richiesta. Che dicano le
+  stesse regole lo controlla un browser vero in `verifica-minificazione.mjs`;
 - `vendor/` esce com'e': sono librerie di altri, gia' minificate, e rifarle
   costava secondi per niente.
 
