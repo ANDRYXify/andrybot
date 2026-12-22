@@ -13,6 +13,8 @@
 //
 // Tutto in memoria e per canale: le ultime righe, le domande rimaste aperte,
 // l'episodio di silenzio gia' rilanciato, l'ultima esplosione.
+import { gravita, PAUSA_BASE } from '../ai/momento-serio.js';
+
 const RIGHE_MAX = 80;
 export const DOMANDA_ATTESA_MS = 75_000;    // una domanda e' «lasciata sola» dopo 75 secondi senza nessun altro
 export const DOMANDA_SCADE_MS = 4 * 60_000; // dopo, e' acqua passata
@@ -87,7 +89,7 @@ export class Momenti {
   _stato(login) {
     const l = norm(login);
     let st = this._canali.get(l);
-    if (!st) { st = { righe: [], domande: new Map(), rilanciatoA: 0, ultimoHype: 0 }; this._canali.set(l, st); }
+    if (!st) { st = { righe: [], domande: new Map(), rilanciatoA: 0, ultimoHype: 0, grave: 0 }; this._canali.set(l, st); }
     return st;
   }
 
@@ -97,6 +99,7 @@ export class Momenti {
     const st = this._stato(login);
     const riga = { ts: Number(ts) || Date.now(), user: norm(user), display: display || user || '', testo: String(testo || ''), isSelf: !!isSelf, dalBot: !!dalBot, id: String(id || ''), rispostaA: String(rispostaA || '') };
     st.righe.push(riga);
+    if (!riga.dalBot && gravita(riga.testo) === 'grave') st.grave = riga.ts;
     while (st.righe.length > RIGHE_MAX) st.righe.shift();
 
     // Una riga di QUALCUN ALTRO chiude le domande aperte: o le ha risposte, o il
@@ -110,7 +113,7 @@ export class Momenti {
   // I momenti buoni ADESSO, in ordine di importanza. `saQualcosa(testo)` dice se
   // il bot ha davvero una risposta per una domanda: senza, la domanda non e' un
   // momento — rispondere «non lo so» a chi non ti ha chiesto niente e' peggio.
-  vedi(login, { ora = Date.now(), live = false, saQualcosa = () => false } = {}) {
+  vedi(login, { ora = Date.now(), live = false, saQualcosa = () => false, pausaMin = PAUSA_BASE } = {}) {
     const st = this._stato(login);
     const out = [];
     const righe = st.righe;
@@ -121,6 +124,8 @@ export class Momenti {
     // Senza, non c'e' niente su cui dire la propria — e i momenti che vivono di
     // aggancio non nascono nemmeno.
     const aggancio = [...righe].reverse().find((r) => !r.dalBot && !r.isSelf && daDire(r)) || null;
+    // Parla di se' e non si capisce come sta: ci si va piano, niente battute.
+    const cauto = !!aggancio && gravita(aggancio.testo) !== 'leggero';
 
     // se lo streamer ha appena scritto, la chat e' sua: si lascia a lui
     const streamerAdesso = [...righe].reverse().find((r) => r.isSelf);
@@ -137,6 +142,9 @@ export class Momenti {
       out.push({ tipo: 'domanda', dati: { ...d }, spunto: `${d.display || d.user} ha chiesto una cosa e da piu' di un minuto nessuno gli risponde` });
       break;   // una alla volta
     }
+
+    // Un momento serio: a chi aspetta una risposta si risponde, il resto tace.
+    if (this.serio(login, { ora, pausaMin })) return out;
 
     // 2) la chat e' esplosa
     const recenti = righe.filter((r) => !r.dalBot && ora - r.ts <= HYPE_FINESTRA_MS);
@@ -171,9 +179,15 @@ export class Momenti {
     const discorso = righe.filter((r) => !r.dalBot && !r.isSelf && ora - r.ts <= CONVERSA_FINESTRA_MS && perLaStanza(r));
     const conversano = discorso.length >= CONVERSA_RIGHE && new Set(discorso.map((r) => r.user)).size >= CONVERSA_PERSONE;
     if (ultimoMinuto >= FLUSSO_RITMO_MIN && ultimaVoce && ora - ultimaVoce.ts <= FLUSSO_ULTIMA_MS && !inMano && !(ultima && ultima.dalBot) && agganciFreschi && conversano) {
-      out.push({ tipo: 'flusso', dati: { ritmo: ultimoMinuto }, aggancio, spunto: '' });
+      out.push({ tipo: 'flusso', cauto, dati: { ritmo: ultimoMinuto }, aggancio, spunto: '' });
     }
     return out;
+  }
+
+  // Qualcuno ha detto una cosa grave da meno di `pausaMin` minuti?
+  serio(login, { ora = Date.now(), pausaMin = PAUSA_BASE } = {}) {
+    const { grave } = this._stato(login);
+    return grave > 0 && ora - grave < pausaMin * 60_000;
   }
 
   // Un momento e' stato usato: quel che va ricordato per non ripetersi.

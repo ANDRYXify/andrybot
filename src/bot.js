@@ -59,6 +59,7 @@ import * as gamesbridge from './features/gamesbridge.js';
 import * as quotes from './features/quotes.js';
 import * as battute from './features/battute.js';
 import * as spontanea from './features/spontanea.js';
+import { normPausa } from './ai/momento-serio.js';
 import { MemoriaVoce, pulita, riposato, daRiposato } from './features/memoria-voce.js';
 import { Momenti } from './features/momenti.js';
 import * as motoreBattute from './features/battute-motore.js';
@@ -823,7 +824,7 @@ export class BotManager {
           spontanea.riposaOra(riposi, login, ora);
           continue;
         }
-        const momenti = this._momenti.vedi(login, { ora, live, saQualcosa: (t) => !!this.brain?.saQualcosa?.(login, t) });
+        const momenti = this._momenti.vedi(login, { ora, live, saQualcosa: (t) => !!this.brain?.saQualcosa?.(login, t), pausaMin: normPausa(s.settings?.momentoSerio) });
         if (!momenti.length) { spontanea.riposaOra(riposi, login, ora); continue; }
         // una battuta e' pronta solo se il serbatoio ne ha una, e' passato il suo
         // riposo, e non si sta ancora misurando se la precedente ha fatto ridere
@@ -1066,6 +1067,7 @@ export class BotManager {
         const prox = this._giroProx.get(login);
         if (prox === undefined) { this._giroProx.set(login, giroRegole.prossimo(g, Date.now(), Math.random())); continue; }
         if (Date.now() < prox) continue;
+        if (this._momenti.serio(login, { pausaMin: normPausa(s.settings?.momentoSerio) })) continue;   // un gioco puo' aspettare
         const dire = (gioco) => {
           let prima = true;
           return (t) => { if (prima) { prima = false; this._dettaDaSolo(login, gioco, t); } else this.say(login, t); };

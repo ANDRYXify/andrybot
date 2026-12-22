@@ -97,6 +97,23 @@ davanti a una risposta quando la chat corre. Restano col caso due cose che non
 sono scelte: quanto ci mette a scrivere una riga, e l'orario dei giochi
 automatici, che lo streamer vuole proprio a sorpresa.
 
+## Il freno dei momenti seri
+
+`src/ai/momento-serio.js` legge ogni riga in tre modi. **Grave**: lo dice chiaro
+(lutto, salute, un licenziamento), oppure gli altri consolano («mi dispiace
+tanto»). Per i minuti scelti dallo streamer (15 di base) il bot non dice niente di
+suo e i giochi automatici aspettano; a chi lo chiama, e a una domanda rimasta
+sola, risponde col tono serio e senza emoji. **Incerto**: parla di sé e non si
+capisce se scherza. Può rispondere, con garbo: niente battute né promemoria.
+**Leggero**: il resto.
+
+La prima versione cercava solo parole gravi, e su messaggi mai visti se ne
+lasciava scappare 8 su 20. Per questo «leggero» va dimostrato: si ride, si parla di
+gioco, non si parla di sé. Una cortesia non dimostra niente. La prova è in
+`test/unita/momento-serio.test.mjs`, su 120 messaggi inventati.
+
+Resta un limite: un dolore detto senza parlare di sé passa per leggero.
+
 ## Il difetto che questo documento chiude
 
 La decisione di parlare stava dentro al battito, sparsa in quattro condizioni e

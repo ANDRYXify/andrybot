@@ -55,6 +55,9 @@ comandi diversi da quelli della riga italiana.
 - Il bot non riparte più da zero dopo un riavvio: si ricorda quando ha parlato, cosa ha detto da solo e perché ha taciuto. In «Personalità» puoi svuotare gli elenchi.
   en: The bot no longer starts from scratch after a restart: it remembers when it spoke, what it said on its own and why it stayed quiet. You can clear the lists in “Personality”.
   es: El bot ya no empieza de cero tras un reinicio: recuerda cuándo habló, qué dijo por su cuenta y por qué calló. En «Personalidad» puedes vaciar las listas.
+- Se in chat qualcuno dice una cosa seria, come un lutto o un problema di salute, il bot sospende battute, promemoria e giochi automatici. In «Personalità» scegli per quanti minuti.
+  en: When someone in chat says something serious, such as a loss or a health problem, the bot pauses jokes, reminders and automatic games. Pick for how many minutes in “Personality”.
+  es: Si alguien dice algo serio en el chat, como un duelo o un problema de salud, el bot pausa bromas, recordatorios y juegos automáticos. En «Personalidad» eliges cuántos minutos.
 - Le frasi pronte del bot escono a turno: prima di ripeterne una, le dice tutte.
   en: The bot’s ready-made lines now take turns: it says them all before repeating one.
   es: Las frases preparadas del bot salen por turno: las dice todas antes de repetir una.

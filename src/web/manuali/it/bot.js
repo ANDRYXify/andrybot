@@ -35,6 +35,7 @@ export default {
       ['«Come parla di sé»', '«Non lo dice»', '«Non lo dice», «Femminile», «Maschile»', 'Il genere con cui parla di sé: «sono apparsa» o «sono apparso». Con «Non lo dice» gira la frase per non doverlo dire.'],
       ['«Chat autonoma»', '5%', 'da 0 a 50%', 'La sua quota di chat quando nessuno lo chiama: a 5% aspetta almeno 20 righe degli altri fra una sua e l\'altra, a 10% 10, a 50% 2. A 0% parla solo se lo chiamano.'],
       ['«Quando nessuno lo chiama, si fa avanti per»', '«Normale»', '«Mai», «Normale», «Volentieri»', 'Quattro scelte: una domanda, chi continua a parlare con lui, un saluto o un grazie, chi dice come si sente.'],
+      ['«Quando qualcuno dice una cosa seria»', '«Sta zitto per 15 minuti»', '«Continua come sempre», 5, 15 o 30 minuti', 'Davanti a un lutto, un problema di salute o uno sfogo sospende battute, promemoria e giochi automatici. A chi lo chiama risponde lo stesso, col tono serio.'],
       ['«Rispondi quando mi nominano in chat»', 'acceso', '', 'Risponde a chi lo chiama.'],
       ['«Personalità proattiva»', 'acceso', '', 'Ogni tanto si fa vivo da solo, quando c\'è un motivo.'],
       ['«Solo mentre sono in diretta»', 'spento', '', 'Con la spunta parla di sua iniziativa solo a diretta accesa.'],

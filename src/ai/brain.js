@@ -18,6 +18,7 @@ import { aChi, chiedeLaDurata, chiedeIlGioco, soloUnaChiamata } from './destinat
 import { genereDi, scegliAccordando, istruzioneGenere } from './genere.js';
 import { tipoDi, valeLaPena } from './convenienza.js';
 import { aTurno } from './turno.js';
+import { gravita, normPausa } from './momento-serio.js';
 import * as conti from '../features/conti.js';
 import { perLaStanza } from '../features/momenti.js';
 import * as voce from '../features/voce.js';
@@ -1082,7 +1083,9 @@ export class Brain {
       const storia = () => this._storiaRecente(channel, text, { padre });
       const settings = streamer.settings || {};
       const iaOn = settings.iaLocale !== false;   // IA locale accesa (default sì)
-      const tono = TONI.includes(settings.tono) ? settings.tono : 'scherzoso';
+      // Davanti a qualcosa di serio il tono scelto si mette da parte.
+      const grave = normPausa(settings.momentoSerio) > 0 && gravita(text) === 'grave';
+      const tono = grave ? 'serio' : TONI.includes(settings.tono) ? settings.tono : 'scherzoso';
       const genere = genereDi(settings);
       let nome = display || user || 'tu';
       // amici della community: quando li rivede, il bot li chiama con più calore
@@ -1369,7 +1372,7 @@ export class Brain {
   // struttura che garantisce che ogni risposta passi dai controlli, non la buona
   // memoria di chi scrive il ramo nuovo.
   async chatReply(dati = {}) {
-    return this._finalizza(dati.channel, await this._rispostaGrezza(dati), dati.streamer);
+    return this._finalizza(dati.channel, await this._rispostaGrezza(dati), dati.streamer, { grave: gravita(dati.text) === 'grave' });
   }
 
   // ------------------------------------------------------------ iniziativa
@@ -1420,7 +1423,13 @@ export class Brain {
           .filter((r) => !r.from_bot && perLaStanza(String(r.text || '')))
           .slice(-1)[0];
       if (!ultima) return null;
-      const tono = TONI.includes(settings.tono) ? settings.tono : 'scherzoso';
+      // Su una riga che parla di se', e non si capisce come, ci si va piano.
+      const peso = normPausa(settings.momentoSerio) > 0 ? gravita(ultima.text) : 'leggero';
+      if (peso === 'grave') return null;
+      const cauto = peso === 'incerto';
+      const scelto = TONI.includes(settings.tono) ? settings.tono : 'scherzoso';
+      const tono = cauto && scelto === 'scherzoso' ? 'amichevole' : scelto;
+      if (cauto && !spunto) spunto = 'non si capisce se chi scrive scherza o sta male: niente battute, e se non hai niente di gentile e vero da dire rispondi NIENTE';
       const grezza = await brainpy.rispondi({
         via: 'bot',   // anche quando parte lui, in chat pubblica parla il BOT (nel repository del cervello)
         iniziativa: true,
@@ -1434,7 +1443,7 @@ export class Brain {
         situazione: [this._situazione(channel), spunto ? String(spunto).slice(0, 200) : ''].filter(Boolean).join('\n'),
         lineeGuida: guide.applicabili(channel, { piattaforma: 'twitch', privato: false, sonoIo: false }),
       });
-      return this._finalizza(channel, grezza, streamer);
+      return this._finalizza(channel, grezza, streamer, { grave: cauto });
     } catch (e) {
       log.error(`iniziativa #${channel}:`, e?.message || e);
       return null;
@@ -1645,11 +1654,11 @@ export class Brain {
   }
 
   // Ultimo miglio di ogni risposta: moderazione, anti-eco, anti-ripetizione, lunghezza, cooldown, log.
-  _finalizza(channel, risposta, streamer) {
+  _finalizza(channel, risposta, streamer, { grave = false } = {}) {
     if (!risposta) return null;
     let testo = String(risposta).replace(/\s+/g, ' ').trim();
     if (!testo) return null;
-    testo = persona.colora(testo);   // tocco leggero dell'anima (umore/energia)
+    if (!grave) testo = persona.colora(testo);   // tocco leggero dell'anima (umore/energia)
     if (testo.length > MAX_RISPOSTA) testo = testo.slice(0, MAX_RISPOSTA - 1).trimEnd() + '…';
 
     // Qui passa TUTTO quello che il bot dice in chat: la conoscenza, la risposta

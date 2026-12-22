@@ -67,7 +67,7 @@ export function scegliMomento({ ora, dose, live, soloLive, momenti = [], ultimaS
       const vivace = Math.min(1, Math.max(0, ((Number(m.dati?.ritmo) || 1) - 1) / 9));
       if (daUltima < intervalloDose(d) * (1.25 - 0.5 * vivace)) continue;
       const promoOk = promoAccesa !== false && live === true && ora - (Number(ultimaPromo) || 0) >= PROMO_MIN_MS;
-      const pronta = { iniziativa: true, battuta: battutaPronta, promo: promoOk };
+      const pronta = { iniziativa: true, battuta: battutaPronta && !m.cauto, promo: promoOk && !m.cauto };
       // il giro riparte da dopo l'ultima detta, quindi quella torna per ultima
       const da = GIRO.indexOf(ultimoTipo) + 1;
       return { tipo: [...GIRO.slice(da), ...GIRO.slice(0, da)].find((t) => pronta[t]), momento: m };

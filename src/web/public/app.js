@@ -224,6 +224,7 @@ function impostazioni() {
     spontaneita: typeof s.spontaneita === 'number' ? s.spontaneita : 0,
     rispostaMenzioni: s.rispostaMenzioni !== false,
     motivi: (s.motivi && typeof s.motivi === 'object') ? s.motivi : {},
+    momentoSerio: [0, 5, 15, 30].includes(s.momentoSerio) ? s.momentoSerio : 15,
     modalita: s.modalita === 'live' ? 'live' : 'sempre',
     iaLocale: s.iaLocale !== false,
     proattivo: s.proattivo !== false,
@@ -13150,6 +13151,10 @@ function pannelloPersonalita() {
       <div class="griglia-classifiche">${motiviBot().map(([k, nome]) => `<div><label class="campo" for="sel-motivo-${k}">${nome}</label>
       <select id="sel-motivo-${k}">${[['mai', L('Mai', 'Never', 'Nunca')], ['normale', L('Normale', 'Normal', 'Normal')], ['volentieri', L('Volentieri', 'Gladly', 'Con gusto')]].map(([v, t]) => `<option value="${v}" ${(s.motivi[k] || 'normale') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`).join('')}</div>
       <p class="suggerimento">${L('Pesa quanto serve la risposta, quanto rischia di sbagliare e da quanto non parla. Se non ne vale la pena, tace. Sulle chiacchiere fra di voi non risponde mai.', 'It weighs how useful the answer is, how likely it is to be wrong and how long it has been quiet. If it is not worth it, it stays quiet. It never replies to small talk between viewers.', 'Sopesa cuánto sirve la respuesta, cuánto riesgo hay de equivocarse y cuánto lleva callado. Si no vale la pena, calla. Nunca responde a la charla entre vosotros.')}</p>
+
+      <label class="campo" for="sel-serio">${L('Quando qualcuno dice una cosa seria', 'When someone says something serious', 'Cuando alguien dice algo serio')}</label>
+      <select id="sel-serio">${[[0, L('Continua come sempre', 'Carry on as usual', 'Sigue como siempre')], ...[5, 15, 30].map((n) => [n, L(`Sta zitto per ${n} minuti`, `Stay quiet for ${n} minutes`, `Calla durante ${n} minutos`)])].map(([v, t]) => `<option value="${v}" ${s.momentoSerio === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <p class="suggerimento">${L('Un lutto, un problema di salute, uno sfogo: niente battute, promemoria né giochi automatici. A chi lo chiama risponde lo stesso, col tono serio.', 'A loss, a health problem, someone opening up: no jokes, reminders or automatic games. It still answers whoever calls it, in a serious tone.', 'Un duelo, un problema de salud, un desahogo: ni bromas, ni recordatorios, ni juegos automáticos. A quien lo llama le responde igual, en tono serio.')}</p>
 
       <div class="riga-check">
         <input type="checkbox" id="chk-menzioni" ${s.rispostaMenzioni ? 'checked' : ''}>
@@ -38651,6 +38656,7 @@ function attivaPiattaforma() {
       genere: document.getElementById('sel-genere').value,
       carattere: document.getElementById('inp-carattere').value,
       spontaneita: Number(document.getElementById('rng-spontaneita').value) / 100,
+      momentoSerio: Number(document.getElementById('sel-serio').value),
       motivi: Object.fromEntries(motiviBot().map(([k]) => [k, document.getElementById(`sel-motivo-${k}`).value])),
       rispostaMenzioni: document.getElementById('chk-menzioni').checked,
       proattivo: document.getElementById('chk-proattivo').checked,

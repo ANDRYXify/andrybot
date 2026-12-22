@@ -128,6 +128,14 @@ test('i motivi per farsi avanti: si scelgono, si salvano ripuliti, e il perche\'
   for (const k of [...Object.keys(TIPI), 'vale', 'vuota', 'presto', 'poco', 'mai']) assert.match(disegno, new RegExp(`\\b${k}: L\\(`), `«${k}» ha il suo nome nel pannello`);
 });
 
+test('il freno dei momenti seri: si sceglie, si salva, e ferma tutto quello che parte da solo', () => {
+  assert.match(APP, /momentoSerio: \[0, 5, 15, 30\]\.includes\(s\.momentoSerio\) \? s\.momentoSerio : 15,/, 'stesso valore di base del codice');
+  assert.match(APP, /momentoSerio: Number\(document\.getElementById\('sel-serio'\)\.value\),/);
+  assert.match(SRV, /out\.momentoSerio = normPausa\(b\.momentoSerio\);/);
+  const giro = BOT.slice(BOT.indexOf('if (Date.now() < prox) continue;'), BOT.indexOf('giroGiochi.scatta(login'));
+  assert.match(giro, /this\._momenti\.serio\(login, \{ pausaMin: normPausa\(/, 'anche i giochi automatici aspettano');
+});
+
 test('ogni checkbox della scheda del bot mostra lo stesso default che il codice usa', () => {
   // Il pannello normalizza in impostazioni(): «acceso se non detto» per le cose
   // che il codice legge con `=== false`, «spento se non detto» per quelle che il

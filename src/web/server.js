@@ -52,6 +52,7 @@ import { creaArchivio, eNomeArchivio } from '../features/archivio.js';
 import { creaMediaEffetti } from '../features/media-effetti.js';
 import * as spontanea from '../features/spontanea.js';
 import { normMotivi } from '../ai/convenienza.js';
+import { normPausa } from '../ai/momento-serio.js';
 import { paginaManuale, paginaIndiceManuali, aiutiPerScheda } from './manuali.js';
 import { conOccasione, normOccasioni, accendi as accendiOccasione } from '../features/occasioni.js';
 import * as cancello from '../features/tg-cancello.js';
@@ -8251,6 +8252,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       if (!Number.isFinite(n)) return res.status(400).json({ errore: 'spontaneita non valida' });
       out.spontaneita = Math.min(0.5, Math.max(0, n));
     }
+    if (b.momentoSerio !== undefined) out.momentoSerio = normPausa(b.momentoSerio);
     if (b.motivi !== undefined) out.motivi = normMotivi(b.motivi);   // quando nessuno lo chiama (ai/convenienza.js)
     if (b.rispostaMenzioni !== undefined) out.rispostaMenzioni = !!b.rispostaMenzioni;
     // «fammi comparire fra le dirette sulla home»: e' un si' che si dice, e si
