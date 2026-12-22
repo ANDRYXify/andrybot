@@ -33615,7 +33615,7 @@ function pannelloGiochi() {
         <input type="text" id="inp-battuta" maxlength="300" aria-label="${esc(L('Scrivi una battuta', 'Write a joke', 'Escribe un chiste'))}" placeholder="${esc(L('Scrivi una battuta…', 'Write a joke…', 'Escribe un chiste…'))}">
         <button class="btn" id="btn-aggiungi-battuta">${L('Aggiungi', 'Add', 'Añadir')}</button>
       </div>
-      <p class="suggerimento">${L('Se può dirne una da solo lo decidi in <a href="#personalita">Personalità</a>, «Dire una battuta».', 'Whether it can tell one on its own is up to you in <a href="#personalita">Personality</a>, “Telling a joke”.', 'Si puede contar uno por su cuenta lo decides en <a href="#personalita">Personalidad</a>, «Contar un chiste».')}</p>
+      <p class="suggerimento">${L('Se può dirne una da solo lo decidi tu, con «Dire una battuta»:', 'Whether it can tell one on its own is up to you, under “Telling a joke”:', 'Si puede contar uno por su cuenta lo decides tú, en «Contar un chiste»:')} <a href="#personalita">${L('apri Personalità', 'open Personality', 'abre Personalidad')}</a>.</p>
       <p class="suggerimento">${L('Esce sempre la meno detta di recente, e quelle che fanno ridere escono più spesso: dopo ogni battuta il bot conta quante persone ridono davvero.', 'The least recently told one comes out, and the ones that land come out more often: after each joke the bot counts how many people actually laugh.', 'Sale el menos contado recientemente, y los que funcionan salen más a menudo: tras cada chiste el bot cuenta cuántas personas se ríen de verdad.')}</p>
       <ul class="lista-voci" id="lista-battute">${attesaHtml('li')}</ul>
     </div>`);

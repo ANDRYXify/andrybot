@@ -183,7 +183,7 @@ dice(/checkMessage\(text, streamer\.settings\)/.test(handlerjs) && !/checkRispos
   'gli utenti restano moderati solo dalle parole vietate del canale',
   'le parole dello streamer moderano anche chi scrive in chat: non e\' quello che servono');
 const corpoChatReply = corpoJs(brainjs, 'chatReply') || '';
-dice(/_finalizza\(dati\.channel, await this\._rispostaGrezza\(dati\), dati\.streamer\)/.test(corpoChatReply)
+dice(/_finalizza\(dati\.channel, await this\._rispostaGrezza\(dati\), dati\.streamer(?:, \{ grave: [^}]*\})?\)/.test(corpoChatReply)
   && corpoChatReply.split('return').length === 2,
   'la chat pubblica ha una sola uscita, e passa dai controlli',
   'chatReply non e\' piu\' l\'unico imbuto: un ramo puo\' saltare i controlli');
