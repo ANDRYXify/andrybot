@@ -39,7 +39,7 @@ const ROTTURE = [
   ['l\'anteprima della demo torna l\'esempio fisso', '/app.js', 'const v = I.anteprima(testo, {', 'const v = I.anteprima(IMPORT_DEMO_TESTO, {'],
   ['«Guarda cosa succede» a vuoto carica l\'esempio', '/app.js', "    const testo = (campo?.value || '').trim();\n    if (!testo) { toast(L('Incolla prima qualcosa.'", "    if (DEMO && !(campo.value || '').trim()) campo.value = IMPORT_DEMO_TESTO;\n    const testo = (campo?.value || '').trim();\n    if (!testo) { toast(L('Incolla prima qualcosa.'"],
   ['nella demo «Importa» dice «Fatto»', '/app.js', '      if (r.demo) {', '      if (false) {'],
-  ['il banner resta nella lingua di partenza', '/app.js', '  ridisegna();\n  if (DEMO) montaDemo();\n}', '  ridisegna();\n}'],
+  ['il banner resta nella lingua di partenza', '/app.js', '  ridisegna();\n  if (DEMO) montaDemo();\n  caricaNotifiche();\n}', '  ridisegna();\n  caricaNotifiche();\n}'],
   ['il tasto del banner torna al sito madre', '/app.js', "metti('registrati', L('Registrati gratis', 'Sign up free', 'Regístrate gratis'), casa + '#comincia');", "metti('registrati', L('Registrati gratis', 'Sign up free', 'Regístrate gratis'), 'https://andryxify.it');"],
   ['i nomi della ricerca restano nella lingua di partenza', '/cerca.js', 'function invalida() { _cache = null; nomi(); }', 'function invalida() { _cache = null; }'],
   ['la barra di serie torna ai gruppi', '/app.js', 'if (dirette.length >= 3) {', 'if (false) {'],
