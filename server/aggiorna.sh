@@ -34,7 +34,8 @@
 #  Opzioni:
 #      --prova       fa tutto tranne fermare/ricostruire il container
 #      --salta-prove salta il collaudo (emergenza vera: sai cosa stai facendo)
-#      --subito      riavvia anche se qualcuno e' in diretta (emergenza)
+#      --subito      riavvia anche se qualcuno e' in diretta (emergenza); se un
+#                    giro e' gia' partito glielo passa, e non aspetta piu' lui
 #  Variabile:
 #      ATTESA_MAX_MIN  quanto aspettare al massimo la fine delle dirette (di base 360)
 #
@@ -144,6 +145,11 @@ if [ "${AGGIORNA_HA_LUCCHETTO:-0}" != "1" ] && command -v flock >/dev/null 2>&1 
   exec 9>>"$LUCCHETTO"
   if ! flock -n 9; then
     echo "c'è già un aggiornamento in corso ($LUCCHETTO): non ne parto un secondo."
+    # Un --subito detto mentre l'altro giro aspetta una diretta passa a lui.
+    if [ "$SUBITO" = "1" ] && [ "$PROVA" != "1" ] && mkdir -p "$RADICE/data" && touch "$RADICE/data/.aggiorna-subito" 2>/dev/null; then
+      echo "gli ho passato il tuo --subito: finite le prove riavvia senza aspettare le dirette (se le sta già aspettando, entro un minuto)."
+      echo "A che punto è: journalctl -fu andrybot-aggiorna.service"
+    fi
     exit 0
   fi
   export AGGIORNA_HA_LUCCHETTO=1
@@ -160,6 +166,8 @@ fi
 # torna se qualcosa va storto, non al codice appena arrivato.
 QUESTE_ISTRUZIONI="$(sha256sum server/aggiorna.sh | cut -d' ' -f1)"
 RIPRESO="${AGGIORNA_RIPRESO_DA:-}"
+# un --subito passato a un giro gia' finito non vale per questo
+if [ -z "$RIPRESO" ]; then rm -f "$RADICE/data/.aggiorna-subito"; fi
 unset AGGIORNA_RIPRESO_DA
 
 # LA PORTA D'INGRESSO E' PARTE DI QUELLO CHE GIRA. Il Caddyfile e' montato come
@@ -525,6 +533,13 @@ in_onda() {
   sed -n 's/.*"canali":\[\([^]]*\)\].*/\1/p' "$IN_ONDA_FILE" | tr -d '"' | tr ',' ' '
 }
 togli_segnale() { rm -f "$RIAVVIO_FILE"; }
+# «--subito» arrivato mentre questo giro era gia' partito (vedi il lucchetto)
+SUBITO_FILE="$RADICE/data/.aggiorna-subito"
+chiesto_subito() {
+  [ -f "$SUBITO_FILE" ] || return 1
+  rm -f "$SUBITO_FILE"; SUBITO=1
+  echo "me l'hai chiesto con --subito: non aspetto le dirette. In onda adesso: $(in_onda)"
+}
 trap 'ESITO_USCITA=$?; togli_segnale; alla_fine' EXIT
 ATTESA_MAX_MIN="${ATTESA_MAX_MIN:-360}"
 ASPETTATI=0
@@ -543,6 +558,7 @@ ora_di_forzare() { oltre_il_tetto && [ "$((10#$(date -u +%H)))" -eq "$(ora_quiet
 aspetta_dirette() {
   if [ -f "$IN_ONDA_FILE" ] && ! bot_serve; then echo "il bot non e' acceso e sano: nessuna diretta da proteggere, non aspetto."; fi
   [ -n "$(in_onda)" ] || return 0
+  if chiesto_subito; then return 0; fi
   if ora_di_forzare; then
     FORZATO=1
     echo "in diretta adesso: $(in_onda), ma la versione nuova aspetta da piu' di $ATTESA_TETTO_ORE ore."
@@ -555,6 +571,7 @@ aspetta_dirette() {
   echo "controllo ogni minuto, al massimo $ATTESA_MAX_MIN minuti. Per non aspettare: --subito"
   scrivi_esito "aspetta una diretta" "in diretta adesso: $(in_onda). La versione nuova è collaudata e pronta" in-corso
   while [ -n "$(in_onda)" ]; do
+    if chiesto_subito; then return 0; fi
     if ora_di_forzare; then
       FORZATO=1
       echo "la versione nuova aspetta da piu' di $ATTESA_TETTO_ORE ore ed e' l'ora con meno dirette ($(ora_quieta):00 UTC): riavvio anche con $(in_onda) in onda."
@@ -586,12 +603,13 @@ else
     aspetta_dirette
     touch "$RIAVVIO_FILE"
     sleep 2
-    [ "$FORZATO" = "1" ] && break
+    if [ "$FORZATO" = "1" ] || [ "$SUBITO" = "1" ]; then break; fi
     [ -n "$(in_onda)" ] || break
     togli_segnale
     echo "e' appena partita una diretta ($(in_onda)): aspetto anche questa."
   done
   if [ "$FORZATO" = "1" ]; then echo "riavvio nell'ora con meno dirette, con $(in_onda) in onda: dopo $ATTESA_TETTO_ORE ore di rinvii."
+  elif [ "$SUBITO" = "1" ]; then echo "riavvio subito, su tua richiesta."
   else echo "riavvio: nessuno in onda, e le dirette nuove dallo Studio aspettano qualche secondo."; fi
 fi
 

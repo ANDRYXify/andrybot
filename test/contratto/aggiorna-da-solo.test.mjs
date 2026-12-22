@@ -247,6 +247,13 @@ test('un giro alla volta: con il lucchetto preso, il secondo non parte', async (
       assert.match(r.uscita, /già un aggiornamento in corso/);
       assert.equal(b.cervello(), b.L1);
       assert.equal(b.docker(), '');
+      const passato = join(b.dati, '.aggiorna-subito');
+      assert.ok(!existsSync(passato), 'senza --subito non passa niente');
+      b.lancia(['--subito', '--prova']);
+      assert.ok(!existsSync(passato), 'una prova a vuoto non fa riavviare l\'altro giro');
+      assert.match(b.lancia(['--subito']).uscita, /gli ho passato il tuo --subito/);
+      assert.ok(existsSync(passato));
+      assert.equal(b.docker(), '', 'e continua a non partire il secondo');
     } finally { tiene.kill(); }
   } finally { b.pulisci(); }
 });

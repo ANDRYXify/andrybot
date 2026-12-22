@@ -250,6 +250,40 @@ echo "FORZATO=$FORZATO"
   assert.match(presto, /FORZATO=0/);
 });
 
+// Un --subito detto mentre un giro e' gia' in attesa: lo script lo accetta, e il
+// giro che aspettava riavvia. Prima rispondeva «gia' in corso» e basta.
+test('un --subito passato al giro che aspetta lo fa riavviare; uno vecchio no', () => {
+  const pezzo = AGG.slice(AGG.indexOf('IN_ONDA_FILE="$RADICE/data/.in-onda"'), AGG.indexOf('passo "Riavvio"\n'));
+  const prova = (quando) => {
+    const dir = mkdtempSync(join(tmpdir(), 'andrybot-subito-'));
+    try {
+      return execFileSync('bash', ['-c', `set -euo pipefail
+RADICE='${dir}'; mkdir -p "$RADICE/data"; SUBITO=0; PRIMA=x; SERVE_LIA=0
+passo() { echo "== $*"; }
+git() { echo "git $*"; }
+scrivi_esito() { :; }; alla_fine() { :; }
+contiene() { local parola="$1" out; shift; out="$("$@" 2>/dev/null)" || true; [[ "$out" == *"$parola"* ]]; }
+docker() { echo "bot healthy"; }
+echo '{"canali":["sempre"],"ts":1}' > "$RADICE/data/.in-onda"
+CHIEDI() { command touch "$RADICE/data/.aggiorna-subito"; }
+${quando === 'prima' ? 'CHIEDI' : ''}
+N=0; sleep() { if [ "$1" = "60" ]; then N=$((N+1)); echo ASPETTA; ${quando === 'durante' ? 'if [ $N = 2 ]; then CHIEDI; fi' : ':'}; if [ $N = 9 ]; then echo '{"canali":[],"ts":3}' > "$RADICE/data/.in-onda"; fi; fi; }
+${pezzo}
+[ -f "$RADICE/data/.aggiorna-subito" ] && echo RESTA || echo TOLTO
+`], { encoding: 'utf8' });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  const attese = (out) => out.split('ASPETTA').length - 1;
+  const durante = prova('durante'), prima = prova('prima'), mai = prova('mai');
+  assert.equal(attese(durante), 2, durante);
+  assert.equal(attese(prima), 0, 'chiesto durante le prove: quando arriva alle dirette non aspetta');
+  assert.equal(attese(mai), 9, 'senza richiesta si aspetta come sempre');
+  for (const o of [durante, prima]) { assert.match(o, /riavvio subito, su tua richiesta/); assert.match(o, /TOLTO/, 'vale una volta sola'); }
+  assert.match(mai, /riavvio: nessuno in onda/);
+  // quello rimasto da un giro finito si butta all'inizio, tranne quando il giro riparte da solo con le istruzioni nuove
+  assert.match(AGG, /if \[ -z "\$RIPRESO" \]; then rm -f "\$RADICE\/data\/\.aggiorna-subito"; fi/);
+});
+
 test('il primo rinvio si segna prima dell\'esito, e un aggiornamento riuscito lo toglie', () => {
   assert.match(AGG, /\[ "\$\(rimandato_da\)" -gt 0 \] \|\| date \+%s > "\$RIMANDATO_FILE"[\s\S]*?scrivi_esito "aspetta una diretta"/);
   assert.match(AGG, /rm -f "\$RIMANDATO_FILE"\n\s*if \[ "\$FORZATO" = "1" \]; then scrivi_esito aggiornato "riavviato con qualcuno in diretta/);

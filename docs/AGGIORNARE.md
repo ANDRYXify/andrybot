@@ -90,6 +90,10 @@ Restano fuori, e si sa: una diretta da OBS che comincia proprio in quei pochi
 secondi (non passa dal server: per lei il riavvio sono pochi secondi di chat e
 avvisi fermi), e `--subito`, che è per le emergenze.
 
+Se un giro è già partito, `--subito` non ne apre un secondo: lascia
+`data/.aggiorna-subito` e quel giro, finite le prove, riavvia senza aspettare le
+dirette (se le stava già aspettando, entro un minuto). Vale una volta sola.
+
 ## La versione
 
 La versione è l'**impronta di tutto quello che una pagina aperta può avere
