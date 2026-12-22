@@ -3235,7 +3235,7 @@ function renderAreaUtente() {
     centro = `<span class="chip-utente">moderi <strong>@${esc(stato.user.display || attuale)}</strong></span>`;
   }
   const esci = `<a class="btn secondario mini" href="/auth/logout">${L('Esci', 'Log out', 'Salir')}</a>`;
-  const tema = toggleTemaHtml();
+  const tema = toggleScritturaHtml() + toggleTemaHtml();
 
   const audio = toggleSuonoHtml('mini');
   const aiuto = menuAiutoHtml();
@@ -3426,6 +3426,11 @@ document.addEventListener('click', (e) => {
   aggiornaToggleSuono();
   if (nuovo) { try { window.SB_SUONO.suona('conferma'); } catch (er) {  } }
 });
+
+function toggleScritturaHtml() {
+  const si = !!window.SB_SCRITTURA?.semplice(), et = window.SB_SCRITTURA?.nome() || '';
+  return `<button type="button" class="tema-toggle scrittura-toggle" data-scrittura-toggle aria-pressed="${si}" aria-label="${esc(et)}" title="${esc(et)}"><span aria-hidden="true">Aa</span></button>`;
+}
 
 function toggleTemaHtml(extra) {
   const sole = '<svg class="ico-sole" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';

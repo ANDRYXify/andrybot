@@ -487,6 +487,8 @@ body.vetrina .contenuto { max-width: 1040px; }
 @media (hover: hover) {
 .tema-toggle:hover, .suono-toggle:hover { color: var(--testo); border-color: var(--border-2); }
 }
+.scrittura-toggle { font: 700 .95rem/1 var(--semplice); }
+.scrittura-toggle[aria-pressed="true"] { color: var(--acc); }
 .tema-toggle svg, .suono-toggle svg { width: 17px; height: 17px; display: block; }
 .suono-toggle.mini { width: 30px; height: 30px; }
 .suono-toggle.mini svg { width: 15px; height: 15px; }

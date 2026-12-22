@@ -61,6 +61,9 @@ comandi diversi da quelli della riga italiana.
 - Se in chat qualcuno dice una cosa seria, come un lutto o un problema di salute, il bot sospende battute, promemoria e giochi automatici. In «Personalità» scegli per quanti minuti.
   en: When someone in chat says something serious, such as a loss or a health problem, the bot pauses jokes, reminders and automatic games. Pick for how many minutes in “Personality”.
   es: Si alguien dice algo serio en el chat, como un duelo o un problema de salud, el bot pausa bromas, recordatorios y juegos automáticos. En «Personalidad» eliges cuántos minutos.
+- Il carattere disegnato si legge male? Il tasto «Aa» in alto lo cambia con uno più semplice, in tutto il sito, e un altro tocco lo riporta.
+  en: Is the hand-drawn font hard to read? The “Aa” button at the top swaps it for a simpler one across the site, and another tap brings it back.
+  es: ¿Cuesta leer la letra dibujada? El botón «Aa» de arriba la cambia por una más sencilla en todo el sitio, y otro toque la devuelve.
 - Le frasi pronte del bot escono a turno: prima di ripeterne una, le dice tutte.
   en: The bot’s ready-made lines now take turns: it says them all before repeating one.
   es: Las frases preparadas del bot salen por turno: las dice todas antes de repetir una.
