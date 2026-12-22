@@ -17,10 +17,10 @@
 import { notificheDb, managers, walkon, negozio } from '../db.js';
 
 // Cosa puo' scegliere lo streamer, per genere: 'subito' accende la campanella,
-// 'pannello' le raccoglie in silenzio, 'mai' non le tiene. I soldi e l'account
+// 'zitta' le raccoglie in silenzio, 'mai' non le tiene. I soldi e l'account
 // non si spengono: chi non ha Telegram ne' mail non avrebbe altro modo di saperlo.
-export const COME = ['subito', 'pannello', 'mai'];
-const DI_SERIE = { attese: 'subito', canale: 'subito', conto: 'subito', novita: 'subito', piccole: 'pannello', server: 'subito' };
+export const COME = ['subito', 'zitta', 'mai'];
+const DI_SERIE = { attese: 'subito', canale: 'subito', conto: 'subito', novita: 'subito', piccole: 'zitta', server: 'subito' };
 const SEMPRE = new Set(['conto']);
 export const GENERI = Object.keys(DI_SERIE);
 

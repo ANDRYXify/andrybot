@@ -60,7 +60,7 @@ export async function avvisaStreamer(login, { oggetto, testo, link = '', chiave 
   const esito = { telegram: false, mail: false, gia: false };
   if (!l) return esito;
   try { notifiche.registra(l, { genere, gruppo, titolo: oggetto, testo: soloTitolo ? '' : testo, vai: vai || link, chiave }, { scelte: streamers.get(l)?.settings?.notifiche, ora }); }
-  catch (e) { log.warn(`#${l} avviso nel pannello:`, e?.message || e); }
+  catch (e) { log.warn(`#${l} avviso nella campanella:`, e?.message || e); }
   if (giaDetto(l, chiave, ora)) return { ...esito, gia: true };
   const lingua = linguaChat(l);
   const ogg = nellaLingua(oggetto, lingua).trim();

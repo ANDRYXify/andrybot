@@ -2259,7 +2259,7 @@ function _demoNotifiche(metodo, via) {
   if (via.startsWith('/api/novita/')) return { ok: true, segnalibro: '', altre: 0, recenti: [], evidenza: [{ id: 'd1', titolo: L('Il bot ti chiede il permesso', 'The bot asks for permission', 'El bot te pide permiso'), perche: L('Rispondere, salutare, dire la sua: per ogni cosa scegli se la fa da solo, se prima osserva o mai.', 'Answering, greeting, joining in: for each one choose whether it does it alone, watches first, or never.', 'Responder, saludar, participar: para cada cosa eliges si lo hace solo, si antes observa o nunca.'), vai: 'personalita' }],
     gruppi: [{ data: new Date(o).toISOString().slice(0, 10), sezioni: [{ vai: 'conoscenza', voci: [L('Quando ha un dubbio, il bot chiede «intendi il microfono?».', 'When in doubt, the bot asks “you mean the mic?”.', 'Cuando duda, el bot pregunta «¿dices el micrófono?».')] }] }] };
   const permesso = _demoAutonomia('GET', {}).richiesta;
-  return { ok: true, proprietario: stato?.user?.role !== 'moderatore', inOnda: false, scelte: { attese: 'subito', canale: 'subito', conto: 'subito', novita: 'subito', piccole: 'pannello', server: 'subito', striscia: true, ...(stato?.streamer?.settings?.notifiche || {}) },
+  return { ok: true, proprietario: stato?.user?.role !== 'moderatore', inOnda: false, scelte: { attese: 'subito', canale: 'subito', conto: 'subito', novita: 'subito', piccole: 'zitta', server: 'subito', striscia: true, ...(stato?.streamer?.settings?.notifiche || {}) },
     attese: [...(permesso ? [{ tipo: 'permesso', ...permesso }] : []), { tipo: 'consegna', vai: 'negozio', quante: 1, da: 'marta' }],
     voci: [{ id: 1, genere: 'canale', titolo: L('Spotify si è scollegato', 'Spotify got disconnected', 'Spotify se ha desconectado'), testo: L('Qualcuno ha chiesto una canzone, ma il collegamento è scaduto. Si rifà in due clic.', 'Someone asked for a song, but the connection expired. Two clicks and it’s back.', 'Alguien pidió una canción, pero la conexión caducó. Se rehace en dos clics.'), vai: 'musica', quante: 3, ts: o - 40 * 60000, letta: false },
       { id: 3, genere: 'canale', titolo: L('Un avviso non è arrivato su Discord', 'An announcement did not reach Discord', 'Un aviso no llegó a Discord'), testo: L('Il bot non può più scrivere in quel canale.', 'The bot can no longer write in that channel.', 'El bot ya no puede escribir en ese canal.'), vai: 'dcavvisi', quante: 1, ts: o - 3 * 86400000, letta: true }].filter((v) => !_demoTolte.has(v.id)) };
@@ -21686,7 +21686,7 @@ function novitaHtml({ novita, piccole, quantePiccole, recenti }) {
   return { evidenza, minute, prima };
 }
 
-const COME_NOTIFICA = () => [['subito', L('Avvisami', 'Let me know', 'Avísame')], ['pannello', L('Solo qui, in silenzio', 'Only here, quietly', 'Solo aquí, en silencio')], ['mai', L('No', 'No', 'No')]];
+const COME_NOTIFICA = () => [['subito', L('Avvisami', 'Let me know', 'Avísame')], ['zitta', L('Solo qui, in silenzio', 'Only here, quietly', 'Solo aquí, en silencio')], ['mai', L('No', 'No', 'No')]];
 const GENERI_NOTIFICA = () => [
   ['attese', L('Quando qualcosa aspetta te', 'When something is waiting for you', 'Cuando algo te espera')],
   ['canale', L('Se qualcosa nel canale non va', 'If something in your channel breaks', 'Si algo del canal no va')],
