@@ -14,8 +14,8 @@
 // TESTO: una modifica ai termini senza aggiornare la data e' rossa.
 //
 // Il testo, non il file. Una description accorciata o un dato strutturato in
-// piu' stanno nella testata: i termini restano quelli, e la data che legge chi
-// li apre non si deve spostare. Si confronta il corpo della pagina senza la riga
+// piu' stanno nella testata, e il marchio in cima e' un'immagine: i termini
+// restano quelli, e la data che legge chi li apre non si deve spostare. Si confronta il corpo della pagina senza la riga
 // della data, commit per commit, e una modifica non ancora registrata conta come
 // fatta oggi.
 import test from 'node:test';
@@ -62,7 +62,7 @@ const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'lug
 
 export const testo = (h) => {
   const i = h.search(/<body\b/i), j = h.search(/<\/body>/i);
-  return (i < 0 ? '' : h.slice(i, j < 0 ? undefined : j)).replace(/Ultimo aggiornamento:[^<]*(?:<time\b[^>]*>[^<]*<\/time>)?[^<]*/g, '');
+  return (i < 0 ? '' : h.slice(i, j < 0 ? undefined : j)).replace(/Ultimo aggiornamento:[^<]*(?:<time\b[^>]*>[^<]*<\/time>)?[^<]*/g, '').replace(/<img\b[^>]*>/g, '');
 };
 
 const git = (...a) => execFileSync('git', a, { cwd: RAD, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -106,4 +106,7 @@ test('una testata che cambia non sposta la data, un testo che cambia si', () => 
   assert.equal(testo(conData), testo(h), 'e la riga della data non conta come testo, sennò ogni data ne chiederebbe un\'altra');
   const conTesto = h.replace('</footer>', '<p>Una clausola nuova.</p></footer>');
   assert.notEqual(testo(conTesto), testo(h), 'una frase nuova nel corpo e\' un cambio del documento');
+  const conLogo = (v, t) => `<body><img src="/icons/x.png?v=${v}" width="${v}"><p>${t}</p></body>`;
+  assert.equal(testo(conLogo(9, 'uguale')), testo(conLogo(10, 'uguale')), 'un\'icona nuova non cambia i termini');
+  assert.notEqual(testo(conLogo(9, 'prima')), testo(conLogo(9, 'dopo')), 'le parole si\'');
 });
