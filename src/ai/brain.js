@@ -16,6 +16,8 @@ import * as agente from '../features/agente.js';
 import { daAssistente } from './registro.js';
 import { aChi, chiedeLaDurata, chiedeIlGioco, soloUnaChiamata } from './destinatario.js';
 import { genereDi, scegliAccordando, istruzioneGenere } from './genere.js';
+import { tipoDi, valeLaPena } from './convenienza.js';
+import { aTurno } from './turno.js';
 import * as conti from '../features/conti.js';
 import { perLaStanza } from '../features/momenti.js';
 import * as voce from '../features/voce.js';
@@ -26,6 +28,8 @@ const log = makeLog('brain');
 
 const COOLDOWN_RISPOSTA = 45_000;   // minimo tra due risposte del cervello per canale
 const COOLDOWN_FOLLOWUP = 15_000;   // cooldown ridotto mentre si continua un filo con la stessa persona
+const RIVISTO_MS = 6 * 60 * 60_000; // dopo sei ore un amico e' uno che si rivede
+const SCELTE_MAX = 30;              // quante scelte si tengono per il pannello
 const FOLLOWUP_MS = 120_000;        // per quanto resta "aperto" il filo dopo una risposta
 // Il discorso in corso (_storiaRecente): finisce dove la chat e' stata zitta per
 // dieci minuti, e non va piu' indietro di mezz'ora. Dieci e non meno: in un
@@ -338,28 +342,6 @@ function compila(template, variabili) {
 const PAROLE_SOCIAL = ['instagram', 'youtube', 'tiktok', 'discord', 'telegram', 'twitter',
   'spotify', 'kick', 'facebook', 'github', 'social', 'sito'];
 
-// Intenti che il bot sa già gestire in chatReply (saluti, "come va", "chi sei",
-// gioco/uptime, ringraziamenti, link). Serve al percorso REATTIVO di shouldReply:
-// riconoscere al volo un messaggio "rispondibile" anche senza menzione.
-const INTENTI_NOTI = /come va\b|come stai|come butta|come procede|come andiamo|chi sei|cosa sei|cosa sai fare|come funzioni|che bot sei|presentati|(^|[^a-z])(ciao|ehi|hey|buongiorno|buonasera|buond[iì]|salve|weil[aà]|hola)([^a-z]|$)|grazie|bravo|brava|bravissim|(^|[^a-z])(link|sito|social)([^a-z]|$)/;
-
-// Il messaggio "sembra rispondibile"? Cioè assomiglia a qualcosa che il bot sa
-// già gestire: una domanda ('?'), un intento noto o una parola social/link.
-// Segnali di emozione: quando qualcuno "si apre" (tristezza, ansia, gioia,
-// gratitudine…) il bot ha senso che si faccia vivo con empatia — anche senza
-// menzione — sfruttando il suo "manuale umano".
-const EMOZIONE_CUES = /(^|[^a-z])(trist|gi[uù]\b|piango|piange|depress|ansi|paura|spavent|angosc|arrabbi|incazz|frustrat|felic|content|emozionat|orgoglios|delus|grazie|ti voglio bene|mi manchi|mi sento)/i;
-
-function sembraRispondibile(text) {
-  const t = String(text || '').toLowerCase();
-  if (!t) return false;
-  if (t.includes('?')) return true;
-  if (chiedeLaDurata(t) || chiedeIlGioco(t)) return true;
-  if (INTENTI_NOTI.test(t)) return true;
-  if (EMOZIONE_CUES.test(t)) return true;
-  return PAROLE_SOCIAL.some((p) => t.includes(p));
-}
-
 // DA UN EVENTO DI TWITCH AL SUO MOMENTO, con i dati che servono alla frase.
 // Un dato che non c'e' non si inventa («qualcuno», «tante»): resta fuori, e la
 // voce sceglie una frase che non lo chiede, o non dice niente.
@@ -430,7 +412,11 @@ export class Brain {
     this._stileCache = new Map();       // canale → { ts, frasi } (voce dello streamer)
     this._paginaCache = new Map();      // canale → { ts, voci } (la sua pagina link, letta viva)
     this._lastDistill = new Map();      // canale → ts ultima distillazione (allenamento)
-    this._conversazione = new Map();    // canale → { user, ts }: con chi sto parlando (per il follow-up)
+    this._conversazione = new Map();    // canale → { user, ts, turni }: con chi sto parlando (per il follow-up)
+    this._nato = Date.now();            // «non so quando ho parlato» vale come adesso (spontanea.js)
+    this._scelte = new Map();           // canale → le ultime volte che ha pesato se parlare, e com'e' finita
+    this._rivisto = new Map();          // canale|persona → ts: quando le ha parlato l'ultima volta
+    this._svago = new Set();            // canali a cui l'ultima volta ha raccontato un suo svago
   }
 
   // Materiale di ALLENAMENTO: le parole vere dello streamer da cui distillare —
@@ -851,9 +837,10 @@ export class Brain {
       // A VOLTE, invece di scriverti "a vuoto", PRIMA fa qualcosa nel suo computer
       // (il suo svago) e poi te ne parla. Solo se non c'è uno spunto forzato (es.
       // "sei andato live") e se ha l'ambiente; sennò prosegue col proattivo normale.
-      if (!spuntoForzato && Math.random() < 0.5) {
+      // Una volta si' e una no: due racconti di fila sarebbero un diario.
+      if (!spuntoForzato && !this._svago.delete(channel)) {
         const s = await this.momentoDiSvago(channel);
-        if (s) return s;
+        if (s) { this._svago.add(channel); return s; }
       }
       // spunto di curiosità: se il chiamante ne forza uno (es. "sei andato live")
       // uso quello; sennò il suo OBIETTIVO del risveglio, sennò una lacuna, sennò
@@ -864,7 +851,7 @@ export class Brain {
         try {
           const r = await brainpy.reteStato(channel);
           const lac = Array.isArray(r?.non_so) ? r.non_so.filter(Boolean) : [];
-          if (lac.length) spunto = lac[Math.floor(Math.random() * lac.length)];
+          if (lac.length) spunto = aTurno(lac);
         } catch { /* niente */ }
       }
       if (!spunto) {
@@ -873,7 +860,7 @@ export class Brain {
           'come ti senti prima di andare live', 'un ricordo bello del tuo percorso da streamer',
           'cosa vorresti dalla tua community', 'una cosa di te che quasi nessuno sa',
         ];
-        spunto = temi[Math.floor(Math.random() * temi.length)];
+        spunto = aTurno(temi);
       }
       const conoscenza = this._conoscenzaPertinente(channel, '');   // nessun messaggio a cui agganciarsi: fissate + recenti
       const r = await brainpy.rispondi({
@@ -938,7 +925,39 @@ export class Brain {
   // continua il filo senza aspettare il cooldown pieno. Chiamato dopo ogni risposta.
   segnaConversazione(channel, user) {
     if (!channel || !user) return;
-    this._conversazione.set(channel, { user: String(user).toLowerCase(), ts: Date.now() });
+    const u = String(user).toLowerCase();
+    const prima = this._conversazione.get(channel);
+    const turni = prima?.user === u && Date.now() - prima.ts < FOLLOWUP_MS ? (prima.turni || 1) + 1 : 1;
+    this._conversazione.set(channel, { user: u, ts: Date.now(), turni });
+  }
+
+  // Le scelte si tengono senza la riga che le ha fatte nascere e senza il nome:
+  // allo streamer serve il motivo, non chi ha scritto cosa.
+  _segnaScelta(channel, { parla, tipo, perche }) {
+    const l = this._scelte.get(channel) || [];
+    l.push({ ts: Date.now(), parla, tipo, perche });
+    if (l.length > SCELTE_MAX) l.shift();
+    this._scelte.set(channel, l);
+  }
+
+  // Quello che deve sopravvivere a un riavvio (features/memoria-voce.js).
+  memoria(channel) { return { risposta: this._ultimaRisposta.get(channel) || 0, scelte: this._scelte.get(channel) || [] }; }
+  ricorda(channel, { risposta, scelte }) {
+    if (risposta) this._ultimaRisposta.set(channel, risposta); else this._ultimaRisposta.delete(channel);
+    this._scelte.set(channel, [...(scelte || [])]);
+  }
+
+  scelte(channel) { return [...(this._scelte.get(channel) || [])].reverse(); }
+
+  // Un amico che non si sentiva da un pezzo si saluta con un nomignolo; a chi
+  // sta gia' parlando con te non lo ripeti a ogni riga.
+  _rivede(channel, user) {
+    const k = `${channel}|${String(user).toLowerCase()}`;
+    const prima = this._rivisto.get(k) || 0;
+    this._rivisto.delete(k);
+    this._rivisto.set(k, Date.now());
+    if (this._rivisto.size > 5000) this._rivisto.delete(this._rivisto.keys().next().value);
+    return Date.now() - prima > RIVISTO_MS;
   }
 
   // A chi e' rivolto il messaggio (src/ai/destinatario.js). Le righe scritte dal
@@ -1016,40 +1035,23 @@ export class Brain {
       const cooldown = inFollowUp ? COOLDOWN_FOLLOWUP : COOLDOWN_RISPOSTA;
       if (Date.now() - (this._ultimaRisposta.get(channel) || 0) < cooldown) return false;
 
-      // manopola: probabilità base "spontanea" (0 = zitto). Stesso clamp del
-      // server (0..0.5), così un valore alto = bot più "chiacchierone".
-      // Un valore che manca e' zero, come per il pannello e per chi decide le
-      // cose dette da solo (bot.js): il valore di partenza lo mette il kit.
-      let p = Number(settings.spontaneita) || 0;
-      const spont = Math.min(0.5, Math.max(0, p));
-      p = spont;
-
-      // spontanea: raddoppiata sulle domande (come da sempre)
-      if (String(text).trim().endsWith('?')) p *= 2;
-
-      // percorso REATTIVO: senza menzione, ma il messaggio sembra qualcosa a cui
-      // il bot saprebbe rispondere (domanda / intento noto / conoscenza) → alza
-      // la probabilità sopra la spontanea base, restando derivata dalla manopola
-      // (a manopola 0 resta tutto spento) e sempre col cooldown già rispettato.
-      if (spont > 0 && sembraRispondibile(text)) {
-        p = Math.max(p, Math.min(0.5, spont * 3));
-      }
-
-      // amici: il bot si fa vivo con loro un filo più volentieri (solo se l'autonomia è > 0)
-      if (spont > 0 && user && persona.amicizia(user).livello >= 2) {
-        p = Math.max(p, Math.min(0.5, spont * 2 + 0.05));
-      }
-
-      // FOLLOW-UP: la persona con cui stavo parlando ribatte (anche senza menzione)
-      // e ha davvero detto qualcosa (non un "ok" secco) → continuo il filo volentieri.
-      // Solo con la chat autonoma accesa (rispetta la manopola: a spontaneità 0 il bot
-      // resta "solo su menzione"), ma con probabilità alta perché è una conversazione viva.
-      if (inFollowUp && spont > 0
-        && (sembraRispondibile(text) || String(text).trim().split(/\s+/).filter(Boolean).length >= 3)) {
-        p = Math.max(p, 0.8);
-      }
-
-      return Math.random() < p;
+      // Nessuno l'ha chiamato: parla se ne vale la pena, e il conto sta in
+      // convenienza.js. A cursore zero non si fa nemmeno.
+      const dose = Number(settings.spontaneita) || 0;
+      if (dose <= 0) return false;
+      const tipo = tipoDi(text, { filo: inFollowUp, sa: (t) => this.saQualcosa(channel, t) });
+      if (!tipo) return false;
+      const ultima = this._ultimaRisposta.get(channel) || this._nato;
+      const scelta = valeLaPena({
+        tipo, dose, motivi: settings.motivi,
+        amico: persona.amicizia(uLow).livello >= 2,
+        daUltimaMs: Date.now() - ultima,
+        righe: memory.righeDopo(channel, ultima),
+        ritmo: memory.messageRate?.(channel) || 0,
+        turni: inFollowUp ? conv.turni || 1 : 0,
+      });
+      this._segnaScelta(channel, scelta);
+      return scelta.parla;
     } catch (e) {
       log.error('shouldReply:', e?.message || e);
       return false;
@@ -1083,9 +1085,9 @@ export class Brain {
       const tono = TONI.includes(settings.tono) ? settings.tono : 'scherzoso';
       const genere = genereDi(settings);
       let nome = display || user || 'tu';
-      // amici della community: ogni tanto il bot li chiama con più calore
+      // amici della community: quando li rivede, il bot li chiama con più calore
       // (l'anima è condivisa; non rivela MAI dove/cosa, solo l'affinità)
-      if (user && persona.amicizia(user).livello >= 2 && Math.random() < 0.4) {
+      if (user && this._rivede(channel, user) && persona.amicizia(user).livello >= 2) {
         nome = persona.vezzeggiativo(user, nome);
       }
       const lower = String(text).toLowerCase();
@@ -1191,8 +1193,9 @@ export class Brain {
           if (detta) return detta;
         }
         // rete di sicurezza (modello spento/lento, o c'è un link): la risposta
-        // scritta, con un cenno al nome così almeno non è sempre identica.
-        const prefisso = Math.random() < 0.7 ? '' : nome + ' ';
+        // scritta. Il nome davanti serve quando la chat corre, sennò non si
+        // capisce a chi parla.
+        const prefisso = (memory.messageRate?.(channel) || 0) >= 10 ? nome + ' ' : '';
         return prefisso + daConoscenza;
       }
 

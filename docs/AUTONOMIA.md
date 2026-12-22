@@ -8,7 +8,8 @@ queste quattro manca, non è autonomia: è un bot che fa cose a caso.
 
 | cosa | quando | manopola | tetto | dove si vede |
 |---|---|---|---|---|
-| **parla da solo** (promemoria dei link, una battuta, una cosa sua sul discorso in corso) | ogni 3 minuti tira a sorte con probabilità `dose × 0,4`, solo a chat viva (≥ 1 msg/min, i suoi esclusi) | *Il bot* → chat autonoma (0–50%, parte a **0**), personalità proattiva, solo in diretta, promo social, battute da solo | **mai due volte in 6 minuti**; il promemoria dei link al più ogni **45 minuti**; una battuta ogni 20 minuti e mai mentre misura le risate della precedente | *Il bot* → «Cosa ha detto da solo», con ora e motivo |
+| **parla da solo** (promemoria dei link, una battuta, una cosa sua sul discorso in corso) | ogni 15 secondi guarda se c'è un momento buono (qui sotto), solo a chat viva (≥ 1 msg/min, i suoi esclusi) | *Il bot* → chat autonoma (0–50%, parte a **0**), personalità proattiva, solo in diretta, promo social, battute da solo | **mai due volte in 6 minuti**; il promemoria dei link al più ogni **45 minuti**; una battuta ogni 20 minuti e mai mentre misura le risate della precedente | *Il bot* → «Cosa ha detto da solo», con ora e motivo |
+| **risponde a chi non lo chiama** | una riga che gli interessa (domanda, filo aperto, saluto, sfogo) e il conto di `convenienza.js` dice che ne vale la pena | la stessa dose, più «mai / normale / volentieri» per ogni motivo | **45 secondi** fra due risposte, 15 con la stessa persona | *Il bot* → «Perché ha risposto o taciuto» |
 | **lancia un gioco** (una manche, il boss, l'arena, la catena, la conta, la corsa) | il giro scatta a intervalli casuali fra min e max minuti, solo a chat viva (almeno i messaggi al minuto scelti) e, se richiesto, solo in diretta; sceglie un gioco coi pesi fra quelli che possono partire | *Giochi* → «I giochi automatici»: min/max, chat viva, solo in diretta, e per ogni gioco il peso e «al massimo uno ogni» | un gioco alla volta, mai sopra un altro aperto; ogni gioco non prima della sua distanza; boss e arena solo in diretta | stesso registro (col nome del gioco) |
 | **clippa** | quando la chat esplode (picco misurato sulla baseline, persone diverse, reazioni) o su un evento forte (raid grosso, valanga di bit) | *Diretta* → clip automatiche, sensibilità 1–10 | una pausa fra una clip e l'altra, più corta se l'evento è caldo | l'elenco delle clip |
 | **dà il VIP ai più affezionati** | ogni settimana o mese | *Giochi* → premio VIP (quanti, periodo, salta i perenni) | al più 5, e prima rilegge chi è staff | la lista dei VIP |
@@ -42,7 +43,7 @@ ha niente di vero a cui agganciarsi, risponde NIENTE e non esce nulla.
 **Quanto spesso** lo decide la dose (`spontanea.js`): a discorso che scorre,
 una cosa sua al più ogni `3 / (0,4 × dose)` minuti — lo stesso ritmo medio che
 aveva la moneta, solo dichiarato invece che tirato: 50% → 15 min, 25% → 30,
-10% → 75, 5% → 150, sotto il 3% → 180 (il tetto). Con un ±25% di gioco, che non sembri un orologio. I momenti
+10% → 75, 5% → 150, sotto il 3% → 180 (il tetto). A chat che corre (dieci righe al minuto) basta il 75% dell'intervallo, a chat lenta serve il 125%. Fra una cosa sua, una battuta e il promemoria si va a turno. I momenti
 con un motivo (domanda, esplosione, silenzio) passano davanti e non aspettano
 quell'intervallo, ma rispettano il pavimento: sei minuti fra due righe sue, due
 minuti se è una risposta a chi era rimasto solo.
@@ -50,6 +51,51 @@ minuti se è una risposta a chi era rimasto solo.
 **Con calma.** La riga non esce nell'istante in cui decide: aspetta il tempo
 che una persona metterebbe a scriverla (`attesaUmana`: più lunga, più attesa;
 chat veloce, attesa più corta).
+
+## Quando risponde a chi non lo chiama: vale la pena?
+
+Qui il dado era rimasto: una probabilità presa dal cursore, e un numero a caso.
+La stessa domanda aveva risposta o no a seconda del tiro, e nel registro non
+c'era niente da leggere. Ora c'è un conto (`src/ai/convenienza.js`):
+
+    guadagno = P·utile − (1 − P)·2·danno        parla se guadagno > disturbo
+
+`P` è quanto ci si aspetta di cogliere nel segno; il danno pesa il doppio
+dell'utile. Il disturbo cala col cursore e, con un esponenziale, col tempo
+passato dall'ultima risposta. Ne vengono tre proprietà, provate in
+`test/unita/convenienza.test.mjs`: stessa situazione, stessa scelta; un cursore
+più alto non toglie mai una risposta; un'attesa più lunga nemmeno.
+
+Minuti di riposo prima di rispondere a una riga di uno sconosciuto (`—`: mai):
+
+| la riga | 5% | 20% | 50% |
+|---|---|---|---|
+| domanda che sa | 16 | 7 | 0 |
+| domanda che non sa | — | — | 14 |
+| saluto | — | — | 5 |
+| come si sente | — | — | 14 |
+
+Il cursore è anche una **quota della chat**: fra una riga sua e l'altra gli altri
+ne scrivono almeno `1 / dose` (5% → 20, 10% → 10, 50% → 2, mai più di 80). Solo
+coi minuti, in una chat quasi vuota il tempo passa lo stesso e il bot parla da
+solo. La regola vale qui e per i momenti (discorso che scorre, chat ferma,
+esplosione); non per chi lo chiama, per un filo aperto e per una domanda rimasta
+sola, dove qualcuno aspetta una risposta.
+
+Con un amico (affinità di livello 2) i tempi si accorciano. «Volentieri»
+moltiplica l'utile per 1,5, «mai» lo azzera. Una chiacchiera fra spettatori non
+ha un tipo, quindi non si pesa: per dire una cosa sua c'è il momento «il discorso
+scorre». Con chi sta già parlando con lui non conta il tempo ma quante battute
+sono andate: a ogni giro il disturbo cresce, e a un certo punto smette.
+
+Delle ultime trenta scelte resta il motivo, senza la riga e senza il
+nome di chi l'ha scritta.
+
+Le frasi pronte escono **a turno** (`src/ai/turno.js`): quella detta meno di
+recente. Il nomignolo a un amico esce quando lo si rivede dopo sei ore, il nome
+davanti a una risposta quando la chat corre. Restano col caso due cose che non
+sono scelte: quanto ci mette a scrivere una riga, e l'orario dei giochi
+automatici, che lo streamer vuole proprio a sorpresa.
 
 ## Il difetto che questo documento chiude
 
@@ -69,17 +115,16 @@ salvava, stava zitto. Ora la verità è una: **0**, e comincia quando lo alzi.
 
 La decisione è ora in due funzioni senza dadi dentro: `momenti.js` riconosce
 l'occasione dalla chat, `spontanea.js` decide se coglierla e cosa dire (dose,
-riposi, diretta, mai due uguali di fila) — il caso le arriva da fuori, quindi si
-prova. Il bot le chiama ogni quindici secondi e basta.
+riposi, diretta, mai due uguali di fila). Il bot le chiama ogni quindici secondi e basta.
 
 ## Perché il registro
 
 Senza «Cosa ha detto da solo», l'unico modo di giudicare la dose era stare in
 chat a guardare. Il manuale suggeriva il rapporto fra messaggi del bot e messaggi
 della chat, ma quel numero mette insieme le risposte (chieste) e le iniziative
-(sue): la dose riguarda solo le seconde. Il registro è **di seduta** — da quando
-il bot è acceso — e il pannello lo dice; quello che ha detto resta comunque nella
-memoria della chat.
+(sue): la dose riguarda solo le seconde. Il registro resta dopo un riavvio, con i riposi
+e i motivi delle scelte (`src/features/memoria-voce.js`, docs/RIAVVIO.md); lo
+streamer lo svuota dal pannello.
 
 ## Il cervello privato non è qui
 

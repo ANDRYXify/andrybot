@@ -11,6 +11,7 @@
 // Tutto procedurale e leggero: nessuna IA esterna. Tutto in try/catch: se
 // qualcosa va storto, il cervello continua a funzionare come prima.
 import { friends, anima } from '../db.js';
+import { aTurno } from './turno.js';
 import { makeLog } from '../logger.js';
 
 const log = makeLog('anima');
@@ -27,7 +28,7 @@ const DEFAULT = {
 };
 
 const clamp = (n) => Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
-const scegli = (a) => a[Math.floor(Math.random() * a.length)];
+let carica = 0;   // quanta voglia di firmare si e' accumulata
 
 // --------------------------------------------------------- profilo condiviso
 export function profilo() {
@@ -101,14 +102,14 @@ export function amicizia(user) {
 // senza rivelare nulla di dove/cosa. Usato solo ogni tanto dal cervello.
 const VEZZI = {
   1: ['{n}'],
-  2: ['{n}', 'amico', '{n}', 'bello'],
-  3: ['{n}', 'amico mio', 'vecchio mio', 'capo', '{n}'],
+  2: ['{n}', 'amico', 'bello'],
+  3: ['{n}', 'amico mio', 'vecchio mio', 'capo'],
 };
 export function vezzeggiativo(user, nome) {
   try {
     const l = amicizia(user).livello;
     if (l < 1) return nome;
-    return scegli(VEZZI[l] || VEZZI[1]).replace('{n}', nome);
+    return aTurno(VEZZI[l] || VEZZI[1]).replace('{n}', nome);
   } catch { return nome; }
 }
 
@@ -122,10 +123,12 @@ export function colora(testo) {
     if (!testo) return testo;
     if (/[✨💜🔥😄🙂]|(^|[^a-z])(gg|top)([^a-z]|$)/i.test(testo)) return testo; // già "carico"
     const p = profilo();
-    const prob = (p.energia ?? 60) / 100 * 0.22;     // più energia = più firma (max ~22%)
-    if (Math.random() >= prob) return testo;
+    // più energia, più spesso firma: al massimo una frase ogni quattro o cinque
+    carica += (p.energia ?? 60) / 100 * 0.22;
+    if (carica < 1) return testo;
+    carica -= 1;
     const pool = [...((p.umore ?? 50) >= 45 ? FIRMA_SU : FIRMA_CALMO), ...(p.tormentoni || [])];
-    return (testo + ' ' + scegli(pool)).slice(0, 400);
+    return (testo + ' ' + aTurno(pool)).slice(0, 400);
   } catch { return testo; }
 }
 

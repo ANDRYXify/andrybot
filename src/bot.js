@@ -59,6 +59,7 @@ import * as gamesbridge from './features/gamesbridge.js';
 import * as quotes from './features/quotes.js';
 import * as battute from './features/battute.js';
 import * as spontanea from './features/spontanea.js';
+import { MemoriaVoce, pulita, riposato, daRiposato } from './features/memoria-voce.js';
 import { Momenti } from './features/momenti.js';
 import * as motoreBattute from './features/battute-motore.js';
 import * as model from './ai/model.js';
@@ -335,9 +336,12 @@ export class BotManager {
     // riga immediata, e riavvii frequenti diventavano una raffica.
     this._nato = Date.now();
     this._ultimaSpontanea = new Map();   // login → ts dell'ultima volta che ha parlato da solo
+    // Come sopra, ma non va avanti coi riposi: da qui si contano le righe degli altri.
+    this._ultimaSua = new Map();
+    this._memoriaVoce = new MemoriaVoce();
     this._ultimaPromo = new Map();       // login → ts dell'ultimo promemoria dei link
     this._ultimaBattuta = new Map();     // login → ts dell'ultima battuta di sua iniziativa
-    this._spontanee = new Map();         // login → [{ ts, tipo, testo }] di seduta
+    this._spontanee = new Map();         // login → [{ ts, tipo, testo }]
     this._ultimoTipo = new Map();        // login → cosa ha detto da solo l'ultima volta (mai due uguali di fila)
     this._momenti = new Momenti();       // i momenti buoni per parlare, riconosciuti dalla chat
     this._momentiTimer = null;
@@ -483,7 +487,9 @@ export class BotManager {
     this._animaTimer = setInterval(() => this._battitoAnima(), 3 * 60_000);
     // I momenti per parlare da solo si guardano ogni quindici secondi: una
     // domanda rimasta sola va colta in un minuto, non in tre.
+    this._ricordaVoce();
     this._momentiTimer = setInterval(() => this._valutaMomenti(), 15_000);
+    this._voceTimer = setInterval(() => this._salvaVoce(), 60_000);
     // VIP: rimozione automatica degli scaduti + premi periodici (settimanale/mensile)
     this._vipTimer = setInterval(() => vip.controllaScadenze(this.helix).catch(() => {}), 5 * 60_000);
     this._premiTimer = setInterval(() => this._controllaPremi(), 60 * 60_000);
@@ -619,6 +625,8 @@ export class BotManager {
     clearInterval(this._syncTimer);
     clearInterval(this._animaTimer);
     clearInterval(this._momentiTimer);
+    clearInterval(this._voceTimer);
+    this._salvaVoce();
     clearInterval(this._vipTimer);
     clearInterval(this._premiTimer);
     clearInterval(this._negozioTimer);
@@ -727,6 +735,44 @@ export class BotManager {
   }
 
   spontanee(channel) { return spontanea.elenco(this._spontanee, channel); }
+  // Le volte che ha pesato se rispondere a chi non lo chiamava, e com'e' finita.
+  scelte(channel) { return this.brain?.scelte?.(channel) || []; }
+
+  // LA VOCE NON RIPARTE DA ZERO (features/memoria-voce.js): i riposi, il
+  // registro e i motivi si scrivono ogni minuto e allo spegnimento, e si
+  // rileggono all'avvio prima che il bot possa parlare.
+  _mettiVoce(login, v) {
+    const ora = Date.now();
+    const riposi = { spontanea: this._ultimaSpontanea, battuta: this._ultimaBattuta, promo: this._ultimaPromo };
+    for (const [k, m] of Object.entries(riposi)) m.set(login, daRiposato(v.riposi[k] ?? 0, ora));
+    this._ultimaSua.set(login, v.sua || ora);
+    this._ultimoTipo.set(login, v.tipo);
+    this._spontanee.set(login, v.dette);
+    this.brain?.ricorda?.(login, v);
+  }
+
+  _ricordaVoce() {
+    try { for (const [login, v] of Object.entries(this._memoriaVoce.leggi())) this._mettiVoce(login, v); }
+    catch (e) { log.error('memoria della voce:', e?.message || e); }
+  }
+
+  _salvaVoce() {
+    try {
+      const ora = Date.now();
+      for (const login of this.units.keys()) {
+        const riposi = { spontanea: riposato(this._ultimaSpontanea.get(login), ora), battuta: riposato(this._ultimaBattuta.get(login), ora), promo: riposato(this._ultimaPromo.get(login), ora) };
+        this._memoriaVoce.scrivi(login, pulita({ ...this.brain?.memoria?.(login), riposi, sua: this._ultimaSua.get(login), tipo: this._ultimoTipo.get(login), dette: this._spontanee.get(login) }));
+      }
+      this._memoriaVoce.scriviTurno();
+    } catch (e) { log.error('memoria della voce:', e?.message || e); }
+  }
+
+  // Lo streamer la vuole via: registri vuoti, e i riposi ricominciano da adesso,
+  // cosi' non parla solo perche' ha dimenticato.
+  scordaVoce(login) {
+    this._mettiVoce(login, { ...pulita({}), risposta: Date.now() });
+    this._memoriaVoce.scorda(login);
+  }
 
   // Battito dell'anima: l'umore "respira" (torna piano alla calma) e, se lo
   // streamer lascia la proattività accesa, ogni tanto il bot dice qualcosa di
@@ -790,14 +836,15 @@ export class BotManager {
           ultimoTipo: this._ultimoTipo.get(login) || '',
           promoAccesa: s.settings?.promoSocial !== false,
           battutaPronta,
-          caso: { jitter: Math.random(), scelta: Math.random() },
+          righe: memory.righeDopo(login, spontanea.ultimoNoto(this._ultimaSua, login, this._nato)),
         });
         if (!scelta.tipo) continue;
         // Il riposo si segna QUI, quando si decide, non quando la riga esce: una
         // cosa chiesta al cervello arriva dopo, e nel frattempo un altro giro non
         // deve poterne decidere una seconda.
         this._ultimaSpontanea.set(login, ora);
-        this._ultimoTipo.set(login, scelta.tipo);
+        this._ultimaSua.set(login, ora);
+        if (spontanea.GIRO.includes(scelta.tipo)) this._ultimoTipo.set(login, scelta.tipo);
         this._momenti.segna(login, scelta.momento.tipo, ora);
         this._eseguiMomento(login, s, scelta, ora);
       }

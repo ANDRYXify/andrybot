@@ -51,6 +51,7 @@ import { spazioCartella, inMega } from '../features/spazio.js';
 import { creaArchivio, eNomeArchivio } from '../features/archivio.js';
 import { creaMediaEffetti } from '../features/media-effetti.js';
 import * as spontanea from '../features/spontanea.js';
+import { normMotivi } from '../ai/convenienza.js';
 import { paginaManuale, paginaIndiceManuali, aiutiPerScheda } from './manuali.js';
 import { conOccasione, normOccasioni, accendi as accendiOccasione } from '../features/occasioni.js';
 import * as cancello from '../features/tg-cancello.js';
@@ -8250,6 +8251,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       if (!Number.isFinite(n)) return res.status(400).json({ errore: 'spontaneita non valida' });
       out.spontaneita = Math.min(0.5, Math.max(0, n));
     }
+    if (b.motivi !== undefined) out.motivi = normMotivi(b.motivi);   // quando nessuno lo chiama (ai/convenienza.js)
     if (b.rispostaMenzioni !== undefined) out.rispostaMenzioni = !!b.rispostaMenzioni;
     // «fammi comparire fra le dirette sulla home»: e' un si' che si dice, e si
     // toglie. Di serie non c'e', quindi nessuno finisce in vetrina per distrazione.
@@ -9403,13 +9405,18 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     res.json({ ok: !!p });
   }));
 
+  app.delete('/api/streamer/autonomia', requireLogin, wrap(async (req, res) => {
+    manager.scordaVoce?.(currentUser(req).login);
+    res.json({ ok: true });
+  }));
+
   // COSA HA DETTO DA SOLO. Il registro delle righe dette di sua iniziativa
-  // (promemoria dei link, battute, cose sue, manche) da quando il bot e' acceso:
+  // (promemoria dei link, battute, cose sue, manche), che resta dopo un riavvio:
   // e' l'unico modo di giudicare la dose senza stare in chat a guardare.
   app.get('/api/streamer/autonomia', requireLogin, wrap(async (req, res) => {
     const login = currentUser(req).login;
     res.set('Cache-Control', 'private, no-store');
-    res.json({ voci: manager.spontanee?.(login) || [], tetti: { fraDueMs: spontanea.SPONTANEA_MIN_MS, promoMs: spontanea.PROMO_MIN_MS } });
+    res.json({ voci: manager.spontanee?.(login) || [], scelte: manager.scelte?.(login) || [], tetti: { fraDueMs: spontanea.SPONTANEA_MIN_MS, promoMs: spontanea.PROMO_MIN_MS } });
   }));
 
   app.get('/api/streamer/overlay-url', requireLogin, wrap(async (req, res) => {

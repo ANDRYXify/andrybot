@@ -223,6 +223,7 @@ function impostazioni() {
     battuteAuto: s.battuteAuto !== false,
     spontaneita: typeof s.spontaneita === 'number' ? s.spontaneita : 0,
     rispostaMenzioni: s.rispostaMenzioni !== false,
+    motivi: (s.motivi && typeof s.motivi === 'object') ? s.motivi : {},
     modalita: s.modalita === 'live' ? 'live' : 'sempre',
     iaLocale: s.iaLocale !== false,
     proattivo: s.proattivo !== false,
@@ -13143,7 +13144,12 @@ function pannelloPersonalita() {
 
       <label class="campo" for="rng-spontaneita">${L('Chat autonoma:', 'Autonomous chatting:', 'Chat autónomo:')} <span id="val-spontaneita">${perc}%</span></label>
       <input type="range" id="rng-spontaneita" min="0" max="50" step="1" value="${perc}">
-      <p class="suggerimento">${L('Quanto partecipa da sola alla conversazione, come una persona. 0 = solo se la chiami; alto = molto chiacchierona.', 'How much it joins the conversation on its own, like a person. 0 = only when called; high = very chatty.', 'Cuánto participa por sí solo en la conversación, como una persona. 0 = solo si lo llamas; alto = muy hablador.')}</p>
+      <p class="suggerimento">${L('Quanto partecipa da solo alla conversazione, come una persona. È una quota della chat: a 5% aspetta almeno 20 righe vostre fra una sua e l’altra, a 50% almeno 2. A 0 parla solo se lo chiami.', 'How much it joins the conversation on its own, like a person. It is a share of your chat: at 5% it waits for at least 20 lines from you between its own, at 50% at least 2. At 0 it only speaks when called.', 'Cuánto participa por sí solo en la conversación, como una persona. Es una cuota del chat: al 5% espera al menos 20 líneas vuestras entre una suya y otra, al 50% al menos 2. A 0 solo habla si lo llamas.')}</p>
+
+      <p class="campo">${L('Quando nessuno lo chiama, si fa avanti per', 'When nobody calls it, it steps in for', 'Cuando nadie lo llama, interviene por')}</p>
+      <div class="griglia-classifiche">${motiviBot().map(([k, nome]) => `<div><label class="campo" for="sel-motivo-${k}">${nome}</label>
+      <select id="sel-motivo-${k}">${[['mai', L('Mai', 'Never', 'Nunca')], ['normale', L('Normale', 'Normal', 'Normal')], ['volentieri', L('Volentieri', 'Gladly', 'Con gusto')]].map(([v, t]) => `<option value="${v}" ${(s.motivi[k] || 'normale') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`).join('')}</div>
+      <p class="suggerimento">${L('Pesa quanto serve la risposta, quanto rischia di sbagliare e da quanto non parla. Se non ne vale la pena, tace. Sulle chiacchiere fra di voi non risponde mai.', 'It weighs how useful the answer is, how likely it is to be wrong and how long it has been quiet. If it is not worth it, it stays quiet. It never replies to small talk between viewers.', 'Sopesa cuánto sirve la respuesta, cuánto riesgo hay de equivocarse y cuánto lleva callado. Si no vale la pena, calla. Nunca responde a la charla entre vosotros.')}</p>
 
       <div class="riga-check">
         <input type="checkbox" id="chk-menzioni" ${s.rispostaMenzioni ? 'checked' : ''}>
@@ -13162,7 +13168,14 @@ function pannelloPersonalita() {
       <div class="spazio-sopra">
         <p class="campo">${L('Cosa ha detto da solo', 'What it said on its own', 'Qué ha dicho por su cuenta')}</p>
         <ul class="lista-voci" id="lista-spontanee">${attesaHtml('li')}</ul>
-        <p class="suggerimento">${L('Le ultime volte che ha parlato senza che nessuno lo chiamasse, da quando il bot è acceso: con l’ora e il motivo. È qui che vedi se la dose è quella giusta.', 'The last times it spoke without being called, since the bot was started: with time and reason. This is where you see whether the dose is right.', 'Las últimas veces que habló sin que nadie lo llamara, desde que el bot está encendido: con la hora y el motivo. Aquí ves si la dosis es la correcta.')}</p>
+        <p class="suggerimento">${L('Le ultime volte che ha parlato senza che nessuno lo chiamasse, con l’ora e il motivo. È qui che vedi se la dose è quella giusta.', 'The last times it spoke without being called, with time and reason. This is where you see whether the dose is right.', 'Las últimas veces que habló sin que nadie lo llamara, con la hora y el motivo. Aquí ves si la dosis es la correcta.')}</p>
+      </div>
+
+      <div class="spazio-sopra">
+        <p class="campo">${L('Perché ha risposto o taciuto', 'Why it replied or stayed quiet', 'Por qué respondió o calló')}</p>
+        <ul class="lista-voci" id="lista-scelte">${attesaHtml('li')}</ul>
+        <p class="suggerimento">${L('Le ultime volte che ha valutato una riga che non lo chiamava. Se lo ricorda anche dopo un riavvio. Qui non compare chi ha scritto né cosa.', 'The last times it weighed a line that was not calling it. It remembers them even after a restart. Who wrote and what they wrote is not shown.', 'Las últimas veces que valoró una línea que no lo llamaba. Las recuerda incluso tras un reinicio. No aparece quién escribió ni qué.')}</p>
+        <button type="button" class="btn secondario" id="btn-scorda-voce">${L('Svuota questi due elenchi', 'Clear these two lists', 'Vaciar estas dos listas')}</button>
       </div>
 
       <div class="riga-check spazio-sopra">
@@ -13530,13 +13543,34 @@ async function salvaFrasiBot() {
   await caricaFrasiBot();
 }
 
+const motiviBot = () => [
+  ['domande', L('Una domanda', 'A question', 'Una pregunta')],
+  ['filo', L('Chi continua a parlare con lui', 'Someone still talking to it', 'Quien sigue hablando con él')],
+  ['saluti', L('Un saluto o un grazie', 'A greeting or a thank you', 'Un saludo o un gracias')],
+  ['emozioni', L('Chi dice come si sente', 'Someone saying how they feel', 'Quien dice cómo se siente')],
+];
+function disegnaScelte(scelte) {
+  const ul = document.getElementById('lista-scelte');
+  if (!ul) return;
+  if (!scelte.length) { ul.innerHTML = `<li class="vuoto">${L('Niente, finora: con la chat autonoma a 0 non valuta nulla.', 'Nothing yet: with autonomous chatting at 0 it weighs nothing.', 'Nada, por ahora: con el chat autónomo a 0 no valora nada.')}</li>`; return; }
+  const TIPO = { sa: L('domanda che sa', 'question it can answer', 'pregunta que sabe'), nonsa: L('domanda che non sa', 'question it cannot answer', 'pregunta que no sabe'), filo: L('discorso aperto con lui', 'ongoing talk with it', 'charla abierta con él'), saluto: L('saluto o grazie', 'greeting or thanks', 'saludo o gracias'), emozione: L('qualcuno dice come si sente', 'someone says how they feel', 'alguien dice cómo se siente') };
+  const PERCHE = { vale: L('Si è fatto avanti: ne valeva la pena.', 'It stepped in: it was worth it.', 'Intervino: valía la pena.'), vuota: L('Ha taciuto: dall’ultima sua riga avete scritto troppo poco.', 'It stayed quiet: you have written too little since its last line.', 'Calló: desde su última línea habéis escrito muy poco.'), presto: L('Ha taciuto: aveva parlato da poco.', 'It stayed quiet: it had spoken recently.', 'Calló: había hablado hace poco.'), poco: L('Ha taciuto: il disturbo superava l’utile.', 'It stayed quiet: more bother than help.', 'Calló: molestaba más de lo que ayudaba.'), mai: L('Ha taciuto: gliel’hai chiesto tu, qui sopra.', 'It stayed quiet: you asked it to, above.', 'Calló: se lo pediste tú, aquí arriba.') };
+  ul.innerHTML = scelte.slice(0, 10).map((v) => `<li>
+      <div class="testo-voce">
+        <div class="domanda"><span class="badge${v.parla ? ' verde' : ''}">${esc(TIPO[v.tipo] || v.tipo)}</span> <span class="meta">${esc(new Date(v.ts).toLocaleTimeString(localePannello(), { hour: '2-digit', minute: '2-digit' }))}</span></div>
+        <div class="meta">${esc(PERCHE[v.perche] || '')}</div>
+      </div>
+    </li>`).join('');
+}
+
 async function caricaSpontanee() {
   const ul = document.getElementById('lista-spontanee');
   if (!ul) return;
   let d;
-  try { d = await api('/api/streamer/autonomia'); } catch { ul.innerHTML = ''; return; }
+  try { d = await api('/api/streamer/autonomia'); } catch { ul.innerHTML = ''; disegnaScelte([]); return; }
+  disegnaScelte(Array.isArray(d?.scelte) ? d.scelte : []);
   const voci = Array.isArray(d?.voci) ? d.voci : [];
-  if (!voci.length) { ul.innerHTML = `<li class="vuoto">${L('Niente, finora: da quando è acceso non ha ancora parlato di sua iniziativa.', 'Nothing yet: since it was started it has not spoken on its own.', 'Nada, por ahora: desde que está encendido no ha hablado por iniciativa propia.')}</li>`; return; }
+  if (!voci.length) { ul.innerHTML = `<li class="vuoto">${L('Niente, finora: non ha ancora parlato di sua iniziativa.', 'Nothing yet: it has not spoken on its own.', 'Nada, por ahora: no ha hablado por iniciativa propia.')}</li>`; return; }
   const TIPO = { promo: L('promemoria dei link', 'link reminder', 'recordatorio de enlaces'), battuta: L('battuta', 'joke', 'broma'), iniziativa: L('una cosa sua', 'its own remark', 'una cosa suya'), manche: L('manche', 'round', 'ronda'), boss: L('boss arrivato da solo', 'boss that came on its own', 'jefe llegado solo'), arena: L('arena aperta da sola', 'arena opened on its own', 'arena abierta sola'), catena: L('catena di parole partita da sola', 'word chain started on its own', 'cadena de palabras empezada sola'), conta: L('conta partita da sola', 'count started on its own', 'cuenta empezada sola'), corsa: L('corsa partita da sola', 'race started on its own', 'carrera empezada sola'), domanda: L('risposta a una domanda rimasta sola', 'answer to an unanswered question', 'respuesta a una pregunta sin respuesta'), rilancio: L('rilancio a chat ferma', 'restart after silence', 'relanzamiento con el chat parado'), hype: L('sull’onda della chat', 'riding the chat wave', 'con la ola del chat') };
   const lingua = localePannello();
   ul.innerHTML = voci.map((v) => `<li>
@@ -38617,6 +38651,7 @@ function attivaPiattaforma() {
       genere: document.getElementById('sel-genere').value,
       carattere: document.getElementById('inp-carattere').value,
       spontaneita: Number(document.getElementById('rng-spontaneita').value) / 100,
+      motivi: Object.fromEntries(motiviBot().map(([k]) => [k, document.getElementById(`sel-motivo-${k}`).value])),
       rispostaMenzioni: document.getElementById('chk-menzioni').checked,
       proattivo: document.getElementById('chk-proattivo').checked,
       proattivoSoloLive: document.getElementById('chk-proattivo-live').checked,
@@ -40073,6 +40108,11 @@ function attivaPiattaforma() {
     await salvaImpostazioni({ arrivi: { pausa } }, L('Salvato', 'Saved', 'Guardado'));
   }));
 
+  document.getElementById('btn-scorda-voce')?.addEventListener('click', () => conErrore(async () => {
+    await api('/api/streamer/autonomia', { method: 'DELETE' });
+    caricaSpontanee();
+    toast(L('Elenchi svuotati ✓', 'Lists cleared ✓', 'Listas vaciadas ✓'));
+  }));
   document.getElementById('rng-spontaneita')?.addEventListener('input', (ev) => {
     document.getElementById('val-spontaneita').textContent = ev.target.value + '%';
   });

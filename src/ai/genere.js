@@ -27,6 +27,8 @@
 // non finisce mai il marcatore. Applicarlo due volte non fa danno, perche' dopo
 // la prima passata di marcatori non ne restano.
 
+import { aTurno } from './turno.js';
+
 export const GENERI = ['neutro', 'femminile', 'maschile'];
 export const GENERE_PREDEFINITO = 'neutro';
 
@@ -52,15 +54,15 @@ export function accorda(testo, genere) {
   return String(testo ?? '').replace(MARCATORE, (_, m, fm) => (f ? fm : m));
 }
 
-// Sceglie da un gruppo rispettando il genere. Con 'neutro' guarda prima le
+// Sceglie da un gruppo rispettando il genere: a turno, o con la sorte di chi chiama. Con 'neutro' guarda prima le
 // frasi che non dichiarano niente.
-export function scegliAccordando(gruppo, genere, sorte = Math.random) {
+export function scegliAccordando(gruppo, genere, sorte = null) {
   const tutte = (Array.isArray(gruppo) ? gruppo : []).filter((x) => typeof x === 'string');
   if (!tutte.length) return '';
   const g = normalizza(genere);
   const mute = g === 'neutro' ? tutte.filter((t) => !dichiaraGenere(t)) : [];
   const fra = mute.length ? mute : tutte;
-  return accorda(fra[Math.floor(sorte() * fra.length)], g);
+  return accorda(sorte ? fra[Math.floor(sorte() * fra.length)] : aTurno(fra), g);
 }
 
 // La riga da dare al modello, che altrimenti sceglie da se' ogni volta.

@@ -232,9 +232,18 @@ test('il respiro delle chiacchiere spontanee resta dov\'era', async () => {
   const base = { channel: 'c-spont', botLogin: 'c-spont', streamer, isSelf: false };
   b._ultimaRisposta.set('c-spont', Date.now());
   // senza menzione, il freno lungo vale ancora: e' li' per non allagare la chat
-  let parlato = false;
-  for (let i = 0; i < 50; i++) if (b.shouldReply({ ...base, user: 'x', text: 'che bella giornata oggi' })) parlato = true;
-  assert.equal(parlato, false, 'senza chiamarlo, il respiro lungo resta');
+  const chiede = { ...base, user: 'x', text: 'a che gioco stai giocando?' };
+  assert.equal(b.shouldReply(chiede), false, 'senza chiamarlo, il respiro lungo resta');
+  b._ultimaRisposta.set('c-spont', Date.now() - 60 * 60_000);
+  assert.equal(b.shouldReply(chiede), false, 'un\'ora dopo, ma nessun altro ha scritto: sarebbe un monologo');
+  const { memory } = await import('../../src/db.js');
+  memory.logMessage('c-spont', 'x', 'x', 'che bella serata', false);
+  memory.logMessage('c-spont', 'y', 'y', '!punti', false);
+  assert.equal(b.shouldReply(chiede), false, 'un comando non e\' chat');
+  memory.logMessage('c-spont', 'y', 'y', 'a che gioco stai giocando?', false);
+  assert.equal(b.shouldReply(chiede), true, 'alla seconda riga la chat c\'e\', e a una cosa che sa risponde');
+  assert.deepEqual(b.scelte('c-spont').map((s) => [s.parla, s.tipo, s.perche]), [[true, 'sa', 'vale'], [false, 'sa', 'vuota'], [false, 'sa', 'vuota']], 'e il motivo resta, senza chi ha scritto cosa');
+  assert.deepEqual(Object.keys(b.scelte('c-spont')[0]).sort(), ['parla', 'perche', 'tipo', 'ts']);
 });
 
 test('l\'interruttore delle battute autonome non mente', () => {

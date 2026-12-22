@@ -1,7 +1,7 @@
 // © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
 // Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
-// SE E COSA DIRE: la decisione e' una funzione senza dadi dentro, e qui si prova
-// con il caso in mano.
+// SE E COSA DIRE: la decisione e' una funzione senza dadi dentro, e qui si
+// prova.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scegliMomento, intervalloDose, registra, elenco, ultimoNoto, vietato, riposaOra, FLOOR_MS, FLOOR_DOMANDA_MS, PROMO_MIN_MS, DOSE_MAX, REGISTRO_MAX, INTERVALLO_MAX_MS } from '../../src/features/spontanea.js';
@@ -10,7 +10,7 @@ const ORA = 1_760_000_000_000;
 const M = 60_000;
 const flusso = { tipo: 'flusso', dati: {}, spunto: '' };
 const domanda = { tipo: 'domanda', dati: { user: 'bruno', testo: 'che pc?' }, spunto: 'x' };
-const base = { ora: ORA, dose: 0.5, live: true, soloLive: false, momenti: [flusso], ultimaSpontanea: 0, ultimaPromo: 0, ultimoTipo: '', promoAccesa: true, battutaPronta: false, caso: { jitter: 0.5, scelta: 0 } };
+const base = { ora: ORA, dose: 0.5, live: true, soloLive: false, momenti: [flusso], ultimaSpontanea: 0, ultimaPromo: 0, ultimoTipo: '', promoAccesa: true, battutaPronta: false };
 
 test('l\'intervallo dalla dose e\' il ritmo medio della vecchia moneta, dichiarato', () => {
   assert.equal(intervalloDose(0.5), 15 * M, 'a 50%: una probabilita\' di 0,2 ogni tre minuti fa una riga ogni quindici');
@@ -50,23 +50,36 @@ test('esplosione e rilancio non aspettano l\'intervallo della dose, ma il pavime
   assert.equal(scegliMomento({ ...base, momenti: [{ tipo: 'rilancio', dati: {}, spunto: '' }, hype] }).tipo, 'hype', 'l\'esplosione conta piu\' del silenzio');
 });
 
-test('a discorso che scorre si aspetta l\'intervallo della dose, con un po\' di gioco', () => {
+const flussoA = (ritmo) => ({ ...flusso, dati: { ritmo } });
+
+test('a discorso che scorre si aspetta l\'intervallo della dose: meno se la chat corre, di piu\' se e\' lenta', () => {
   const int = intervalloDose(0.5);
-  assert.equal(scegliMomento({ ...base, ultimaSpontanea: ORA - int * 0.75, caso: { jitter: 0, scelta: 0 } }).tipo, 'iniziativa', 'col gioco al minimo basta il 75%');
-  assert.equal(scegliMomento({ ...base, ultimaSpontanea: ORA - int * 0.75, caso: { jitter: 1, scelta: 0 } }).tipo, null, 'col gioco al massimo serve il 125%');
-  assert.equal(scegliMomento({ ...base, ultimaSpontanea: ORA - int * 1.25, caso: { jitter: 1, scelta: 0 } }).tipo, 'iniziativa');
+  const dopo = (quota, ritmo) => scegliMomento({ ...base, momenti: [flussoA(ritmo)], ultimaSpontanea: ORA - int * quota }).tipo;
+  assert.equal(dopo(0.75, 10), 'iniziativa', 'dieci righe al minuto: basta il 75%');
+  assert.equal(dopo(0.75, 1), null, 'una riga al minuto: il 75% non basta');
+  assert.equal(dopo(1.24, 1), null);
+  assert.equal(dopo(1.25, 1), 'iniziativa', 'serve il 125%');
+  assert.equal(dopo(0.74, 500), null, 'e sotto il 75% non si scende, per quanto corra');
 });
 
-test('mai due di fila dello stesso genere, e la promo solo in diretta e ogni tre quarti d\'ora', () => {
+test('si va a turno, mai due di fila dello stesso genere, e la promo solo in diretta e ogni tre quarti d\'ora', () => {
   const pronto = { ...base, ultimaSpontanea: 0, battutaPronta: true };
-  assert.equal(scegliMomento({ ...pronto, ultimoTipo: 'iniziativa', caso: { jitter: 0, scelta: 0 } }).tipo, 'battuta', 'dopo una cosa sua non un\'altra cosa sua');
-  assert.equal(scegliMomento({ ...pronto, ultimoTipo: 'battuta', caso: { jitter: 0, scelta: 0 } }).tipo, 'iniziativa');
-  assert.equal(scegliMomento({ ...pronto, ultimoTipo: '', caso: { jitter: 0, scelta: 0.99 } }).tipo, 'promo', 'la promo e\' l\'ultima delle scelte');
-  assert.equal(scegliMomento({ ...pronto, live: false, caso: { jitter: 0, scelta: 0.99 } }).tipo, 'battuta', 'a canale spento niente promo');
-  assert.equal(scegliMomento({ ...pronto, promoAccesa: false, caso: { jitter: 0, scelta: 0.99 } }).tipo, 'battuta');
-  assert.equal(scegliMomento({ ...pronto, ultimaPromo: ORA - PROMO_MIN_MS + 1, caso: { jitter: 0, scelta: 0.99 } }).tipo, 'battuta', 'riposa tre quarti d\'ora');
-  assert.equal(scegliMomento({ ...pronto, ultimaPromo: ORA - PROMO_MIN_MS, caso: { jitter: 0, scelta: 0.99 } }).tipo, 'promo');
-  assert.equal(scegliMomento({ ...base, battutaPronta: false, promoAccesa: false, ultimoTipo: 'iniziativa' }).tipo, 'iniziativa', 'se c\'e\' una scelta sola, quella');
+  const giro = (o, n = 6) => { const out = []; let ultimoTipo = ''; for (let i = 0; i < n; i++) { ultimoTipo = scegliMomento({ ...pronto, ...o, ultimoTipo }).tipo; out.push(ultimoTipo); } return out.join(' '); };
+  assert.equal(giro({}), 'iniziativa battuta promo iniziativa battuta promo');
+  assert.equal(giro({ live: false }, 4), 'iniziativa battuta iniziativa battuta', 'a canale spento niente promo');
+  assert.equal(giro({ promoAccesa: false }, 4), 'iniziativa battuta iniziativa battuta');
+  assert.equal(giro({ ultimaPromo: ORA - PROMO_MIN_MS + 1 }, 4), 'iniziativa battuta iniziativa battuta', 'riposa tre quarti d\'ora');
+  assert.equal(giro({ ultimaPromo: ORA - PROMO_MIN_MS }, 3), 'iniziativa battuta promo');
+  assert.equal(giro({ battutaPronta: false, promoAccesa: false }, 2), 'iniziativa iniziativa', 'se c\'e\' una scelta sola, quella');
+});
+
+test('il cursore e\' una quota della chat: se gli altri scrivono poco, non parla da solo', () => {
+  const hype = { tipo: 'hype', dati: {}, spunto: '' };
+  for (const m of [flusso, hype, { tipo: 'rilancio', dati: {}, spunto: '' }]) for (const [dose, serve] of [[0.05, 20], [0.1, 10], [0.5, 2]]) {
+    assert.equal(scegliMomento({ ...base, dose, momenti: [m], righe: serve - 1 }).tipo, null, `${m.tipo} a ${dose} con ${serve - 1} righe`);
+    assert.notEqual(scegliMomento({ ...base, dose, momenti: [m], righe: serve }).tipo, null, `${m.tipo} a ${dose} con ${serve} righe`);
+  }
+  assert.equal(scegliMomento({ ...base, dose: 0.05, momenti: [domanda], righe: 1 }).tipo, 'domanda', 'chi aspetta una risposta non aspetta la chat');
 });
 
 test('il registro tiene le ultime trenta, dalla piu\' recente, e non mischia i canali', () => {
@@ -98,19 +111,19 @@ test('un riposo che non c\'e\' in memoria vale dall\'avvio, non dal 1970', () =>
 });
 
 test('appena avviato non parla: il riposo comincia dall\'avvio', () => {
-  const nato = 1_000_000;
+  const nato = 2_000_000;
   const momenti = [{ tipo: 'flusso', spunto: 'la chat scorre' }];
   const subito = scegliMomento({
     ora: nato + 1000, dose: 0.5, live: true, soloLive: false, momenti,
     ultimaSpontanea: ultimoNoto(new Map(), 'andryx', nato),
-    battutaPronta: true, caso: { jitter: 0.5, scelta: 0.5 },
+    battutaPronta: true,
   });
   assert.equal(subito.tipo, null, 'un secondo dopo l\'avvio non deve uscire niente');
 
   // e col conto vecchio (zero) invece usciva subito: e' il difetto che c'era
   const vecchio = scegliMomento({
     ora: nato + 1000, dose: 0.5, live: true, soloLive: false, momenti,
-    ultimaSpontanea: 0, battutaPronta: true, caso: { jitter: 0.5, scelta: 0.5 },
+    ultimaSpontanea: 0, battutaPronta: true,
   });
   assert.notEqual(vecchio.tipo, null, 'con lo zero parlava subito: e\' quello che faceva la raffica');
 });

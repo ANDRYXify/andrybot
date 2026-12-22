@@ -5793,6 +5793,12 @@ export const memory = {
   messagesSince(channel, sinceTs) {
     return db.prepare('SELECT * FROM messages WHERE channel=? AND ts>=? ORDER BY ts').all(channel, sinceTs);
   },
+  // Quante righe hanno scritto gli altri da allora, comandi esclusi. Oltre `max`
+  // non si conta: a chi chiede basta sapere che sono abbastanza.
+  righeDopo(channel, ts, max = 80) {
+    return db.prepare(`SELECT COUNT(*) c FROM (SELECT 1 FROM messages
+      WHERE channel=? AND ts>? AND from_bot=0 AND text NOT LIKE '!%' AND user NOT LIKE '[%' LIMIT ?)`).get(channel, Number(ts) || 0, max).c;
+  },
   messageRate(channel, windowMs = 30000) {   // messaggi al minuto nell'ultima finestra (per rilevare hype)
     const n = db.prepare('SELECT COUNT(*) c FROM messages WHERE channel=? AND ts>=? AND from_bot=0').get(channel, now() - windowMs).c;
     return n * (60000 / windowMs);

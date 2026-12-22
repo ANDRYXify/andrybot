@@ -33,7 +33,8 @@ export default {
       ['«Tono»', '«Scherzoso»', '«Scherzoso», «Amichevole», «Serio»', 'La forma delle frasi: battute e ironia, caloroso e tranquillo, oppure sobrio e diretto.'],
       ['«Carattere»', 'vuoto', '300 caratteri', 'Com\'è fatto il bot, con parole tue: «tagliente e sarcastica, ma mai cattiva». Descrivi com\'è, non cosa deve fare. Vale ovunque parli, prima di ogni regola.'],
       ['«Come parla di sé»', '«Non lo dice»', '«Non lo dice», «Femminile», «Maschile»', 'Il genere con cui parla di sé: «sono apparsa» o «sono apparso». Con «Non lo dice» gira la frase per non doverlo dire.'],
-      ['«Chat autonoma»', '5%', 'da 0 a 50%', 'Quanto partecipa da solo alla conversazione. A 0% parla solo se lo chiamano.'],
+      ['«Chat autonoma»', '5%', 'da 0 a 50%', 'La sua quota di chat quando nessuno lo chiama: a 5% aspetta almeno 20 righe degli altri fra una sua e l\'altra, a 10% 10, a 50% 2. A 0% parla solo se lo chiamano.'],
+      ['«Quando nessuno lo chiama, si fa avanti per»', '«Normale»', '«Mai», «Normale», «Volentieri»', 'Quattro scelte: una domanda, chi continua a parlare con lui, un saluto o un grazie, chi dice come si sente.'],
       ['«Rispondi quando mi nominano in chat»', 'acceso', '', 'Risponde a chi lo chiama.'],
       ['«Personalità proattiva»', 'acceso', '', 'Ogni tanto si fa vivo da solo, quando c\'è un motivo.'],
       ['«Solo mentre sono in diretta»', 'spento', '', 'Con la spunta parla di sua iniziativa solo a diretta accesa.'],
@@ -50,7 +51,7 @@ export default {
     ] },
 
     { p: [
-      '<strong>La chat autonoma.</strong> Il cursore decide due cose. La prima è quanto spesso il bot risponde a un messaggio che non lo chiama: più è alto, più spesso, e alle domande risponde più volentieri. Fra due risposte di questo tipo passano almeno 45 secondi, 15 se sta continuando a parlare con la stessa persona.',
+      '<strong>La chat autonoma.</strong> Il cursore decide due cose. La prima è quanto facilmente il bot risponde a un messaggio che non lo chiama. Non tira a sorte: pesa quanto serve la risposta, quanto rischia di sbagliare e da quanto non parla, e risponde solo se ne vale la pena. A una domanda che sa risponde con qualunque cursore sopra lo 0%, dopo una pausa: circa 16 minuti a 5%, 7 a 20%, quasi subito a 50%. Un saluto chiede un cursore più alto, o qualcuno che il bot conosce bene. Sulle chiacchiere fra spettatori non risponde mai. In «Perché ha risposto o taciuto» vedi le ultime scelte. Fra due risposte di questo tipo passano almeno 45 secondi, 15 se sta continuando a parlare con la stessa persona.',
       'La seconda è ogni quanto, al massimo, dice una cosa sua mentre il discorso scorre:',
     ] },
     { tabella: [
@@ -79,6 +80,7 @@ export default {
       'Ci sono dei freni che valgono sempre:',
     ] },
     { ul: [
+      'Mai prima che gli altri abbiano scritto abbastanza dall\'ultima sua: 20 righe a 5%, 10 a 10%, 2 a 50%. Una domanda rimasta sola non aspetta le righe.',
       'Mai due volte in 6 minuti. Per rispondere a una domanda rimasta sola bastano 2 minuti.',
       'Se può scegliere, non fa due volte di fila la stessa cosa.',
       'Se hai scritto tu negli ultimi 45 secondi, la chat è tua e il bot aspetta.',
@@ -97,7 +99,7 @@ export default {
     { p: [
       '<strong>Cosa ha detto da solo.</strong> A metà della carta c\'è l\'elenco delle ultime volte che il bot ha parlato senza che nessuno lo chiamasse, con l\'ora, il motivo e il testo. Qui vedi se la dose è giusta senza stare in chat a guardare.',
       'I motivi sono «risposta a una domanda rimasta sola», «sull\'onda della chat», «rilancio a chat ferma», «una cosa sua», «battuta» e «promemoria dei link». Dai giochi arrivano anche «manche» e «boss arrivato da solo».',
-      'L\'elenco tiene le ultime 30 righe da quando il bot è acceso. A ogni riavvio del bot ricomincia vuoto, e si aggiorna quando riapri la scheda. Se è vuoto leggi «Niente, finora: da quando è acceso non ha ancora parlato di sua iniziativa.».',
+      'L\'elenco tiene le ultime 30 righe, anche dopo un riavvio del bot, e si aggiorna quando riapri la scheda. «Svuota questi due elenchi» lo cancella insieme a «Perché ha risposto o taciuto». Se è vuoto leggi «Niente, finora: non ha ancora parlato di sua iniziativa.».',
     ] },
 
     { p: [

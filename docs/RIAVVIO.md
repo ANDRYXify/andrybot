@@ -70,7 +70,7 @@ statoVivo.tutti(chiave, piuVecchieDi)   // per rimettere in piedi i motori all'a
 dimenticato tre settimane fa non va riaperto, va dimenticato. Le righe scadute
 si buttano mentre si leggono.
 
-Le quattro chiavi in uso:
+Le chiavi principali:
 
 - `giveaway` — premio, moltiplicatori, partecipanti coi loro biglietti.
 - `penitenza` — le sfide in corso col loro contatore. Quelle scadute mentre il
@@ -87,6 +87,13 @@ Le quattro chiavi in uso:
   quella dichiarata e tutto il ragionamento sul «ritmo abituale» non entrava mai
   in funzione. L'ultimo istante non si salva: l'intervallo a cavallo di un
   riavvio non vuol dire niente.
+
+- `voce-bot` — quello che il bot sa di sé in un canale: quando ha parlato, il
+  registro di cosa ha detto da solo, i motivi per cui ha risposto o taciuto. Si
+  scrive ogni minuto se è cambiato e allo spegnimento, si rilegge prima che possa
+  parlare, e dopo trenta giorni scade. Niente nomi di spettatori e niente righe
+  loro; con chi stava parlando non si salva. `voce-turno`, una riga sola per
+  tutto il bot, è l'ordine delle frasi pronte, come impronte.
 
 ## Il cancello
 

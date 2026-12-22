@@ -82,7 +82,7 @@ test('il cursore parte dal kit, e un valore che manca e\' zero dappertutto', asy
   assert.match(MAN, new RegExp(`\\['«?Chat autonoma»?', '${kit}%'`), `il manuale dice ${kit}%, il valore del kit`);
   assert.match(APP, /spontaneita: typeof s\.spontaneita === 'number' \? s\.spontaneita : 0,/, 'il pannello mostra 0 a chi non l\'ha');
   const BRAIN = readFileSync(join(RAD, 'src/ai/brain.js'), 'utf8');
-  assert.match(BRAIN, /let p = Number\(settings\.spontaneita\) \|\| 0;/, 'e il cervello legge zero, non un numero suo');
+  assert.match(BRAIN, /const dose = Number\(settings\.spontaneita\) \|\| 0;/, 'e il cervello legge zero, non un numero suo');
   const sp = readFileSync(join(RAD, 'src/features/spontanea.js'), 'utf8');
   assert.match(sp, /Number\(dose\) \|\| 0/, 'e il bot legge «non impostata» come zero');
   // «a zero non guarda nemmeno i momenti» adesso passa da spontanea.vietato, che
@@ -115,6 +115,17 @@ test('cosa ha detto da solo si vede, e solo a chi e\' entrato', () => {
   assert.match(APP, /api\('\/api\/streamer\/autonomia'\)/, 'il pannello la chiede');
   assert.match(APP, /id="lista-spontanee"/, 'e la disegna');
   assert.match(APP, /if \(id === 'personalita'\) \{ caricaGuide\(\); caricaSpontanee\(\);[^}]*\}/, 'quando si apre la scheda');
+});
+
+test('i motivi per farsi avanti: si scelgono, si salvano ripuliti, e il perche\' si vede', async () => {
+  const { MOTIVI, VOGLIE, TIPI } = await import('../../src/ai/convenienza.js');
+  const elenco = APP.slice(APP.indexOf('const motiviBot = () => ['), APP.indexOf('function disegnaScelte('));
+  assert.deepEqual([...elenco.matchAll(/^ {2}\['(\w+)'/gm)].map((m) => m[1]), MOTIVI, 'il pannello offre i motivi che il conto conosce');
+  for (const v of Object.keys(VOGLIE)) assert.ok(APP.includes(`['${v}', L(`), `si puo' scegliere «${v}»`);
+  assert.match(SRV, /if \(b\.motivi !== undefined\) out\.motivi = normMotivi\(b\.motivi\);/);
+  assert.match(SRV, /scelte: manager\.scelte\?\.\(login\) \|\| \[\]/);
+  const disegno = APP.slice(APP.indexOf('function disegnaScelte('), APP.indexOf('async function caricaSpontanee()'));
+  for (const k of [...Object.keys(TIPI), 'vale', 'vuota', 'presto', 'poco', 'mai']) assert.match(disegno, new RegExp(`\\b${k}: L\\(`), `«${k}» ha il suo nome nel pannello`);
 });
 
 test('ogni checkbox della scheda del bot mostra lo stesso default che il codice usa', () => {
