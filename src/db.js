@@ -183,12 +183,12 @@ CREATE INDEX IF NOT EXISTS idx_knowledge ON knowledge(channel, fonte);
 CREATE TABLE IF NOT EXISTS modi_chiesti (       -- come chiedono una cosa, imparato da «intendi…?» (ai/intesa.js)
   channel TEXT NOT NULL,
   firma TEXT NOT NULL,                          -- la frase ridotta all'osso: niente nomi, indirizzi, numeri
-  chiave TEXT NOT NULL,                         -- di cosa parlava
+  argomento TEXT NOT NULL,                      -- di cosa parlava
   comune INTEGER NOT NULL DEFAULT 0,            -- 1: una cosa che hanno tutti, l'unica che puo' valere altrove
   si INTEGER NOT NULL DEFAULT 0,
   no INTEGER NOT NULL DEFAULT 0,
   ts INTEGER NOT NULL,
-  PRIMARY KEY (channel, firma, chiave)
+  PRIMARY KEY (channel, firma, argomento)
 );
 CREATE INDEX IF NOT EXISTS idx_modi_firma ON modi_chiesti(firma, comune);
 
@@ -6671,22 +6671,22 @@ export const modiDiChiedere = {
   // Quelli del canale vincono; dove il canale non ha mai sentito niente vale
   // quello che hanno confermato almeno tre altri.
   leggi(channel, firma) {
-    const out = new Map(db.prepare(`SELECT chiave, SUM(si) si, SUM(no) no FROM modi_chiesti
-      WHERE firma=? AND comune=1 AND channel<>? GROUP BY chiave HAVING SUM(CASE WHEN si>no THEN 1 ELSE 0 END)>=?`)
-      .all(firma, channel, CANALI_PER_TUTTI).filter((r) => r.si > r.no).map((r) => [r.chiave, r]));
-    for (const r of db.prepare('SELECT chiave, si, no FROM modi_chiesti WHERE channel=? AND firma=?').all(channel, firma)) out.set(r.chiave, r);
+    const out = new Map(db.prepare(`SELECT argomento, SUM(si) si, SUM(no) no FROM modi_chiesti
+      WHERE firma=? AND comune=1 AND channel<>? GROUP BY argomento HAVING SUM(CASE WHEN si>no THEN 1 ELSE 0 END)>=?`)
+      .all(firma, channel, CANALI_PER_TUTTI).filter((r) => r.si > r.no).map((r) => [r.argomento, r]));
+    for (const r of db.prepare('SELECT argomento, si, no FROM modi_chiesti WHERE channel=? AND firma=?').all(channel, firma)) out.set(r.argomento, r);
     return out;
   },
   segna(channel, firma, { chiave, comune }, giusto) {
     if (!firma || !chiave) return;
-    db.prepare(`INSERT INTO modi_chiesti (channel, firma, chiave, comune, si, no, ts) VALUES (?,?,?,?,?,?,?)
-      ON CONFLICT(channel, firma, chiave) DO UPDATE SET si=si+excluded.si, no=no+excluded.no, ts=excluded.ts`)
+    db.prepare(`INSERT INTO modi_chiesti (channel, firma, argomento, comune, si, no, ts) VALUES (?,?,?,?,?,?,?)
+      ON CONFLICT(channel, firma, argomento) DO UPDATE SET si=si+excluded.si, no=no+excluded.no, ts=excluded.ts`)
       .run(channel, String(firma).slice(0, 160), String(chiave).slice(0, 160), comune ? 1 : 0, giusto ? 1 : 0, giusto ? 0 : 1, now());
     db.prepare(`DELETE FROM modi_chiesti WHERE channel=? AND rowid NOT IN (
       SELECT rowid FROM modi_chiesti WHERE channel=? ORDER BY ts DESC, rowid DESC LIMIT ?)`).run(channel, channel, MODI_MAX);
   },
   list(channel) {
-    return db.prepare('SELECT rowid id, firma, chiave, si, no, ts FROM modi_chiesti WHERE channel=? AND si>no ORDER BY ts DESC, rowid DESC').all(channel);
+    return db.prepare('SELECT rowid id, firma, argomento chiave, si, no, ts FROM modi_chiesti WHERE channel=? AND si>no ORDER BY ts DESC, rowid DESC').all(channel);
   },
   remove(channel, id) { db.prepare('DELETE FROM modi_chiesti WHERE channel=? AND rowid=?').run(channel, id); },
   clear(channel) { db.prepare('DELETE FROM modi_chiesti WHERE channel=?').run(channel); },
