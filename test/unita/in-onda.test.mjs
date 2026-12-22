@@ -136,5 +136,5 @@ test('parlare e moderare contano, su Twitch e su Kick', () => {
     assert.match(helix, new RegExp(`async ${f}\\([^\\n]*\\) \\{\\n\\s*inOnda\\.segnaLavoro\\(channelLogin\\);`), f);
     assert.match(kick, new RegExp(`${f}: \\([^)]*\\) => \\{ inOnda\\.segnaLavoro\\(canale\\);`), f + ' su Kick');
   }
-  assert.match(bot, /inOnda\.segnaLavoro\(msg\?\.channel\); return dire/, 'la voce delle altre piattaforme');
+  assert.match(bot, /inOnda\.segnaLavoro\(msg\?\.channel\), dire/, 'la voce delle altre piattaforme');
 });

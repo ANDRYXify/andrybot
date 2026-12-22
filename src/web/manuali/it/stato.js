@@ -18,6 +18,22 @@ export default {
       'In tutto il pannello, quando cambi qualcosa in una carta e il suo tasto per salvare non è in vista, in basso compare il riquadro <strong>«Modifiche non salvate»</strong> col nome della carta, e la carta e i campi cambiati hanno il bordo color ambra. Se rimetti a mano com\'era, il riquadro e i segni spariscono. «Mostra» ti porta alla modifica, «Annulla» rimette tutto com\'era. Se cambi scheda con qualcosa da salvare, il pannello ti dice quali carte e quali campi: «Salva ed esci» esce solo se il salvataggio è andato, «Resta qui» ti porta al primo campo cambiato.',
     ] },
 
+    { h3: 'La campanella' },
+    { p: [
+      'In alto a destra, in ogni scheda. Il numero dice quante cose ci sono da guardare. Toccala e si apre il pannello <strong>«Notifiche»</strong>, in ordine di quanto ti riguardano:',
+    ] },
+    { ul: [
+      '<strong>«Aspettano te»</strong>: domande aperte. Il bot che chiede un permesso (rispondi lì, con «Sì, fallo», «Non ancora» o «No»), un acquisto del negozio da consegnare, un walk-on da guardare, qualcuno che chiede di farti da moderatore. Spariscono da sole quando hai risposto.',
+      '<strong>«Da sapere»</strong>: quello che è successo. Il bot che non entra più in chat, Spotify scollegato, un avviso che non è arrivato, un pagamento non riuscito. La stessa cosa che si ripete resta una riga sola, con scritto quante volte, e se si aggiusta da sola se ne va.',
+      '<strong>«Da provare»</strong>: le novità importanti. «Provala» ti porta dove si usano.',
+      'Sotto, chiuse: le piccole cose cambiate, quello che è da sistemare con calma, quelle già lette e le novità di poco fa.',
+    ] },
+    { p: [
+      'Quando chiudi il pannello, quello che hai visto diventa letto. La × toglie una riga, «Togli quelle lette» le toglie tutte. Restano al massimo novanta giorni.',
+      'In fondo, <strong>«Cosa vuoi sapere»</strong>: per ogni genere scegli «Avvisami», «Solo qui, in silenzio» o «No». Lì spegni anche il foglietto che compare in basso quando entri e c\'è qualcosa di nuovo. Pagamenti e account arrivano sempre. Mentre sei in diretta il foglietto non esce.',
+      'Un moderatore vede la campanella del canale, tranne i pagamenti e chi chiede di entrare nella squadra. Scelte e cancellazioni restano al proprietario.',
+    ] },
+
     { h3: 'Stai gestendo il canale di @…' },
     { p: [
       'La vede solo chi è entrato come <strong>moderatore</strong> di un canale altrui, ed è sempre la prima carta. Ti ricorda di chi è il canale che stai toccando.',

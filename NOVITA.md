@@ -46,6 +46,15 @@ comandi diversi da quelli della riga italiana.
 - SocialBot ha una faccina: la nuova icona nel browser, sul telefono e nelle pagine è il robottino del logo, lo stesso dei social.
   en: SocialBot has a face: the new icon in the browser, on your phone and on the pages is the little robot from the logo, the same as on social media.
   es: SocialBot tiene cara: el nuevo icono en el navegador, en el móvil y en las páginas es el robot del logo, el mismo de las redes.
+- [importante] La campanella al posto della finestra delle novità: le notifiche del pannello, prima quello che aspetta te. [vai: stato]
+  en: The bell replaces the news window: the panel’s notifications, what is waiting for you first.
+  es: La campana en lugar de la ventana de novedades: las notificaciones del panel, primero lo que te espera.
+  > C'è una campanella
+  > In alto trovi quello che aspetta una tua risposta, quello che non va nel canale e le novità da provare, in quest'ordine. Scegli tu cosa ti avvisa, e mentre sei in diretta non esce niente.
+  en> There is a bell now
+  en> At the top you find what is waiting for your answer, what is not working in your channel and the news worth trying, in this order. You choose what alerts you, and while you are live nothing pops up.
+  es> Hay una campana
+  es> Arriba encuentras lo que espera tu respuesta, lo que no va en el canal y las novedades para probar, en este orden. Tú eliges qué te avisa, y mientras estás en directo no sale nada.
 - In fondo a ogni pagina c'è il collegamento al profilo Instagram di SocialBot.
   en: At the bottom of every page there is a link to SocialBot’s Instagram profile.
   es: Al pie de cada página hay un enlace al perfil de Instagram de SocialBot.

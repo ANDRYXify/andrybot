@@ -29,7 +29,7 @@ test('nel pannello la copertina non se ne va a tempo', () => {
   assert.doesNotMatch(PANNELLO, /SB_SPLASH_OFF|\bvia\(\)/, 'la parte del pannello non la toglie mai');
   assert.match(SPLASH, /window\.SB_SPLASH_OFF = via;/, 'la toglie chi ha qualcosa da mostrare');
   const avvio = APP.slice(APP.indexOf('async function caricaStato('), APP.indexOf('\n}\n', APP.indexOf('async function caricaStato(')));
-  assert.match(avvio, /render\(\);\n\s*mostraNovita\(\);\n\s*window\.SB_SPLASH_OFF\?\.\(\);/, 'dopo aver disegnato il pannello');
+  assert.match(avvio, /render\(\);\n\s*caricaNotifiche\(\);\n\s*window\.SB_SPLASH_OFF\?\.\(\);/, 'dopo aver disegnato il pannello');
   assert.match(avvio, /app\.innerHTML = _pagineDiProprieta\(\)[\s\S]*?window\.SB_SPLASH_OFF\?\.\(\);\n\s*return;/, 'o dopo aver scritto che il server non risponde');
 });
 

@@ -373,7 +373,7 @@ function _pagineDiProprieta() {
 }
 
 async function caricaStato() {
-  if (DEMO) { stato = statoDemo(); apriDaIndirizzo(); render(); montaDemo(); window.SB_SPLASH_OFF?.(); _registraVersione(); if (ASPETTO_FUGA) apriMenuMisura('carta-aspetto'); return; }
+  if (DEMO) { stato = statoDemo(); apriDaIndirizzo(); render(); montaDemo(); caricaNotifiche(); window.SB_SPLASH_OFF?.(); _registraVersione(); if (ASPETTO_FUGA) apriMenuMisura('carta-aspetto'); return; }
   try {
     stato = await api('/api/me');
   } catch (e) {
@@ -387,7 +387,7 @@ async function caricaStato() {
 
   apriDaIndirizzo();
   render();
-  mostraNovita();
+  caricaNotifiche();
   window.SB_SPLASH_OFF?.();
   esitoPortaDaStato();
   if (ASPETTO_FUGA && stato.user) apriMenuMisura('carta-aspetto');
@@ -404,7 +404,6 @@ async function caricaStato() {
   vegliaAttacchi();
   avvisaDaDecidere();
   avvisoAccessoSicuro();
-  avvisaRapporti();
   collegaRegiaRicordata();
   _mortiRiavvia();
   _fmAvvia().catch(() => {});
@@ -641,7 +640,7 @@ function invitoRecensione() {
 
 function occupatoPerInvito() {
   const cookie = document.getElementById('cookie-banner');
-  return document.hidden || !!document.querySelector('dialog[open], .bv-velo, .giro-velo, .aiuto-banner, .rec-invito, .manca-avviso, #cerca-overlay.aperto, .tel:not([hidden])')
+  return document.hidden || !!document.querySelector('dialog[open], .bv-velo, .giro-velo, .aiuto-banner, .rec-invito, .manca-avviso, #cerca-overlay.aperto, .tel:not([hidden]), .striscia-notifiche, #giro')
     || document.body.classList.contains('menu-aperto') || !!(cookie && !cookie.hidden);
 }
 
@@ -855,13 +854,8 @@ function invito() {
 const _testoDaDecidere = (n) => (n === 1
   ? L('Qualcuno chiede di entrare nel tuo gruppo Telegram: decidi tu, nella scheda Telegram.', 'Someone is asking to join your Telegram group: you decide, in the Telegram tab.', 'Alguien pide entrar en tu grupo de Telegram: decides tú, en la pestaña Telegram.')
   : L(`${n} persone chiedono di entrare nel tuo gruppo Telegram: decidi tu, nella scheda Telegram.`, `${n} people are asking to join your Telegram group: you decide, in the Telegram tab.`, `${n} personas piden entrar en tu grupo de Telegram: decides tú, en la pestaña Telegram.`));
-let _avvisatoDaDecidere = false;
 let _giroDaDecidere = 0;
 function avvisaDaDecidere() {
-  if (!_avvisatoDaDecidere && stato?.tgDaDecidere > 0 && schedaAttiva !== 'telegram') {
-    _avvisatoDaDecidere = true;
-    toast(_testoDaDecidere(stato.tgDaDecidere));
-  }
   if (_giroDaDecidere || DEMO || !stato?.telegram?.configurato) return;
   _giroDaDecidere = setInterval(() => {
     if (document.hidden) return;
@@ -906,13 +900,6 @@ function vegliaAttacchi() {
   };
   giro();
 }
-let _avvisatoRapporti = false;
-function avvisaRapporti() {
-  if (_avvisatoRapporti || !(stato?.rapportiNuovi > 0) || schedaAttiva === 'dirette' || stato?.user?.role !== 'proprietario') return;
-  _avvisatoRapporti = true;
-  toast(L('C’è il rapporto dell’ultima diretta: lo trovi in Dirette.', 'The report of your last stream is in: find it under Streams.', 'Está el informe del último directo: lo encuentras en Directos.'));
-}
-
 function esitoPostaDaIndirizzo() {
   const po = new URLSearchParams(location.search).get('posta');
   if (!po) return;
@@ -1668,6 +1655,7 @@ function apiDemo(percorso, opzioni = {}) {
   if (via === '/api/streamer/regia/pubblicita/messaggi') return Promise.resolve({ ok: true, pubblicita: { ...(opzioni.body?.pubblicita || {}) } });
   if (via.startsWith('/api/streamer/regia/pubblicita')) return _demoPubblicita(via, opzioni.body || {});
   if (via === '/api/streamer/autonomia') return Promise.resolve(_demoAutonomia(metodo, opzioni.body || {}));
+  if (via.startsWith('/api/notifiche') || via.startsWith('/api/novita/')) return Promise.resolve(_demoNotifiche(metodo, via));
   if (metodo === 'GET') return Promise.resolve(_demoGet(via));
 
   if (via === '/api/streamer/impostazioni' && Array.isArray(opzioni.body?.overlays)) {
@@ -2263,6 +2251,19 @@ function _demoAttacco(id) {
   };
 }
 
+const _demoTolte = new Set();
+function _demoNotifiche(metodo, via) {
+  const o = Date.now();
+  if (metodo === 'DELETE') { const id = Number(via.split('/').pop()); if (id) _demoTolte.add(id); else _demoTolte.add(3); }
+  if (metodo !== 'GET') return { ok: true };
+  if (via.startsWith('/api/novita/')) return { ok: true, segnalibro: '', altre: 0, recenti: [], evidenza: [{ id: 'd1', titolo: L('Il bot ti chiede il permesso', 'The bot asks for permission', 'El bot te pide permiso'), perche: L('Rispondere, salutare, dire la sua: per ogni cosa scegli se la fa da solo, se prima osserva o mai.', 'Answering, greeting, joining in: for each one choose whether it does it alone, watches first, or never.', 'Responder, saludar, participar: para cada cosa eliges si lo hace solo, si antes observa o nunca.'), vai: 'personalita' }],
+    gruppi: [{ data: new Date(o).toISOString().slice(0, 10), sezioni: [{ vai: 'conoscenza', voci: [L('Quando ha un dubbio, il bot chiede «intendi il microfono?».', 'When in doubt, the bot asks “you mean the mic?”.', 'Cuando duda, el bot pregunta «¿dices el micrófono?».')] }] }] };
+  const permesso = _demoAutonomia('GET', {}).richiesta;
+  return { ok: true, proprietario: stato?.user?.role !== 'moderatore', inOnda: false, scelte: { attese: 'subito', canale: 'subito', conto: 'subito', novita: 'subito', piccole: 'pannello', server: 'subito', striscia: true, ...(stato?.streamer?.settings?.notifiche || {}) },
+    attese: [...(permesso ? [{ tipo: 'permesso', ...permesso }] : []), { tipo: 'consegna', vai: 'negozio', quante: 1, da: 'marta' }],
+    voci: [{ id: 1, genere: 'canale', titolo: L('Spotify si è scollegato', 'Spotify got disconnected', 'Spotify se ha desconectado'), testo: L('Qualcuno ha chiesto una canzone, ma il collegamento è scaduto. Si rifà in due clic.', 'Someone asked for a song, but the connection expired. Two clicks and it’s back.', 'Alguien pidió una canción, pero la conexión caducó. Se rehace en dos clics.'), vai: 'musica', quante: 3, ts: o - 40 * 60000, letta: false },
+      { id: 3, genere: 'canale', titolo: L('Un avviso non è arrivato su Discord', 'An announcement did not reach Discord', 'Un aviso no llegó a Discord'), testo: L('Il bot non può più scrivere in quel canale.', 'The bot can no longer write in that channel.', 'El bot ya no puede escribir en ese canal.'), vai: 'dcavvisi', quante: 1, ts: o - 3 * 86400000, letta: true }].filter((v) => !_demoTolte.has(v.id)) };
+}
 function _demoGet(via) {
   if (via === '/api/streamer/overlays' && _demoScritture.overlays) return { overlays: _demoScritture.overlays };
   if (via === '/api/streamer/effetti' && _demoScritture.effetti) return { overlayUrl: 'https://socialbot.live/overlay/andryx_demo', effetti: _demoScritture.effetti };
@@ -3359,6 +3360,7 @@ function cambiaLingua(l) {
   pieInLingua();
   ridisegna();
   if (DEMO) montaDemo();
+  caricaNotifiche();
 }
 
 function selettoreLingua(cls) {
@@ -21563,23 +21565,105 @@ const novGiorno = (iso) => {
   return d.toLocaleDateString(lingua, { day: 'numeric', month: 'long', year: 'numeric' });
 };
 
-let _novFatto = false;
-async function mostraNovita() {
-  if (_novFatto || !stato?.user) return;
-  _novFatto = true;
-  let d = null;
-  try { d = await api(`/api/novita/da-vedere?lang=${LINGUA}`); } catch { return; }
-  if (!d?.ok) return;
-  const segna = (fino) => api('/api/novita/viste', { method: 'POST', body: { fino } }).catch(() => {});
-  const fin = d.segnalibro || d.ultima;
-  if (d.primo) { if (fin) segna(fin); return; }
-  const gruppi = Array.isArray(d.gruppi) ? d.gruppi : [];
-  const evidenza = Array.isArray(d.evidenza) ? d.evidenza : [];
-  if (!gruppi.length && !evidenza.length) return;
+const CAMPANA = { d: null, nov: null, letto: 0, foglietto: 0 };
+const CAMPANA_OGNI = 3 * 60_000;
+const NOTIFICHE_DETTE = 'sb-notifiche-dette';
 
-  const sezioniDi = (g) => (Array.isArray(g.sezioni) ? g.sezioni : [{ vai: null, voci: g.voci || [] }]);
-  const restanti = Math.max(0, Number(d.altre) || 0);
-  const quante = evidenza.length + gruppi.reduce((n, g) => n + sezioniDi(g).reduce((k, s) => k + s.voci.length, 0), 0) + restanti;
+async function caricaNotifiche() {
+  if (!stato?.user || stato.streamer?.status !== 'approved') return;
+  CAMPANA.letto = Date.now();
+  const [d, nov] = await Promise.all([api(`/api/notifiche?lang=${LINGUA}`).catch(() => null), api(`/api/novita/da-vedere?lang=${LINGUA}`).catch(() => null)]);
+  if (!d?.ok) return;
+  if (nov?.primo) { segnaNovita(nov); CAMPANA.nov = null; } else CAMPANA.nov = nov?.ok ? nov : null;
+  CAMPANA.d = d;
+  disegnaCampana();
+  clearTimeout(CAMPANA.foglietto);
+  CAMPANA.foglietto = setTimeout(strisciaNotifiche, 2500);
+}
+const segnaNovita = (n) => { const fino = n?.segnalibro || n?.ultima; if (fino) api('/api/novita/viste', { method: 'POST', body: { fino } }).catch(() => {}); };
+
+const ATTESA_FATTO = new Set(['rapporto', 'attacco']);
+function notificheInOrdine() {
+  const { d, nov } = CAMPANA, come = d?.scelte || {}, novita = come.novita === 'mai' ? [] : nov?.evidenza || [];
+  const piccole = come.piccole === 'mai' || !nov ? [] : (nov.gruppi || []);
+  const quantePiccole = piccole.reduce((n, g) => n + (g.sezioni || []).reduce((k, s) => k + s.voci.length, 0), 0) + (piccole.length ? Number(nov?.altre) || 0 : 0);
+  const voci = (d?.voci || []).filter((v) => come[v.genere] !== 'mai'), stanno = (d?.attese || []).filter((a) => ATTESA_FATTO.has(a.tipo) ? come.canale !== 'mai' : true);
+  const domande = stanno.filter((a) => !ATTESA_FATTO.has(a.tipo)), fatti = stanno.filter((a) => ATTESA_FATTO.has(a.tipo));
+  const nuove = voci.filter((v) => !v.letta), subito = (g) => come[g] === 'subito';
+  const accese = (subito('attese') ? domande.length : 0) + (subito('canale') ? fatti.length : 0) + nuove.filter((v) => subito(v.genere)).length
+    + (subito('novita') ? novita.length : 0) + (subito('piccole') && quantePiccole ? 1 : 0);
+  return { attese: domande, fatti, nuove, viste: voci.filter((v) => v.letta), novita, piccole, quantePiccole, recenti: come.novita === 'mai' ? [] : nov?.recenti || [], accese };
+}
+
+function disegnaCampana() {
+  const barra = document.getElementById('barra-top');
+  if (!barra || STUDIO_FINESTRA) return;
+  let b = document.getElementById('campana');
+  if (!CAMPANA.d || !stato?.user) { b?.remove(); return; }
+  if (!b) {
+    b = document.createElement('button'); b.type = 'button'; b.id = 'campana'; b.className = 'campana';
+    b.setAttribute('aria-haspopup', 'dialog');
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.200 15.800V10.300a6.200 6.200 0 0 0-12.400 0v5.500L4 18.300h16z"/><path d="M12 4V2.800"/><path d="M10 21.200q2 1.300 4 0"/></svg><span class="campana-conto" hidden></span>';
+    b.addEventListener('click', apriNotifiche);
+    barra.insertBefore(b, document.getElementById('apri-menu'));
+  }
+  const n = notificheInOrdine().accese, c = b.querySelector('.campana-conto');
+  const nome = n ? L(`Notifiche: ${n} da guardare`, `Notifications: ${n} to check`, `Notificaciones: ${n} por ver`) : L('Notifiche', 'Notifications', 'Notificaciones');
+  if (n > (Number(b.dataset.n) || 0)) { b.classList.remove('suona'); void b.offsetWidth; b.classList.add('suona'); }
+  b.dataset.n = n; b.title = nome; b.setAttribute('aria-label', nome);
+  c.hidden = !n; c.textContent = n > 9 ? '9+' : n;
+}
+
+const ATTESA_DICE = (a) => ({
+  moderatore: a.quante === 1
+    ? L(`${a.da} chiede di darti una mano nel pannello.`, `${a.da} asks to help you in the panel.`, `${a.da} pide echarte una mano en el panel.`)
+    : L(`${a.quante} persone chiedono di darti una mano nel pannello.`, `${a.quante} people ask to help you in the panel.`, `${a.quante} personas piden echarte una mano en el panel.`),
+  consegna: a.quante === 1
+    ? L(`${a.da} ha comprato una cosa nel negozio: consegnala, o rimborsa.`, `${a.da} bought something in your shop: deliver it, or refund.`, `${a.da} compró algo en tu tienda: entrégalo o devuelve las monedas.`)
+    : L(`${a.quante} acquisti del negozio da consegnare.`, `${a.quante} shop purchases to deliver.`, `${a.quante} compras de la tienda por entregar.`),
+  walkon: a.quante === 1
+    ? L('Uno spettatore ha caricato il suo ingresso: guardalo e decidi.', 'A viewer uploaded their entrance: have a look and decide.', 'Un espectador subió su entrada: mírala y decide.')
+    : L(`${a.quante} ingressi di spettatori da guardare.`, `${a.quante} viewer entrances to check.`, `${a.quante} entradas de espectadores por mirar.`),
+  gruppo: _testoDaDecidere(a.quante),
+  rapporto: L('C’è il rapporto dell’ultima diretta.', 'The report of your last stream is in.', 'Está el informe del último directo.'),
+  attacco: a.quante === 1 ? L('Lo scudo è salito: c’è stato un attacco.', 'The shield went up: there was an attack.', 'El escudo subió: hubo un ataque.') : L(`Lo scudo è salito ${a.quante} volte.`, `The shield went up ${a.quante} times.`, `El escudo subió ${a.quante} veces.`),
+}[a.tipo] || '');
+
+function quandoDetto(ts) {
+  const s = (Date.now() - ts) / 1000, f = new Intl.RelativeTimeFormat(localePannello(), { numeric: 'auto' });
+  if (s < 60) return L('adesso', 'just now', 'ahora');
+  if (s < 3600) return f.format(-Math.round(s / 60), 'minute');
+  if (s < 86400) return f.format(-Math.round(s / 3600), 'hour');
+  if (s < 7 * 86400) return f.format(-Math.round(s / 86400), 'day');
+  return new Date(ts).toLocaleDateString(localePannello(), { day: 'numeric', month: 'long' });
+}
+
+const portaA = (vai) => {
+  if (schedaValida(vai) && !schedaBloccata(vai)) return `<button type="button" class="nov-dove" data-nov-vai="${esc(vai)}">${esc(novScheda(vai).nome)}</button>`;
+  try { const u = new URL(vai, location.origin); if (vai && u.origin === location.origin && u.pathname !== '/') return `<a class="nov-dove" href="${esc(u.pathname + u.search)}">${L('Apri', 'Open', 'Abrir')}</a>`; } catch (e) {  }
+  return '';
+};
+
+function ntfAttesaHtml(a) {
+  if (a.tipo === 'permesso') {
+    const nomi = AREE_BOT()[a.area];
+    if (!nomi) return '';
+    return `<li class="ntf ntf-attesa">${_hIco(ICO.persona)}<div><p>${esc(L(`Il bot ti chiede: mi lasci ${nomi[1]}?`, `The bot asks: may I ${nomi[1]}?`, `El bot te pide: ¿me dejas ${nomi[1]}?`))}</p>
+      <p class="suggerimento">${esc(L(`Negli ultimi ${a.giorni} giorni, per ${a.volte} volte, ${nomi[2]}.`, `In the last ${a.giorni} days, ${a.volte} times, ${nomi[2]}.`, `En los últimos ${a.giorni} días, ${a.volte} veces, ${nomi[2]}.`))}</p>
+      <p class="riga-flessibile"><button type="button" class="btn mini" data-ntf-permesso="si" data-area="${esc(a.area)}">${L('Sì, fallo', 'Yes, go ahead', 'Sí, hazlo')}</button>
+      <button type="button" class="btn secondario mini" data-ntf-permesso="dopo" data-area="${esc(a.area)}">${L('Non ancora', 'Not yet', 'Todavía no')}</button>
+      <button type="button" class="btn secondario mini" data-ntf-permesso="no" data-area="${esc(a.area)}">${L('No', 'No', 'No')}</button></p></div></li>`;
+  }
+  const dice = ATTESA_DICE(a);
+  return dice ? `<li class="ntf ntf-attesa">${_hIco(ICO[a.tipo === 'consegna' ? 'negozio' : 'persona'] || ICO.persona)}<div><p>${esc(dice)}</p><p>${portaA(a.vai)}</p></div></li>` : '';
+}
+
+const notificaHtml = (v) => `<li class="ntf${v.letta ? ' letta' : ''}" data-ntf="${v.id}">
+    <div><p class="ntf-tit">${esc(v.titolo)}${v.quante > 1 ? ` <span class="ntf-volte">×${v.quante}</span>` : ''}</p>${v.testo ? `<p>${esc(v.testo)}</p>` : ''}
+    <p class="ntf-piede"><time datetime="${new Date(v.ts).toISOString()}">${esc(quandoDetto(v.ts))}</time>${portaA(v.vai)}</p></div>
+    ${CAMPANA.d?.proprietario ? `<button type="button" class="ntf-via" data-ntf-via="${v.id}" aria-label="${esc(L(`Togli: ${v.titolo}`, `Remove: ${v.titolo}`, `Quitar: ${v.titolo}`))}">×</button>` : ''}</li>`;
+
+function novitaHtml({ novita, piccole, quantePiccole, recenti }) {
   const solo = (v) => (typeof v === 'object' && v.privata ? `<span class="nov-priv">${L('solo tu', 'you only', 'solo tú')}</span> ` : '');
   const voce = (v) => `<li>${solo(v)}${esc(typeof v === 'string' ? v : v.testo)}</li>`;
   const grande = (v) => {
@@ -21588,43 +21672,123 @@ async function mostraNovita() {
     return `<article class="nov-grande">
       <h4 class="nov-grande-tit">${solo(v)}${esc(v.titolo || v.testo)}</h4>
       ${v.perche ? `<p class="nov-grande-perche">${esc(v.perche)}</p>` : ''}
-      ${v.titolo ? `<p class="nov-grande-riga">${esc(v.testo)}</p>` : ''}
       ${id ? `<p class="nov-grande-piede"><button type="button" class="btn mini" data-nov-vai="${esc(id)}">${L('Provala', 'Try it', 'Pruébala')}</button><span class="nov-grande-dove">${esc(dove.area ? `${dove.area} · ${dove.nome}` : dove.nome)}</span></p>` : ''}
     </article>`;
   };
-  const cartaEvidenza = evidenza.length ? `<section class="nov-evidenza" aria-labelledby="nov-evidenza-tit">
-      <h3 id="nov-evidenza-tit">${_hIco(ICO.megafono)}${L('Da provare subito', 'Try these first', 'Para probar ya')}</h3>
-      ${evidenza.map(grande).join('')}
+  const evidenza = novita.length ? `<section class="nov-evidenza" aria-labelledby="nov-evidenza-tit">
+      <h3 id="nov-evidenza-tit">${_hIco(ICO.megafono)}${L('Da provare', 'Worth trying', 'Para probar')}</h3>
+      ${grande(novita[0])}
+      ${novita.length > 1 ? `<details class="ntf-altre"><summary>${novita.length === 2 ? L('E un’altra', 'And one more', 'Y otra más') : L(`E altre ${novita.length - 1}`, `And ${novita.length - 1} more`, `Y otras ${novita.length - 1}`)}</summary>${novita.slice(1).map(grande).join('')}</details>` : ''}
     </section>` : '';
-  const corpo = cartaEvidenza + gruppi.map((g) => `<section class="nov-giorno">
-      <h3>${esc(novGiorno(g.data))}</h3>
-      ${sezioniDi(g).map((s) => {
-    const tit = novTitolo(s.vai);
-    return `<div class="nov-sez${tit ? ' con-tit' : ''}">${tit}<ul>${s.voci.map(voce).join('')}</ul></div>`;
-  }).join('')}
-    </section>`).join('');
+  const minute = piccole.length ? `<details class="ntf-altre"><summary>${quantePiccole === 1 ? L('Una piccola cosa cambiata', 'One small change', 'Un pequeño cambio') : L(`${quantePiccole} piccole cose cambiate`, `${quantePiccole} small changes`, `${quantePiccole} pequeños cambios`)}</summary>
+      ${piccole.map((g) => `<section class="nov-giorno"><h4 class="nov-data">${esc(novGiorno(g.data))}</h4>${(g.sezioni || []).map((s) => { const tit = novTitolo(s.vai); return `<div class="nov-sez${tit ? ' con-tit' : ''}">${tit}<ul>${s.voci.map(voce).join('')}</ul></div>`; }).join('')}</section>`).join('')}</details>` : '';
+  const prima = recenti.length ? `<details class="ntf-altre"><summary>${L('Novità di poco fa', 'Recent news', 'Novedades recientes')}</summary><ul class="ntf-recenti">${recenti.map((v) => `<li>${solo(v)}${esc(v.titolo || v.testo)} ${portaA(v.vai)}</li>`).join('')}</ul></details>` : '';
+  return { evidenza, minute, prima };
+}
 
+const COME_NOTIFICA = () => [['subito', L('Avvisami', 'Let me know', 'Avísame')], ['pannello', L('Solo qui, in silenzio', 'Only here, quietly', 'Solo aquí, en silencio')], ['mai', L('No', 'No', 'No')]];
+const GENERI_NOTIFICA = () => [
+  ['attese', L('Quando qualcosa aspetta te', 'When something is waiting for you', 'Cuando algo te espera')],
+  ['canale', L('Se qualcosa nel canale non va', 'If something in your channel breaks', 'Si algo del canal no va')],
+  ['novita', L('Le novità importanti', 'Important news', 'Las novedades importantes')],
+  ['piccole', L('Le piccole cose cambiate', 'Small changes', 'Los pequeños cambios')],
+  ...(stato?.isAdmin ? [['server', L('Il server e il sito', 'The server and the site', 'El servidor y el sitio')]] : []),
+];
+function scelteNotificheHtml() {
+  const s = CAMPANA.d?.scelte || {};
+  return `<details class="ntf-scelte" id="ntf-scelte"><summary>${L('Cosa vuoi sapere', 'What you want to know', 'Qué quieres saber')}</summary>
+    ${GENERI_NOTIFICA().map(([g, nome]) => `<div class="ntf-scelta"><label for="ntf-${g}">${nome}</label><select id="ntf-${g}" data-ntf-come="${g}">${COME_NOTIFICA().filter(([v]) => g !== 'attese' || v !== 'mai').map(([v, t]) => `<option value="${v}"${s[g] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('')}
+    <label class="ntf-scelta"><span>${L('Il foglietto in basso quando entri', 'The note at the bottom when you come in', 'La notita de abajo al entrar')}</span><input type="checkbox" id="ntf-striscia"${s.striscia === false ? '' : ' checked'}></label>
+    <p class="suggerimento">${L('Pagamenti e account arrivano sempre. In diretta il foglietto non esce: la campanella ti aspetta.', 'Payments and account always get through. While you are live the note stays away: the bell waits for you.', 'Los pagos y la cuenta llegan siempre. En directo la notita no sale: la campana te espera.')}</p></details>`;
+}
+
+function daSistemareHtml() {
+  const voci = (stato?.avvisi || []).filter((x) => AVVISI_MANCA[x] && schedaValida(schedaAvviso(x)) && !schedaBloccata(schedaAvviso(x)));
+  if (!voci.length) return '';
+  return `<details class="ntf-altre"><summary>${L(`Da sistemare, con calma (${voci.length})`, `To set up, no rush (${voci.length})`, `Por ajustar, con calma (${voci.length})`)}</summary><ul class="ntf-lista">${voci.map((x) => { const v = AVVISI_MANCA[x](); return `<li class="ntf"><div><p class="ntf-tit">${esc(v.titolo)}</p><p>${esc(v.testo)}</p><p class="ntf-piede">${portaA(schedaAvviso(x))}</p></div></li>`; }).join('')}</ul></details>`;
+}
+
+function corpoNotifiche() {
+  const o = notificheInOrdine(), nov = novitaHtml(o);
+  const lista = (tit, dentro, id) => (dentro ? `<section aria-labelledby="${id}"><h3 class="ntf-sez" id="${id}">${tit}</h3><ul class="ntf-lista">${dentro}</ul></section>` : '');
+  const niente = !o.attese.length && !o.fatti.length && !o.nuove.length && !o.novita.length;
+  return `${lista(L('Aspettano te', 'Waiting for you', 'Te esperan'), o.attese.map(ntfAttesaHtml).join(''), 'ntf-s-attese')}
+    ${lista(L('Da sapere', 'Worth knowing', 'Para saber'), o.fatti.map((a) => `<li class="ntf"><div><p class="ntf-tit">${esc(ATTESA_DICE(a))}</p><p class="ntf-piede">${portaA(a.vai)}</p></div></li>`).join('') + o.nuove.map(notificaHtml).join(''), 'ntf-s-nuove')}
+    ${niente ? `<div class="ntf-niente"><svg viewBox="0 0 120 84" width="120" height="84" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 76q46-3 92 0"/><rect class="ntf-bot" x="36" y="30" width="46" height="40" rx="11"/><path d="M49 30l-4-13M69 30l4-13"/><path d="M50 49q3 3 6 0M63 49q3 3 6 0M54 59q5 4 11 0"/><path d="M88 24h8l-8 9h8M101 10h6l-6 7h6"/></svg><p>${L('Tutto a posto. Qui ti scrivo solo quando serve.', 'All good. I only write here when it matters.', 'Todo en orden. Aquí solo te escribo cuando hace falta.')}</p></div>` : ''}
+    ${nov.evidenza}${nov.minute}${daSistemareHtml()}
+    ${o.viste.length ? `<details class="ntf-altre"><summary>${L(`Già lette (${o.viste.length})`, `Already read (${o.viste.length})`, `Ya leídas (${o.viste.length})`)}</summary><ul class="ntf-lista">${o.viste.map(notificaHtml).join('')}</ul>${CAMPANA.d?.proprietario ? `<p><button type="button" class="btn secondario mini" id="ntf-svuota">${L('Togli quelle lette', 'Clear the read ones', 'Quitar las leídas')}</button></p>` : ''}</details>` : ''}
+    ${nov.prima}${CAMPANA.d?.proprietario ? scelteNotificheHtml() : ''}`;
+}
+
+function apriNotifiche() {
+  if (document.getElementById('finestra-notifiche') || !CAMPANA.d) return;
+  document.getElementById('striscia-notifiche')?.remove();
   const f = document.createElement('dialog');
-  f.className = 'nov-finestra';
-  f.innerHTML = `<div class="nov-testa">
-      <h2>${L('Cos’è cambiato mentre non c’eri', 'What changed while you were away', 'Qué cambió mientras no estabas')}</h2>
-      <p class="suggerimento">${quante === 1
-        ? L('Una cosa nuova.', 'One new thing.', 'Una cosa nueva.')
-        : `${quante} ${L('cose nuove, dall’ultima volta che sei entrato.', 'new things, since you were last here.', 'cosas nuevas, desde la última vez que entraste.')}`}</p>
-    </div>
-    <div class="nov-corpo">${corpo}${restanti > 0
-      ? `<p class="suggerimento nov-altri">${L(`Le altre ${restanti} stanno più indietro: le trovi tutte qui sotto.`, `The other ${restanti} are further back: you find them all below.`, `Las otras ${restanti} están más atrás: las encuentras todas abajo.`)}</p>`
-      : ''}</div>
-    <div class="nov-piede">
-      <a class="btn secondario mini" href="${esc(viaPagina('novita'))}">${L('Tutte le novità', 'All updates', 'Todas las novedades')}</a>
-      <button class="btn" id="nov-chiudi">${L('Ho capito', 'Got it', 'Entendido')}</button>
-    </div>`;
+  f.id = 'finestra-notifiche';
+  f.className = 'nov-finestra ntf-finestra';
+  f.setAttribute('aria-labelledby', 'ntf-titolo');
+  f.innerHTML = `<div class="nov-testa"><h2 id="ntf-titolo">${L('Notifiche', 'Notifications', 'Notificaciones')}</h2>
+      <button type="button" class="btn secondario mini" id="ntf-chiudi">${L('Chiudi', 'Close', 'Cerrar')}</button></div>
+    <div class="nov-corpo" id="ntf-corpo">${corpoNotifiche()}</div>
+    <div class="nov-piede"><a class="btn secondario mini" href="${esc(viaPagina('novita'))}">${L('Tutte le novità', 'All updates', 'Todas las novedades')}</a></div>`;
   document.body.appendChild(f);
-  f.addEventListener('close', () => { if (fin) segna(fin); f.remove(); });
-  f.querySelector('#nov-chiudi')?.addEventListener('click', () => f.close());
-  f.addEventListener('click', (ev) => { if (ev.target === f) f.close(); });
+  const viste = { ids: notificheInOrdine().nuove.map((v) => v.id), nov: CAMPANA.nov };
+  const ridisegna = () => { const c = f.querySelector('#ntf-corpo'), su = c.scrollTop, aperte = [...c.querySelectorAll('details[open]')].map((x) => x.id || x.firstElementChild.textContent); c.innerHTML = corpoNotifiche(); c.querySelectorAll('details').forEach((x) => { x.open = aperte.includes(x.id || x.firstElementChild.textContent); }); c.scrollTop = su; disegnaCampana(); };
+  f.addEventListener('close', () => {
+    f.remove();
+    if (viste.ids.length) api('/api/notifiche/lette', { method: 'POST', body: { ids: viste.ids } }).catch(() => {});
+    for (const v of CAMPANA.d.voci) if (viste.ids.includes(v.id)) v.letta = true;
+    if (viste.nov) { segnaNovita(viste.nov); CAMPANA.nov = { ...viste.nov, evidenza: [], gruppi: [], altre: 0, recenti: [...(viste.nov.evidenza || []), ...(viste.nov.recenti || [])].slice(0, 5) }; }
+    disegnaCampana();
+    document.getElementById('campana')?.focus({ preventScroll: true });
+  });
+  f.addEventListener('click', (ev) => {
+    if (ev.target === f || ev.target.closest('#ntf-chiudi')) { f.close(); return; }
+    const via = ev.target.closest('[data-ntf-via]'), si = ev.target.closest('[data-ntf-permesso]');
+    if (via) conErrore(async () => { const id = Number(via.dataset.ntfVia); await api(`/api/notifiche/${id}`, { method: 'DELETE' }); CAMPANA.d.voci = CAMPANA.d.voci.filter((v) => v.id !== id); ridisegna(); });
+    else if (ev.target.closest('#ntf-svuota')) conErrore(async () => { await api('/api/notifiche', { method: 'DELETE' }); CAMPANA.d.voci = CAMPANA.d.voci.filter((v) => !v.letta); ridisegna(); });
+    else if (si) conErrore(async () => {
+      await chiediAutonomia({ area: si.dataset.area, risposta: si.dataset.ntfPermesso }, si.dataset.ntfPermesso === 'si' ? L('Grazie! Ci provo ✓', 'Thanks! I’ll give it a go ✓', '¡Gracias! Lo intento ✓') : L('Va bene ✓', 'All right ✓', 'De acuerdo ✓'));
+      CAMPANA.d.attese = CAMPANA.d.attese.filter((a) => a.tipo !== 'permesso'); ridisegna();
+    });
+  });
+  f.addEventListener('change', (ev) => {
+    const g = ev.target.dataset?.ntfCome, striscia = ev.target.id === 'ntf-striscia';
+    if (!g && !striscia) return;
+    const scelte = { ...CAMPANA.d.scelte, ...(g ? { [g]: ev.target.value } : { striscia: ev.target.checked }) };
+    conErrore(async () => { await salvaImpostazioni({ notifiche: scelte }, L('Salvato ✓', 'Saved ✓', 'Guardado ✓')); CAMPANA.d.scelte = scelte; ridisegna(); document.getElementById(ev.target.id)?.focus(); });
+  });
   f.showModal();
 }
+
+function strisciaNotifiche() {
+  const o = notificheInOrdine(), d = CAMPANA.d;
+  if (DEMO || !o.accese || d.scelte.striscia === false || d.inOnda || occupatoPerInvito() || document.getElementById('finestra-notifiche') || document.getElementById('striscia-notifiche')) return;
+  const come = (g) => d.scelte[g] === 'subito';
+  const righe = [...(come('attese') ? o.attese.map((a) => [`a:${a.tipo}:${a.area || a.quante}`, a.tipo === 'permesso' ? L('Il bot ti chiede un permesso', 'The bot is asking for a permission', 'El bot te pide un permiso') : ATTESA_DICE(a)]) : []),
+    ...(come('canale') ? o.fatti.map((a) => [`f:${a.tipo}:${a.quante}`, ATTESA_DICE(a)]) : []),
+    ...o.nuove.filter((v) => come(v.genere)).map((v) => [`v:${v.id}:${v.ts}`, v.titolo]), ...(come('novita') ? o.novita.map((v) => [`n:${v.id}`, v.titolo || v.testo]) : [])];
+  let dette = [];
+  try { dette = JSON.parse(localStorage.getItem(NOTIFICHE_DETTE) || '[]'); } catch (e) {  }
+  const nuove = righe.filter(([k]) => !dette.includes(k));
+  if (!nuove.length) return;
+  try { localStorage.setItem(NOTIFICHE_DETTE, JSON.stringify([...new Set([...nuove.map(([k]) => k), ...dette])].slice(0, 80))); } catch (e) {  }
+  const s = document.createElement('div');
+  s.id = 'striscia-notifiche'; s.className = 'striscia-notifiche'; s.setAttribute('role', 'status');
+  s.innerHTML = `<p>${esc(nuove[0][1])}${nuove.length > 1 ? ` <span class="suggerimento">${nuove.length === 2 ? L('e un’altra cosa', 'and one more thing', 'y otra cosa') : L(`e altre ${nuove.length - 1} cose`, `and ${nuove.length - 1} more`, `y ${nuove.length - 1} cosas más`)}</span>` : ''}</p>
+    <button type="button" class="btn mini" data-striscia="apri">${L('Guarda', 'Look', 'Mira')}</button><button type="button" class="ntf-via" data-striscia="via" aria-label="${L('Chiudi', 'Close', 'Cerrar')}">×</button>`;
+  document.body.appendChild(s);
+  let conto = 0;
+  const via = () => { clearTimeout(conto); s.classList.add('esce'); setTimeout(() => s.remove(), _duraUscita() + 20); };
+  const parti = () => { clearTimeout(conto); conto = setTimeout(via, 9000); };
+  s.addEventListener('click', (ev) => { const x = ev.target.closest('[data-striscia]')?.dataset.striscia; if (x === 'apri') { s.remove(); apriNotifiche(); } else if (x) via(); });
+  s.addEventListener('pointerenter', () => clearTimeout(conto)); s.addEventListener('pointerleave', parti);
+  s.addEventListener('focusin', () => clearTimeout(conto)); s.addEventListener('focusout', parti);
+  parti();
+}
+const _forseNotifiche = (attesa) => { if (document.visibilityState === 'visible' && CAMPANA.d && Date.now() - CAMPANA.letto > attesa && !document.getElementById('finestra-notifiche')) caricaNotifiche(); };
+setInterval(() => _forseNotifiche(CAMPANA_OGNI - 1000), CAMPANA_OGNI);
+document.addEventListener('visibilitychange', () => _forseNotifiche(60_000));
 
 function pannelloConsolify() {
   return pannello('consolify', `

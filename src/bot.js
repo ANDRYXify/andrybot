@@ -32,6 +32,7 @@ import * as arrivi from './features/arrivi.js';
 import * as rapporto from './features/rapporto.js';
 import * as posta from './features/posta.js';
 import * as recapito from './features/recapito.js';
+import * as notifiche from './features/notifiche.js';
 import * as trackinggiochi from './features/trackinggiochi.js';
 import * as comandichat from './features/comandichat.js';
 import * as sondaggi from './features/sondaggi.js';
@@ -1223,7 +1224,7 @@ export class BotManager {
         // Telegram privato E mail: chi non ha Telegram lo scopriva solo
         // aprendo il pannello, a bot gia' muto da ore
         recapito.avvisaStreamer(login, {
-          oggetto: { it: '⚠️ Il bot non entra più nella tua chat', en: '⚠️ The bot can no longer get into your chat', es: '⚠️ El bot ya no entra en tu chat' },
+          gruppo: 'chat', vai: 'stato', oggetto: { it: '⚠️ Il bot non entra più nella tua chat', en: '⚠️ The bot can no longer get into your chat', es: '⚠️ El bot ya no entra en tu chat' },
           testo: { it: 'Il permesso Twitch è scaduto o è stato revocato, quindi il bot non legge e non scrive. Entra nel pannello e premi «Ricollega i permessi» nella scheda Stato.',
             en: 'The Twitch permission expired or was revoked, so the bot neither reads nor writes. Open the panel and press “Reconnect permissions” in the Status tab.',
             es: 'El permiso de Twitch caducó o fue revocado, así que el bot no lee ni escribe. Entra en el panel y pulsa «Reconecta los permisos» en la pestaña Estado.' },
@@ -1287,6 +1288,7 @@ export class BotManager {
         chat.on('connesso', () => {
           const u = this.units.get(login); if (u) u.connesso = true;
           if (this._chatKO.delete(login)) log.info(`@${login}: chat riconnessa, allarme rientrato`);
+          notifiche.risolvi(login, 'chat');
         });
         chat.on('disconnesso', () => { const u = this.units.get(login); if (u) u.connesso = false; });
         chat.on('auth-fallita', () => this._chatAuthKO(login));
@@ -1444,7 +1446,7 @@ export class BotManager {
     // e' la stessa ragione per cui la voce sta scritta in un posto solo. Su
     // Twitch si applica due volte (anche in say) e non fa danno.
     const genere = streamers.get(msg?.channel)?.settings?.genere;
-    const con = (dire) => (t, o) => { inOnda.segnaLavoro(msg?.channel); return dire(accorda(t, genere), o); };
+    const con = (dire) => (t, o) => (inOnda.segnaLavoro(msg?.channel), dire(accorda(t, genere), o));
     if (msg?.piattaforma === 'kick') { const v = voceKick(msg.channel); return con((t, o) => v.say(msg.channel, t, o)); }
     if (msg?.piattaforma === 'youtube') {
       const v = voceYoutube(msg.channel, { chatDiAdesso: (l) => this.chatYT.chatDi(l) });
@@ -2980,7 +2982,7 @@ export class BotManager {
   _avvisaPerso(login, trasporto, posto, errore) {
     recapito.avvisaStreamer(login, {
       chiave: 'perso-' + new Date().toISOString().slice(0, 10),
-      oggetto: { it: `Un avviso non è arrivato su ${trasporto}`, en: `An announcement did not reach ${trasporto}`, es: `Un aviso no llegó a ${trasporto}` },
+      vai: 'dirette', oggetto: { it: `Un avviso non è arrivato su ${trasporto}`, en: `An announcement did not reach ${trasporto}`, es: `Un aviso no llegó a ${trasporto}` },
       testo: { it: `L'avviso${posto ? ` per «${posto}»` : ''} non è partito: ${errore}. Di solito il bot è stato tolto dal gruppo o non ha più i permessi. Il dettaglio è nella scheda Dirette.`,
         en: `The announcement${posto ? ` for “${posto}”` : ''} did not go out: ${errore}. Usually the bot was removed from the group or lost its permissions. Details are in the Streams tab.`,
         es: `El aviso${posto ? ` para «${posto}»` : ''} no salió: ${errore}. Normalmente el bot fue quitado del grupo o perdió los permisos. El detalle está en la pestaña Directos.` },

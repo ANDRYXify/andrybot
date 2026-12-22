@@ -132,7 +132,7 @@ Un'importante porta titolo e perché anche in `en>` ed `es>`, dopo quelli
 italiani (`>`). Il `[vai: x]` resta sulla riga italiana; le righe `[privato]`
 non si traducono.
 
-La finestra delle novità nel pannello chiede le righe nella lingua del pannello
+La campanella del pannello chiede le novità nella lingua del pannello
 (`/api/novita/da-vedere?lang=`); la pagina pubblica ha i suoi tre indirizzi,
 ognuno con le righe della sua lingua. L'impronta di «già vista» resta quella
 della riga italiana: cambiare lingua non fa rivedere niente. Il dettaglio sta in

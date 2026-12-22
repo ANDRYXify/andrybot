@@ -75,7 +75,7 @@ test('aprire la scheda segna visti gli attacchi e spegne il puntino', () => {
 });
 
 test('la veglia: solo il proprietario, non nella prova, ferma a scheda nascosta, e non rifa\' il rapporto sotto le dita', () => {
-  const v = pezzo('function vegliaAttacchi() {', 'let _avvisatoRapporti');
+  const v = pezzo('function vegliaAttacchi() {', 'function esitoPostaDaIndirizzo() {');
   assert.match(v, /if \(_vegliaAttacchi \|\| DEMO \|\| stato\?\.user\?\.role !== 'proprietario'\) return;/);
   assert.match(v, /if \(document\.hidden\) \{ giro\(\); return; \}/);
   assert.match(v, /if \(qui && \(inCorso \|\| _vegliaInCorso \|\| n > prima\) && !_attOccupato\(\)\) caricaAttacchi\(\);/);

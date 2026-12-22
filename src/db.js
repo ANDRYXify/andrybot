@@ -192,6 +192,21 @@ CREATE TABLE IF NOT EXISTS modi_chiesti (       -- come chiedono una cosa, impar
 );
 CREATE INDEX IF NOT EXISTS idx_modi_firma ON modi_chiesti(firma, comune);
 
+CREATE TABLE IF NOT EXISTS notifiche (          -- la campanella del pannello (features/notifiche.js)
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  channel TEXT NOT NULL,
+  gruppo TEXT NOT NULL,                         -- la cosa: la stessa che torna resta una riga sola
+  genere TEXT NOT NULL,                         -- canale | conto
+  titolo TEXT NOT NULL DEFAULT '""',            -- JSON: una frase, o {it,en,es}
+  testo TEXT NOT NULL DEFAULT '""',
+  vai TEXT NOT NULL DEFAULT '',                 -- la scheda dove si rimedia, o un indirizzo nostro
+  volta TEXT NOT NULL DEFAULT '',               -- l'ultima volta contata
+  quante INTEGER NOT NULL DEFAULT 1,
+  letta INTEGER NOT NULL DEFAULT 0,             -- quando l'ha vista
+  ts INTEGER NOT NULL,
+  UNIQUE (channel, gruppo)
+);
+
 CREATE TABLE IF NOT EXISTS effects (        -- "Effetti & Suoni": comandi chat → media a schermo
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   channel TEXT NOT NULL,
@@ -6662,6 +6677,29 @@ export const knowledge = {
   remove(channel, id) { db.prepare('DELETE FROM knowledge WHERE channel=? AND id=?').run(channel, id); },
   clearBySource(channel, fonte) { db.prepare('DELETE FROM knowledge WHERE channel=? AND fonte=?').run(channel, fonte); },
   count(channel) { return db.prepare('SELECT COUNT(*) c FROM knowledge WHERE channel=?').get(channel).c; },
+};
+
+// La campanella del pannello (features/notifiche.js).
+const NOTIFICHE_MAX = 60;
+const NOTIFICHE_MS = 90 * 24 * 3600_000;
+export const notificheDb = {
+  segna(channel, { genere, gruppo, titolo, testo, vai, chiave, ora }) {
+    db.prepare(`INSERT INTO notifiche (channel, gruppo, genere, titolo, testo, vai, volta, ts) VALUES (?,?,?,?,?,?,?,?)
+      ON CONFLICT(channel, gruppo) DO UPDATE SET genere=excluded.genere, titolo=excluded.titolo, testo=excluded.testo, vai=excluded.vai,
+        quante=CASE WHEN letta>0 THEN 1 ELSE quante+1 END, letta=0, volta=excluded.volta, ts=excluded.ts
+      WHERE excluded.volta='' OR excluded.volta<>volta`)
+      .run(channel, gruppo, genere, JSON.stringify(titolo ?? ''), JSON.stringify(testo ?? ''), vai, chiave, ora);
+    db.prepare(`DELETE FROM notifiche WHERE channel=? AND (ts<? OR id NOT IN (SELECT id FROM notifiche WHERE channel=? ORDER BY ts DESC, id DESC LIMIT ?))`)
+      .run(channel, ora - NOTIFICHE_MS, channel, NOTIFICHE_MAX);
+  },
+  elenco(channel) { return db.prepare('SELECT * FROM notifiche WHERE channel=? ORDER BY ts DESC, id DESC').all(channel); },
+  lette(channel, ids, ora = now()) {
+    const q = db.prepare('UPDATE notifiche SET letta=? WHERE channel=? AND id=? AND letta=0');
+    for (const id of ids) q.run(ora, channel, id);
+  },
+  togli(channel, id) { return db.prepare('DELETE FROM notifiche WHERE channel=? AND id=?').run(channel, id).changes > 0; },
+  svuota(channel) { db.prepare('DELETE FROM notifiche WHERE channel=? AND letta>0').run(channel); },
+  risolvi(channel, gruppo) { return db.prepare('DELETE FROM notifiche WHERE channel=? AND gruppo=?').run(channel, gruppo).changes > 0; },
 };
 
 // I modi di chiedere imparati in chat (ai/intesa.js). Chi l'ha scritto non c'e'.

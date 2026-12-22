@@ -29,11 +29,12 @@ Tutto il resto legge quel file, e succede da sé:
   sitemap arriva da `urlGuide()`, col gruppo delle tre lingue e la data
   dell'ultima giornata come `lastmod`: contenuto che si aggiorna, che è quello
   che i motori guardano.
-- **La finestra all'ingresso** — chi torna dopo un aggiornamento non deve andare
-  a cercare cosa è cambiato: glielo si dice una volta, entrando
-  (`/api/novita/da-vedere`). Chi entra per la prima volta non si è perso niente:
-  si segna il punto e da domani vede solo il nuovo. È l'unico posto delle
-  novità da vedere, e il «visto» sta sul server: vale su ogni dispositivo.
+- **La campanella del pannello** (docs/NOTIFICHE.md) — le importanti stanno sotto
+  «Da provare», le altre chiuse in una riga che dice quante sono. C'era una
+  finestra in mezzo allo schermo a ogni ingresso: diceva le cose giuste nel
+  momento sbagliato. Quello che non hai visto arriva da `/api/novita/da-vedere`;
+  chi entra per la prima volta non si è perso niente: si segna il punto e da
+  domani vede solo il nuovo. Il «visto» sta sul server: vale su ogni dispositivo.
 - **`/api/novita`** — le stesse novità in forma di dati, per chi le legge da
   fuori.
 
@@ -175,11 +176,11 @@ l'ha già letta. `scripts/verifica-novita.mjs` vuole titolo e perché su **ogni*
 importante, e **solo** su loro: un titolo su una riga normale le darebbe un peso
 che non ha.
 
-- **Nella finestra all'ingresso** le importanti escono per prime, sotto «Da
-  provare subito», ognuna in una carta: il titolo in grande, il perché, la riga
-  più piccola e il tasto «Provala» che porta alla scheda dove si usa. Hanno un
-  tetto loro (dodici) e non passano dal taglio delle altre; le altre riempiono
-  il posto che resta.
+- **Nella campanella** la prima si legge per intero, in una carta: il titolo in
+  grande, il perché e il tasto «Provala» che porta alla scheda dove si usa. Le
+  altre si aprono con un tocco. Hanno un tetto loro (dodici) e non passano dal
+  taglio delle altre. Viste una volta, le ultime cinque restano a portata in
+  «Novità di poco fa».
 - **Sulla pagina `/novita`** stanno in cima alla loro giornata, sotto «Da
   provare», col titolo come intestazione e il collegamento alla pagina che le
   spiega.

@@ -521,7 +521,7 @@ export async function compra({ canale, msg, parola, nota = '', risposte = null, 
     // una consegna a mano aspetta lo streamer: lo sappia (una volta al giorno)
     avvisaStreamer(ch, {
       chiave: 'negozio-' + new Date().toISOString().slice(0, 10),
-      oggetto: { it: 'Una consegna aspetta te', en: 'A delivery is waiting for you', es: 'Una entrega te espera' },
+      genere: 'attese', oggetto: { it: 'Una consegna aspetta te', en: 'A delivery is waiting for you', es: 'Una entrega te espera' },
       testo: { it: `Qualcuno ha comprato «${a.nome || a.id}» nel negozio: è nella lista da consegnare, scheda Negozio.`, en: `Someone bought “${a.nome || a.id}” in the shop: it is in the to-deliver list, Shop tab.`, es: `Alguien compró «${a.nome || a.id}» en la tienda: está en la lista por entregar, pestaña Tienda.` },
     }).catch(() => {});
     return fatto('fattoCoda', { streamer: streamers.get(ch)?.display || ch });

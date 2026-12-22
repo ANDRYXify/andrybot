@@ -10,6 +10,7 @@ con cui una notizia raggiunge una persona.
 
 Un modulo solo per tutti gli avvisi a una persona:
 
+- **il pannello** lo dice sempre, nella campanella (docs/NOTIFICHE.md);
 - **lo streamer** ha due strade sue: il Telegram privato (il suo bot che gli scrive in
   privato, se non l'ha spento) e la mail confermata dei rapporti. Un avviso parte su tutte e
   due quelle che ci sono, nella lingua del canale, e dice quali ha usato;

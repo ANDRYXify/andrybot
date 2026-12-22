@@ -16,7 +16,7 @@ test.after(pulisci);
 const RAD = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const GUSCIO = readFileSync(join(RAD, 'src/web/public/index.html'), 'utf8');
 const { guscioVetrina } = await import('../../src/web/vetrina-vista.js');
-const { VIE } = await import('../../src/web/guide.js');
+const { VIE, INSTAGRAM } = await import('../../src/web/guide.js');
 
 const pezzi = (h) => [
   (h.match(/<aside class="pie-mano">[\s\S]*?<\/aside>/) || [''])[0],
@@ -35,7 +35,7 @@ for (const l of ['en', 'es']) {
     const p = pezzi(guscioVetrina(GUSCIO, l, { kick: true, piani: [] }));
     const v = VIE[l];
     // /contatti e' una pagina sola: parla la lingua del browser (ingresso-comune.js)
-    const ammessi = [v.home, v.guide, v.manuali, v.novita, v.privacy, v.termini, '/sostieni', '/contatti', 'https://andryxify.it'];
+    const ammessi = [v.home, v.guide, v.manuali, v.novita, v.privacy, v.termini, '/sostieni', '/contatti', INSTAGRAM, 'https://andryxify.it'];
     for (const [, href] of p.matchAll(/href="([^"]+)"/g)) {
       assert.ok(ammessi.some((a) => href === a || href.startsWith(a + '/')), `${l}: ${href}`);
     }

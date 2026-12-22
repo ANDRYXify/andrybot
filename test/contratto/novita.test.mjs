@@ -215,14 +215,13 @@ test('il giorno segnato che sparisce dal file non fa uscire la storia vecchia', 
 
 test('la pagina ridà indietro il segnaposto che le è stato dato, e le novità hanno un posto solo', () => {
   const app = readFileSync(join(RAD, 'src/web/public/app.js'), 'utf8');
-  const f = app.slice(app.indexOf('async function mostraNovita('), app.indexOf('function pannelloConsolify('));
-  assert.match(f, /const fin = d\.segnalibro \|\| d\.ultima;/, 'il popup usa il segnaposto');
-  assert.match(f, /segna\(fin\)/, 'e segna quello');
-  assert.doesNotMatch(f, /segna\(d\.ultima\)/, 'e non il solo giorno');
+  const f = app.slice(app.indexOf('const CAMPANA = {'), app.indexOf('function pannelloConsolify('));
+  assert.match(f, /const segnaNovita = \(n\) => \{ const fino = n\?\.segnalibro \|\| n\?\.ultima; if \(fino\) api\('\/api\/novita\/viste'/, 'la campanella ridà il segnaposto che ha ricevuto');
+  assert.match(f, /viste = \{ ids: [^\n]*, nov: CAMPANA\.nov \}/, 'e segna quello che ha mostrato all\'apertura, non quello arrivato nel frattempo');
   // La carta in cima al pannello mostrava le prime quattro righe dell'ultima
   // giornata, con un «visto» tenuto dal solo browser: tornava a ogni riga
-  // nuova con le stesse quattro righe. Le novita' da vedere stanno nel popup.
-  assert.doesNotMatch(app, /caricaNovita|cardNovitaHtml|sb-novita-viste/);
+  // nuova con le stesse quattro righe. Le novita' da vedere stanno nella campanella.
+  assert.doesNotMatch(app, /caricaNovita|mostraNovita|cardNovitaHtml|sb-novita-viste/);
 });
 
 test('il server manda il segnaposto dalle porte che lo servono, e lo riceve intero', () => {
@@ -312,10 +311,10 @@ test('nel file vero le importanti ci sono, e sono poche per giornata', () => {
 test('la finestra conta tutte le novità, anche quelle che non ci stanno dentro, e mette prima le importanti', () => {
   // «12 cose nuove» mentre ne sono successe 47 e' una bugia per omissione.
   const app = readFileSync(join(RAD, 'src/web/public/app.js'), 'utf8');
-  const f = app.slice(app.indexOf('async function mostraNovita('), app.indexOf('function pannelloConsolify('));
-  assert.match(f, /const quante = evidenza\.length \+ gruppi\.reduce\([^\n]*\+ restanti;/, 'il conto comprende le importanti e quelle che restano fuori');
-  assert.match(f, /sezioniDi\(g\)\.reduce/, 'e le conta dentro le sezioni, non nel vecchio elenco piatto');
-  assert.match(f, /const corpo = cartaEvidenza \+ gruppi\.map/, 'il riquadro delle importanti sta sopra');
+  const f = app.slice(app.indexOf('const CAMPANA = {'), app.indexOf('function pannelloConsolify('));
+  assert.match(f, /const quantePiccole = piccole\.reduce\([^\n]*Number\(nov\?\.altre\) \|\| 0/, 'il conto comprende quelle che restano fuori');
+  assert.match(f, /\(g\.sezioni \|\| \[\]\)\.reduce/, 'e le conta dentro le sezioni, non nel vecchio elenco piatto');
+  assert.match(f, /\$\{nov\.evidenza\}\$\{nov\.minute\}/, 'le importanti stanno sopra');
   assert.match(f, /class="nov-evidenza"/);
 });
 
@@ -428,14 +427,15 @@ test('un\'importante porta il suo titolo e il suo perché, e resta la stessa rig
   }
 });
 
-test('nel pannello un\'importante e\' una carta: titolo, perché, riga, e «Provala»', () => {
+test('nel pannello un\'importante e\' una carta: titolo, perché e «Provala»', () => {
   const app = readFileSync(join(RAD, 'src/web/public/app.js'), 'utf8');
-  const f = app.slice(app.indexOf('async function mostraNovita('), app.indexOf('function pannelloConsolify('));
+  const f = app.slice(app.indexOf('const CAMPANA = {'), app.indexOf('function pannelloConsolify('));
   assert.match(f, /<article class="nov-grande">/);
   assert.match(f, /<h4 class="nov-grande-tit">\$\{solo\(v\)\}\$\{esc\(v\.titolo \|\| v\.testo\)\}<\/h4>/, 'il titolo in grande');
   assert.match(f, /<p class="nov-grande-perche">\$\{esc\(v\.perche\)\}<\/p>/, 'poi il perche\'');
   assert.match(f, /data-nov-vai="\$\{esc\(id\)\}">\$\{L\('Provala'/, 'e il tasto che porta dove si prova');
-  assert.match(f, /\$\{evidenza\.map\(grande\)\.join\(''\)\}/, 'per ognuna');
+  assert.match(f, /\$\{grande\(novita\[0\]\)\}/, 'la prima per intero');
+  assert.match(f, /novita\.slice\(1\)\.map\(grande\)\.join\(''\)/, 'le altre a un tocco');
   const anime = readFileSync(join(RAD, 'src/web/public/anime.css'), 'utf8');
   assert.match(anime, /\.nov-grande \{\n  border: 1px solid var\(--contorno\); border-width: var\(--tratto-2\);/, 'con il suo contorno a china');
 });
@@ -614,7 +614,7 @@ test('le porte delle novità danno la lingua chiesta, e il pannello chiede la su
   assert.match(pag, /paginaNovita\(novita\.pubbliche\(letti, l\), AIUTI_LINGUE\[l\], l\)/, 'con le righe e le pagine d\'aiuto di quella lingua');
   assert.match(pag, /fatta\.letti !== letti/, 'e si rifa\' quando il file e\' stato riletto');
   const app = readFileSync(join(RAD, 'src/web/public/app.js'), 'utf8');
-  const f = app.slice(app.indexOf('async function mostraNovita('), app.indexOf('function pannelloConsolify('));
+  const f = app.slice(app.indexOf('const CAMPANA = {'), app.indexOf('function pannelloConsolify('));
   assert.match(f, /api\(`\/api\/novita\/da-vedere\?lang=\$\{LINGUA\}`\)/, 'il pannello chiede le novità nella sua lingua');
   assert.match(f, /href="\$\{esc\(viaPagina\('novita'\)\)\}"/, 'e «Tutte le novità» porta alla pagina della sua lingua');
   assert.doesNotMatch(f, /href="\/novita"/);

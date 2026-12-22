@@ -122,7 +122,7 @@ async function accodaUri(channel, brano, prefissoOk, dalloStaff = false) {
     // se in chat l'ha chiesto uno spettatore (una volta al giorno)
     avvisaStreamer(channel, {
       chiave: 'spotify-' + new Date().toISOString().slice(0, 10),
-      oggetto: { it: 'Spotify si è scollegato', en: 'Spotify got disconnected', es: 'Spotify se ha desconectado' },
+      vai: 'musica', oggetto: { it: 'Spotify si è scollegato', en: 'Spotify got disconnected', es: 'Spotify se ha desconectado' },
       testo: { it: 'Qualcuno ha chiesto una canzone ma il collegamento con Spotify è scaduto, quindi non è entrata in coda. Ricollegalo dal pannello, scheda Musica.',
         en: 'Someone requested a song but the Spotify connection expired, so it did not go into the queue. Reconnect it from the panel, Music tab.',
         es: 'Alguien pidió una canción pero la conexión con Spotify caducó, así que no entró en la cola. Vuelve a conectarla desde el panel, pestaña Música.' },

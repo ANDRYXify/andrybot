@@ -114,8 +114,8 @@ test('il motore riceve il ponte dall\'avvio, il server valida l\'azione, e il po
 
 test('il pannello e\' di guardia dall\'avvio, e riprova finche\' il collegamento e\' ricordato', () => {
   const app = leggi('src/web/public/app.js');
-  const avvio = app.slice(app.indexOf('  esitoPostaDaIndirizzo();'), app.indexOf('function avvisaRapporti('));
-  assert.match(avvio, /avvisaRapporti\(\);\n  collegaRegiaRicordata\(\);/, 'all\'avvio, dopo il resto');
+  const avvio = app.slice(app.indexOf('  esitoPostaDaIndirizzo();'), app.indexOf('let _aggiornataInDiretta'));
+  assert.match(avvio, /avvisoAccessoSicuro\(\);\n  collegaRegiaRicordata\(\);/, 'all\'avvio, dopo il resto');
   const ricordata = app.slice(app.indexOf('function collegaRegiaRicordata('), app.indexOf('function disegnaSpiaRegia('));
   assert.match(ricordata, /RegiaEsterna\.ricordata\(\)/, 'solo se un collegamento e\' stato ricordato');
   assert.match(ricordata, /collegaRegia\(RegiaEsterna\.impostazioni\(\), true\)/, 'con la configurazione salvata, in silenzio: niente scansione');

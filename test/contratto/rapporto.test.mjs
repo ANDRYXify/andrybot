@@ -114,7 +114,7 @@ test('gli inviti li decide il server, e si fanno una volta sola', () => {
   assert.match(porta, /invitiVisti/, 'la risposta si scrive fra le impostazioni dello streamer');
 
   const app = leggi('src/web/public/app.js');
-  const f = app.slice(app.indexOf('function invito()'), app.indexOf('let _avvisatoRapporti'));
+  const f = app.slice(app.indexOf('function invito()'), app.indexOf('function esitoPostaDaIndirizzo() {'));
   assert.match(f, /\(stato\?\.inviti \|\| \[\]\)/, 'il pannello non decide: guarda cosa gli ha detto il server');
   assert.match(f, /dialog\[open\]/, 'una finestra sola alla volta: aspetta che si chiuda quella delle novita\'');
   assert.match(f, /stato\.inviti = \[\];/, 'e ne fa una per accesso, non una fila di domande');

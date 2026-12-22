@@ -25,7 +25,7 @@ import * as filigrana from '../watermark.js';   // filigrana di proprietà (Andr
 import * as licenza from '../licenza.js';      // il nome con cui questo software si presenta
 import * as consolle from '../features/console.js';   // CONSOLify + tastiera fisica
 import { makeLog } from '../logger.js';
-import { db, tokens, streamers, memory, clips, knowledge, modiDiChiedere, QUANDO_CONOSCENZA, schedaPulita, effects as effectsDb, walkon as walkonDb, archivioDb, codiceEffetto, SCHERMI, normComando, baseDaFile, modules as modulesDb, MAX_MODULI, friends, sfondi as sfondiDb, carteLive, tgAttesa, tgScudo, paginaTelegram, TIPI_PAGINA_TELEGRAM, gsiStato, mortiSchede } from '../db.js';
+import { db, tokens, streamers, memory, clips, knowledge, modiDiChiedere, notificheDb, QUANDO_CONOSCENZA, schedaPulita, effects as effectsDb, walkon as walkonDb, archivioDb, codiceEffetto, SCHERMI, normComando, baseDaFile, modules as modulesDb, MAX_MODULI, friends, sfondi as sfondiDb, carteLive, tgAttesa, tgScudo, paginaTelegram, TIPI_PAGINA_TELEGRAM, gsiStato, mortiSchede } from '../db.js';
 import { points, vips, tgConf, tgDest, amici, tgVisti, feedFonti, dcConf, passkeys, managers, quotes, battute, compleanni, membri, subscriptions, giochi as giochiDb, guide, GUIDE_MAX, pointAlerts, tgLogin, contatori, rapporti, postaStreamer, dcRuoli, dcLink, dcGiri, dcAccesso, dcDest, avvisiConf, ingressoDb, negozio as negozioDb, recapiti as recapitiDb } from '../db.js';
 import { direttaDest, MAX_DESTINAZIONI, studioScene, studioDispositivi } from '../db.js';
 import { creaSalotto } from '../features/studio-dispositivi.js';
@@ -46,6 +46,7 @@ import { GUIDE, paginaGuida, paginaIndice, paginaNovita, paginaServizio, VIE, LI
 import { vociPubbliche, sitemapXml } from './sitemap.js';
 import { legaleIn } from './legali.js';
 import * as novita from './novita.js';
+import * as notifiche from '../features/notifiche.js';
 import { aiTxt, adsTxt, humansTxt, robotsTxt, VIE_CANALI, TDM_REP } from './file-pubblici.js';
 import { spazioCartella, inMega } from '../features/spazio.js';
 import { creaArchivio, eNomeArchivio } from '../features/archivio.js';
@@ -3826,7 +3827,10 @@ ${abbonamenti.prezziPerAssistenti()}
     // A sezioni, col nome del punto del pannello di cui parlano: il raggruppamento
     // si fa qui, una volta, e non in ogni posto che le mostra.
     const aSezioni = persi.map((g) => ({ data: g.data, sezioni: novita.inSezioni(g.voci) }));
-    res.json({ ok: true, ultima, segnalibro, evidenza, gruppi: aSezioni, altre });
+    // Le importanti di poco fa restano a portata anche dopo averle viste.
+    const nuove = new Set(evidenza.map((v) => v.id));
+    const recenti = gruppi.slice(0, 14).flatMap((g) => g.voci.filter((v) => v.importante && !nuove.has(v.id)).map((v) => ({ ...v, data: g.data }))).slice(0, 5);
+    res.json({ ok: true, ultima, segnalibro, evidenza, gruppi: aSezioni, altre, recenti });
   });
 
   // LE RECENSIONI (docs/RECENSIONI.md). Chi puo' recensire e cosa si pubblica
@@ -3887,6 +3891,36 @@ ${abbonamenti.prezziPerAssistenti()}
     recensioniCambiate();
     res.json({ ok: true });
   }));
+
+  // LA CAMPANELLA (docs/NOTIFICHE.md): le domande aperte adesso, quello che e'
+  // successo e cosa ha scelto lo streamer. Le novita' le chiede a parte, a
+  // /api/novita/da-vedere: hanno gia' la loro memoria.
+  app.get('/api/notifiche', requireLogin, (req, res) => {
+    const u = currentUser(req), proprietario = isOwner(req);
+    const s = streamers.get(u.login)?.settings || {};
+    res.set('Cache-Control', 'private, no-store');
+    res.json({
+      ok: true,
+      attese: notifiche.attese(u.login, { proprietario, permesso: manager.autonomia?.(u.login)?.richiesta || null,
+        gruppo: tgScudo.quanteDaDecidere(u.login), rapporti: proprietario ? rapporti.nuovi(u.login) : 0, attacchi: proprietario ? attacchiNuovi(u.login) : 0 }),
+      voci: notifiche.elenco(u.login, { proprietario, lingua: linguaNovita(req) }),
+      scelte: notifiche.normScelte(s.notifiche),
+      proprietario,
+      inOnda: !!manager.inOnda?.(u.login),
+    });
+  });
+  app.post('/api/notifiche/lette', requireLogin, (req, res) => {
+    const ids = (Array.isArray(req.body?.ids) ? req.body.ids : []).slice(0, 200).map(Number).filter(Number.isSafeInteger);
+    notificheDb.lette(currentUser(req).login, ids);
+    res.json({ ok: true });
+  });
+  // Una sola, o tutte quelle gia' lette.
+  app.delete(['/api/notifiche', '/api/notifiche/:id'], requireOwner, (req, res) => {
+    const login = currentUser(req).login;
+    if (req.params.id === undefined) notificheDb.svuota(login);
+    else if (!notificheDb.togli(login, Number(req.params.id) || 0)) return res.status(404).json({ errore: 'non la trovo' });
+    res.json({ ok: true });
+  });
 
   app.post('/api/novita/viste', requireLogin, wrap(async (req, res) => {
     const login = currentUser(req).login;
@@ -4362,7 +4396,7 @@ ${abbonamenti.prezziPerAssistenti()}
     log.info(`richiesta moderatore: @${ident} → #${canale} (${prova.verificata ? 'confermata da Twitch' : 'non verificata'})`);
     recapito.avvisaStreamer(canale, {
       chiave: 'mod-' + String(ident).toLowerCase(),
-      oggetto: { it: 'Qualcuno chiede di fare il moderatore', en: 'Someone asks to be a moderator', es: 'Alguien pide ser moderador' },
+      genere: 'attese', oggetto: { it: 'Qualcuno chiede di fare il moderatore', en: 'Someone asks to be a moderator', es: 'Alguien pide ser moderador' },
       testo: { it: `${u.identitaDisplay || u.display || ident} chiede di aiutarti nel pannello. Accetta o rifiuta dalla scheda Account.`, en: `${u.identitaDisplay || u.display || ident} asks to help you in the panel. Accept or decline from the Account tab.`, es: `${u.identitaDisplay || u.display || ident} pide ayudarte en el panel. Acepta o rechaza desde la pestaña Cuenta.` },
     }).catch(() => {});
     res.json({ ok: true, verificata: prova.verificata, motivo: prova.motivo });
@@ -5442,7 +5476,7 @@ ${abbonamenti.prezziPerAssistenti()}
     log.info(`recesso @${login}: rimborsati ${r.rimborsati.length}, non partiti ${r.falliti.length}`);
     await recapito.avvisaStreamer(login, {
       chiave: 'recesso-' + s.stripe_sub,
-      oggetto: { it: 'Recesso da SocialBot: fatto', en: 'Withdrawal from SocialBot: done', es: 'Desistimiento de SocialBot: hecho' },
+      genere: 'conto', gruppo: 'abbonamento', vai: 'sottoscrizione', oggetto: { it: 'Recesso da SocialBot: fatto', en: 'Withdrawal from SocialBot: done', es: 'Desistimiento de SocialBot: hecho' },
       testo: { it: `L'abbonamento è chiuso e il canale è sull'Essenziale, gratis. ${r.falliti.length ? 'Il rimborso lo completa andryxify a mano, entro 14 giorni.' : `Ti tornano ${euro({ importo: totale, valuta: r.rimborsati[0]?.valuta })} sullo stesso mezzo di pagamento: di solito ci vogliono da 5 a 10 giorni lavorativi.`}`,
         en: `The subscription is closed and the channel is on Essenziale, free. ${r.falliti.length ? 'andryxify completes the refund by hand, within 14 days.' : `You get ${euro({ importo: totale, valuta: r.rimborsati[0]?.valuta })} back on the same payment method: it usually takes 5 to 10 business days.`}`,
         es: `La suscripción está cerrada y el canal está en Essenziale, gratis. ${r.falliti.length ? 'andryxify completa el reembolso a mano, en 14 días.' : `Te vuelven ${euro({ importo: totale, valuta: r.rimborsati[0]?.valuta })} al mismo medio de pago: suele tardar de 5 a 10 días hábiles.`}` },
@@ -5733,7 +5767,7 @@ ${abbonamenti.prezziPerAssistenti()}
       log.info(`checkout @${login}: l'addebito non è riuscito`);
       await recapito.avvisaStreamer(login, {
         chiave: ev.id,
-        oggetto: { it: 'Il pagamento di SocialBot non è riuscito', en: 'Your SocialBot payment did not go through', es: 'El pago de SocialBot no se ha completado' },
+        genere: 'conto', gruppo: 'pagamento', vai: 'sottoscrizione', oggetto: { it: 'Il pagamento di SocialBot non è riuscito', en: 'Your SocialBot payment did not go through', es: 'El pago de SocialBot no se ha completado' },
         testo: { it: "L'addebito per il piano che avevi scelto non è andato a buon fine, quindi il piano non si è acceso. Puoi riprovare dal pannello, anche con un altro metodo di pagamento.",
           en: 'The charge for the plan you chose did not go through, so the plan did not switch on. You can try again from the panel, also with another payment method.',
           es: 'El cargo del plan que elegiste no se ha completado, así que el plan no se ha activado. Puedes volver a intentarlo desde el panel, también con otro método de pago.' },
@@ -5744,7 +5778,7 @@ ${abbonamenti.prezziPerAssistenti()}
       if (!login) return;
       await recapito.avvisaStreamer(login, {
         chiave: ev.id,
-        oggetto: { it: 'Il rinnovo di SocialBot non è riuscito', en: 'Your SocialBot renewal did not go through', es: 'La renovación de SocialBot no se ha completado' },
+        genere: 'conto', gruppo: 'pagamento', vai: 'sottoscrizione', oggetto: { it: 'Il rinnovo di SocialBot non è riuscito', en: 'Your SocialBot renewal did not go through', es: 'La renovación de SocialBot no se ha completado' },
         testo: { it: "L'ultimo pagamento non è andato a buon fine e per ora il canale è sull'Essenziale: il bot resta, gli extra sono spenti. Aggiorna la carta dal pannello e si riaccende tutto da solo.",
           en: 'The last payment did not go through and for now the channel is on Essenziale: the bot stays, the extras are off. Update your card from the panel and everything switches back on by itself.',
           es: 'El último pago no se ha completado y por ahora el canal está en Essenziale: el bot se queda, los extras están apagados. Actualiza la tarjeta desde el panel y todo vuelve a encenderse solo.' },
@@ -5755,7 +5789,7 @@ ${abbonamenti.prezziPerAssistenti()}
       if (!login) return;
       await recapito.avvisaStreamer(login, {
         chiave: ev.id,
-        oggetto: { it: 'La prova sta per diventare un abbonamento', en: 'Your trial is about to become a subscription', es: 'La prueba está por convertirse en suscripción' },
+        genere: 'conto', gruppo: 'prova', vai: 'sottoscrizione', oggetto: { it: 'La prova sta per diventare un abbonamento', en: 'Your trial is about to become a subscription', es: 'La prueba está por convertirse en suscripción' },
         testo: { it: 'Fra pochi giorni la prova finisce e parte il primo addebito del piano che hai scelto. Se non vuoi continuare, puoi annullare dal pannello prima di quel giorno.',
           en: 'In a few days the trial ends and the first charge of the plan you chose starts. If you do not want to continue, you can cancel from the panel before that day.',
           es: 'En pocos días termina la prueba y empieza el primer cargo del plan que elegiste. Si no quieres continuar, puedes cancelar desde el panel antes de ese día.' },
@@ -5782,6 +5816,7 @@ ${abbonamenti.prezziPerAssistenti()}
       const pacchetti = daVoci && !daVoci.ignote.length ? daVoci.pacchetti
         : o.metadata?.pacchetti !== undefined ? abbonamenti.normalizzaPacchetti(o.metadata.pacchetti) : undefined;
       subscriptions.set(login, { tier, pacchetti, status: o.status || 'canceled', subId: o.id || '', periodEnd: (o.current_period_end || 0) * 1000 });
+      if (vivo) notifiche.risolvi(login, 'pagamento');
       // il bot resta dov'e': l'Essenziale non scade, e le funzioni in piu' si
       // spengono da sole dove partono (il gating legge il piano a ogni richiesta)
       sync();
@@ -5789,7 +5824,7 @@ ${abbonamenti.prezziPerAssistenti()}
       if (ev.type === 'customer.subscription.deleted') {
         await recapito.avvisaStreamer(login, {
           chiave: 'chiuso-' + (o.id || ev.id),
-          oggetto: { it: "L'abbonamento a SocialBot è chiuso", en: 'Your SocialBot subscription is closed', es: 'Tu suscripción a SocialBot está cerrada' },
+          genere: 'conto', gruppo: 'abbonamento', vai: 'sottoscrizione', oggetto: { it: "L'abbonamento a SocialBot è chiuso", en: 'Your SocialBot subscription is closed', es: 'Tu suscripción a SocialBot está cerrada' },
           testo: { it: "Il canale è tornato sull'Essenziale, gratis e senza scadenza. Il bot è rimasto e niente di quello che hai configurato è stato cancellato: gli extra si riaccendono quando vuoi, dal pannello.",
             en: 'The channel is back on Essenziale, free and with no end date. The bot stayed and nothing you configured was deleted: the extras switch back on whenever you want, from the panel.',
             es: 'El canal ha vuelto a Essenziale, gratis y sin fecha de fin. El bot se ha quedado y nada de lo que configuraste se ha borrado: los extras se vuelven a encender cuando quieras, desde el panel.' },
@@ -5930,6 +5965,7 @@ ${abbonamenti.prezziPerAssistenti()}
     spotifyStati.delete(String(req.query.state || ''));
     if (!st || !req.query.code) return res.redirect('/?spotify=errore');
     const ok = await spotify.collega(st.login, String(req.query.code)).catch(() => false);
+    if (ok) notifiche.risolvi(st.login, 'spotify');
     return res.redirect(ok ? '/?spotify=ok' : '/?spotify=errore');
   }));
 
@@ -8251,6 +8287,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     if (b.momentoSerio !== undefined) out.momentoSerio = normPausa(b.momentoSerio);
     if (b.rispostaMenzioni !== undefined) out.rispostaMenzioni = !!b.rispostaMenzioni;
     if (b.chiediDubbio !== undefined) out.chiediDubbio = !!b.chiediDubbio;
+    if (b.notifiche !== undefined) out.notifiche = notifiche.normScelte(b.notifiche, out.notifiche);
     // «fammi comparire fra le dirette sulla home»: e' un si' che si dice, e si
     // toglie. Di serie non c'e', quindi nessuno finisce in vetrina per distrazione.
     if (b.vetrinaLive !== undefined) { out.vetrinaLive = !!b.vetrinaLive; vetrinaLive.scorda(); }
@@ -13729,7 +13766,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     const perche = { it: m ? `Il motivo: ${m}` : '', en: m ? `The reason: ${m}` : '', es: m ? `El motivo: ${m}` : '' };
     recapito.avvisaStreamer(login, {
       chiave: 'sospeso-' + Date.now(),
-      oggetto: { it: 'Il tuo SocialBot è sospeso', en: 'Your SocialBot is suspended', es: 'Tu SocialBot está suspendido' },
+      genere: 'conto', oggetto: { it: 'Il tuo SocialBot è sospeso', en: 'Your SocialBot is suspended', es: 'Tu SocialBot está suspendido' },
       testo: {
         it: ['Il bot è uscito dal tuo canale.', perche.it, 'Per parlarne o riaverlo, scrivici dalla pagina contatti.'].filter(Boolean).join(' '),
         en: ['The bot has left your channel.', perche.en, 'To talk about it or get it back, write to us from the contact page.'].filter(Boolean).join(' '),
