@@ -345,7 +345,9 @@ const PROVE = {
     s.cambia({ tipo: 'timer', fine: Date.now() + 3600000, pausa: null }, (t) => { t.stato = { timer: { fine: Date.now() + 3600000 } }; });
     await s.finche((q) => { const n = document.querySelector(q); return n && !n.classList.contains('in-pausa'); }, TSEL, 3000);
     const c = await leggiConto(s, TSEL);
-    dice(c && /^(1:00:0[01]|59:5\d)$/.test(c.num), 'la ripresa riparte da quello che restava', c ? c.num : 'sparito');
+    // Due secondi in piu' si possono leggere: l'ora si arrotonda per difetto, quello
+    // che resta per eccesso, e la stima e' indietro di quanto ha viaggiato il messaggio.
+    dice(c && /^(1:00:0[0-2]|59:5\d)$/.test(c.num), 'la ripresa riparte da quello che restava', c ? c.num : 'sparito');
   },
 
   // 2-ter. LA SUBATHON HA IL SUO OROLOGIO (docs/SUBATHON.md, «Novembre 2026: un
@@ -361,11 +363,11 @@ const PROVE = {
     await s.collegato();
     await s.finche(() => document.querySelector('.ovl-subathon.dentro') && document.querySelector('.ovl-timer.dentro:not(.ovl-pubblicita)'), null, 5000);
     const due = await s.leggi(() => ({ sb: document.querySelector('.ovl-subathon .sb-num')?.textContent || '', conto: document.querySelector('.ovl-timer:not(.ovl-pubblicita) .t-num')?.textContent || '' }));
-    dice(/^(3:00:0[01]|2:5\d:\d\d)$/.test(due.sb) && /^(9|10):\d\d$/.test(due.conto), 'conto alla rovescia e subathon insieme mostrano due tempi diversi', `subathon ${due.sb} · conto ${due.conto}`);
+    dice(/^(3:00:0[0-2]|2:5\d:\d\d)$/.test(due.sb) && /^(9|10):\d\d$/.test(due.conto), 'conto alla rovescia e subathon insieme mostrano due tempi diversi', `subathon ${due.sb} · conto ${due.conto}`);
     s.cambia({ tipo: 'timer', fine: 0 }, (t) => { t.stato = { timer: { fine: 0 } }; });
     await s.finche((q) => !document.querySelector(q), TSEL, 3000);
     const resta = await s.leggi(() => document.querySelector('.ovl-subathon .sb-num')?.textContent || '');
-    dice(/^(3:00:0[01]|2:5\d:\d\d)$/.test(resta), 'fermare il conto alla rovescia non ferma la subathon', resta || 'sparita');
+    dice(/^(3:00:0[0-2]|2:5\d:\d\d)$/.test(resta), 'fermare il conto alla rovescia non ferma la subathon', resta || 'sparita');
     s.cambia({ tipo: 'subathon', vista: { ...vista, fine: 0, pausa: { resta: 3600000 } }, sale: 0 }, (t) => { t.subathon = { ...SUB, vista: { ...vista, fine: 0, pausa: { resta: 3600000 } } }; });
     await s.finche(() => document.querySelector('.ovl-subathon.in-pausa'), null, 3000);
     const pausa = await s.leggi(() => document.querySelector('.ovl-subathon .sb-num')?.textContent || '');
