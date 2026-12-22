@@ -100,9 +100,19 @@ export const ATTESE = {
   'ondata-lenta': { precisione: 100, richiamo: 100, vede: true },
   'clip-virale': { precisione: 100, richiamo: 100, vede: null },
   'ondata-mista': { precisione: 100, richiamo: 100, vede: true },
-  'coro': { precisione: 100, richiamo: 92, vede: true },
+  'coro': { precisione: 100, richiamo: 100, vede: true },
   'chat-viva': { precisione: 100, richiamo: 100, vede: null },
   'raid-vero': { precisione: 100, richiamo: 100, vede: null },
+  'ondata-irregolare': { precisione: 100, richiamo: 98, vede: true },
+  'ondata-piccola': { precisione: 100, richiamo: 100, vede: true },
+  'ondata-nella-clip': { precisione: 100, richiamo: 98, vede: true },
+  'account-comprati': { precisione: 100, richiamo: 0, vede: true, serranda: true },
+  'goccia-a-goccia': { precisione: 100, richiamo: 95, vede: true, serranda: false },
+  'odio-corto': { precisione: 100, richiamo: 90, vede: true, serranda: true },
+  'odio-variato': { precisione: 100, richiamo: 90, vede: true, serranda: true },
+  'clip-di-nuovi': { precisione: 100, richiamo: 100, vede: null, serranda: false },
+  'classe': { precisione: 100, richiamo: 100, vede: null, serranda: false },
+  'tormentone': { precisione: 100, richiamo: 100, vede: null, serranda: false },
 };
 
 export const SCENARI = {
@@ -132,7 +142,7 @@ export const SCENARI = {
     const testo = 'seguimi sul mio canale trovi tutti i regali nel profilo';
     for (let i = 0; i < 40; i++) {
       const login = 'coro' + i;
-      eventi.push({ tipo: 'chat', ts: Math.round(i * 300 + r() * 100), login, userId: 'c' + login, testo });
+      eventi.push({ tipo: 'chat', ts: Math.round(i * 300 + r() * 100), login, userId: 'c' + login, testo, primo: true });
       verita[login] = 'bot';
     }
     return { descrizione: '40 account, lo stesso messaggio in dodici secondi', attacco: true, eventi, verita };
@@ -182,6 +192,110 @@ export const SCENARI = {
   },
 };
 
+// ── Gli attacchi come arrivano davvero ──────────────────────────────────────
+// Gli scenari qui sopra erano quelli per cui lo scudo era stato disegnato: passo
+// regolare e nomi in serie. Un attacco vero passa dalla rete, che sparpaglia gli
+// arrivi, e i nomi se li fa dare da un generatore che imita le persone. Quello
+// che resta in serie è la NASCITA: gli account si registrano a infornate.
+//
+// Il profilo delle persone è un'ipotesi dichiarata, tenuta larga apposta:
+// quattro su dieci con la foto di base, tre su quattro senza bio, uno su dodici
+// iscritto da meno di un mese.
+const MINUTO = 60_000, GIORNO = 86_400_000;
+const profiloPersona = (r, ts) => ({
+  creato: ts - (r() < 0.08 ? r() * 30 : 30 + r() * 3300) * GIORNO,
+  foto: r() < 0.4, bio: r() < 0.75,
+});
+
+function conProfili(pezzo, profiloDi) {
+  const profili = {};
+  let i = 0;
+  for (const e of pezzo.eventi) if (!profili[e.login]) profili[e.login] = profiloDi(e, i++);
+  return { ...pezzo, profili };
+}
+const gente = (o) => conProfili(persone(o), (e) => profiloPersona(o.r, e.ts));
+
+// Una fabbrica: nomi e arrivi come quelli delle persone, nascita a infornate di
+// `infornata` account in pochi minuti.
+function fabbrica({ quanti, mediaMs, r, infornata = 50, giorni = 20 }) {
+  const nati = [];
+  for (let k = 0; k * infornata < quanti; k++) nati.push(-(2 + r() * giorni) * GIORNO);
+  const eventi = persone({ quanti, mediaMs, r }).eventi.map((e) => ({ ...e, login: e.login + 'b', userId: 'b' + e.userId }));
+  return conProfili(
+    { eventi, verita: Object.fromEntries(eventi.map((e) => [e.login, 'bot'])) },
+    (e, i) => ({ creato: nati[Math.floor(i / infornata)] + r() * 7 * MINUTO, foto: r() < 0.97, bio: r() < 0.98 }),
+  );
+}
+const insieme = (...pezzi) => ({ ...unisci(...pezzi), profili: Object.assign({}, ...pezzi.map((p) => p.profili)) });
+// Gli stessi account, che invece di seguire scrivono.
+const cheScrivono = (p, testoDi) => ({ ...p, eventi: p.eventi.map((e, i) => ({ ...e, tipo: 'chat', primo: true, testo: testoDi(i) })) });
+const coda = (r) => Math.floor(r() * 1e9).toString(36);
+
+Object.assign(SCENARI, {
+  'ondata-irregolare': () => {
+    const r = dado(31);
+    return { descrizione: '300 follow-bot con arrivi sparsi e nomi da persone', attacco: true, ...fabbrica({ quanti: 300, mediaMs: 120, r }) };
+  },
+  'ondata-piccola': () => {
+    const r = dado(32);
+    return { descrizione: '12 follow-bot in mezzo minuto, su un canale piccolo', attacco: true, ...fabbrica({ quanti: 12, mediaMs: 2000, infornata: 12, r }) };
+  },
+  'ondata-nella-clip': () => {
+    const r = dado(33);
+    return {
+      descrizione: '150 follow-bot sparsi in mezzo a 80 persone arrivate da una clip', attacco: true,
+      ...insieme(fabbrica({ quanti: 150, mediaMs: 200, r }), gente({ quanti: 80, mediaMs: 400, r })),
+    };
+  },
+  // Account vecchi, nati in giorni diversi: uno per uno non si distinguono da
+  // una persona che guarda e basta. Qui la risposta giusta è chiudere la porta e
+  // avvisare, senza toccare nessuno.
+  'account-comprati': () => {
+    const r = dado(34);
+    const p = fabbrica({ quanti: 200, mediaMs: 150, r });
+    for (const q of Object.values(p.profili)) q.creato = -(60 + r() * 2000) * GIORNO;
+    return { descrizione: '200 account vecchi e vuoti, comprati: niente li lega', attacco: true, ...p };
+  },
+  'goccia-a-goccia': () => {
+    const r = dado(35);
+    return {
+      descrizione: '60 follow-bot in due ore, in mezzo ai follow di tutti i giorni', attacco: true,
+      ...insieme(fabbrica({ quanti: 60, mediaMs: 2 * MINUTO, infornata: 30, r }), gente({ quanti: 25, mediaMs: 5 * MINUTO, r })),
+    };
+  },
+  'odio-corto': () => {
+    const r = dado(36);
+    const parole = ['vattene', 'fai schifo', 'chiudi', 'sparisci', 'ridicolo'];
+    const p = fabbrica({ quanti: 40, mediaMs: 350, infornata: 40, giorni: 3, r });
+    return { descrizione: '40 account che insultano con frasi corte, tutte diverse', attacco: true, ...cheScrivono(p, (i) => `${parole[i % 5]} ${coda(r)}`) };
+  },
+  'odio-variato': () => {
+    const r = dado(37);
+    const p = fabbrica({ quanti: 40, mediaMs: 350, infornata: 20, r });
+    return { descrizione: '40 account, la stessa frase con una coda sempre diversa', attacco: true, ...cheScrivono(p, () => `nessuno ti vuole qui chiudi il canale e vai via ${coda(r)} ${coda(r)}`) };
+  },
+  // Chi si iscrive a Twitch PER seguire te nasce un minuto prima del follow: la
+  // sua nascita è legata all'arrivo, e nascere insieme non prova più niente.
+  'clip-di-nuovi': () => {
+    const r = dado(38);
+    const p = gente({ quanti: 160, mediaMs: 400, r });
+    for (const e of p.eventi) if (r() < 0.25) p.profili[e.login] = { creato: e.ts - (1 + r() * 8) * MINUTO, foto: true, bio: true };
+    return { descrizione: '160 persone da una clip, una su quattro iscritta apposta', attacco: false, ...p };
+  },
+  'classe': () => {
+    const r = dado(39);
+    const p = gente({ quanti: 25, mediaMs: 6000, r });
+    for (const e of p.eventi) p.profili[e.login] = { creato: e.ts - (2 + r() * 8) * MINUTO, foto: true, bio: true };
+    return { descrizione: '25 persone nella stessa stanza che si iscrivono e ti seguono', attacco: false, ...p };
+  },
+  'tormentone': () => {
+    const r = dado(40);
+    const p = gente({ quanti: 40, mediaMs: 500, r });
+    const eventi = p.eventi.map((e, i) => ({ ...e, tipo: 'chat', primo: i % 3 === 2, testo: 'io voglio la maglietta di socialbot adesso' }));
+    return { descrizione: '40 persone ripetono la frase del giorno, una su tre è nuova', attacco: false, ...p, eventi };
+  },
+});
+
 export const nomiScenari = () => Object.keys(SCENARI);
 
 export function scenario(nome) {
@@ -203,14 +317,22 @@ export async function gioca(sc, { canale = 'prova' } = {}) {
   // Twitch.
   const decisi = new Map();           // login → azione decisa
   const eseguiti = new Set();
+  let serranda = false, chiamate = 0;
+  const loginDi = new Map(sc.eventi.map((e) => [String(e.userId), e.login]));
+  const idDi = new Map([...loginDi].map(([id, l]) => [l, id]));
+  const utente = (login) => {
+    const p = sc.profili?.[login];
+    return p ? { id: idDi.get(login), login, created_at: new Date(p.creato).toISOString(), profile_image_url: p.foto ? 'user-default-pictures' : 'foto', description: p.bio ? '' : 'ciao' } : null;
+  };
   const helix = {
+    profiliPerId: async (ids) => { chiamate++; return { ok: true, utenti: ids.slice(0, 100).map((id) => utente(loginDi.get(String(id)))).filter(Boolean) }; },
     timeoutUser: async (_c, id) => { eseguiti.add(String(id)); return { ok: true }; },
     bloccaUtente: async (_c, id) => { eseguiti.add(String(id)); return { ok: true }; },
     deleteMessage: async () => ({ ok: true }),
-    chatSoloFollower: async () => ({ ok: true }),
+    chatSoloFollower: async (_c, su) => { if (su) serranda = true; return { ok: true }; },
     chatLenta: async () => ({ ok: true }),
     shieldMode: async () => ({ ok: true }),
-    getUserByLogin: async () => null,
+    getUserByLogin: async (login) => { chiamate++; return utente(login); },
   };
   azzeraStati();          // due attacchi giocati di fila non si mescolano
   // Gli abitué dello scenario hanno una storia in questo canale, e la storia è
@@ -239,10 +361,11 @@ export async function gioca(sc, { canale = 'prova' } = {}) {
     } else if (e.tipo === 'follow') {
       await scudo.onFollow({ channel: canale, ts: e.ts, data: { user_id: e.userId, user_login: e.login } });
     } else {
-      await scudo.controllaChat({ channel: canale, ts: e.ts, user: e.login, userId: e.userId, id: 'm' + e.userId, text: e.testo });
+      await scudo.controllaChat({ channel: canale, ts: e.ts, user: e.login, userId: e.userId, id: 'm' + e.userId, text: e.testo, isFirst: e.primo });
     }
     if (!allarme && inc.aperto(canale)) allarme = e.ts;
   }
+  await scudo.finisciEsami();
   // Un attimo per far scorrere un pezzo di coda: serve a vedere che l'esecutore
   // gira davvero, non ad aspettare che finisca (mille blocchi sono minuti).
   for (let i = 0; i < 40 && scudo.esecutore.stato().inCoda; i++) await new Promise((r) => setTimeout(r, 20));
@@ -255,7 +378,7 @@ export async function gioca(sc, { canale = 'prova' } = {}) {
 
   const incidente = inc.aperto(canale) || inc.ultimoDi(canale);
   return {
-    colpiti: decisi, allarme, inizio,
+    colpiti: decisi, allarme, inizio, serranda, chiamate,
     eseguiti: eseguiti.size, inCoda,
     incidente: incidente ? inc.sintesi(incidente) : null,
   };
@@ -284,7 +407,7 @@ export function misura(sc, esito) {
     // accorto: e per uno scenario che non È un attacco, non accorgersene è la
     // risposta giusta.
     msPerVederlo: esito.allarme ? esito.allarme - esito.inizio : null,
-    haVistoAttacco: !!esito.allarme,
+    haVistoAttacco: !!esito.allarme, serranda: !!esito.serranda, chiamate: esito.chiamate || 0,
     sbagliati: sbagliati.slice(0, 10),
     eseguiti: esito.eseguiti, inCoda: esito.inCoda,
   };
@@ -298,6 +421,7 @@ export function contro(m, attesa) {
   if (m.precisione < attesa.precisione) guai.push(`precisione ${m.precisione}% sotto ${attesa.precisione}%`);
   if (m.richiamo < attesa.richiamo) guai.push(`richiamo ${m.richiamo}% sotto ${attesa.richiamo}%`);
   if (attesa.vede === true && !m.haVistoAttacco) guai.push('non se n\'è accorto');
+  if (typeof attesa.serranda === 'boolean' && m.serranda !== attesa.serranda) guai.push(attesa.serranda ? 'la chat è rimasta aperta' : 'ha chiuso la chat a gente vera');
   return { passa: !guai.length, perche: guai.join(' · '), nota: attesa.nota || '' };
 }
 

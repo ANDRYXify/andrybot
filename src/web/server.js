@@ -5073,6 +5073,8 @@ ${abbonamenti.prezziPerAssistenti()}
     res.send('﻿' + followerFeat.csv(login, filtroFollower(req.query), lingua));
   });
 
+  // Quello che allo scudo serve per agire, una leva per permesso.
+  const SCOPE_SCUDO = ['moderator:manage:banned_users', 'moderator:manage:chat_messages', 'user:manage:blocked_users', 'moderator:manage:chat_settings', 'moderator:manage:shield_mode', 'moderator:read:followers'];
   app.get('/api/antibot/console', requireOwner, (req, res) => {
     const login = currentUser(req).login.toLowerCase();
     const cfg = _abCfg(login);
@@ -5083,6 +5085,7 @@ ${abbonamenti.prezziPerAssistenti()}
         azione: cfg.azione || 'ban',
         avvisa: cfg.avvisa !== false,
         moderazioneOk: moderazioneOk(login),
+        senzaPermesso: SCOPE_SCUDO.filter((x) => scopeMancanti(login).includes(x)),
         listaBot: { conteggio: lb.conteggio, aggiornata: lb.aggiornata },
         assetto: assettoAntibot(login),
         sogliaViva: sogliaRaffica(login, cfg),

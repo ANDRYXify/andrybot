@@ -7417,6 +7417,10 @@ export const followerElenco = {
   conta(channel) {
     return db.prepare('SELECT COUNT(*) n FROM follower_elenco WHERE channel=? AND uscito=0').get(_ch(channel)).n;
   },
+  // Quanti dei follower di cui si conosce il profilo non hanno ne' foto ne' bio.
+  vuoti(channel) {
+    return db.prepare('SELECT COUNT(*) su, COALESCE(SUM(foto_base AND bio_vuota), 0) quanti FROM follower_elenco WHERE channel=? AND uscito=0 AND creato>0').get(_ch(channel));
+  },
   // Lo stato che decide lo streamer. `uscito`: l'azione l'ha tolto dalla
   // lista di Twitch, e lo sappiamo adesso, senza aspettare il prossimo giro.
   segnaStato(channel, userId, stato, ora = now(), { uscito = false } = {}) {

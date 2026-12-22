@@ -36919,6 +36919,7 @@ function pannelloScudo() {
       <strong class="primo-piano">${L('In dubbio avvisa, non caccia i fan veri.', 'When unsure it warns, it doesn’t kick real fans.', 'En duda avisa, no echa a los fans de verdad.')}</strong></p>
       <p class="suggerimento" id="scudo-nota-kick" hidden>${L('Su Kick lo scudo riconosce le ondate di follow e il coro in chat, e ferma i bot col ban (Kick non toglie il follow). Kick non ha la chat ai soli follower, la chat lenta e lo Shield Mode, e non dice quanto è vecchio un account: quelle parti valgono solo su Twitch. Per agire su Kick serve il permesso di moderazione di Kick.', 'On Kick the shield spots follow waves and chat choruses, and stops bots with a ban (Kick does not remove the follow). Kick has no followers-only chat, slow mode or Shield Mode, and does not say how old an account is: those parts only work on Twitch. To act on Kick it needs Kick\'s moderation permission.', 'En Kick el escudo detecta las oleadas de follows y el coro en el chat, y para a los bots con un baneo (Kick no quita el follow). Kick no tiene chat solo para seguidores, modo lento ni Shield Mode, y no dice cuánto tiempo tiene una cuenta: esas partes solo funcionan en Twitch. Para actuar en Kick necesita el permiso de moderación de Kick.')}</p>
       ${modTesta('chk-ab-attivo', ab.attivo, L('Attiva la protezione anti-bot', 'Enable anti-bot protection', 'Activa la protección anti-bot'))}
+      <div class="spazio-sopra">${modVoce('chk-ab-veglia', sel(ab.vegliaSpento, true), L('Quando è spento guarda lo stesso, e avvisami se arriva un attacco', 'When it is off keep watching, and tell me if an attack comes', 'Cuando está apagado sigue mirando, y avísame si llega un ataque'))}</div>
       <div id="scudo-stato" class="spazio-sopra"></div>
       <div class="mod-corpo" data-legato="chk-ab-attivo">
         <div class="mod-sez">
@@ -36933,14 +36934,25 @@ function pannelloScudo() {
             <span class="suggerimento">${L('Cosa fare quando è sicuro:', 'What to do when it is sure:', 'Qué hacer cuando está seguro:')}</span>
             <select aria-label="${esc(L('Cosa fare quando scatta l\'allarme', 'What to do when the alert fires', 'Que hacer cuando salta la alarma'))}" id="sel-ab-azione">
               <option value="ban" ${(ab.azione || 'ban') === 'ban' ? 'selected' : ''}>${L('bannare', 'ban', 'banear')}</option>
-              <option value="timeout" ${ab.azione === 'timeout' ? 'selected' : ''}>${L('timeout 14 giorni', '14-day timeout', 'timeout 14 días')}</option>
+              <option value="timeout" ${ab.azione === 'timeout' ? 'selected' : ''}>${L('timeout', 'time out', 'timeout')}</option>
               <option value="segnala" ${ab.azione === 'segnala' ? 'selected' : ''}>${L('solo segnalare', 'just report', 'solo avisar')}</option>
             </select>
+            <span class="suggerimento">${L('timeout di', 'time-out of', 'timeout de')}</span>
+            <input aria-label="${esc(L('Giorni di timeout', 'Days of time-out', 'Días de timeout'))}" type="number" id="inp-ab-giorni" min="1" max="14" value="${Math.max(1, Math.round((Number(ab.timeoutSec) || 1209600) / 86400))}" style="width:5rem">
+            <span class="suggerimento">${L('giorni', 'days', 'días')}</span>
           </div>
           <p class="suggerimento">${L('Lo scudo ha sei livelli e sale piano: prima guarda, poi avvisa i moderatori, poi rallenta la chat, e solo alla fine la chiude ai soli follower. Questa scelta decide quanto presto passa da uno all\'altro.', 'The shield has six levels and climbs gradually: first it watches, then it warns the mods, then it slows the chat, and only at the end closes it to followers only. This choice decides how soon it moves between them.', 'El escudo tiene seis niveles y sube poco a poco: primero mira, luego avisa a los moderadores, luego ralentiza el chat, y solo al final lo cierra solo a seguidores. Esta opcion decide con que rapidez pasa de uno a otro.')}</p>
           <div class="mod-griglia">
             ${modVoce('chk-ab-avuoto', ab.aVuoto === true, L('Sola osservazione: decidi tutto tu, lo scudo non tocca nessuno', 'Observe only: you decide everything, the shield touches nobody', 'Solo observar: decides todo tú, el escudo no toca a nadie'))}
             ${modVoce('chk-ab-avvisa', sel(ab.avvisa, true), L('Avvisa in chat quando interviene', 'Warn in chat when it acts', 'Avisa en el chat cuando actúa'))}
+            ${modVoce('chk-ab-assetto', sel(ab.assettoAuto, true), L('Sotto attacco rallenta e chiude la chat da solo', 'Under attack it slows and closes the chat by itself', 'Bajo ataque ralentiza y cierra el chat solo'))}
+            ${modVoce('chk-ab-blocco', sel(ab.bloccoSulNascere, true), L('Toglie subito tutti gli account finti riconosciuti', 'Removes all recognized fake accounts right away', 'Quita enseguida todas las cuentas falsas reconocidas'))}
+            ${modVoce('chk-ab-toglifollow', sel(ab.togliFollow, true), L('Toglie anche il follow finto, non solo l’account dalla chat', 'Also removes the fake follow, not just the account from chat', 'Quita también el follow falso, no solo la cuenta del chat'))}
+          </div>
+          <div class="riga-flessibile spazio-sopra">
+            <span class="suggerimento">${L('Abbassa la guardia dopo', 'Lower the guard after', 'Baja la guardia después de')}</span>
+            <input aria-label="${esc(L('Minuti di calma prima di scendere di un livello', 'Minutes of calm before stepping down a level', 'Minutos de calma antes de bajar un nivel'))}" type="number" id="inp-ab-quiete" min="1" max="60" value="${Number(ab.quieteMin) || 5}" style="width:5rem">
+            <span class="suggerimento">${L('minuti di calma, un livello per volta', 'minutes of calm, one level at a time', 'minutos de calma, un nivel cada vez')}</span>
           </div>
           <p class="suggerimento">${L('In sola osservazione lo scudo lavora normalmente e scrive nel registro cosa avrebbe fatto, senza bannare, bloccare o cancellare niente. Serve per vederlo all\'opera sul tuo canale prima di lasciarlo agire.', 'In observe-only the shield works as usual and logs what it would have done, without banning, blocking or deleting anything. Use it to watch it work on your channel before letting it act.', 'En solo observar el escudo trabaja normalmente y anota lo que habría hecho, sin banear, bloquear ni borrar nada. Sirve para verlo en acción en tu canal antes de dejarlo actuar.')}</p>
         </div>
@@ -36968,13 +36980,33 @@ function pannelloScudo() {
         </div>
 
         <div class="mod-sez">
+        <h3>${L('La stessa frase da tanti account', 'The same line from many accounts', 'La misma frase de muchas cuentas')}</h3>
+        <div class="riga-flessibile">
+          <span class="suggerimento">${L('Scatta con', 'Triggers with', 'Salta con')}</span>
+          <input aria-label="${esc(L('Quanti account diversi con la stessa frase', 'How many different accounts with the same line', 'Cuántas cuentas distintas con la misma frase'))}" type="number" id="inp-ab-coro" min="3" max="20" value="${Number(ab.coroQuanti) || 4}" style="width:5rem">
+          <span class="suggerimento">${L('sconosciuti, poi', 'strangers, then', 'desconocidos, luego')}</span>
+          <select aria-label="${esc(L('Cosa fare con chi ripete la stessa frase', 'What to do with whoever repeats the same line', 'Qué hacer con quien repite la misma frase'))}" id="sel-ab-coro">
+            <option value="timeout" ${(ab.coroAzione || 'timeout') === 'timeout' ? 'selected' : ''}>${L('toglie i messaggi e li mette in pausa', 'removes the messages and times them out', 'quita los mensajes y los silencia un rato')}</option>
+            <option value="ban" ${ab.coroAzione === 'ban' ? 'selected' : ''}>${L('toglie i messaggi e li banna', 'removes the messages and bans them', 'quita los mensajes y los banea')}</option>
+            <option value="cancella" ${ab.coroAzione === 'cancella' ? 'selected' : ''}>${L('toglie solo i messaggi', 'only removes the messages', 'solo quita los mensajes')}</option>
+          </select>
+          <span class="suggerimento">${L('pausa di', 'time-out of', 'pausa de')}</span>
+          <input aria-label="${esc(L('Minuti di pausa per chi ripete la stessa frase', 'Time-out minutes for whoever repeats the same line', 'Minutos de pausa para quien repite la misma frase'))}" type="number" id="inp-ab-coropausa" min="1" max="20160" value="${Math.round((Number(ab.coroPausaSec) || 600) / 60)}" style="width:5rem">
+          <span class="suggerimento">${L('minuti', 'minutes', 'minutos')}</span>
+        </div>
+        <p class="suggerimento">${L('Se la frase la dici tu o un mod, o la ripetono anche quelli di casa, è un gioco della chat e non succede niente.', 'If you or a mod say the line, or your regulars repeat it too, it is a chat joke and nothing happens.', 'Si la frase la dices tú o un mod, o la repiten también los de casa, es un juego del chat y no pasa nada.')}</p>
+        </div>
+
+        <div class="mod-sez">
         <h3>${L('Chi fermare', 'Who to stop', 'A quién parar')}</h3>
         <div class="mod-griglia">
+          ${modVoce('chk-ab-nascita', sel(ab.guardaNascita, true), L('Account nati insieme che arrivano insieme', 'Accounts created together that arrive together', 'Cuentas creadas juntas que llegan juntas'))}
           ${modVoce('chk-ab-nomi', sel(ab.nomiBot, true), L('Account con nomi da follow-bot noti', 'Accounts with known follow-bot names', 'Cuentas con nombres de follow-bot conocidos'))}
           ${modVoce('chk-ab-listaauto', sel(ab.listaAuto, true), L('Usa la lista di bot noti che si aggiorna da sola', 'Use the self-updating known-bot list', 'Usa la lista de bots conocidos que se actualiza sola'))}
           ${modVoce('chk-ab-presenze', sel(ab.presenze, true), L('Chi guarda molti canali insieme senza scrivere mai', 'Accounts watching many channels at once without ever writing', 'Quien mira muchos canales a la vez sin escribir nunca'))}
           ${modVoce('chk-ab-account', ab.controllaAccount, L('Controlla ogni nuovo follower: appena creato, senza foto, bio vuota', 'Check every new follower: brand-new, no picture, empty bio', 'Revisa cada nuevo seguidor: recién creada, sin foto, bio vacía'))}
         </div>
+        <p class="suggerimento">${L('I bot si registrano a decine in pochi minuti: cambiano nome, foto e frasi, ma non quando sono nati. Chi si iscrive a Twitch in quel momento per seguire te non viene toccato.', 'Bots sign up by the dozen in a few minutes: they change name, picture and lines, but not when they were created. Whoever joins Twitch right then to follow you is left alone.', 'Los bots se registran por docenas en pocos minutos: cambian nombre, foto y frases, pero no cuándo nacieron. A quien se apunta a Twitch en ese momento para seguirte no se le toca.')}</p>
         <p class="suggerimento" id="lp-ab-lista">${L('Controllo la lista…', 'Checking the list…', 'Comprobando la lista…')}</p>
         <p class="suggerimento">${L('Chi guarda molti canali non viene toccato: la segnalazione finisce nel registro. Il controllo di ogni follower fa una richiesta a Twitch per ogni follow.', 'Accounts watching many channels are never acted on: the report goes to the log. Checking every follower makes one Twitch request per follow.', 'A quien mira muchos canales no se le toca: el aviso va al registro. Revisar cada seguidor hace una petición a Twitch por cada follow.')}</p>
         </div>
@@ -36994,6 +37026,17 @@ function pannelloScudo() {
         <p class="suggerimento">${L('La modalità «Restricted» di Twitch, con i messaggi visibili solo ai mod, non si può accendere da un bot: questo è l\'equivalente automatico più vicino. Tu, i mod, i VIP e gli abbonati non venite mai toccati. Seguire il canale non basta: il follow è un clic, e i follow-bot lo fanno.', 'Twitch’s «Restricted» mode, with messages visible only to mods, can’t be set by a bot: this is the closest automatic equivalent. You, mods, VIPs and subscribers are never touched. Following is not enough: a follow is one click, and follow-bots do it.', 'El modo «Restricted» de Twitch, con los mensajes visibles solo para los mods, no lo puede activar un bot: esto es el equivalente automático más cercano. A ti, a los mods, a los VIP y a los suscriptores no se os toca nunca. Seguir el canal no basta: el follow es un clic, y los follow-bots lo hacen.')}</p>
         </div>
       </div>
+    </div>
+
+    <div class="carta">
+      <h2>${_hIco(ICO.chat)}${L('Cosa dice in chat', 'What it says in chat', 'Qué dice en el chat')}</h2>
+      <p class="suggerimento">${L('Vuote usano quelle di serie, nella lingua del tuo canale. <code>{motivo}</code> dice che attacco è, <code>{quanti}</code> quanti account sta togliendo.', 'Empty ones use the defaults, in your channel’s language. <code>{motivo}</code> says what attack it is, <code>{quanti}</code> how many accounts it is removing.', 'Vacías usan las de serie, en el idioma de tu canal. <code>{motivo}</code> dice qué ataque es, <code>{quanti}</code> cuántas cuentas está quitando.')}</p>
+      <label class="campo" for="inp-ab-talzato">${L('Quando si alza', 'When it goes up', 'Cuando se levanta')}</label>
+      <input type="text" id="inp-ab-talzato" maxlength="300" value="${esc(ab.testoAlzato || '')}" placeholder="${esc(L('🛡️ Scudo alzato: {motivo}. Per un po’ scrive solo chi segue già.', '🛡️ Shield up: {motivo}. For a while only existing followers can write.', '🛡️ Escudo arriba: {motivo}. Por un rato solo escribe quien ya sigue.'))}">
+      <label class="campo" for="inp-ab-tpulizia">${L('Quando toglie account finti', 'When it removes fake accounts', 'Cuando quita cuentas falsas')}</label>
+      <input type="text" id="inp-ab-tpulizia" maxlength="300" value="${esc(ab.testoPulizia || '')}" placeholder="${esc(L('🛡️ Stanno arrivando account finti: li sto togliendo.', '🛡️ Fake accounts are coming in: I’m removing them.', '🛡️ Están llegando cuentas falsas: las estoy quitando.'))}">
+      <label class="campo" for="inp-ab-tpassata">${L('Quando è passata', 'When it is over', 'Cuando ya pasó')}</label>
+      <input type="text" id="inp-ab-tpassata" maxlength="300" value="${esc(ab.testoPassata || '')}" placeholder="${esc(L('🛡️ Passata, la chat è di nuovo aperta a tutti.', '🛡️ All clear, chat is open to everyone again.', '🛡️ Ya pasó, el chat vuelve a estar abierto a todos.'))}">
     </div>
 
     <div class="carta" id="scudo-vendita">
@@ -37209,6 +37252,7 @@ function testoBonifica(r) {
 const ATT_TIPO = {
   'ondata-follow': ['Ondata di follow', 'Follow wave', 'Oleada de follows'],
   'onda-lenta': ['Follow a goccia', 'Slow follow drip', 'Follows a cuentagotas'],
+  'facce-nuove': ['Account in serie che scrivono in chat', 'Mass-produced accounts writing in chat', 'Cuentas en serie que escriben en el chat'],
   coro: ['Lo stesso messaggio da tanti account', 'The same message from many accounts', 'El mismo mensaje de muchas cuentas'],
   misto: ['Attacco misto', 'Mixed attack', 'Ataque mixto'],
   ignoto: ['Movimento sospetto', 'Suspicious activity', 'Actividad sospechosa'],
@@ -37273,7 +37317,7 @@ function attDisegnaElenco() {
   const elenco = d.elenco || [];
   const fuoriTwitch = !!stato?.piattaforma && stato.piattaforma !== 'twitch';
   const nota = fuoriTwitch ? `<p class="suggerimento">${L('Lo scudo contro gli attacchi lavora su Twitch: qui sotto trovi comunque gli altri scudi.', 'The shield against attacks works on Twitch: you still find the other shields below.', 'El escudo contra los ataques trabaja en Twitch: abajo encuentras igualmente los otros escudos.')}</p>` : '';
-  const spento = !d.attivo && !fuoriTwitch ? `<p class="tg-stato guaio">${_bIco(ICO.avviso)}${L('Lo scudo è spento: gli attacchi non si fermano e non si scrivono.', 'The shield is off: attacks are not stopped and not written down.', 'El escudo está apagado: los ataques no se paran ni se anotan.')} <button type="button" class="btn secondario mini" data-att-vai="scudo">${L('Accendilo', 'Turn it on', 'Enciéndelo')}</button></p>` : '';
+  const spento = !d.attivo && !fuoriTwitch ? `<p class="tg-stato guaio">${_bIco(ICO.avviso)}${L('Lo scudo è spento: gli attacchi li vedi qui, ma nessuno li ferma.', 'The shield is off: you see attacks here, but nobody stops them.', 'El escudo está apagado: ves los ataques aquí, pero nadie los para.')} <button type="button" class="btn secondario mini" data-att-vai="scudo">${L('Accendilo', 'Turn it on', 'Enciéndelo')}</button></p>` : '';
   if (!elenco.length) {
     box.innerHTML = nota + spento + `<p class="vuoto">${L('Nessun attacco, per ora. Quando lo scudo sale, l’attacco compare qui con il suo rapporto.', 'No attacks, for now. When the shield rises, the attack shows up here with its report.', 'Ningún ataque, por ahora. Cuando el escudo sube, el ataque aparece aquí con su informe.')}</p>`;
     return;
@@ -38145,6 +38189,22 @@ function scudoLivello(nome) {
   return t ? L(t[0], t[1], t[2]) : (nome || '');
 }
 
+function scudoPermessi(s) {
+  if (stato?.piattaforma === 'kick') return '';
+  const cosa = {
+    'moderator:manage:banned_users': L('bannare e mettere in pausa', 'ban and time out', 'banear y silenciar'),
+    'moderator:manage:chat_messages': L('togliere i messaggi', 'remove messages', 'quitar mensajes'),
+    'user:manage:blocked_users': L('togliere i follow finti', 'remove fake follows', 'quitar los follows falsos'),
+    'moderator:manage:chat_settings': L('rallentare e chiudere la chat', 'slow and close the chat', 'ralentizar y cerrar el chat'),
+    'moderator:manage:shield_mode': L('accendere lo Shield Mode', 'turn on Shield Mode', 'activar el Shield Mode'),
+    'moderator:read:followers': L('vedere i nuovi follow', 'see new follows', 'ver los nuevos follows'),
+  };
+  const manca = (s.senzaPermesso || []).map((x) => cosa[x]).filter(Boolean);
+  if (!s.moderazioneOk && !manca.length) manca.push(cosa['moderator:manage:chat_messages']);
+  if (!manca.length) return s.attivo ? `<p class="suggerimento spazio-sopra">${L('Ha tutti i permessi che gli servono.', 'It has all the permissions it needs.', 'Tiene todos los permisos que necesita.')}</p>` : '';
+  return `<p class="tg-stato guaio spazio-sopra">${_bIco(ICO.avviso)}${L('Twitch non gli permette di:', 'Twitch does not let it:', 'Twitch no le deja:')} ${esc(manca.join(', '))}. <a class="btn secondario mini" href="/auth/permessi">${L('Concedi i permessi', 'Grant permissions', 'Concede los permisos')}</a></p>`;
+}
+
 async function caricaScudo() {
   scudoWire();
   caricaStatoListaBot();
@@ -38169,7 +38229,7 @@ async function caricaScudo() {
     ${s.aVuoto ? `<p class="suggerimento spazio-sopra"><span class="badge giallo">${L('sola osservazione', 'observe only', 'solo observar')}</span> ${L('lo scudo scrive cosa farebbe e non tocca nessuno.', 'the shield logs what it would do and touches nobody.', 'el escudo anota lo que haría y no toca a nadie.')}</p>` : ''}
     ${s.incidente ? `<p class="suggerimento spazio-sopra">${L('Attacco in corso da', 'Attack ongoing since', 'Ataque en curso desde')} ${regQuando(s.incidente.aperto)}. <a href="#attacchi" data-scheda="attacchi">${L('Segui l’attacco', 'Follow the attack', 'Sigue el ataque')}</a></p>` : ''}
     ${s.followFermi ? `<p class="suggerimento">${L('Gli alert dei follow sono fermi finché dura.', 'Follow alerts are paused while it lasts.', 'Las alertas de follows están paradas mientras dure.')}${Number(s.incidente?.taciuti) ? ` ${L('Follow arrivati senza festa:', 'Follows that came in without a celebration:', 'Follows llegados sin celebración:')} <b>${Number(s.incidente.taciuti)}</b>.` : ''}</p>` : ''}
-    ${!s.moderazioneOk ? `<p class="suggerimento spazio-sopra">${L('Per bannare davvero servono i permessi di moderazione.', 'To actually ban, moderation permissions are needed.', 'Para banear de verdad hacen falta permisos de moderación.')} <a class="btn secondario mini" href="/auth/permessi">${L('Concedi i permessi', 'Grant permissions', 'Concede los permisos')}</a></p>` : ''}`;
+    ${scudoPermessi(s)}`;
 
   scudoRenderLista('extra', d.liste?.extra || []);
   scudoRenderLista('esenti', d.liste?.esenti || []);
@@ -38824,6 +38884,19 @@ function attivaPiattaforma() {
         aVuoto: document.getElementById('chk-ab-avuoto').checked,
         modo: document.getElementById('sel-ab-modo').value,
         azione: document.getElementById('sel-ab-azione').value,
+        timeoutSec: Number(document.getElementById('inp-ab-giorni').value) * 86400,
+        vegliaSpento: document.getElementById('chk-ab-veglia').checked,
+        assettoAuto: document.getElementById('chk-ab-assetto').checked,
+        bloccoSulNascere: document.getElementById('chk-ab-blocco').checked,
+        togliFollow: document.getElementById('chk-ab-toglifollow').checked,
+        quieteMin: Number(document.getElementById('inp-ab-quiete').value),
+        guardaNascita: document.getElementById('chk-ab-nascita').checked,
+        coroQuanti: Number(document.getElementById('inp-ab-coro').value),
+        coroAzione: document.getElementById('sel-ab-coro').value,
+        coroPausaSec: Number(document.getElementById('inp-ab-coropausa').value) * 60,
+        testoAlzato: document.getElementById('inp-ab-talzato').value,
+        testoPulizia: document.getElementById('inp-ab-tpulizia').value,
+        testoPassata: document.getElementById('inp-ab-tpassata').value,
         controllaAccount: document.getElementById('chk-ab-account').checked,
         chatNuovi: document.getElementById('chk-ab-chatnuovi').checked,
         chatMinOre: Number(document.getElementById('inp-ab-chatore').value),

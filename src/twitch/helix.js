@@ -1134,6 +1134,17 @@ export class Helix {
     }
   }
 
+  // Lo Shield Mode è già su? null se non si sa (permesso o rete).
+  async shieldAcceso(channelLogin) {
+    const s = streamers.get(channelLogin);
+    if (!s?.user_id) return null;
+    try {
+      const token = await this.auth.getToken('broadcaster', channelLogin);
+      const j = await this._request('GET', '/moderation/shield_mode', { query: { broadcaster_id: s.user_id, moderator_id: s.user_id }, token });
+      return j?.data?.[0]?.is_active === true;
+    } catch { return null; }
+  }
+
   // Chat lenta: un messaggio ogni N secondi. Da sola non ferma un raid, ma
   // strozza il volume mentre le altre difese fanno effetto.
   async chatLenta(channelLogin, attivo, secondi = 10) {

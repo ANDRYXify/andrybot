@@ -29,6 +29,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { makeLog } from '../logger.js';
 import { streamers, statoVivo, memory, followerElenco } from '../db.js';
+import { esamina, profiloDa } from './infornate.js';
+import { linguaChat } from './lingua-canale.js';
 import { punteggio as punteggia, inCentesimi, nomeGenerato, canaliInsieme, segnaGiudizio, erroriDi, GIUDIZI_CHIAVE, SOGLIA_SEGNALA } from './punteggio.js';
 import * as rete from './rete.js';
 import { Esecutore, verdetto, AZIONI, daFare } from './enforcement.js';
@@ -40,7 +42,7 @@ import * as bon from './bonifica.js';
 import * as rep from './reputazione.js';
 import { config } from '../config.js';
 import { nomeIn } from './comandi-registro.js';
-import { giudicaVendita } from './vendita.js';
+import { giudicaVendita, senzaTravestimento } from './vendita.js';
 
 const log = makeLog('antibot');
 
@@ -79,6 +81,14 @@ export const ANTIBOT_DEFAULT = {
   assettoAuto: true,           // alza serranda + Shield Mode durante un attacco
   bloccoSulNascere: true,      // ban in blocco dell'ondata quando è artificiale
   coroQuanti: 4,               // quante bocche diverse per lo stesso messaggio = coro
+  coroAzione: 'timeout',       // oltre a togliere il messaggio: 'timeout' | 'ban' | 'cancella' (solo toglierlo)
+  coroPausaSec: 600,
+  guardaNascita: true,         // cerca chi e' nato insieme e arriva insieme (infornate.js)
+  vegliaSpento: true,          // a scudo spento guarda lo stesso, e avvisa se c'e' un attacco
+  quieteMin: 5,                // minuti di silenzio prima di scendere di un livello
+  testoAlzato: '',             // le frasi in chat; vuote: quelle di serie ({motivo}, {quanti})
+  testoPulizia: '',
+  testoPassata: '',
   togliFollow: true,           // sui follow-bot certi usa il BLOCCO, che toglie il follow
   taciFollow: true,            // sotto attacco i follow non si festeggiano (docs/SCUDO.md)
   // 6. IL BOT DEI CONSIGLI (docs/SCUDO.md): chi vende viewer e follower in chat.
@@ -259,7 +269,6 @@ export function valutaAccount(u, cfg = {}, extra = {}) {
 
 // ── Rilevatore di raffiche, per canale ──────────────────────────────────────
 // Solo timestamp in memoria, potati da soli: niente su chi ha seguito.
-const finestre = new Map();          // channel → [ts, ts, …]
 const raffiche = new Map();          // channel → fino a quando siamo "in allarme"
 // La data di nascita di un account non cambia mai: la si chiede una volta e la
 // si tiene. Chiave = userId. Potato quando è troppo grande.
@@ -267,6 +276,11 @@ const nascita = new Map();           // userId → { creato: ms|0 }
 // A chi l'avviso del trattenimento e' gia' stato detto: una volta per persona.
 // Ripeterlo a ogni messaggio e' spam per la chat e gogna per chi scrive.
 const avvisati = new Map();          // channel → Set(userId)
+const giornate = new Map();          // finestra → i follow dell'ultimo giorno, col profilo quando si sa
+const esordi = new Map();            // finestra → chi ha scritto qui per la prima volta da poco
+const GIORNATA_MS = 24 * 3600 * 1000, GIORNATA_MAX = 1000;
+const ESORDI_MS = 10 * 60 * 1000, ESORDI_MAX = 500;
+const INSIEME_MS = 60 * 1000;        // scrivere per la prima volta «insieme»: entro un minuto
 const AVVISATI_MAX = 5000;
 function primoAvviso(channel, userId) {
   let v = avvisati.get(channel);
@@ -294,22 +308,31 @@ export function conNome(lista, nome) {
   return { lista: [...l, n], valido: true, piena: false, nuovo: true };
 }
 
-function segnaFollow(channel, cfg) {
-  const ora = Date.now();
-  const q = Number(cfg.rafficaQuanti ?? 10);
-  const w = Number(cfg.rafficaSecondi ?? 30) * 1000;
-  const arr = (finestre.get(channel) || []).filter((t) => ora - t < w);
-  arr.push(ora);
-  finestre.set(channel, arr);
-  return { quanti: arr.length, raffica: arr.length >= q };
+function aggiungi(mappa, chiave, voce, dura, massimo) {
+  const voci = (mappa.get(chiave) || []).filter((v) => voce.ts - v.ts < dura && v.userId !== voce.userId);
+  voci.push(voce);
+  if (voci.length > massimo) voci.splice(0, voci.length - massimo);
+  mappa.set(chiave, voci);
+  return voci;
 }
+
+// Quanti follower senza foto e senza bio ha di solito questo canale. Senza una
+// lista abbastanza lunga si suppone che siano tanti: serve a non sbagliare.
+function vuotiNormali(channel) {
+  try {
+    const { su, quanti } = followerElenco.vuoti(norm(channel));
+    if (su >= 200) return Math.min(0.9, Math.max(0.3, quanti / su));
+  } catch (e) { /* un database di prova senza l'elenco */ }
+  return 0.6;
+}
+
 export const inRaffica = (channel) => (raffiche.get(channel) || 0) > Date.now();
 
 // Solo per il simulatore e le prove: lo scudo tiene le sue finestre in memoria
 // e due attacchi giocati di fila nello stesso processo si mescolerebbero.
 export function azzeraStati() {
-  finestre.clear(); raffiche.clear(); nascita.clear(); raidRecenti.clear(); avvisati.clear();
-  finestreLunghe.clear(); cori.clear(); ondate.clear(); ritmi.clear();
+  raffiche.clear(); nascita.clear(); raidRecenti.clear(); avvisati.clear();
+  finestreLunghe.clear(); cori.clear(); ondate.clear(); ritmi.clear(); giornate.clear(); esordi.clear();
   for (const [, a] of assetti) { if (a.timer) clearTimeout(a.timer); }
   assetti.clear();
 }
@@ -494,6 +517,10 @@ function motivoDa(s = {}, punti = 0) {
   if (s.follow) pezzi.push(`${s.follow} follow (soglia ${s.soglia})`);
   if (s.artificiale) pezzi.push('cadenza da macchina');
   if (s.gruppo) pezzi.push('nomi dalla stessa fabbrica');
+  if (s.nati) pezzi.push(`${s.nati} account nati insieme`);
+  if (s.facce) pezzi.push(`${s.facce} account nati insieme che scrivono`);
+  if (s.vuoti) pezzi.push('quasi tutti senza foto e senza bio');
+  if (s.frazioneNuovi) pezzi.push('account di pochi minuti che scrivono insieme');
   if (s.coro) pezzi.push(`stesso messaggio da ${s.coroBocche} account`);
   if (s.ondaLenta) pezzi.push('gocciolamento su dieci minuti');
   return `${punti}/100 · ${pezzi.join(' · ') || 'movimento sospetto'}`;
@@ -511,6 +538,7 @@ export function tipoDi(motivo = '', segnali = null) {
   const sg = segnali && typeof segnali === 'object' ? segnali : null;
   if (sg) {
     if (sg.coro) return 'coro';
+    if (sg.facce || sg.frazioneNuovi) return 'facce-nuove';
     if (sg.ondaLenta) return 'onda-lenta';
     if (sg.follow) return 'ondata-follow';
   }
@@ -520,7 +548,6 @@ export function tipoDi(motivo = '', segnali = null) {
   if (m.includes('follow')) return 'ondata-follow';
   return 'ignoto';
 }
-const QUIETE_MS = 5 * 60 * 1000;         // quanto silenzio serve per tornare in pace
 export const RAID_GRANDE = 50;           // da qui un raid si scrive nel registro
 const assetti = new Map();               // channel -> { livello, da, motivo, ripristino, timer }
 
@@ -553,6 +580,13 @@ export function assetto(channel) {
 // sul canale e scrive soltanto che l'avrebbe fatto. Lo chiede il bot per ogni
 // follow di Twitch, DOPO averlo fatto vedere allo scudo: cosi' anche il follow
 // che fa scattare l'attacco e' gia' dentro.
+// Quando e' successo secondo Twitch. Una notizia vecchia (un riaggancio che la
+// ripete) vale come arrivata adesso.
+function oraDi(quando) {
+  const t = Date.parse(quando || ''), adesso = Date.now();
+  return Math.abs(adesso - t) < LUNGA_MS ? t : adesso;
+}
+
 export function taciFollow(channel, cfg = scudoDi(channel)) {
   if (!cfg?.attivo || cfg.taciFollow === false || cfg.aVuoto === true) return false;
   return assettoDi(assetto(channel).livello).taciFollow === true;
@@ -688,8 +722,7 @@ const RAID_CONTESTO_MS = 10 * 60 * 1000;
 const raidRecenti = new Map();           // channel → fino a quando
 
 export function firmaMessaggio(testo) {
-  const t = String(testo || '')
-    .toLowerCase()
+  const t = senzaTravestimento(testo)
     .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
     .replace(/https?:\/\/\S+/g, ' ')
     .replace(/[^a-z0-9 ]+/g, ' ')
@@ -700,49 +733,54 @@ export function firmaMessaggio(testo) {
   return t.slice(0, 140);
 }
 
-function segnaCoro(channel, testo, chi, cfg, quando = 0) {
-  const f = firmaMessaggio(testo);
-  if (!f) return { coro: false, quanti: 0 };
-  const ora = Number.isFinite(quando) ? Number(quando) : Date.now();
+// Due frasi sono la stessa anche se una ha una coda a caso: contano le parole
+// in comune, non l'uguaglianza.
+const parole = (firma) => new Set(firma.split(' '));
+function simili(a, b) {
+  let insieme = 0;
+  for (const x of a) if (b.has(x)) insieme++;
+  return insieme >= CORO_MIN_PAROLE && insieme / Math.min(a.size, b.size) >= 0.75;
+}
+const frasiVicine = (channel, ora) => {
   let m = cori.get(channel);
   if (!m) { m = new Map(); cori.set(channel, m); }
   for (const [k, v] of m) if (ora - v.primo > CORO_MS) m.delete(k);
-  if (m.size > 400) { const k = m.keys().next().value; m.delete(k); }
-  const v = m.get(f) || { primo: ora, chi: new Set(), quando: [] };
-  if (!v.chi.has(norm(chi))) v.quando.push(ora);
-  v.chi.add(norm(chi));
-  m.set(f, v);
+  if (m.size > 400) m.delete(m.keys().next().value);
+  return m;
+};
 
+// `chi`: { login, userId, id, noto, casa }. `noto` e' chi qui aveva gia' scritto,
+// `casa` lo streamer, i mod, i VIP e gli abbonati. Una frase che gira fra loro e'
+// un tormentone: il coro e' fatto di estranei.
+function segnaCoro(channel, testo, chi, cfg, quando) {
+  const f = firmaMessaggio(testo);
+  if (!f) return { coro: false, quanti: 0 };
+  const ora = Number.isFinite(quando) ? Number(quando) : Date.now();
+  const m = frasiVicine(channel, ora);
+  const p = parole(f);
+  const v = m.get(f) || [...m.values()].find((x) => simili(x.parole, p)) || { primo: ora, chi: new Set(), quando: [], parole: p, noti: new Set(), voci: [] };
+  if (![...m.values()].includes(v)) m.set(f, v);
+  const login = norm(chi.login);
+  if (chi.casa) v.casa = true;
+  if (chi.casa || (chi.noto && !v.chi.has(login))) { v.noti.add(login); return { coro: false, quanti: v.chi.size, testo: f }; }
+  if (!v.chi.has(login)) v.quando.push(ora);
+  v.chi.add(login);
+  v.voci.push({ login, userId: chi.userId, id: chi.id });
   const quanti = Number(cfg.coroQuanti ?? 4);
-  const sottoRaid = (raidRecenti.get(channel) || 0) > ora;
   if (v.chi.size < quanti) return { coro: false, quanti: v.chi.size, testo: f };
-
-  // SOTTO RAID SI GUARDA LA CADENZA, come per i follow. Trecento persone
-  // arrivate da un altro canale che salutano tutte insieme sono un coro per
-  // definizione, e col solo conteggio delle bocche finivano dentro: novanta su
-  // trecento, misurato. La differenza vera fra loro e una macchina è la stessa
-  // di sempre — le persone scrivono a caso, le macchine a passo.
-  //
-  // Il giudizio sulla cadenza vuole quindici campioni per stare in piedi, e
-  // quella è già la guardia: sotto un raid servono quindi almeno quindici
-  // bocche, non quattro. Non c'è bisogno di scriverlo due volte con un
-  // moltiplicatore — c'era, e non faceva niente perché il massimo fra dodici e
-  // quindici è sempre quindici.
-  if (sottoRaid) {
-    // E SI GUARDA POCHE VOLTE. Rifare il giudizio a ogni bocca nuova vuol dire
-    // farlo cento volte, e a furia di riprovare il caso finisce per dare
-    // ragione all'accusa: misurato, otto persone su trecento venivano prese
-    // così, una alla volta. Si guarda quando il numero raddoppia — quindici,
-    // trenta, sessanta — e fra un raddoppio e l'altro si tiene quello che si è
-    // deciso.
+  if (v.casa || (v.noti.size >= 2 && v.noti.size >= v.chi.size / 4)) return { coro: false, quanti: v.chi.size, testo: f, tormentone: true };
+  // Sotto un raid vero e' normale che trenta persone scrivano la stessa cosa: la
+  // scrivono apposta, tutte insieme. Li' si guarda la cadenza, e il giudizio si
+  // rifa' quando le bocche raddoppiano.
+  if ((raidRecenti.get(channel) || 0) > ora) {
     if (v.giudizio === undefined || v.chi.size >= (v.prossimoEsame || 0)) {
-      const g = ondataArtificiale(v.quando.map((t, i) => ({ ts: t, login: 'x' + i })), cfg);
-      v.giudizio = g.certo;
+      v.giudizio = ondataArtificiale(v.quando.map((t, i) => ({ ts: t, login: 'x' + i })), cfg).certo;
       v.prossimoEsame = v.chi.size * 2;
     }
     if (!v.giudizio) return { coro: false, quanti: v.chi.size, testo: f, raid: true };
   }
-  return { coro: true, quanti: v.chi.size, testo: f };
+  const voci = v.voci.splice(0);
+  return { coro: true, quanti: v.chi.size, testo: f, voci };
 }
 
 // ── Chi c'era nell'ondata ───────────────────────────────────────────────────
@@ -932,6 +970,8 @@ export class AntiBot {
     this.esecutore = new Esecutore({ helix, kick, annota: (ch, riga) => registra(ch, riga) });
     esecutore = this.esecutore;
     this.esecutore.caricaFalliti({ esiste: (ch) => !!streamers.get(ch) }).catch(() => {});
+    this._pulizia = new Map();           // canale|piattaforma → quando si e' detto che si sta pulendo
+    this._esami = new Map();             // chiave → { inCorso, timer }: le domande sui profili
     this._riapri = setTimeout(() => { this._riapriSerrande().catch(() => {}); }, 4000);
     this._riapri.unref?.();
     accesi.add(this);
@@ -943,6 +983,8 @@ export class AntiBot {
   ferma(opzioni) {
     accesi.delete(this);
     clearTimeout(this._riapri);
+    for (const e of this._esami.values()) clearTimeout(e.timer);
+    this._esami.clear();
     return this.esecutore.ferma(opzioni);
   }
 
@@ -963,9 +1005,7 @@ export class AntiBot {
       const ch = norm(r.channel);
       const rip = r.dato?.ripristino || {};
       let tutto = true;
-      if (rip.shield) { const x = await this.helix?.shieldMode?.(ch, false).catch(() => null); if (!x?.ok) tutto = false; }
-      if (rip.lenta) { const x = await this.helix?.chatLenta?.(ch, false).catch(() => null); if (!x?.ok) tutto = false; }
-      if (rip.follower) { const x = await this.helix?.chatSoloFollower?.(ch, false).catch(() => null); if (!x?.ok) tutto = false; }
+      for (const x of ['shield', 'lenta', 'follower']) if (rip[x] && !await this._riapriPezzo(ch, rip, x)) tutto = false;
       if (!tutto) { log.warn(`#${ch} serranda non riaperta del tutto: si riprova al prossimo avvio`); continue; }
       try { statoVivo.togli(ch, CHIAVE_SERRANDA); } catch (e) {  }
       log.info(`#${ch} serranda riaperta dopo un riavvio`);
@@ -1018,7 +1058,7 @@ export class AntiBot {
       await this._alza(ch, livello, motivoDa(segnali, punti), cfg, { segnali, punti, piattaforma });
     } else if (a) {
       this._rimanda(ch);          // il pericolo c'è ancora: si rimanda il rientro
-      if (this._entra(a, piattaforma, ch)) await this._leve(ch, a, cfg, a.motivo);
+      if (this._entra(a, piattaforma, ch, cfg) || a.daRifare) await this._leve(ch, a, cfg);
     }
     return { punti, livello };
   }
@@ -1034,7 +1074,7 @@ export class AntiBot {
     const p = piattaformaScudo(extra.piattaforma);
     if (prima && LIV.N[prima.livello] > LIV.N[livello]) {
       this._rimanda(ch);
-      if (this._entra(prima, p, ch)) await this._leve(ch, prima, cfg, prima.motivo);
+      if (this._entra(prima, p, ch, cfg)) await this._leve(ch, prima, cfg);
       return;
     }
     const salita = !prima || prima.livello !== livello;
@@ -1044,9 +1084,9 @@ export class AntiBot {
     if (salita) a.da = Date.now();
     assetti.set(ch, a);
     this._rimanda(ch);
-    const entrata = this._entra(a, p, ch);
+    const entrata = this._entra(a, p, ch, cfg);
     if (!salita) {
-      if (entrata) await this._leve(ch, a, cfg, motivo);
+      if (entrata) await this._leve(ch, a, cfg);
       return;
     }
 
@@ -1066,7 +1106,7 @@ export class AntiBot {
     // L'AVVISO allo streamer: lo raccoglie il bot (_avvisoScudo) e decide lui
     // dove mandarlo e se, secondo le scelte dello streamer. Qui si dice cosa e'
     // successo, con i dati per dirlo bene.
-    this.alert?.(ch, { tipo: 'antibot', livello, daLivello, motivo, incidente: incId, testo: dev.serranda ? 'Sotto attacco: scudo alzato' : `Livello ${livello}` });
+    this.alert?.(ch, { tipo: 'antibot', livello, daLivello, motivo, incidente: incId, spento: cfg.spento === true, testo: dev.serranda ? 'Sotto attacco: scudo alzato' : `Livello ${livello}` });
     if (extra.punti !== undefined) a.punti = extra.punti;
     if (extra.segnali) a.segnali = extra.segnali;
 
@@ -1082,15 +1122,19 @@ export class AntiBot {
       }
     }
 
-    await this._leve(ch, a, cfg, motivo);
+    await this._leve(ch, a, cfg);
   }
 
   // DA DOVE ARRIVA L'ATTACCO. Il livello del canale e' uno, ma le leve sono della
   // piattaforma: un'ondata di follow su Kick non chiude la chat di Twitch.
   // Si segna ogni piattaforma che ha portato un segnale; torna true la prima
   // volta che una entra, perche' le sue leve vanno mosse adesso.
-  _entra(a, piattaforma, ch = '') {
+  _entra(a, piattaforma, ch = '', cfg = {}) {
     const p = piattaformaScudo(piattaforma);
+    // Lo streamer accende lo scudo ad attacco cominciato: le leve si muovono ora.
+    const acceso = a.spento === true && !cfg.spento;
+    a.spento = cfg.spento === true;
+    if (acceso) return true;
     if (!(a.piattaforme instanceof Set)) a.piattaforme = new Set();
     if (a.piattaforme.has(p)) return false;
     a.piattaforme.add(p);
@@ -1102,7 +1146,7 @@ export class AntiBot {
   // e la serranda (solo follower, Shield Mode). Kick non ha le modalita' della
   // chat nell'API pubblica: li' lo scudo lavora persona per persona (ban,
   // pausa, messaggi tolti) e lo dice in chat, se lo streamer vuole.
-  async _leve(ch, a, cfg, motivo) {
+  async _leve(ch, a, cfg) {
     if (cfg.assettoAuto === false) return;
     const dev = assettoDi(a.livello);
     const suTwitch = a.piattaforme?.has('twitch');
@@ -1116,44 +1160,84 @@ export class AntiBot {
       return;
     }
 
-    if (suKick && dev.serranda && cfg.avvisa && !a.avvisatoKick) {
-      a.avvisatoKick = true;
-      this.say?.(ch, `🛡️ Scudo alzato: ${motivo}. Gli account dell'attacco vengono fermati uno per uno.`, 'kick');
-    }
+    if (suKick && dev.serranda && !a.avvisatoKick) { a.avvisatoKick = true; this._dice(ch, 'alzato', cfg, 'kick', a); }
     if (!suTwitch) return;
 
     // Ogni scalino accende quello che gli tocca, e niente di più. La chat lenta
-    // arriva a «difesa», la serranda solo ad «attacco»: fra il non far niente e
-    // il chiudere la porta ci sono dei passi, e prima non c'erano.
+    // arriva a «difesa», la serranda solo ad «attacco». Ogni pezzo si segna solo
+    // se l'ha alzato LUI: quello che lo streamer aveva già acceso per conto suo
+    // resta com'era, e se lo scudo lo stringe poi lo rimette alla sua misura.
     const rip = a.ripristino || {};
-    if (dev.chatLenta && !rip.lenta) {
-      const r = await this.helix?.chatLenta?.(ch, true, dev.chatLenta).catch(() => null);
-      if (r?.ok) rip.lenta = true;
+    a.ripristino = rip;
+    if (dev.chatLenta && rip.prima === undefined) rip.prima = await this.helix?.leggiChat?.(ch).catch(() => null) ?? null;
+    const prima = rip.prima || {};
+    const mancati = [];
+    const alza = async (nome, chiave, leva) => {
+      if (rip[chiave]) return;
+      const r = await leva()?.catch(() => null);
+      if (r?.ok) rip[chiave] = true;
+      else mancati.push({ nome, permesso: r?.motivo === 'permesso mancante' });
+    };
+    if (dev.chatLenta && !(prima.slow_mode && prima.slow_mode_wait_time >= dev.chatLenta)) {
+      await alza('la chat lenta', 'lenta', () => this.helix?.chatLenta?.(ch, true, dev.chatLenta));
     }
     if (dev.serranda) {
-      if (cfg.avvisa && !rip.follower) this.say?.(ch, `🛡️ Scudo alzato: ${motivo}. Chat ai soli follower finché non passa.`, 'twitch');
-      // La serranda. Ogni pezzo si segna solo se l'ha alzato LUI: quello che lo
-      // streamer aveva già acceso per conto suo non va spento al ritorno in pace.
-      if (!rip.follower) {
-        const r = await this.helix?.chatSoloFollower?.(ch, true, dev.followerDaMinuti).catch(() => null);
-        if (r?.ok) rip.follower = true;
+      if (!(prima.follower_mode && prima.follower_mode_duration >= dev.followerDaMinuti)) {
+        await alza('la chat ai soli follower', 'follower', () => this.helix?.chatSoloFollower?.(ch, true, dev.followerDaMinuti));
       }
-      if (!rip.shield) {
-        const r = await this.helix?.shieldMode?.(ch, true).catch(() => null);
-        if (r?.ok) rip.shield = true;
-        else if (r?.motivo === 'permesso mancante') log.warn(`#${ch} Shield Mode non alzato: manca il permesso moderator:manage:shield_mode`);
+      if (!rip.shield && await this.helix?.shieldAcceso?.(ch) !== true) {
+        await alza('lo Shield Mode', 'shield', () => this.helix?.shieldMode?.(ch, true));
       }
+      if (!a.detto) { a.detto = true; this._dice(ch, rip.follower || prima.follower_mode ? 'alzato' : 'alzato-aperto', cfg, 'twitch', a); }
     }
-    a.ripristino = rip;
+    // Una leva che non si è mossa si dice, e se è stato un inciampo di Twitch si
+    // riprova al prossimo segnale. Prima restava solo nei log del server.
+    a.daRifare = mancati.some((m) => !m.permesso);
+    const senza = mancati.filter((m) => m.permesso).map((m) => m.nome);
+    if (senza.length && !a.dettoPermessi) {
+      a.dettoPermessi = true;
+      registra(ch, { azione: 'assetto', motivo: `non ho potuto usare ${senza.join(' e ')}: manca il permesso di Twitch`, esito: 'fallito' });
+    }
     assetti.set(ch, a);
     segnaSerranda(ch, a);
+  }
+
+  // Riapre quello che aveva chiuso lui, e lo rimette come l'aveva lo streamer.
+  async _riapriPezzo(ch, rip, pezzo) {
+    const p = rip.prima || {};
+    let r;
+    if (pezzo === 'shield') r = await this.helix?.shieldMode?.(ch, false).catch(() => null);
+    else if (pezzo === 'lenta') r = await this.helix?.chatLenta?.(ch, !!p.slow_mode, p.slow_mode_wait_time || 10).catch(() => null);
+    else r = await this.helix?.chatSoloFollower?.(ch, !!p.follower_mode, p.follower_mode_duration || 0).catch(() => null);
+    if (r?.ok) rip[pezzo] = false;
+    return !!r?.ok;
+  }
+
+  // Le frasi dello scudo in chat, nella lingua del canale o come le ha scritte lo
+  // streamer. Dicono cosa succede, non il punteggio.
+  _dice(ch, quale, cfg, p, { segnali = {}, quanti = 0 } = {}) {
+    if (!cfg.avvisa) return;
+    const l = { it: 0, en: 1, es: 2 }[linguaChat(ch)] ?? 0;
+    const inChat = segnali.coro || segnali.facce || segnali.frazioneNuovi;
+    const motivo = (inChat ? ['messaggi in serie', 'mass-produced messages', 'mensajes en serie'] : ['ondata di follow finti', 'a wave of fake follows', 'oleada de follows falsos'])[l];
+    const sua = { alzato: cfg.testoAlzato, 'alzato-aperto': cfg.testoAlzato, pulizia: cfg.testoPulizia, passata: cfg.testoPassata, 'passata-chiusa': cfg.testoPassata }[quale];
+    const diSerie = {
+      alzato: p === 'kick' ? ['🛡️ Scudo alzato: {motivo}. Li fermo uno per uno.', '🛡️ Shield up: {motivo}. Stopping them one by one.', '🛡️ Escudo arriba: {motivo}. Los paro uno a uno.']
+        : ['🛡️ Scudo alzato: {motivo}. Per un po’ scrive solo chi segue già.', '🛡️ Shield up: {motivo}. For a while only existing followers can write.', '🛡️ Escudo arriba: {motivo}. Por un rato solo escribe quien ya sigue.'],
+      'alzato-aperto': ['🛡️ Scudo alzato: {motivo}. Ci penso io.', '🛡️ Shield up: {motivo}. I’m on it.', '🛡️ Escudo arriba: {motivo}. Me encargo yo.'],
+      pulizia: ['🛡️ Stanno arrivando account finti: li sto togliendo.', '🛡️ Fake accounts are coming in: I’m removing them.', '🛡️ Están llegando cuentas falsas: las estoy quitando.'],
+      passata: ['🛡️ Passata, la chat è di nuovo aperta a tutti.', '🛡️ All clear, chat is open to everyone again.', '🛡️ Ya pasó, el chat vuelve a estar abierto a todos.'],
+      'passata-chiusa': ['🛡️ Passata.', '🛡️ All clear.', '🛡️ Ya pasó.'],
+    }[quale][l];
+    const testo = (String(sua || '').trim() || diSerie).replace(/\{motivo\}/g, motivo).replace(/\{quanti\}/g, String(quanti || ''));
+    this.say?.(ch, testo.slice(0, 400), p);
   }
 
   _rimanda(ch) {
     const a = assetti.get(ch);
     if (!a) return;
     if (a.timer) clearTimeout(a.timer);
-    a.timer = setTimeout(() => { this._abbassa(ch).catch(() => {}); }, QUIETE_MS);
+    a.timer = setTimeout(() => { this._abbassa(ch).catch(() => {}); }, Math.max(1, Number(this.cfg(ch).quieteMin) || 5) * 60_000);
     if (a.timer.unref) a.timer.unref();
   }
 
@@ -1179,9 +1263,9 @@ export class AntiBot {
       // strozzato senza che nessuno se ne accorga.
       const dev = assettoDi(sotto);
       const rip = a.ripristino || {};
-      if (rip.follower && !dev.serranda) { const r = await this.helix?.chatSoloFollower?.(ch, false).catch(() => null); if (r?.ok) rip.follower = false; }
-      if (rip.shield && !dev.shieldMode) { const r = await this.helix?.shieldMode?.(ch, false).catch(() => null); if (r?.ok) rip.shield = false; }
-      if (rip.lenta && !dev.chatLenta) { const r = await this.helix?.chatLenta?.(ch, false).catch(() => null); if (r?.ok) rip.lenta = false; }
+      if (rip.follower && !dev.serranda && await this._riapriPezzo(ch, rip, 'follower') && !rip.prima?.follower_mode) a.riaperta = true;
+      if (rip.shield && !dev.shieldMode) await this._riapriPezzo(ch, rip, 'shield');
+      if (rip.lenta && !dev.chatLenta) await this._riapriPezzo(ch, rip, 'lenta');
       a.ripristino = rip;
       segnaSerranda(ch, a);
       this._rimanda(ch);
@@ -1191,9 +1275,7 @@ export class AntiBot {
     assetti.delete(ch);
     try { statoVivo.togli(ch, CHIAVE_SERRANDA); } catch (e) {  }
     const rip = a.ripristino || {};
-    if (rip.shield) await this.helix?.shieldMode?.(ch, false).catch(() => {});
-    if (rip.lenta) await this.helix?.chatLenta?.(ch, false).catch(() => {});
-    if (rip.follower) await this.helix?.chatSoloFollower?.(ch, false).catch(() => {});
+    for (const x of ['shield', 'lenta', 'follower']) if (rip[x]) await this._riapriPezzo(ch, rip, x);
     const durata = Math.round((Date.now() - a.da) / 1000);
     log.info(`#${ch} assetto → calma dopo ${durata}s`);
     registra(ch, { azione: 'assetto', motivo: `rientro in calma dopo ${durata}s`, esito: 'fatto' });
@@ -1202,19 +1284,19 @@ export class AntiBot {
     // L'attacco e' finito: il bot ne fa il rapporto (_attaccoFinito), se lo
     // streamer lo vuole e se e' stato abbastanza grave da meritarlo.
     if (finito) { try { this.attaccoFinito?.(ch, finito.id); } catch (e) { log.debug(`#${ch} rapporto dell'attacco:`, e?.message || e); } }
+    // Chi ha detto «scudo alzato» dice che è passata, dove l'aveva detto.
     const c = this.cfg(ch);
-    // Si dice dove era successo: «chat riaperta» solo dove la chat era stata chiusa.
-    if (c.avvisa && LIV.almeno(a.livello, ASSETTO.ATTACCO)) {
-      if (a.piattaforme?.has('twitch') || !a.piattaforme?.size) this.say?.(ch, rip.follower ? '🛡️ Passata. Chat riaperta.' : '🛡️ Passata.', 'twitch');
-      if (a.piattaforme?.has('kick')) this.say?.(ch, '🛡️ Passata.', 'kick');
-    }
+    if (a.detto) this._dice(ch, a.riaperta ? 'passata' : 'passata-chiusa', c, 'twitch');
+    if (a.avvisatoKick) this._dice(ch, 'passata-chiusa', c, 'kick');
   }
 
   // ── Il blocco sul nascere ─────────────────────────────────────────────────
   // Prende TUTTA l'ondata, compresi quelli arrivati prima dell'allarme, e la
   // consegna all'esecutore. Qui non si chiama Twitch: si decide, e si scrive
   // cosa si e' deciso.
-  async _blocca(channel, voci, motivo, cfg, p = 'twitch') {
+  // `provati`: di questi si sa uno per uno che sono finti, e il gruppo dei nomi
+  // non serve a sceglierli.
+  async _blocca(channel, voci, motivo, cfg, p = 'twitch', { provati = false } = {}) {
     const ch = norm(channel);
     const puliti = voci.filter((v) => v.userId && norm(v.login) && !BUONI.has(norm(v.login)) && !esente(cfg, v.login, p));
 
@@ -1238,7 +1320,7 @@ export class AntiBot {
       } catch (e) {  }
     }
 
-    const { voci: bersagli, gruppo, risparmiati } = daToccare(restanti);
+    const { voci: bersagli, gruppo, risparmiati } = provati ? { voci: restanti, gruppo: null, risparmiati: 0 } : daToccare(restanti);
     if (gruppo) { const a = assetti.get(ch); if (a) a.gruppo = gruppo; }
     if (gruppo && risparmiati) {
       log.info(`#${ch} gruppo riconosciuto: ${gruppo.motivo} — ${risparmiati} lasciati stare`);
@@ -1265,9 +1347,23 @@ export class AntiBot {
     // doppioni, e un doppione risponde «ok» senza aver bloccato nessuno: nella
     // rete finirebbero nomi che non sono stati toccati.
     const n = verdetti.length;
+    // «Solo segnalare» vale anche qui: si scrive chi sono e decide lo streamer.
+    if (cfg.azione === 'segnala') {
+      for (const v of bersagli) { try { inc.coinvolto(ch, v.login, inc.GIUDIZI.CERTO, 0, v.userId, p); } catch (e) {  } }
+      registra(ch, { azione: 'segnala', piattaforma: p, motivo: `${n} account finti riconosciuti (${motivo}): li trovi negli attacchi`, esito: 'avviso' });
+      return 0;
+    }
     log.warn(`#${ch} blocco sul nascere: ${n} account in fila (${motivo})`);
-    registra(ch, { azione: 'blocco', piattaforma: p, motivo: `${n} account dell'ondata${p === 'kick' ? ' su Kick' : ''} → ${p === 'kick' ? 'ban' : 'blocco'} (${motivo})`, esito: 'in-attesa' });
-    if (cfg.avvisa && !this._aVuoto(cfg)) this.say?.(ch, `🛡️ Ondata artificiale: sto ripulendo ${n} account finti.`, p);
+    if (n > 1) registra(ch, { azione: 'blocco', piattaforma: p, motivo: `${n} account dell'ondata${p === 'kick' ? ' su Kick' : ''} → ${p === 'kick' ? 'ban' : 'blocco'} (${motivo})`, esito: 'in-attesa' });
+    // Una volta per ondata, non una per account: cinquecento follow finti non
+    // devono diventare cinquecento righe del bot.
+    const detto = `${ch}|${p}`;
+    if (!this._aVuoto(cfg) && Date.now() - (this._pulizia.get(detto) || 0) > ESORDI_MS) {
+      this._pulizia.set(detto, Date.now());
+      this._dice(ch, 'pulizia', cfg, p, { quanti: n });
+    }
+    const presi = new Set(verdetti.map((v) => v.userId));
+    for (const v of giornate.get(finestraDi(ch, p)) || []) if (presi.has(v.userId)) v.fermato = this._aVuoto(cfg) ? 'a-vuoto' : 'fatto';
     for (const v of verdetti) {
       try { inc.coinvolto(ch, v.login, inc.GIUDIZI.CERTO, v.punti, v.userId, p); } catch (e) {  }
       this.esecutore.esegui(v).then((r) => {
@@ -1320,10 +1416,148 @@ export class AntiBot {
   // Evento follow (channel.follow v2): user_id, user_login, user_name. Anche di
   // Kick (bot.js, eventoEsterno), con `piattaforma: 'kick'`: lo stesso giudizio,
   // sulle finestre di Kick, e le azioni sulla moderazione di Kick.
+  // ── Nati insieme (docs/SCUDO.md) ───────────────────────────────────────────
+  // Il profilo si chiede a gruppi di cento, mai uno per uno: un'ondata da mille
+  // costa dieci domande. Si aspetta che ce ne sia un gruppo che valga la domanda,
+  // e chi avanza passa col timer.
+  _guardaProfili(channel, p, cfg, mappa, giudica, { fretta = false } = {}) {
+    if (p !== 'twitch' || cfg.guardaNascita === false || !this.helix?.profiliPerId) return null;
+    const chiave = `${mappa === esordi ? 'chat' : 'follow'}|${channel}`;
+    if (!this._esami.has(chiave)) this._esami.set(chiave, {});
+    const e = this._esami.get(chiave);
+    const daVedere = () => (mappa.get(channel) || []).filter((v) => v.profilo === undefined);
+    e.esegui = async () => {
+      clearTimeout(e.timer);
+      e.timer = null;
+      if (e.inCorso) return e.inCorso;
+      e.inCorso = (async () => {
+        for (let voci = daVedere(); voci.length; voci = daVedere()) {
+          const gruppo = voci.slice(0, 100);
+          const r = await this.helix.profiliPerId(gruppo.map((v) => v.userId)).catch(() => null);
+          if (!r?.ok) break;                       // Twitch non risponde: si riprova al prossimo giro
+          const perId = new Map(r.utenti.map((u) => [String(u.id), profiloDa(u)]));
+          for (const v of gruppo) v.profilo = perId.get(String(v.userId)) || null;
+        }
+        await giudica();
+      })().finally(() => { e.inCorso = null; });
+      return e.inCorso;
+    };
+    const mancano = daVedere().length;
+    const noti = (mappa.get(channel) || []).length - mancano;
+    if (mancano >= Math.max(5, noti / 4)) return e.esegui();
+    if (mancano && !e.timer) {
+      e.timer = setTimeout(() => { e.esegui().catch(() => {}); }, fretta ? 1500 : LUNGA_MS / 2);
+      e.timer.unref?.();
+    }
+    return null;
+  }
+
+  // Le domande rimaste in attesa, subito. Serve a chi non puo' aspettare i timer
+  // (il simulatore, che gioca due ore in un istante).
+  async finisciEsami() {
+    for (const e of [...this._esami.values()]) if (e.timer || e.inCorso) await e.esegui?.();
+  }
+
+  async _giudicaFollow(channel, p, cfg) {
+    const fin = finestraDi(channel, p);
+    const voci = giornate.get(fin) || [];
+    const ora = voci.at(-1)?.ts || 0;
+    const ultimi = voci.filter((v) => ora - v.ts < LUNGA_MS);
+    const adesso = esamina(ultimi, { vuotiNormali: vuotiNormali(channel) });
+    const nati = new Set([...adesso.nati, ...esamina(voci, { minimo: 8 }).nati]);
+    const soglia = sogliaRaffica(fin, cfg, ora);
+    const raffica = ultimi.filter((v) => ora - v.ts < Number(cfg.rafficaSecondi ?? 30) * 1000).length;
+    const segnali = {};
+    const recenti = ultimi.filter((v) => nati.has(v.userId)).length;
+    if (recenti) segnali.nati = recenti;
+    const sottoRaid = (raidRecenti.get(channel) || 0) > ora;
+    if (cfg.raffica && raffica >= soglia && adesso.vuoti.troppi && !sottoRaid) segnali.vuoti = true;
+    if (Object.keys(segnali).length) {
+      await this._valuta(channel, { follow: raffica, soglia, ...segnali }, cfg, p);
+      if (segnali.vuoti && !nati.size) for (const v of ultimi) { try { inc.coinvolto(channel, v.login, inc.GIUDIZI.SOSPETTO, 0, v.userId, p); } catch (e) {  } }
+    }
+    const nuovi = voci.filter((v) => nati.has(v.userId) && v.fermato !== (this._aVuoto(cfg) ? 'a-vuoto' : 'fatto'));
+    if (!nuovi.length || cfg.bloccoSulNascere === false) return;
+    for (const v of nuovi) v.fermato = this._aVuoto(cfg) ? 'a-vuoto' : 'fatto';
+    await this._blocca(channel, nuovi.map((v) => ({ ...v, motivo: 'nato insieme ad altri, e arrivato con loro' })), `${nati.size} account nati insieme`, cfg, p, { provati: true });
+  }
+
+  // Chi scrive qui per la prima volta. Uno e' un benvenuto; molti nello stesso
+  // minuto, nati insieme, sono un raid d'odio, qualunque cosa scrivano.
+  async _esordio(msg, login, cfg, p, ora) {
+    const channel = msg.channel, fin = finestraDi(channel, p);
+    aggiungi(esordi, fin, { ts: ora, userId: String(msg.userId), login, id: msg.id }, ESORDI_MS, ESORDI_MAX);
+    await this._guardaProfili(channel, p, cfg, esordi, () => this._giudicaEsordi(channel, p, cfg), { fretta: true });
+    return !cfg.spento && (esordi.get(fin) || []).some((v) => v.userId === String(msg.userId) && v.fermato);
+  }
+
+  async _giudicaEsordi(channel, p, cfg) {
+    const voci = esordi.get(finestraDi(channel, p)) || [];
+    for (const v of voci) if (v.profilo) nascita.set(v.userId, { creato: v.profilo.creato });
+    const ora = voci.at(-1)?.ts || 0;
+    const insieme = voci.filter((v) => ora - v.ts < INSIEME_MS);
+    const { nati, appena } = esamina(voci);
+    const segnali = {};
+    if (nati.size) segnali.facce = nati.size;
+    if (insieme.filter((v) => appena.has(v.userId)).length >= 5) segnali.frazioneNuovi = 1;
+    if (Object.keys(segnali).length) await this._valuta(channel, segnali, cfg, p);
+    const esito = this._aVuoto(cfg) || cfg.azione === 'segnala' ? 'scritto' : 'fatto';
+    const nuovi = voci.filter((v) => nati.has(v.userId) && v.fermato !== esito);
+    if (!nuovi.length) return;
+    registra(channel, { azione: 'blocco', piattaforma: p, motivo: `${nuovi.length} account nati insieme che scrivono insieme`, esito: this._aVuoto(cfg) ? 'a-vuoto' : 'in-attesa' });
+    for (const v of nuovi) {
+      v.fermato = esito;
+      if (BUONI.has(v.login) || esente(cfg, v.login, p)) continue;
+      if (esito === 'scritto') { try { inc.coinvolto(channel, v.login, inc.GIUDIZI.CERTO, 0, v.userId, p); } catch (e) {  } continue; }
+      this._agisci(channel, v.userId, v.login, 'nato insieme ad altri che scrivono con lui', cfg, 'chat', { piattaforma: p }).catch(() => {});
+    }
+  }
+
+  async _coro(msg, login, cfg, p, ora) {
+    const channel = msg.channel, fin = finestraDi(channel, p);
+    const testo = msg.text || msg.message || '';
+    if (!firmaMessaggio(testo)) return false;
+    // «Prima volta» lo dice Twitch; dove non lo dice, la memoria della chat. Chi e'
+    // appena arrivato resta un estraneo anche alla seconda riga.
+    const appenaArrivato = (esordi.get(fin) || []).some((v) => v.login === login);
+    const noto = !appenaArrivato && msg.isFirst !== true && !inc.precedenti(channel, [login]).get(login)?.colpito
+      && (msg.isFirst === false || memory.haScrittoDopo(channel, login, 0));
+    const c = segnaCoro(fin, testo, { login, userId: msg.userId, id: msg.id, noto }, cfg, ora);
+    if (!c.coro) return false;
+    const motivo = `stesso messaggio da ${c.quanti} account diversi in mezzo minuto${p === 'kick' ? ' su Kick' : ''}`;
+    await this._valuta(channel, { coro: true, coroBocche: c.quanti }, cfg, p);
+    // Quando il coro si riconosce sono gia' passati i primi messaggi: si tolgono
+    // anche quelli.
+    const fatti = c.voci.map((v) => {
+      try { inc.coinvolto(channel, v.login, inc.GIUDIZI.CERTO, 0, v.userId, p); } catch (e) {  }
+      const base = {
+        canale: channel, login: v.login, userId: v.userId, piattaforma: p, messaggio: v.id, motivi: [motivo], origine: 'coro',
+        incidente: inc.aperto(channel)?.id || '', confidenza: 0.9, aVuoto: this._aVuoto(cfg),
+      };
+      const tolto = this.esecutore.esegui(verdetto({ ...base, azione: AZIONI.CANCELLA })).then((r) => {
+        if (p === 'twitch' && r?.ok && !r.aVuoto && !r.doppione) { try { rete.segnala(channel, v.login, 'coro'); } catch (e) {  } }
+      }).catch(() => {});
+      if (cfg.azione !== 'segnala' && (cfg.coroAzione === 'timeout' || cfg.coroAzione === 'ban')) {
+        this.esecutore.esegui(verdetto({ ...base, azione: cfg.coroAzione === 'ban' ? AZIONI.BAN : AZIONI.TIMEOUT, durata: cfg.coroAzione === 'ban' ? 0 : Number(cfg.coroPausaSec) || 600 })).catch(() => {});
+      }
+      return tolto;
+    });
+    await fatti.at(-1);
+    return true;
+  }
+
+  // A scudo spento si guarda lo stesso, senza toccare niente e senza parlare in
+  // chat: se arriva un attacco lo streamer lo viene a sapere, e puo' accenderlo.
+  _cfgVeglia(channel) {
+    const cfg = this.cfg(channel);
+    if (cfg.attivo) return cfg;
+    return cfg.vegliaSpento === false ? null : { ...cfg, aVuoto: true, avvisa: false, spento: true };
+  }
+
   async onFollow(ev) {
     const channel = norm(ev.channel);
-    const cfg = this.cfg(channel);
-    if (!cfg.attivo) return;
+    const cfg = this._cfgVeglia(channel);
+    if (!cfg) return;
     const d = ev.data || {};
     const p = piattaformaScudo(ev.piattaforma || d.piattaforma);
     const fin = finestraDi(channel, p);
@@ -1333,7 +1567,10 @@ export class AntiBot {
     // Ogni follow arrivato durante un attacco entra nella sua curva, anche chi
     // poi lo scudo lascia stare: il grafico conta quanti sono arrivati, non
     // quanti ne abbiamo giudicati.
-    try { inc.segnaFollow(channel, Number.isFinite(ev.ts) ? Number(ev.ts) : Date.now()); } catch (e) {  }
+    // L'ora e' quella di Twitch, non di quando la notizia arriva a noi: la rete
+    // sparpaglia gli arrivi, e la cadenza va letta su quelli veri.
+    const ora = Number.isFinite(ev.ts) ? Number(ev.ts) : oraDi(d.followed_at);
+    try { inc.segnaFollow(channel, ora); } catch (e) {  }
     if (BUONI.has(login) || esente(cfg, login, p)) return;
 
     // L'ISTANTE DELL'EVENTO, non quello in cui ci arriva. Twitch ci manda
@@ -1346,12 +1583,12 @@ export class AntiBot {
     // e verrebbe scambiato per «non me l'hanno detto», mettendo in fila un
     // tempo assoluto insieme a quelli relativi. Basta un valore fuori scala
     // dentro la finestra e la cadenza misurata non vuol più dire niente.
-    const ora = Number.isFinite(ev.ts) ? Number(ev.ts) : Date.now();
     const eraAttacco = LIV.almeno(assetto(channel).livello, ASSETTO.ATTACCO);
     if (!eraAttacco) segnaRitmo(fin, ora);      // la normalità si impara in pace, non sotto attacco
     const wMs = Number(cfg.rafficaSecondi ?? 30) * 1000;
     const arr = segnaOndata(fin, ora, userId, login, wMs);
     const lunga = segnaLunga(fin, ora, userId, login);
+    aggiungi(giornate, fin, { ts: ora, userId: String(userId), login }, GIORNATA_MS, GIORNATA_MAX);
 
     if (cfg.raffica) {
       const soglia = sogliaRaffica(fin, cfg, ora);
@@ -1365,12 +1602,13 @@ export class AntiBot {
       if (arr.length >= soglia && !eraAttacco) {
         const g = ondataArtificiale(arr, cfg);
         segnali.artificiale = !!g.certo;
+        const giaDetta = (raffiche.get(channel) || 0) > ora;
         raffiche.set(channel, ora + 120000);
         // Prima si valuta, poi si scrive: la valutazione apre l'attacco, e la
         // raffica che l'ha fatto scattare entra cosi' nel suo racconto. Scritta
         // prima, restava fuori dall'unico attacco che raccontava.
         await this._valuta(channel, segnali, cfg, p);
-        registra(channel, { azione: 'raffica', piattaforma: p, motivo: `${arr.length} follow ${p === 'kick' ? 'su Kick ' : ''}in ${cfg.rafficaSecondi}s (soglia ${soglia}) · ${g.motivo}`, esito: 'avviso' });
+        if (!giaDetta || g.certo) registra(channel, { azione: 'raffica', piattaforma: p, motivo: `${arr.length} follow ${p === 'kick' ? 'su Kick ' : ''}in ${cfg.rafficaSecondi}s (soglia ${soglia}) · ${g.motivo}`, esito: 'avviso' });
         const a = assetti.get(channel);
         // undefined = «non lo so ancora»: si torna a chiedere al prossimo
         // follow, invece di aspettare il venticinquesimo con un «no» che non
@@ -1403,6 +1641,9 @@ export class AntiBot {
         await this._valuta(channel, segnali, cfg, p);
       }
     }
+
+    await this._guardaProfili(channel, p, cfg, giornate, () => this._giudicaFollow(channel, p, cfg), { fretta: arr.length >= sogliaRaffica(fin, cfg, ora) / 2 });
+    if (cfg.spento) return;
 
     // nome già noto come bot: si agisce sempre, attacco o non attacco
     if (inBloccaSempre(login, cfg, p)) return this._agisci(channel, userId, login, 'nella lista «Blocca sempre»', cfg, 'follow', { piattaforma: p });
@@ -1482,11 +1723,18 @@ export class AntiBot {
   // anche se scrive (hate-raid). Ritorna true se ha agito (il chiamante ferma lì).
   async controllaChat(msg) {
     const channel = msg.channel;
-    const cfg = this.cfg(channel);
-    if (msg.isBroadcaster || msg.isMod || msg.isVip || msg.isSub) return false;
+    let cfg = this.cfg(channel);
+    const ora = Number.isFinite(msg.ts) ? Number(msg.ts) : Date.now();
+    if (msg.isBroadcaster || msg.isMod || msg.isVip || msg.isSub) {
+      // Non si toccano, ma si ascoltano: una frase che parte da loro e' un gioco
+      // della chat, e chi la ripete non e' un coro.
+      if (cfg.attivo) segnaCoro(finestraDi(channel, msg.piattaforma), msg.text || msg.message, { login: msg.user || msg.username, casa: true }, cfg, ora);
+      return false;
+    }
     // il bot dei consigli: ha il suo interruttore, e lavora anche a scudo spento
     if (cfg.vendita !== false && await this._vendita(msg, cfg)) return true;
-    if (!cfg.attivo) return false;
+    cfg = this._cfgVeglia(channel);
+    if (!cfg) return false;
     // Un messaggio con Bit e' pagato: e' un fatto che un bot non produce, e
     // cancellarlo vorrebbe dire cancellare soldi. Non lo tocca nessuna delle tre
     // difese, nemmeno il coro: un treno di cheer tutti uguali e' una festa.
@@ -1498,6 +1746,10 @@ export class AntiBot {
     const p = piattaformaScudo(msg.piattaforma);
     if (!login || BUONI.has(login) || esente(cfg, login, p)) return false;
 
+    // Chi scrive qui per la prima volta si guarda insieme agli altri esordienti.
+    if (p === 'twitch' && msg.isFirst === true && msg.userId && await this._esordio(msg, login, cfg, p, ora)) return true;
+    if (cfg.spento) { await this._coro(msg, login, cfg, p, ora); return false; }
+
     // Le tre difese in chat sono cose diverse e stanno su tre interruttori
     // diversi. Prima erano tutte dietro a `nomiBot`: chi spegneva l'elenco dei
     // nomi — che e' una difesa contro i follow-bot promozionali — si portava
@@ -1508,21 +1760,9 @@ export class AntiBot {
     if (cfg.nomiBot && nomeBot(login, cfg, p)) { await this._agisci(channel, msg.userId, login, 'nome da bot in chat', cfg, 'chat', { piattaforma: p }); return true; }
 
     // Il coro: lo stesso messaggio da molte bocche diverse in pochi secondi.
-    // È la firma dell'hate-raid, e non dipende da chi scrive né da quanto è
-    // vecchio il suo account — solo da quello che esce dalle bocche.
-    const c = segnaCoro(finestraDi(channel, p), msg.text || msg.message || '', login, cfg, msg.ts);
-    if (c.coro) {
-      const motivo = `stesso messaggio da ${c.quanti} account diversi in mezzo minuto${p === 'kick' ? ' su Kick' : ''}`;
-      await this._valuta(channel, { coro: true, coroBocche: c.quanti }, cfg, p);
-      try { inc.coinvolto(channel, login, inc.GIUDIZI.CERTO, 0, msg.userId, p); } catch (e) {  }
-      const r = await this.esecutore.esegui(verdetto({
-        canale: channel, login, userId: msg.userId, azione: AZIONI.CANCELLA, piattaforma: p,
-        messaggio: msg.id, motivi: [motivo], origine: 'coro', incidente: inc.aperto(channel)?.id || '',
-        confidenza: 0.9, aVuoto: this._aVuoto(cfg),
-      }));
-      if (p === 'twitch' && r?.ok && !r.aVuoto && !r.doppione) { try { rete.segnala(channel, login, 'coro'); } catch (e) {  } }
-      return true;
-    }
+    // È la firma dell'hate-raid, e non dipende dal nome né da quanto è vecchio
+    // l'account: solo da quello che esce dalle bocche, e che siano estranei.
+    if (await this._coro(msg, login, cfg, p, ora)) return true;
 
     // account nuovissimo che scrive: l'equivalente automatico del "Restricted".
     if (p === 'twitch' && cfg.chatNuovi && this.helix?.getUserByLogin && msg.userId) {
@@ -1542,7 +1782,7 @@ export class AntiBot {
           if (nascita.size > 8000) { let n = 0; for (const k of nascita.keys()) { nascita.delete(k); if (++n >= 3000) break; } }
         }
       }
-      const ore = creato ? (Date.now() - creato) / 3600000 : 99999;
+      const ore = creato ? (ora - creato) / 3600000 : 99999;
       if (ore < Number(cfg.chatMinOre || 24)) {
         if (cfg.chatNuoviAzione === 'segnala') {
           log.warn(`#${channel} account nuovissimo in chat: @${login} (${Math.floor(ore)}h)`);
@@ -1697,8 +1937,8 @@ export class AntiBot {
   // hate-raid. Qui ci limitiamo ad avvisare: bannare un raid vero sarebbe grave.
   onRaid(ev) {
     const channel = norm(ev.channel);
-    const cfg = this.cfg(channel);
-    if (!cfg.attivo) return;
+    const cfg = this._cfgVeglia(channel);
+    if (!cfg) return;
     const n = Number(ev.data?.viewers || 0);
     // IL CONTESTO. Twitch ci dice che è arrivata gente da un altro canale: da
     // qui in poi, per dieci minuti, molte bocche che dicono la stessa cosa sono
@@ -1714,7 +1954,7 @@ export class AntiBot {
     // l'aveva spento non ne trovava traccia. L'avviso allo streamer non
     // dipende da quella levetta (che e' la chat): lo decide il bot con le sue
     // scelte (_avvisoScudo, «anche per i raid»).
-    if (n >= RAID_GRANDE) {
+    if (n >= RAID_GRANDE && !cfg.spento) {
       registra(channel, { login: da, azione: 'raid', motivo: `raid da ${n} spettatori`, esito: 'avviso' });
       this.alert?.(channel, { tipo: 'raid', quanti: n, da, testo: `Raid da ${n}: controlla che sia genuino` });
     }

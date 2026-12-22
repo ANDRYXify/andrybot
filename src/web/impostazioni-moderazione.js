@@ -86,6 +86,8 @@ export function avvisiDi(cfg = {}) {
   };
 }
 
+const frase = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, 300);
+
 export function normalizzaAntibot(vecchio = {}, arrivato = {}) {
   const a = { ...(vecchio || {}), ...(arrivato || {}) };
   return {
@@ -110,6 +112,14 @@ export function normalizzaAntibot(vecchio = {}, arrivato = {}) {
     assettoAuto: a.assettoAuto !== false,
     bloccoSulNascere: a.bloccoSulNascere !== false,
     coroQuanti: num(a.coroQuanti, 3, 20, 4),
+    coroAzione: ['timeout', 'ban', 'cancella'].includes(a.coroAzione) ? a.coroAzione : 'timeout',
+    coroPausaSec: num(a.coroPausaSec, 60, 1209600, 600),
+    guardaNascita: a.guardaNascita !== false,
+    vegliaSpento: a.vegliaSpento !== false,
+    quieteMin: num(a.quieteMin, 1, 60, 5),
+    testoAlzato: frase(a.testoAlzato),
+    testoPulizia: frase(a.testoPulizia),
+    testoPassata: frase(a.testoPassata),
     togliFollow: a.togliFollow !== false,
     taciFollow: a.taciFollow !== false,
     aVuoto: a.aVuoto === true,
@@ -119,7 +129,7 @@ export function normalizzaAntibot(vecchio = {}, arrivato = {}) {
     vendita: a.vendita !== false,
     venditaAzione: VENDITA_AZIONI.includes(a.venditaAzione) ? a.venditaAzione : 'ban',
     venditaPausaSec: num(a.venditaPausaSec, 60, 1209600, 600),
-    venditaTesto: String(a.venditaTesto ?? '').replace(/\s+/g, ' ').trim().slice(0, 300),
+    venditaTesto: frase(a.venditaTesto),
     venditaAvvisa: a.venditaAvvisa !== false,
     venditaServizi: [...new Set((Array.isArray(a.venditaServizi) ? a.venditaServizi : []).map(nomeServizio).filter(servizioValido))].slice(0, 50),
     // un oggetto arrivato a meta' si completa con quello che c'era

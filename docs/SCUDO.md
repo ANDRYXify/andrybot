@@ -275,6 +275,49 @@ dello scudo, a scudo spento, sono spenti):
 La sola osservazione dello scudo vale anche qui, ma solo a scudo acceso, dove
 quel comando si vede.
 
+## Nati insieme
+
+Un attacco sceglie il passo, i nomi e le frasi. Non sceglie quando sono nati i
+suoi account: si registrano a infornate, decine in pochi minuti. È il solo
+segnale che resta quando la rete sparpaglia gli arrivi e i nomi li inventa un
+generatore, ed è un segnale **sul singolo**: dice chi è, non solo che c'è un
+attacco.
+
+`infornate.js` riceve un gruppo di arrivi col loro profilo e cerca chi è nato
+nella stessa finestra: dieci minuti, un'ora, un giorno. Quanti ne servono non è un
+numero scelto. Si suppone il caso peggiore per le persone (una su quattro
+iscritta nell'ultimo mese) e si prende il primo numero che il caso produrrebbe
+meno di una volta su mille gruppi. Su 4.800 gruppi di sole persone tirati a caso
+ne ha sbagliato uno.
+
+- **Dalla finestra stretta alla larga**, e chi è già spiegato esce dal conto:
+  sennò cinquanta bot nati in dieci minuti tirano dentro la persona che si è
+  iscritta quello stesso giorno per conto suo.
+- **Chi è nato da meno di un'ora non conta.** Si è iscritto per seguirti, e la
+  sua nascita è legata all'arrivo. Se molti così scrivono insieme si arriva a
+  «difesa», che trattiene il messaggio e non tocca la persona.
+- **Affiliati e partner non contano**: una fabbrica non ci arriva.
+- **Chi è provato si toglie a qualunque livello.** Il livello decide le leve sulla
+  chat; dodici bot su un canale piccolo si tolgono senza bisogno di una serrata.
+- **Chi non è legato a niente non si tocca.** Un'ondata di account vecchi e
+  comprati, quasi tutti senza foto e senza bio, chiude la chat e lascia i nomi
+  negli attacchi. «Quasi tutti» si misura sulla lista dei follower del canale,
+  quando ce n'è una abbastanza lunga.
+
+I profili si chiedono a gruppi di cento, quando il gruppo vale la domanda:
+trecento follow in mezzo minuto costano una quindicina di domande. Gli stessi
+conti valgono per chi scrive per la prima volta nel canale: è l'hate-raid, che si
+riconosce anche se ogni messaggio è diverso.
+
+## A scudo spento
+
+Lo scudo nasce spento, perché agire senza che lo streamer l'abbia chiesto non si
+fa. Ma guardare non è agire: da spento segue gli arrivi come in sola
+osservazione, non scrive in chat, e se arriva un attacco lo mette negli attacchi e
+manda l'avviso. Acceso a metà attacco, muove le leve in quel momento e toglie
+quelli già riconosciuti. Si spegne anche questo («Quando è spento guarda lo
+stesso»).
+
 ## Il coro
 
 È la firma dell'hate-raid, ed è quello che mancava del tutto: non conta chi scrive
@@ -292,7 +335,17 @@ La firma normalizza via accenti, link, punteggiatura e spazi doppi — gli attac
 variano quei dettagli apposta. I messaggi corti e le parole singole **non entrano
 nel confronto**: venti persone che scrivono "lol" o una emote insieme sono una
 chat viva, non un attacco. Quattro bocche diverse sullo stesso messaggio lungo
-entro mezzo minuto alzano l'assetto e il messaggio viene tolto.
+entro mezzo minuto alzano l'assetto e il messaggio viene tolto, insieme a quelli
+passati prima di capirlo.
+
+**Il coro è fatto di estranei.** Una frase detta dallo streamer, da un mod o da un
+abbonato, o ripetuta anche da chi qui scriveva già, è un tormentone. Prima quaranta
+persone che ripetevano la frase del giorno erano un attacco, e la chat si chiudeva.
+E due frasi sono la stessa se hanno in comune tre quarti delle parole: la coda a
+caso in fondo non inganna più.
+
+Chi canta nel coro va in pausa per dieci minuti; lo streamer può scegliere il ban o
+di togliere solo i messaggi.
 
 ## Gli account appena nati: trattenere non è cacciare
 

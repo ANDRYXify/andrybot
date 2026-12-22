@@ -57,6 +57,7 @@ export const NOMI_TIPO = {
   'ondata-follow': ['Ondata di follow', 'Follow wave', 'Oleada de follows'],
   'onda-lenta': ['Follow a goccia', 'Slow follow drip', 'Follows a cuentagotas'],
   coro: ['Lo stesso messaggio da tanti account', 'The same message from many accounts', 'El mismo mensaje de muchas cuentas'],
+  'facce-nuove': ['Account in serie che scrivono in chat', 'Mass-produced accounts writing in chat', 'Cuentas en serie que escriben en el chat'],
   misto: ['Attacco misto', 'Mixed attack', 'Ataque mixto'],
   ignoto: ['Movimento sospetto', 'Suspicious activity', 'Actividad sospechosa'],
 };
@@ -212,7 +213,9 @@ export function testoAvviso(a = {}, { lingua = 'it', link = '' } = {}) {
       `🛡️ <b>Raid de ${a.quanti} espectadores</b>${escHtml(da)}: comprueba que sea genuino.`][i] + (link ? `\n${link}` : '');
   }
   const liv = nomeLivello(a.livello, lingua);
-  const testa = [`🛡️ <b>Scudo alzato: ${liv}</b>`, `🛡️ <b>Shield raised: ${liv}</b>`, `🛡️ <b>Escudo alzado: ${liv}</b>`][i];
+  // A scudo spento guarda soltanto: l'avviso dice che l'attacco c'e' e nessuno lo ferma.
+  const testa = a.spento ? [`🛡️ <b>C’è un attacco e lo scudo è spento</b>\nPosso fermarlo io: accendilo dalla scheda dello scudo.`, `🛡️ <b>There is an attack and the shield is off</b>\nI can stop it: turn it on from the shield tab.`, `🛡️ <b>Hay un ataque y el escudo está apagado</b>\nPuedo pararlo yo: enciéndelo desde la pestaña del escudo.`][i]
+    : [`🛡️ <b>Scudo alzato: ${liv}</b>`, `🛡️ <b>Shield raised: ${liv}</b>`, `🛡️ <b>Escudo alzado: ${liv}</b>`][i];
   const perche = a.motivo ? `\n${escHtml(String(a.motivo).slice(0, 180))}` : '';
   const dove = link ? `\n${['Segui l’attacco qui', 'Follow the attack here', 'Sigue el ataque aquí'][i]}: ${link}` : '';
   return testa + perche + dove;

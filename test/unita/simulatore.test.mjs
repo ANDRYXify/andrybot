@@ -68,7 +68,7 @@ test('trecento persone arrivate da un raid vero non si toccano', async () => {
 test('un coro vero invece si prende', async () => {
   const m = await S.provaScenario('coro', { canale: CANALE });
   assert.equal(m.falsiPositivi, 0);
-  assert.ok(m.richiamo >= 92, `richiamo ${m.richiamo}%`);
+  assert.ok(m.richiamo >= 100, `richiamo ${m.richiamo}%`);
   assert.ok(m.haVistoAttacco);
 });
 

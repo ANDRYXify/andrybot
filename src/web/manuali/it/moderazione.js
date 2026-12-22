@@ -106,7 +106,7 @@ export default {
       '«sola osservazione», se l\'hai accesa.',
       '«Attacco in corso da …» con il collegamento «Guarda nel registro», durante un attacco.',
       '«Gli alert dei follow sono fermi finché dura.», da «sotto attacco» in su, con quanti follow sono arrivati senza festa.',
-      '«Per bannare davvero servono i permessi di moderazione.» con «Concedi i permessi», se i permessi mancano.',
+      '«Ha tutti i permessi che gli servono.», oppure «Twitch non gli permette di: …» con l\'elenco di quello che manca e «Concedi i permessi».',
     ] },
     { p: [
       'Se lo stato non si carica leggi «Non disponibile ora.»: ricarica la pagina.',
@@ -117,13 +117,18 @@ export default {
     { tabella: [
       ['Controllo', 'Di base', 'Cosa fa'],
       ['«Quanto presto reagire:»', 'bilanciata', 'Quanto presto lo scudo sale di livello. «prudente» aspetta più prove, «aggressiva» sale prima.'],
-      ['«Cosa fare quando è sicuro:»', 'bannare', '«bannare», «timeout 14 giorni» o «solo segnalare». Vale per i nomi da bot, per la lista «Blocca sempre», per il controllo dei nuovi follower e per «banna anche i follow sospetti».'],
+      ['«Cosa fare quando è sicuro:»', 'bannare', '«bannare», «timeout» (scegli tu quanti giorni, da 1 a 14) o «solo segnalare». Vale per i nomi da bot, per gli account nati insieme, per la lista «Blocca sempre», per il controllo dei nuovi follower e per «banna anche i follow sospetti».'],
       ['«Sola osservazione: decidi tutto tu, lo scudo non tocca nessuno»', 'spento', 'Lo scudo lavora come sempre e scrive nel registro cosa avrebbe fatto, senza bannare, bloccare, cancellare o trattenere niente.'],
+      ['«Quando è spento guarda lo stesso, e avvisami se arriva un attacco»', 'acceso', 'A scudo spento il bot continua a guardare senza toccare nessuno e senza scrivere in chat. Se arriva un attacco lo trovi fra gli attacchi e ricevi l\'avviso, e puoi accenderlo sul momento: da lì comincia ad agire.'],
+      ['«Sotto attacco rallenta e chiude la chat da solo»', 'acceso', 'Muove chat lenta, chat ai soli follower e Shield Mode secondo il livello. Spento, il livello sale lo stesso ma la chat non cambia.'],
+      ['«Toglie subito tutti gli account finti riconosciuti»', 'acceso', 'Appena li riconosce li toglie, compresi i primi arrivati. Spento, li scrive negli attacchi e decidi tu.'],
+      ['«Toglie anche il follow finto, non solo l’account dalla chat»', 'acceso', 'Usa il blocco al posto del ban, che lascerebbe il follow.'],
+      ['«Abbassa la guardia dopo … minuti di calma»', '5 minuti', 'Da 1 a 60. Dopo tanto silenzio lo scudo scende di un livello, e continua un livello per volta.'],
       ['«Avvisa in chat quando interviene»', 'acceso', 'Il bot scrive in chat quando lo scudo agisce. I messaggi sono più sotto.'],
     ] },
     { p: [
-      'Su un <strong>follow</strong>, «bannare» e «timeout 14 giorni» diventano un <strong>blocco</strong>. Il ban lascia l\'account fra i tuoi follower; il blocco toglie anche il follow, e il numero torna pulito. In chat vale quello che scegli.',
-      'Con «solo segnalare» lo scudo non tocca nessuno: scrive «⚠️ Possibile bot: @nome (<em>motivo</em>)» e mette il caso in «Da rivedere» nel registro.',
+      'Su un <strong>follow</strong>, «bannare» e «timeout» diventano un <strong>blocco</strong>. Il ban lascia l\'account fra i tuoi follower; il blocco toglie anche il follow, e il numero torna pulito. In chat vale quello che scegli.',
+      'Con «solo segnalare» lo scudo non tocca nessuno, nemmeno durante un\'ondata: scrive «⚠️ Possibile bot: @nome (<em>motivo</em>)» e mette il caso in «Da rivedere» nel registro.',
       'La <strong>sola osservazione</strong> serve a vederlo lavorare sul tuo canale prima di lasciarlo agire. Quando ti fidi, spegnila e premi «Salva lo scudo».',
     ] },
 
@@ -139,24 +144,25 @@ export default {
     ] },
     { p: [
       'Più il livello sale, più si allunga l\'età minima di un account per scrivere senza essere trattenuto. Non scende mai sotto le ore che hai scelto tu.',
-      'Si sale in fretta e si scende piano: dopo <strong>5 minuti</strong> di calma lo scudo scende di un gradino, e spegne subito quello che il livello più basso non prevede. Se la calma continua, continua a scendere fino a «in pace».',
-      'Lo scudo spegne solo quello che ha acceso lui. Se la chat ai soli follower l\'avevi messa tu prima dell\'attacco, resta com\'è.',
+      'Si sale in fretta e si scende piano: dopo <strong>5 minuti</strong> di calma (o quanti ne hai scelti) lo scudo scende di un gradino, e spegne subito quello che il livello più basso non prevede. Se la calma continua, continua a scendere fino a «in pace».',
+      'Lo scudo spegne solo quello che ha acceso lui. Se la chat ai soli follower o la chat lenta le avevi messe tu prima dell\'attacco, le stringe se serve e alla fine le rimette alla tua misura.',
       'Se il bot si riavvia durante un attacco, alla ripartenza riapre quello che aveva chiuso.',
-      'Un\'ondata di follow che sembra gente vera, per esempio dopo una clip che gira o un raid, alza l\'attenzione ma da sola non chiude la chat. Per arrivare a «sotto attacco» serve la prova che è una macchina: follow a passo regolare, nomi usciti dalla stessa fabbrica, oppure un coro in chat.',
-      'Il <strong>coro</strong> è lo stesso messaggio scritto da più account diversi nel giro di mezzo minuto: è la firma dell\'hate-raid. Lo scudo cancella quei messaggi e sale a «sotto attacco». I messaggi corti, come un saluto o un\'emote, non contano. Nei dieci minuti dopo un raid vero servono molti più account, perché chi arriva saluta tutto insieme.',
+      'Un\'ondata di follow che sembra gente vera, per esempio dopo una clip che gira o un raid, alza l\'attenzione ma da sola non chiude la chat. Per arrivare a «sotto attacco» serve la prova che è una macchina: account nati insieme, follow a passo regolare, nomi usciti dalla stessa fabbrica, un\'ondata quasi tutta senza foto e senza bio, oppure un coro in chat.',
+      'Il <strong>coro</strong> è lo stesso messaggio scritto da più account diversi nel giro di mezzo minuto: è la firma dell\'hate-raid. Contano solo gli sconosciuti, e la frase conta come la stessa anche se ognuno ci aggiunge una coda diversa. Lo scudo cancella quei messaggi, anche i primi, mette in pausa chi li ha scritti (o fa quello che scegli tu) e sale a «sotto attacco». Se la frase è partita da te o da un mod, o la ripetono anche quelli di casa, è un gioco della chat e non succede niente. I messaggi corti, come un saluto o un\'emote, non contano. Nei dieci minuti dopo un raid vero servono molti più account, perché chi arriva saluta tutto insieme.',
       'Quando arriva un raid da almeno 50 spettatori il registro lo annota sempre. Se in «Attacchi» hai lasciato «Anche per i raid da 50 spettatori in su», ti arriva anche un avviso in privato che ti chiede di controllare che sia genuino.',
     ] },
 
     { p: ['<strong>Cosa scrive in chat</strong>, con «Avvisa in chat quando interviene» acceso:'] },
     { tabella: [
       ['Quando', 'Messaggio'],
-      ['Lo scudo arriva a «sotto attacco»', '«🛡️ Scudo alzato: <em>motivo</em>. Chat ai soli follower finché non passa.»'],
-      ['Torna in pace dopo un attacco', '«🛡️ Passata. Chat riaperta.»'],
-      ['Blocca un\'ondata finta', '«🛡️ Ondata artificiale: sto ripulendo N account finti.»'],
+      ['Lo scudo arriva a «sotto attacco»', '«🛡️ Scudo alzato: <em>motivo</em>. Per un po’ scrive solo chi segue già.»'],
+      ['Torna in pace dopo un attacco', '«🛡️ Passata, la chat è di nuovo aperta a tutti.»'],
+      ['Toglie account finti', '«🛡️ Stanno arrivando account finti: li sto togliendo.», una volta per ondata'],
       ['«solo segnalare» su un possibile bot', '«⚠️ Possibile bot: @nome (<em>motivo</em>)»'],
       ['Trattiene il messaggio di un account nuovo', '«🛡️ @nome, il tuo messaggio aspetta un mod: l\'account è nuovo. Mod, se va bene: !permetti nome»'],
       ['Segnala un account nuovo senza trattenerlo', '«👀 @nome ha un account nuovo di zecca (N h): occhio, mod.»'],
     ] },
+    { p: ['Le prime tre frasi le puoi riscrivere in «Cosa dice in chat»: <code>{motivo}</code> dice che attacco è, <code>{quanti}</code> quanti account sta togliendo. Vuote, usano quelle di serie nella lingua del canale.'] },
     { p: ['I due avvisi sugli account nuovi si dicono una volta per persona, non a ogni messaggio.'] },
 
     { h3: 'Le regole dello scudo' },
@@ -174,9 +180,12 @@ export default {
       'Con «Sotto attacco, niente alert dei follow» c\'è un prezzo: in quei minuti l\'alert non lo ha nemmeno chi segue davvero. Una clip che gira da sola non arriva a «sotto attacco», quindi non ferma niente. Il follow che fa scattare l\'attacco è già fermo, perché lo scudo lo guarda per primo. In sola osservazione gli alert restano, e il registro scrive che li avrebbe fermati. Vale anche per i follow di Kick: a scudo alzato nessun follow si festeggia, da qualunque piattaforma arrivi. Gli alert che mostra Twitch (la scelta «Twitch» o «Tutti e due» negli alert) non passano dal bot e non si possono fermare da qui.',
     ] },
 
+    { p: ['<strong>La stessa frase da tanti account.</strong> Da quanti sconosciuti in mezzo minuto è un coro (4, da 3 a 20) e cosa succede: toglie i messaggi e li mette in pausa (di base, 10 minuti), toglie i messaggi e li banna, oppure toglie solo i messaggi.'] },
+
     { p: ['<strong>Chi fermare.</strong>'] },
     { tabella: [
       ['Controllo', 'Di base', 'Cosa fa'],
+      ['«Account nati insieme che arrivano insieme»', 'acceso', 'I bot si registrano a decine in pochi minuti. Lo scudo chiede a Twitch, a gruppi, quando sono nati gli account che ti seguono o che scrivono per la prima volta, e ferma quelli nati insieme ad altri dello stesso gruppo. Vale anche se arrivano pochi per volta, nell\'arco di un giorno, e anche se ognuno scrive una cosa diversa. Chi si è iscritto a Twitch da meno di un\'ora per seguirti non viene toccato.'],
       ['«Account con nomi da follow-bot noti»', 'acceso', 'Chi ha il nome di un follow-bot conosciuto, o la forma tipica dei nomi dei bot che vendono follower, riceve l\'azione scelta. Vale sui follow e in chat.'],
       ['«Usa la lista di bot noti che si aggiorna da sola»', 'acceso', 'Aggiunge ai nomi una lista pubblica di account-bot. Si aggiorna da sola ogni 12 ore. Sotto le voci leggi «Lista aggiornata: N bot noti» con la data.'],
       ['«Chi guarda molti canali insieme senza scrivere mai»', 'acceso', 'Nota chi risulta presente in molti canali nello stesso momento e da te non ha mai scritto. Non tocca nessuno: il caso finisce in «Da rivedere».'],

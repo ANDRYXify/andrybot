@@ -85,11 +85,42 @@ Oggi:
 | clip-virale | 100% | — | nessuno toccato |
 | chat-viva | 100% | — | nessuno toccato |
 | raid-vero | 100% | — | nessuno toccato |
-| coro | 100% | 92,5% | tre account su quaranta scappano |
+| coro | 100% | 100% | anche i primi tre, passati prima di capirlo |
+| ondata-irregolare | 100% | 100% | 300 su 300 |
+| ondata-piccola | 100% | 100% | 12 su 12, visti in undici secondi |
+| ondata-nella-clip | 100% | 100% | le 80 persone in mezzo restano tutte |
+| account-comprati | 100% | 0% | la chat si chiude, e nessuno viene toccato: è la risposta giusta |
+| goccia-a-goccia | 100% | 100% | la chat resta aperta |
+| odio-corto | 100% | 100% | 40 su 40 |
+| odio-variato | 100% | 100% | 40 su 40 |
+| clip-di-nuovi, classe | 100% | — | nessuno toccato, chat aperta |
+| tormentone | 100% | — | nessuno toccato, chat aperta |
 
 Le due righe che erano rosse le hanno chiuse i **gruppi** (ondata mista dall'83%
 al 100% di precisione, ondata lenta dallo 0% al 100% di richiamo) e la
 **reputazione** (abitué sfortunati dal 95,2% al 100% di precisione).
+
+## Gli attacchi che non c'erano
+
+Fino al 22 dicembre 2026 il simulatore conteneva solo gli attacchi per cui lo
+scudo era stato disegnato: passo regolare e nomi in serie. Era tutto verde, e lo
+scudo serviva a poco. Aggiunti gli attacchi come arrivano davvero, la prima
+misura è stata questa:
+
+| scenario | bot fermati prima | dopo |
+|---|---|---|
+| ondata-irregolare | 0 su 300 | 300 |
+| ondata-piccola | 0 su 12 | 12 |
+| ondata-nella-clip | 0 su 150 | 150 |
+| goccia-a-goccia | 0 su 60, mai visto | 60 |
+| odio-corto | 0 su 40, mai visto | 40 |
+| odio-variato | 0 su 40, mai visto | 40 |
+| tormentone | 37 persone colpite e chat chiusa | 0 |
+
+La lezione è per il prossimo scenario: si scrive guardando gli attacchi, non lo
+scudo. E resta una simulazione. I profili delle persone (quattro su dieci con la
+foto di base, tre su quattro senza bio, uno su dodici iscritto da un mese) sono
+un'ipotesi scritta nel codice, non una misura.
 
 ## Cosa ha trovato appena acceso
 

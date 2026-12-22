@@ -22,16 +22,16 @@ streamers.setSettings(CANALE, { antibot: { attivo: true, avvisa: false, rafficaQ
 const chiesti = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 const nomi = chiesti.length ? chiesti : S.nomiScenari();
 
-console.log('\n  scenario          bot  pers   presi  sbagliati  scappati   prec.  rich.   visto in\n');
+console.log('\n  scenario              bot  pers   presi  sbagliati  scappati   prec.  rich.   visto in    chat    domande\n');
 let rossi = 0;
 for (const nome of nomi) {
   const m = await S.provaScenario(nome, { canale: CANALE });
   if (!m) { console.log(`  ${nome}: non esiste`); rossi++; continue; }
   const t = m.msPerVederlo === null ? '     —' : (m.msPerVederlo / 1000).toFixed(1) + 's';
   console.log(
-    `  ${(m.passa ? '✓' : '✗')} ${nome.padEnd(15)} ${String(m.bot).padStart(4)} ${String(m.persone).padStart(5)}`
+    `  ${(m.passa ? '✓' : '✗')} ${nome.padEnd(19)} ${String(m.bot).padStart(4)} ${String(m.persone).padStart(5)}`
     + `  ${String(m.veri).padStart(6)} ${String(m.falsiPositivi).padStart(10)} ${String(m.falsiNegativi).padStart(9)}`
-    + `  ${(m.precisione + '%').padStart(6)} ${(m.richiamo + '%').padStart(6)} ${t.padStart(10)}`,
+    + `  ${(m.precisione + '%').padStart(6)} ${(m.richiamo + '%').padStart(6)} ${t.padStart(10)}  ${m.serranda ? 'chiusa' : 'aperta'} ${String(m.chiamate).padStart(8)}`,
   );
   if (m.sbagliati.length) console.log(`      persone vere colpite: ${m.sbagliati.join(', ')}`);
   if (!m.passa && m.perche) console.log(`      → ${m.perche}`);

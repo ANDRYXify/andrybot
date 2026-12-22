@@ -76,6 +76,15 @@ comandi diversi da quelli della riga italiana.
 - Le frasi pronte del bot escono a turno: prima di ripeterne una, le dice tutte.
   en: The bot’s ready-made lines now take turns: it says them all before repeating one.
   es: Las frases preparadas del bot salen por turno: las dice todas antes de repetir una.
+- Lo scudo ora riconosce i bot da quando sono nati: ferma ondate irregolari, follow a goccia e insulti in serie, anche con nomi e frasi sempre diversi. E un tormentone della chat non sembra più un attacco.
+  en: The shield now spots bots by when they were created: it stops irregular waves, slow drips and mass insults, even with ever-changing names and lines. And a chat catchphrase no longer looks like an attack.
+  es: El escudo reconoce ahora los bots por cuándo nacieron: para oleadas irregulares, follows a cuentagotas e insultos en serie, aunque cambien nombres y frases. Y una frase de moda ya no parece un ataque.
+- A scudo spento il bot tiene d'occhio lo stesso gli arrivi, senza toccare nessuno: se c'è un attacco ti avvisa, e lo accendi in quel momento. Se non lo vuoi, si spegne.
+  en: With the shield off the bot still keeps an eye on arrivals, touching nobody: if there is an attack it tells you, and you turn it on right then. You can switch this off too.
+  es: Con el escudo apagado el bot sigue mirando quién llega, sin tocar a nadie: si hay un ataque te avisa y lo enciendes en ese momento. Si no lo quieres, se apaga.
+- Tutte le scelte dello scudo sono nel pannello, comprese le frasi che dice in chat. Finito un attacco, la chat torna come l'avevi impostata tu.
+  en: Every shield choice is in the panel, including the lines it says in chat. When an attack is over, chat goes back to the way you had set it.
+  es: Todas las opciones del escudo están en el panel, también las frases que dice en el chat. Cuando pasa un ataque, el chat vuelve a como lo tenías tú.
 
 ## 2026-12-17
 

@@ -84,7 +84,17 @@ export const PESI = {
   gruppo: 10,         // e i nomi vengono da una fabbrica sola
   coro: 70,           // lo stesso messaggio da molte bocche: è già un attacco
   ondaLenta: 45,      // il gocciolamento, che è lento ma non meno vero
-  nuovi: 20,          // quanta parte di chi scrive ha l'account di ieri
+  // Account nati insieme e arrivati insieme (infornate.js). Pieno quando sono
+  // quanti ne bastano per la raffica: a quel punto è un attacco anche nella
+  // modalità prudente. Pochi alzano solo la guardia, e intanto si fermano.
+  nati: 60,
+  facce: 70,          // gli stessi, che invece di seguire scrivono: come il coro
+  // Un'ondata senza una foto né una bio, ma di account che niente lega. Non si sa
+  // chi togliere, quindi si chiude la porta: con la raffica piena è un attacco.
+  vuoti: 30,
+  // Tanti account di pochi minuti che scrivono insieme. Possono essere persone:
+  // si arriva a «difesa», che trattiene il messaggio e non tocca chi l'ha scritto.
+  nuovi: 50,
 };
 
 export function punteggioAttacco(s = {}) {
@@ -101,6 +111,9 @@ export function punteggioAttacco(s = {}) {
   // attacco», è lo stesso attacco con più gente.
   if (s.coro) p += PESI.coro * Math.min(1, Math.max(0, Number(s.coroBocche) || 0) / 4);
   if (s.ondaLenta) p += PESI.ondaLenta;
+  p += PESI.nati * Math.min(1, Math.max(0, Number(s.nati) || 0) / Math.max(1, Number(s.soglia) || 10));
+  if (s.facce) p += PESI.facce;
+  if (s.vuoti) p += PESI.vuoti;
   p += PESI.nuovi * Math.min(1, Math.max(0, Number(s.frazioneNuovi) || 0));
 
   return Math.round(Math.min(100, p));

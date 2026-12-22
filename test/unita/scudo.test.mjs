@@ -120,7 +120,8 @@ test('lo stesso messaggio da quattro bocche diverse e\' un coro', async () => {
     preso = await scudo.controllaChat({ channel: ch, user: 'tizio' + i, userId: 'x' + i, id: 'm' + i, text: testo });
   }
   assert.equal(preso, true, 'la quarta bocca fa scattare il coro');
-  assert.equal(tolti.length, 1, 'e il messaggio viene tolto');
+  await new Promise((r) => setTimeout(r, 900));      // la fila va a sei al secondo
+  assert.deepEqual(tolti.sort(), ['m0', 'm1', 'm2', 'm3'], 'e si tolgono anche i messaggi passati prima di capirlo');
   assert.equal(ab.assetto(ch).livello, 'attacco');
 });
 
