@@ -5,11 +5,13 @@
 // personalità fatta di pool di template in tre toni. Ricorda sempre:
 // il bot parla CON L'ACCOUNT DELLO STREAMER, quindi in prima persona.
 import { makeLog } from '../logger.js';
-import { db, memory, knowledge, voceStreamer, guide, streamers, diario, schedaPulita, linkPage } from '../db.js';
+import { db, memory, knowledge, modiDiChiedere, voceStreamer, guide, streamers, diario, schedaPulita, linkPage } from '../db.js';
 import * as internet from '../features/web.js';
 import { checkRisposta } from '../features/moderation.js';
 import * as learn from './learn.js';
-import { attinenza, BASTA } from './attinenza.js';
+import { attinenza, argomentoDi } from './attinenza.js';
+import { linguaChat } from '../features/lingua-canale.js';
+import { Intesa, domanda as domandaDubbio } from './intesa.js';
 import * as model from './model.js';
 import * as persona from './persona.js';
 import * as brainpy from './brainpy.js';
@@ -282,6 +284,13 @@ const CLIP_OK = [
   'Fatto! Questa la rivediamo volentieri: {url} 🎬',
   'Clip in cassaforte 🔒 {url}',
 ];
+// Ha chiesto «intendi…?» e gli hanno detto di no.
+const NON_ERA_QUELLO = {
+  it: ['Ah no? Allora dimmela in un altro modo.', 'Ok, allora non ho capito: cosa ti serve?', 'Mh, allora dimmi meglio.'],
+  en: ['Oh, no? Say it another way then.', 'Ok, I got it wrong: what do you need?'],
+  es: ['¿Ah, no? Dímelo de otra forma.', 'Vale, lo entendí mal: ¿qué necesitas?'],
+};
+
 const CLIP_NO = [
   'Ci ho provato, ma la clip non è partita 😬 Siamo live?',
   'Niente clip stavolta: Twitch mi ha detto picche 😅',
@@ -418,6 +427,7 @@ export class Brain {
     this._conversazione = new Map();    // canale → { user, ts, turni }: con chi sto parlando (per il follow-up)
     this._nato = Date.now();            // «non so quando ho parlato» vale come adesso (spontanea.js)
     this.autonomia = new Autonomia();   // i permessi e quanto si fidano di lui, canale per canale
+    this.intesa = new Intesa({ modi: modiDiChiedere });   // «intendi il microfono?», e cosa impara dalla risposta
     this._inArrivo = new Map();         // canale → l'area della risposta che sta per dare senza essere chiamato
     this._scelte = new Map();           // canale → le ultime volte che ha pesato se parlare, e com'e' finita
     this._rivisto = new Map();          // canale|persona → ts: quando le ha parlato l'ultima volta
@@ -997,6 +1007,12 @@ export class Brain {
       if (dest.a === 'altri') return false;
 
       const settings = streamer.settings || {};
+      // Ha appena chiesto «intendi…?» a questa persona: il suo «si'» e' per lui
+      // anche senza chiamarlo, e una risposta gia' cominciata si finisce.
+      if (settings.rispostaMenzioni !== false && this.intesa.attende(channel, uLow, dest.testo || text, this._vociUsabili(channel))) {
+        this._inArrivo.delete(channel);
+        return true;
+      }
       // FOLLOW-UP: sto continuando un filo con la STESSA persona a cui ho appena
       // risposto (entro la finestra)? Allora il "respiro" tra due risposte è più
       // corto, così è possibile un vero botta e risposta invece di un colpo solo.
@@ -1186,7 +1202,19 @@ export class Brain {
       // Una regola sola, con l'IA accesa o spenta: di cosa parla la domanda
       // (ai/attinenza.js). Prima con l'IA accesa decideva la somiglianza fra le
       // parole della chat, che scambiava le cuffie per la webcam.
-      const daConoscenza = this._cercaConoscenza(channel, text);
+      // Se ha un dubbio e qualcuno sta parlando con lui, chiede (ai/intesa.js).
+      const voci = this._vociUsabili(channel);
+      const chiusa = this.intesa.chiude(channel, user, text, voci);
+      const conMe = dest.a === 'bot' || this._conversazione.get(channel)?.user === String(user || '').toLowerCase();
+      const capito = chiusa ? null : this.intesa.pesa(channel, user, text, voci, {
+        prima: this._righePrima(channel, text), lingua: linguaChat(channel),
+        puoChiedere: conMe && !allaPersona && !grave && settings.chiediDubbio !== false,
+      });
+      if (capito?.fai === 'chiedi') return capito.testo;
+      if (chiusa?.no && !chiusa.voce) return scegli(NON_ERA_QUELLO[linguaChat(channel)] || NON_ERA_QUELLO.it);
+      const voceGiusta = chiusa?.voce || capito?.voce;
+      this.intesa.detto(channel, user, chiusa ? '' : text, voceGiusta);
+      const daConoscenza = voceGiusta?.risposta;
       if (daConoscenza) {
         // IL FATTO È GIUSTO, LA FRASE NO. La risposta salvata è vera, ma detta
         // sempre con le stesse parole si sente che è un disco: la facciamo DIRE
@@ -1554,6 +1582,33 @@ export class Brain {
     return scelte.sort((a, b) => (b.fissata - a.fissata) || (b.p - a.p));
   }
 
+  // Le stesse voci, da pesare una contro l'altra (ai/intesa.js).
+  _vociUsabili(channel) {
+    try { return this._vociConoscenza(channel, '').map(({ voce }) => voce); } catch { return []; }
+  }
+
+  // «Prova a chiederglielo» del pannello: cosa succederebbe in chat, senza dire
+  // niente a nessuno e senza imparare.
+  provaDomanda(channel, testo) {
+    const d = this.intesa.valuta(channel, testo, this._vociUsabili(channel));
+    if (d.fai === 'rispondi') return { fai: 'rispondi', domanda: d.voce.domanda, risposta: d.voce.risposta };
+    if (d.fai === 'chiedi' && streamers.get(channel)?.settings?.chiediDubbio !== false) return { fai: 'chiedi', testo: domandaDubbio(d.opzioni, linguaChat(channel)) };
+    return { fai: 'niente' };
+  }
+
+  // Quello che ha imparato dalle risposte, detto con le parole delle sue voci.
+  modiImparati(channel) {
+    const lingua = linguaChat(channel);
+    const nomi = new Map(this._vociUsabili(channel).map((v) => argomentoDi(v.domanda, lingua)).map((a) => [a.chiave, a.detta]));
+    return modiDiChiedere.list(channel).filter((m) => nomi.has(m.chiave))
+      .map((m) => ({ id: m.id, frase: m.firma.slice(m.firma.indexOf(':') + 1), cosa: nomi.get(m.chiave), volte: m.si, ts: m.ts }));
+  }
+
+  // Di cosa si parlava: le ultime righe, senza quella appena arrivata.
+  _righePrima(channel, testo, quante = 4) {
+    try { return memory.recentMessages(channel, quante + 1).map((m) => m.text).filter((t) => t !== testo).slice(-quante); } catch { return []; }
+  }
+
   // Le righe di conoscenza da mettere nel prompt, già in ordine di importanza.
   //
   // A UNA DOMANDA SI PASSA QUELLO CHE C'ENTRA. Prima arrivavano sempre le prime
@@ -1584,9 +1639,7 @@ export class Brain {
   // risposta? Guarda il punteggio vero, non il fatto che sia fissata: una voce
   // messa in cima a mano non è per questo la risposta a qualunque domanda.
   _cercaConoscenza(channel, testo) {
-    const migliore = this._vociConoscenza(channel, testo).reduce(
-      (a, b) => (b.p > (a?.p ?? 0) ? b : a), null);
-    return migliore && migliore.p >= BASTA ? migliore.voce.risposta : null;
+    return this.intesa.pesa(channel, '', testo, this._vociUsabili(channel)).voce?.risposta || null;
   }
 
   // Normalizza per confronti "è la stessa frase?": minuscolo, senza

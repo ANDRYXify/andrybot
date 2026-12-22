@@ -91,8 +91,8 @@ const flessa = (a, b) => a.length === b.length && a.length >= 5 && a.slice(0, -1
 
 // Una lettera sbagliata, mancante, di troppo o scambiata. Solo sulle parole
 // lunghe: fra le corte una lettera fa un'altra parola.
-export function refuso(a, b) {
-  if (Math.min(a.length, b.length) < 7 || Math.abs(a.length - b.length) > 1 || a[0] !== b[0]) return false;
+export function refuso(a, b, corta = 7) {
+  if (Math.min(a.length, b.length) < corta || Math.abs(a.length - b.length) > 1 || a[0] !== b[0]) return false;
   let i = 0, fa = a.length, fb = b.length;
   while (i < fa && i < fb && a[i] === b[i]) i++;
   while (fa > i && fb > i && a[fa - 1] === b[fb - 1]) { fa--; fb--; }
@@ -129,6 +129,22 @@ const stessa = (a, b) => a.w === b.w || flessa(a.w, b.w) || (a.cosa !== undefine
 // Detta per quello a cui serve: vale se l'altra la chiama per nome.
 const perUso = (a, b) => (a.serve !== undefined && a.serve === b.cosa) || (b.serve !== undefined && b.serve === a.cosa);
 
+// Chiede qualcosa che la voce potrebbe sapere, ma senza nominarlo: per quello a
+// cui serve («cosa hai per la voce?») o con una lettera sbagliata («che cufie»).
+// Chi l'ha nominato non ha bisogno di sentirselo richiedere.
+function vaga(voce, chiesta) {
+  const [prima] = voce.argomenti;
+  if (!prima || prima.cosa === undefined || chiesta.classe !== 'cosa' || chiesta.nega || !chiesta.argomenti.length) return false;
+  if (voce.classe && voce.classe !== 'cosa') return false;
+  return chiesta.argomenti.every((u) => u.cosa === undefined && (USI.get(u.w) === prima.cosa || storpiata(u.w) === prima.cosa));
+}
+// Fra le parole corte una lettera puo' fare un'altra parola: qui basta per chiedere, non per rispondere.
+function storpiata(w) {
+  if (w.length < 4 || w.length > 6) return undefined;
+  const cose = new Set([...NOMI].filter(([n]) => n.length >= 5 && refuso(n, w, 4)).map(([, i]) => i));
+  return cose.size === 1 ? [...cose][0] : undefined;
+}
+
 function unModo(voce, chiesta) {
   if (voce.nuda && voce.nuda === chiesta.nuda) return 1;   // «di dove sei?»: tutta parole comuni, ma e' lei
   if (!voce.parole.length || !chiesta.parole.length) return 0;
@@ -156,13 +172,53 @@ function unModo(voce, chiesta) {
   return prese.length >= 2 ? quota + lunghe : Math.min(C_ENTRA, quota);
 }
 
+const modiDi = (domanda) => String(domanda || '').replace(/https?:\/\/\S+/g, ' ')
+  .split(/(?<!\d)\/|\/(?!\d)|[|;\n]/).map((modo) => modo.trim()).filter(Boolean);
+
 // Quanto una voce c'entra con quello che e' stato scritto: 0 niente, da BASTA in
 // su e' la risposta.
 export function attinenza(domanda, testo) {
   const chiesta = leggi(String(testo || ''));
   if (!chiesta.nuda) return 0;
-  return Math.max(0, ...String(domanda || '').replace(/https?:\/\/\S+/g, ' ')
-    .split(/(?<!\d)\/|\/(?!\d)|[|;\n]/).map((modo) => unModo(leggi(modo.trim()), chiesta)));
+  return Math.max(0, ...modiDi(domanda).map((modo) => unModo(leggi(modo), chiesta)));
+}
+
+// Potrebbe essere lei, ma va chiesto (ai/intesa.js). `prima`: le ultime righe
+// della chat, per chi va avanti su una cosa gia' detta («che modello e'?»).
+export function potrebbe(domanda, testo, prima = []) {
+  const chiesta = leggi(String(testo || ''));
+  const voci = modiDi(domanda).map(leggi);
+  if (voci.some((v) => vaga(v, chiesta))) return 'vaga';
+  if (chiesta.classe !== 'cosa' || chiesta.argomenti.length || !chiesta.parole.length || chiesta.nega) return '';
+  const [cosa] = voci[0]?.argomenti || [];
+  if (!cosa || (voci[0].classe && voci[0].classe !== 'cosa')) return '';
+  return prima.some((r) => leggi(r).argomenti.some((u) => stessa(cosa, u))) ? 'seguito' : '';
+}
+
+// La domanda ridotta a quello che conta, per riconoscerla la prossima volta: le
+// parole in ordine alfabetico, senza nomi con la @, indirizzi e numeri.
+export function firma(testo) {
+  const { parole, classe, nega } = leggi(String(testo || ''));
+  const w = [...new Set(parole.filter((p) => !/\d/.test(p.w)).map((p) => (p.cosa === undefined ? p.w : COSE[p.cosa][0].split(' ')[0])))].sort();
+  return (classe || String(testo).includes('?')) && w.length && w.length <= 6 && !nega && parole.some((p) => !p.cornice) ? `${classe || '-'}:${w.join(' ')}` : '';
+}
+
+// Di cosa parla una voce, uguale in tutti i canali; e come si chiama dicendola.
+const DETTE = {
+  microfono: ['il microfono', 'the mic', 'el micrófono'], webcam: ['la webcam', 'the webcam', 'la webcam'], cuffie: ['le cuffie', 'the headset', 'los cascos'],
+  computer: ['il pc', 'the pc', 'el pc'], tastiera: ['la tastiera', 'the keyboard', 'el teclado'], mouse: ['il mouse', 'the mouse', 'el ratón'],
+  monitor: ['lo schermo', 'the monitor', 'la pantalla'], sedia: ['la sedia', 'the chair', 'la silla'], luci: ['le luci', 'the lights', 'las luces'],
+  controller: ['il controller', 'the controller', 'el mando'], programma: ['il programma', 'the software', 'el programa'], discord: ['il discord', 'the discord', 'el discord'],
+};
+const LINGUE = ['it', 'en', 'es'];
+export function argomentoDi(domanda, lingua = 'it') {
+  const modo = modiDi(domanda)[0] || '', { argomenti, classe, nuda } = leggi(modo);
+  const cosa = argomenti[0]?.cosa === undefined ? '' : COSE[argomenti[0].cosa][0].split(' ')[0];
+  const sola = cosa && argomenti.length === 1 && (!classe || classe === 'cosa') && DETTE[cosa];
+  return {
+    chiave: `${classe || 'cosa'}:${sola ? cosa : nuda}`, comune: !!sola,
+    detta: sola ? sola[Math.max(0, LINGUE.indexOf(lingua))] : `«${modo.replace(/[?¿\s]+$/g, '').replace(/^¿/, '')}»`,
+  };
 }
 
 // Comincia come una domanda, anche senza il punto: in chat non lo mette nessuno.

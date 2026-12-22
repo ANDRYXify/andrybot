@@ -221,6 +221,7 @@ function impostazioni() {
     genere: ['neutro', 'femminile', 'maschile'].includes(s.genere) ? s.genere : 'neutro',
     carattere: typeof s.carattere === 'string' ? s.carattere : '',
     rispostaMenzioni: s.rispostaMenzioni !== false,
+    chiediDubbio: s.chiediDubbio !== false,
     momentoSerio: [0, 5, 15, 30].includes(s.momentoSerio) ? s.momentoSerio : 15,
     modalita: s.modalita === 'live' ? 'live' : 'sempre',
     iaLocale: s.iaLocale !== false,
@@ -1565,6 +1566,11 @@ function apiDemo(percorso, opzioni = {}) {
   const domanda = new URLSearchParams(percorso.split('?')[1] || '').get('q') || '';
   if (metodo === 'GET' && via === '/api/streamer/adesso') return Promise.resolve(_demoAdesso());
   if (via === '/api/paginacarta') return Promise.resolve(_demoGet('/api/paginacarta?quale=' + (new URLSearchParams(percorso.split('?')[1] || '').get('quale') || 'link')));
+  if (via === '/api/streamer/knowledge/prova') {
+    const t = String(opzioni.body?.testo || '').toLowerCase();
+    return Promise.resolve(/\b(pc|setup|computer)\b/.test(t) ? { fai: 'rispondi', domanda: 'Che PC usi?', risposta: 'Ryzen 7 + RTX 4070, trovi tutto su andryxify.it' }
+      : /voce|voice|voz|parl/.test(t) ? { fai: 'chiedi', testo: L('Intendi il microfono?', 'You mean the mic?', '¿Dices el micrófono?') } : { fai: 'niente' });
+  }
   if (via.startsWith('/api/streamer/automatiche')) return Promise.resolve().then(() => _demoAuto(via, opzioni.body));
   if (metodo === 'GET' && via === '/api/streamer/grafiche/storia') return Promise.resolve({ ig: { puo: true }, live: _demoLive() });
   if (metodo === 'GET' && via === '/api/streamer/regia/giochi') return Promise.resolve({ giochi: _demoGiochi(domanda) });
@@ -2601,6 +2607,9 @@ function _demoGet(via) {
         { id: 3, testo: 'Dammi del tu e sii sincera', dove: 'tg-privato', con_chi: 'solo-me', ts: '2026-06-03T09:00:00Z' },
       ],
     },
+    '/api/streamer/modi': [
+      { id: 1, frase: 'aggeggio parlare', cosa: L('il microfono', 'the mic', 'el micrófono'), volte: 3, ts: Date.now() - 2 * 86400000 },
+    ],
     '/api/streamer/knowledge': [
       { id: 1, domanda: 'Che PC usi?', risposta: 'Ryzen 7 + RTX 4070, trovi tutto su andryxify.it', fonte: 'manuale', quando: 'sempre', fissata: true, ts: '2026-05-02T18:00:00Z' },
       { id: 2, domanda: 'Da dove streammi?', risposta: 'Da Genova, quasi ogni sera verso le 21', fonte: 'auto', quando: 'sempre', fissata: false, ts: '2026-05-01T20:00:00Z' },
@@ -13859,6 +13868,23 @@ function pannelloConoscenza() {
         <button class="btn" id="btn-aggiungi-conoscenza">${L('Aggiungi', 'Add', 'Añadir')}</button>
       </div>
       <p class="suggerimento">${L('Il bot usa le', 'The bot uses the', 'El bot usa las')} <strong>${L('sei voci più vicine alla domanda', 'six entries closest to the question', 'seis entradas más cercanas a la pregunta')}</strong>${L(', quindi puoi scriverne quante vuoi. Le voci', ', so you can write as many as you like. Entries marked', ', así que puedes escribir todas las que quieras. Las entradas')} <strong>${L('fissate', 'pinned', 'fijadas')}</strong> ${L('ci sono sempre: tienile per le cose più importanti.', 'are always included: keep them for the most important things.', 'están siempre: guárdalas para lo más importante.')}</p>
+    </div>
+
+    <div class="carta">
+      <h2>${_hIco(ICO.scrivi)}${L('Prova a chiederglielo', 'Try asking it', 'Prueba a preguntarle')}</h2>
+      <p>${L('Scrivi come scriverebbe la chat, anche male. Vedi cosa farebbe, e in chat non esce niente.', 'Write the way chat would, typos included. You see what it would do, and nothing shows up in chat.', 'Escribe como escribiría el chat, aunque sea mal. Ves qué haría, y en el chat no sale nada.')}</p>
+      <form class="riga-flessibile spazio-sopra" id="form-prova-domanda">
+        <input type="text" class="cresce" id="inp-prova-domanda" maxlength="300" autocomplete="off" aria-label="${esc(L('Domanda da provare', 'Question to try', 'Pregunta para probar'))}" placeholder="${esc(L('es. cosa hai per la voce?', 'e.g. what have you got for your voice?', 'p. ej. ¿qué tienes para la voz?'))}">
+        <button class="btn" type="submit">${L('Prova', 'Try', 'Probar')}</button>
+      </form>
+      <div id="esito-prova-domanda" role="status"></div>
+      <div class="riga-check">
+        <input type="checkbox" id="chk-chiedi-dubbio" ${impostazioni().chiediDubbio ? 'checked' : ''}>
+        <label for="chk-chiedi-dubbio">${L('Se non è sicuro di aver capito, chiede «intendi…?»', 'If it is not sure it understood, it asks “you mean…?”', 'Si no está seguro de haber entendido, pregunta «¿te refieres a…?»')}</label>
+      </div>
+      <p class="suggerimento">${L('Lo chiede solo a chi sta parlando con lui. Dalla risposta impara, e la volta dopo capisce subito.', 'It only asks people who are talking to it. It learns from the answer, and next time it gets it right away.', 'Solo se lo pregunta a quien está hablando con él. Aprende de la respuesta, y la próxima vez lo entiende enseguida.')}</p>
+      <h3>${L('Modi di dire che ha imparato', 'Phrasings it has learned', 'Formas de decir que ha aprendido')}</h3>
+      <ul class="lista-voci" id="lista-modi">${attesaHtml('li')}</ul>
     </div>
 
     <div class="carta">
@@ -40348,6 +40374,27 @@ function attivaPiattaforma() {
     toast(L('Scheda salvata: il bot sa chi sei', 'Card saved: the bot knows who you are', 'Ficha guardada: el bot sabe quién eres'));
   }));
 
+  document.getElementById('form-prova-domanda')?.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const testo = document.getElementById('inp-prova-domanda').value.trim(), box = document.getElementById('esito-prova-domanda');
+    if (!testo) return;
+    conErrore(async () => {
+      const r = await api('/api/streamer/knowledge/prova', { method: 'POST', body: { testo } });
+      const [cosa, detto] = r.fai === 'rispondi' ? [L('Risponde', 'It answers', 'Responde'), r.risposta]
+        : r.fai === 'chiedi' ? [L('Non è sicuro, quindi chiede', 'It is not sure, so it asks', 'No está seguro, así que pregunta'), r.testo]
+          : [L('Nelle tue voci non trova la risposta', 'It finds no answer in your entries', 'No encuentra la respuesta en tus entradas'), ''];
+      box.innerHTML = `<p class="nota-lettura"><strong>${esc(cosa)}${detto ? ':' : '.'}</strong> ${esc(detto)}${r.domanda ? `<br><span class="suggerimento">${esc(L('dalla voce', 'from the entry', 'de la entrada'))} «${esc(r.domanda)}»</span>` : ''}</p>`;
+    });
+  });
+
+  document.getElementById('chk-chiedi-dubbio')?.addEventListener('change', (ev) => {
+    const acceso = ev.target.checked;
+    conErrore(async () => {
+      try { await salvaImpostazioni({ chiediDubbio: acceso }, acceso ? L('Se ha un dubbio, chiede ✓', 'If in doubt, it asks ✓', 'Si duda, pregunta ✓') : L('Se ha un dubbio, sta zitto.', 'If in doubt, it stays quiet.', 'Si duda, se calla.')); }
+      catch (e) { ev.target.checked = !acceso; throw e; }
+    });
+  });
+
   document.getElementById('btn-quaderno-add')?.addEventListener('click', () => conErrore(async () => {
     const inp = document.getElementById('inp-quaderno');
     const testo = inp?.value.trim() || '';
@@ -40708,7 +40755,7 @@ function caricaDatiScheda(id) {
   if (id === 'subathon') avviaSubathon();
   if (id === 'walkon') avviaWalkon();
   if (id === 'personalita') { caricaGuide(); caricaSpontanee(); caricaFrasiBot(); caricaAgente(); caricaTracciaAgente(); }
-  if (id === 'conoscenza') { caricaConoscenza(); caricaQuaderno(); caricaRetePanoramica(); }
+  if (id === 'conoscenza') { caricaConoscenza(); caricaModi(); caricaQuaderno(); caricaRetePanoramica(); }
   if (id === 'clip') caricaClip();
   if (id === 'musica') caricaSpotify();
   if (id === 'sondaggi') caricaSondaggi();
@@ -40884,6 +40931,25 @@ async function caricaConoscenza() {
   } catch (e) {
     ul.innerHTML = `<li class="vuoto">Errore: ${esc(e.message)}</li>`;
   }
+}
+
+async function caricaModi() {
+  const ul = document.getElementById('lista-modi');
+  if (!ul) return;
+  const modi = await api('/api/streamer/modi').catch(() => null);
+  if (!modi) { ul.innerHTML = `<li class="vuoto">${L('Non riesco a leggerli adesso.', 'I can’t read them right now.', 'No puedo leerlos ahora.')}</li>`; return; }
+  ul.innerHTML = modi.map((m) => `
+    <li>
+      <div class="testo-voce">
+        <div class="domanda">«${esc(m.frase)}» → ${esc(m.cosa)}</div>
+        <div class="meta">${m.volte === 1 ? L('confermato una volta', 'confirmed once', 'confirmado una vez') : L(`confermato ${m.volte} volte`, `confirmed ${m.volte} times`, `confirmado ${m.volte} veces`)} · ${esc(dataIt(m.ts))}</div>
+      </div>
+      <button class="btn secondario mini" data-scorda-modo="${m.id}" aria-label="${esc(L('Dimentica', 'Forget', 'Olvidar') + ' «' + m.frase + '»')}">${L('Dimentica', 'Forget', 'Olvidar')}</button>
+    </li>`).join('') || `<li class="vuoto">${L('Ancora nessuno: li impara quando qualcuno gli risponde «sì, quello».', 'None yet: it learns them when someone answers “yes, that one”.', 'Ninguna todavía: las aprende cuando alguien le responde «sí, eso».')}</li>`;
+  ul.onclick = (ev) => {
+    const b = ev.target.closest('[data-scorda-modo]');
+    if (b) conErrore(async () => { await api('/api/streamer/modi/' + b.dataset.scordaModo, { method: 'DELETE' }); caricaModi(); });
+  };
 }
 
 async function caricaQuaderno() {

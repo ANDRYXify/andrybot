@@ -25,7 +25,7 @@ import * as filigrana from '../watermark.js';   // filigrana di proprietà (Andr
 import * as licenza from '../licenza.js';      // il nome con cui questo software si presenta
 import * as consolle from '../features/console.js';   // CONSOLify + tastiera fisica
 import { makeLog } from '../logger.js';
-import { db, tokens, streamers, memory, clips, knowledge, QUANDO_CONOSCENZA, schedaPulita, effects as effectsDb, walkon as walkonDb, archivioDb, codiceEffetto, SCHERMI, normComando, baseDaFile, modules as modulesDb, MAX_MODULI, friends, sfondi as sfondiDb, carteLive, tgAttesa, tgScudo, paginaTelegram, TIPI_PAGINA_TELEGRAM, gsiStato, mortiSchede } from '../db.js';
+import { db, tokens, streamers, memory, clips, knowledge, modiDiChiedere, QUANDO_CONOSCENZA, schedaPulita, effects as effectsDb, walkon as walkonDb, archivioDb, codiceEffetto, SCHERMI, normComando, baseDaFile, modules as modulesDb, MAX_MODULI, friends, sfondi as sfondiDb, carteLive, tgAttesa, tgScudo, paginaTelegram, TIPI_PAGINA_TELEGRAM, gsiStato, mortiSchede } from '../db.js';
 import { points, vips, tgConf, tgDest, amici, tgVisti, feedFonti, dcConf, passkeys, managers, quotes, battute, compleanni, membri, subscriptions, giochi as giochiDb, guide, GUIDE_MAX, pointAlerts, tgLogin, contatori, rapporti, postaStreamer, dcRuoli, dcLink, dcGiri, dcAccesso, dcDest, avvisiConf, ingressoDb, negozio as negozioDb, recapiti as recapitiDb } from '../db.js';
 import { direttaDest, MAX_DESTINAZIONI, studioScene, studioDispositivi } from '../db.js';
 import { creaSalotto } from '../features/studio-dispositivi.js';
@@ -8250,6 +8250,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     if (b.permessi !== undefined) out.permessi = normPermessi({ ...permessiDi(out), ...b.permessi });
     if (b.momentoSerio !== undefined) out.momentoSerio = normPausa(b.momentoSerio);
     if (b.rispostaMenzioni !== undefined) out.rispostaMenzioni = !!b.rispostaMenzioni;
+    if (b.chiediDubbio !== undefined) out.chiediDubbio = !!b.chiediDubbio;
     // «fammi comparire fra le dirette sulla home»: e' un si' che si dice, e si
     // toglie. Di serie non c'e', quindi nessuno finisce in vetrina per distrazione.
     if (b.vetrinaLive !== undefined) { out.vetrinaLive = !!b.vetrinaLive; vetrinaLive.scorda(); }
@@ -8903,6 +8904,23 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     res.json({ ok: true });
   }));
 
+  // Provare una domanda, e vedere (e togliere) i modi di dire che ha imparato
+  // chiedendo «intendi…?» (ai/intesa.js).
+  app.post('/api/streamer/knowledge/prova', requireLogin, wrap(async (req, res) => {
+    const testo = String(req.body?.testo || '').trim().slice(0, 300);
+    if (!testo) return res.status(400).json({ errore: 'scrivi una domanda' });
+    res.json(manager.brain?.provaDomanda?.(currentUser(req).login, testo) || { fai: 'niente' });
+  }));
+  app.get('/api/streamer/modi', requireLogin, wrap(async (req, res) => {
+    res.json(manager.brain?.modiImparati?.(currentUser(req).login) || []);
+  }));
+  app.delete('/api/streamer/modi/:id', requireLogin, wrap(async (req, res) => {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isFinite(id)) return res.status(400).json({ errore: 'id non valido' });
+    modiDiChiedere.remove(currentUser(req).login, id);
+    res.json({ ok: true });
+  }));
+
   // l'AMBITO di una voce (quando vale, se è fissata) senza doverla riscrivere
   app.patch('/api/streamer/knowledge/:id', requireLogin, wrap(async (req, res) => {
     const id = parseInt(req.params.id, 10);
@@ -9000,6 +9018,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     db.prepare('DELETE FROM facts WHERE channel=?').run(login);
     db.prepare('DELETE FROM stream_context WHERE channel=?').run(login);
     db.prepare("DELETE FROM knowledge WHERE channel=? AND fonte='chat'").run(login);
+    modiDiChiedere.clear(login);
     res.json({ ok: true });
   }));
 

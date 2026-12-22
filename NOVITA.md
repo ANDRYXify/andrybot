@@ -43,6 +43,9 @@ comandi diversi da quelli della riga italiana.
 
 ## 2026-12-22
 
+- Quando non è sicuro di aver capito, il bot chiede «intendi il microfono?», e dalla risposta impara. In «Conoscenza» lo provi, vedi cosa ha imparato e lo spegni.
+  en: When it isn’t sure it understood, the bot asks “you mean the mic?” and learns from the answer. In “Knowledge” you can try it, see what it learned and turn it off.
+  es: Cuando no está seguro de haber entendido, el bot pregunta «¿dices el micrófono?» y aprende de la respuesta. En «Conocimiento» lo pruebas, ves qué aprendió y lo apagas.
 - [importante] Via il cursore della chat autonoma: ora il bot osserva, e quando ha visto abbastanza ti chiede il permesso, una cosa alla volta. Quanto parlare lo impara dalla tua chat. [vai: personalita]
   en: The autonomous chatting slider is gone: the bot now watches, and once it has seen enough it asks for permission, one thing at a time. It learns how much to talk from your chat.
   es: Adiós al cursor del chat autónomo: ahora el bot observa y, cuando ha visto bastante, te pide permiso, una cosa cada vez. Cuánto hablar lo aprende de tu chat.

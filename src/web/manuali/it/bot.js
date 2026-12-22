@@ -175,7 +175,7 @@ export default {
 
     // ------------------------------------------------------------ CONOSCENZA
     { h2: 'Conoscenza', scheda: 'conoscenza', p: [
-      'Decide cosa sa il bot di te e come deve rispondere. Le carte sono sei, in quest\'ordine: «La tua scheda», «Insegnagli qualcosa», «Cosa sa il bot», «Il quaderno del bot», «Pre-addestramento» e «La piccola rete che impara».',
+      'Decide cosa sa il bot di te e come deve rispondere. Le carte sono sette, in quest\'ordine: «La tua scheda», «Insegnagli qualcosa», «Prova a chiederglielo», «Cosa sa il bot», «Il quaderno del bot», «Pre-addestramento» e «La piccola rete che impara».',
       'In alto ci sono «Apri tutto» e «Riduci tutto». Ogni carta si apre e si riduce anche cliccando il suo titolo.',
     ] },
 
@@ -214,6 +214,14 @@ export default {
       'Puoi scriverne fino a 500. Oltre, spariscono prima le più vecchie fra quelle non scritte da te. A ogni messaggio il bot usa le <strong>sei voci più vicine</strong> a quello che gli hanno chiesto, non le ultime che hai scritto.',
       'Le fissate entrano per prime, ma dentro quelle sei. Se ne fissi più di sei, entrano solo le sei più vicine alla domanda. Tienile per le cose che non deve mai ignorare.',
       'Quando una voce risponde proprio alla domanda, il bot la usa come risposta e la dice con parole sue. Se la risposta contiene un indirizzo, esce identica. Con «Risposte intelligenti» spento esce sempre come l\'hai scritta.',
+    ] },
+
+    { h3: 'Prova a chiederglielo' },
+    { p: [
+      'Scrivi una domanda come la scriverebbe la chat, anche storpiata, e premi «Prova». Vedi se risponde e con quale voce, se chiede, o se non trova niente. In chat non esce niente, e il bot non impara da qui.',
+      '<strong>Quando ha un dubbio, chiede.</strong> A «cosa hai per la voce?» risponde «Intendi il microfono?». Lo fa solo con chi sta parlando con lui. Basta un «sì», anche senza richiamarlo. Se gli dicono di no, non insiste.',
+      '<strong>Impara dalla risposta.</strong> Sotto «Modi di dire che ha imparato» trovi le frasi confermate e di cosa parlavano: la volta dopo le capisce subito, da chiunque. «Dimentica» ne toglie una. Chi le ha scritte non viene salvato.',
+      'Per non farlo chiedere mai, togli la spunta a «Se non è sicuro di aver capito, chiede «intendi…?»».',
     ] },
 
     { h3: 'Cosa sa il bot' },
@@ -308,7 +316,7 @@ export default {
     ] },
     { tabella: [
       ['Sparisce', 'Resta'],
-      ['Le lezioni, i fatti sul canale, i ricordi sulle persone, il contesto della diretta e le voci di conoscenza con origine «dalla chat».', 'La tua scheda, le tue voci, quelle «dal sito» e della pagina link, quelle che il bot ha aggiunto da solo, il quaderno, le linee guida, le impostazioni, i moduli, i comandi, le monete e le classifiche.'],
+      ['Le lezioni, i fatti sul canale, i ricordi sulle persone, il contesto della diretta, i modi di dire che ha imparato chiedendo e le voci di conoscenza con origine «dalla chat».', 'La tua scheda, le tue voci, quelle «dal sito» e della pagina link, quelle che il bot ha aggiunto da solo, il quaderno, le linee guida, le impostazioni, i moduli, i comandi, le monete e le classifiche.'],
     ] },
     { p: [
       'Le voci che il bot ha aggiunto da solo restano: se una è sbagliata, toglila da «Cosa sa il bot».',

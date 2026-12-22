@@ -69,8 +69,32 @@ vale da solo.
 **10. Con l'IA accesa la regola era un'altra**, basata sulla somiglianza fra le
 parole della chat, e non guardava il «quando». Ora è una sola.
 
-Le prove sono in `test/contratto/conoscenza.test.mjs` e
-`test/unita/attinenza.test.mjs`.
+**11. Fra «lo so» e «non lo so» non c'era niente.** A «cosa hai per la voce?» il bot
+taceva, perché non era abbastanza sicuro. Una persona chiede: «intendi il
+microfono?». Ora lo fa anche lui (`src/ai/intesa.js`):
+
+- **Chiede solo se ha senso.** La cosa non è stata nominata (detta per quello a cui
+  serve, storpiata di una lettera, o era nelle righe di prima: «che modello è?»),
+  oppure le risposte possibili sono due. A chi ha scritto «microfono» non si chiede
+  se intende il microfono. Con tre o più possibilità tace.
+- **Solo a chi sta parlando con lui**, mai a nome dello streamer, mai davanti a una
+  cosa seria. Il «sì» arriva anche senza richiamarlo, entro due minuti e dalla stessa
+  persona. Dopo un «no» con quella persona non riprova per dieci minuti.
+- **Dalla risposta impara.** Resta la frase ridotta all'osso (`firma`) e di cosa
+  parlava, mai chi l'ha scritta. Un «sì» vale 2 su 3 (regola di Laplace) e basta per
+  rispondere subito la volta dopo; un «sì» e un «no» tornano un dubbio. Impara anche
+  da «no, intendevo le cuffie», e da chi si spiega quando lui non sapeva.
+- **Il nome vince sempre.** Quello che ha imparato conta solo sui modi vaghi: un «no»
+  non spegne la risposta a «che microfono usi?».
+- **Fra i canali** passa un modo di dire confermato da almeno tre, e solo per le cose
+  che hanno tutti (`DETTE` in attinenza.js). Il canale ha l'ultima parola.
+
+Nel pannello: «Prova a chiederglielo», l'interruttore `chiediDubbio` e l'elenco di
+quello che ha imparato, da cui si toglie tutto.
+
+Le prove sono in `test/contratto/conoscenza.test.mjs`,
+`test/unita/attinenza.test.mjs`, `test/unita/intesa.test.mjs` e
+`test/unita/intesa-brain.test.mjs`.
 
 ## La scheda
 
