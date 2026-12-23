@@ -112,6 +112,9 @@ comandi diversi da quelli della riga italiana.
 - «Come funziona», in cima alle schede, va subito ai passi: prima ripeteva la frase che avevi appena letto.
   en: “How it works”, at the top of each tab, goes straight to the steps: it used to repeat the line you had just read.
   es: «Cómo funciona», arriba en cada pestaña, va directo a los pasos: antes repetía la frase que acababas de leer.
+- L'app dello Studio passa alla 0.2: si entra dalla sua finestra, registra sul computer e le scorciatoie valgono anche mentre giochi. Chi ha la 0.1 trova l'avviso dentro l'app.
+  en: The Studio app moves to 0.2: you sign in from its own window, it records to your computer, and shortcuts work while you play. If you have 0.1, the app tells you.
+  es: La app del Estudio pasa a la 0.2: se entra desde su ventana, graba en el ordenador y los atajos valen también mientras juegas. Si tienes la 0.1, la app te avisa.
 
 ## 2026-12-22
 
