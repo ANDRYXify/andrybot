@@ -83,6 +83,14 @@ async function entra() {
   finestra.loadURL(SITO + '/app/entra', { extraHeaders: `Authorization: Bearer ${gettone}\n` }).catch(() => {});
   versioneNuova(r.dati.versione);
 }
+// La sessione e' scaduta: si rientra col gettone. Se il sito rimanda subito
+// all'ingresso un'altra volta, ci si ferma e lo si dice.
+let rientrata = 0;
+function rientra() {
+  const adesso = Date.now(), troppo = adesso - rientrata < 10_000;
+  rientrata = adesso;
+  if (troppo) daMostrare('rete'); else entra();
+}
 let dettaVersione = false;
 async function versioneNuova(v) {
   const n = (x) => String(x || '0').split('.').reduce((t, p) => t * 1000 + (Number(p) || 0), 0);
@@ -142,7 +150,7 @@ function recinto(wc) {
     if (nostro(u)) {
       const p = new URL(u).pathname;
       if (p.startsWith('/auth/')) { e.preventDefault(); fuori(u); }
-      if (/^\/(ingresso|seconda-prova)$/.test(p)) { e.preventDefault(); entra(); }
+      if (/^\/(ingresso|seconda-prova)$/.test(p)) { e.preventDefault(); rientra(); }
       return;
     }
     e.preventDefault(); fuori(u);
