@@ -154,10 +154,8 @@ test('dal browser il diario c’è per tutti, e una diretta mai partita resta sc
   assert.equal((await chiama('/api/app')).daRaccontare, null);
   const c = B.riassunto(adesso).canali.find((x) => x.canale === 'altro');
   assert.deepEqual([c.iscritto, c.dirette[0].motivo, c.dirette[0].app], [null, 'non-partita ffmpeg', false]);
-  const vera = Date.now;
-  Date.now = () => adesso + B.TENUTA_MS + 1;
-  try { B.pulisci(); assert.equal(B.leggi('altro').dirette.length, 0); } finally { Date.now = vera; }
-  assert.equal(B.leggi('altro').dirette.length, 0, 'cancellato davvero, non solo nascosto');
+  B.pulisci(adesso + B.TENUTA_MS + 1);
+  assert.equal(B.leggi('altro', adesso).dirette.length, 0, 'cancellato davvero, non solo nascosto');
   entrato = { login: 'canale' };
   await chiama('/api/app/iscrizione', MODULO);
 });

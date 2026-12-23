@@ -73,6 +73,9 @@ comandi diversi da quelli della riga italiana.
 - Una recensione da una o due stelle senza parole ora ha un seguito: ogni tanto chiediamo cosa non va. Puoi ignorarlo, e la risposta la leggiamo solo noi.
   en: A one or two star review with no words now has a follow-up: now and then we ask what is wrong. You can ignore it, and only we read the answer.
   es: Una reseña de una o dos estrellas sin palabras ahora tiene continuación: de vez en cuando preguntamos qué falla. Puedes ignorarlo, y la respuesta solo la leemos nosotros.
+- «Cosa fa da solo» ora è la casa del bot, in cima alla sua scheda: una finestra per ogni permesso, accesa, socchiusa o chiusa. Vedi a colpo d'occhio cosa gli lasci fare, e ogni scelta si salva subito.
+  en: “What it does on its own” is now the bot’s house, at the top of its tab: a window for each permission, lit, half-drawn or shut. You see at a glance what you let it do, and each choice saves at once.
+  es: «Qué hace por su cuenta» ahora es la casa del bot, arriba en su pestaña: una ventana por permiso, encendida, entornada o cerrada. Ves de un vistazo qué le dejas hacer, y cada elección se guarda sola.
 
 ## 2026-12-22
 

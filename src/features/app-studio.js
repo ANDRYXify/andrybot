@@ -40,7 +40,7 @@ const fra = (x, elenco, serie = '') => (elenco.includes(x) ? x : serie);
 const scelte = (x, elenco) => elenco.filter((v) => Array.isArray(x) && x.includes(v));
 const numero = (x, max) => { const n = Math.round(Number(x)); return Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : 0; };
 
-export const leggi = (login) => { const s = statoVivo.leggi(login, DOVE) || {}; return { iscritto: s.iscritto || null, dispositivi: s.dispositivi || [], dirette: (s.dirette || []).filter((d) => Date.now() - d.da < TENUTA_MS) }; };
+export const leggi = (login, ora = Date.now()) => { const s = statoVivo.leggi(login, DOVE) || {}; return { iscritto: s.iscritto || null, dispositivi: s.dispositivi || [], dirette: (s.dirette || []).filter((d) => ora - d.da < TENUTA_MS) }; };
 const scrivi = (login, s) => statoVivo.scrivi(login, DOVE, s);
 
 // ── IL MODULO ────────────────────────────────────────────────────────────
@@ -111,7 +111,7 @@ const fattiDa = (f) => (Array.isArray(f) ? f : []).filter((x) => FATTI.includes(
   .map((x) => ({ s: numero(x.s, 1e6), che: x.che, ...(x.dove ? { dove: fra(x.dove, ['twitch', 'kick'], 'altra') } : {}), ...(codice(x.perche) ? { perche: x.perche } : {}), ...(numero(x.v, 1e6) ? { v: numero(x.v, 1e6) } : {}) }));
 export function diretta(login, { id, fase, tecnica, motivo, fatti } = {}, { ora = Date.now(), app = false } = {}) {
   if (!/^[a-f0-9]{16}$/.test(String(id || '')) || !['inizio', 'battito', 'fine'].includes(fase)) return false;
-  const s = leggi(login);
+  const s = leggi(login, ora);
   let d = s.dirette.find((x) => x.id === id);
   if (!d) {
     if (fase !== 'inizio') return false;
@@ -129,7 +129,7 @@ export function diretta(login, { id, fase, tecnica, motivo, fatti } = {}, { ora 
 // Quando e' finita: detto dall'app, o l'ultimo battito se l'app e' sparita.
 const fineDi = (d, ora) => d.fine || (ora - (d.battito || d.da) > MUTA_MS ? d.battito || d.da : 0);
 export function daRaccontare(login, ora = Date.now()) {
-  const s = leggi(login);
+  const s = leggi(login, ora);
   for (const d of s.dirette) {
     if (d.esito || (d.app && !s.iscritto)) return null;
     const fine = fineDi(d, ora);
@@ -143,7 +143,7 @@ export function esitoDa(b, ora = Date.now()) {
   return { esito: { voto, cose: voto === 'bene' ? [] : scelte(b.cose, COSE), note: riga(b.note, 1000), quando: ora } };
 }
 export function racconta(login, id, esito) {
-  const s = leggi(login), d = s.dirette.find((x) => x.id === id);
+  const s = leggi(login, esito.quando), d = s.dirette.find((x) => x.id === id);
   if (!d) return false;
   d.esito = esito;
   scrivi(login, s);
@@ -151,9 +151,9 @@ export function racconta(login, id, esito) {
 }
 
 // Le dirette oltre i tre mesi se ne vanno davvero, anche da chi non torna piu'.
-export function pulisci() {
+export function pulisci(ora = Date.now()) {
   for (const { channel, dato } of statoVivo.tutti(DOVE)) {
-    const s = leggi(channel);
+    const s = leggi(channel, ora);
     if (s.dirette.length === (dato?.dirette || []).length) continue;
     if (s.iscritto || s.dirette.length) scrivi(channel, s); else statoVivo.togli(channel, DOVE);
   }
@@ -161,7 +161,7 @@ export function pulisci() {
 
 // ── PER CHI TIENE LA BETA ────────────────────────────────────────────────
 export function riassunto(ora = Date.now()) {
-  const canali = statoVivo.tutti(DOVE).map((r) => ({ channel: r.channel, dato: leggi(r.channel) })).filter(({ dato }) => dato.iscritto || dato.dirette.length).map(({ channel, dato }) => {
+  const canali = statoVivo.tutti(DOVE).map((r) => ({ channel: r.channel, dato: leggi(r.channel, ora) })).filter(({ dato }) => dato.iscritto || dato.dirette.length).map(({ channel, dato }) => {
     // corte si', ma quelle mai partite sono proprio quelle da guardare
     const dirette = dato.dirette.filter((d) => { const f = fineDi(d, ora); return !f || f - d.da >= MINIMO_MS || d.motivo?.startsWith('non-partita'); });
     return { canale: channel, iscritto: dato.iscritto, abbinati: dato.dispositivi.length,

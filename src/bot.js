@@ -878,7 +878,7 @@ export class BotManager {
     const s = streamers.get(login)?.settings || {}, a = this.brain?.autonomia;
     if (!a) return null;
     const permessi = permessiDi(s);
-    return { aree: AREE.map((area) => ({ area, stato: permessi[area], righe: righeFraDue(a.dose(login, area, s)) })), richiesta: a.daChiedere(login, s) };
+    return { aree: AREE.map((area) => ({ area, stato: permessi[area], righe: righeFraDue(a.dose(login, area, s)), viste: a.viste(login, area) })), richiesta: a.daChiedere(login, s) };
   }
 
   // IL PROMEMORIA DEI LINK rimanda alla SUA pagina sul sito (siteUrl/u/<canale>):

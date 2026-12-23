@@ -46,7 +46,7 @@ test('il riquadro dei feed non dice piu\' che Instagram non si puo\' collegare',
 });
 
 test('la promo social sta con la personalita\', fra le cose che il bot fa da solo', () => {
-  assert.ok(funzione('pannelloPersonalita').includes('id="aree-bot"'));
+  assert.ok(funzione('cartaDaSolo').includes('id="aree-bot"') && funzione('pannelloPersonalita').includes('${cartaDaSolo(s)}'));
   assert.match(APP, /^ {2}promemoria: \[L\('Ricordare i tuoi link, in diretta'/m);
   assert.ok(!APP.includes('btn-salva-promo') && !APP.includes('chk-promo'), 'e non ha piu\' un salvataggio suo da nessuna parte');
 });
@@ -59,7 +59,7 @@ test('la diretta in prima pagina sta accanto alla pagina link, non in Stato', ()
 });
 
 test('«Apri tutto» dove i riquadri sono tanti, e «Come funziona» aperto la prima volta', () => {
-  assert.match(funzione('barraCarteHtml'), /querySelectorAll\(':scope > \.carta'\)\.length < CARTE_PER_BARRA\) return '';/);
+  assert.match(funzione('barraCarteHtml'), /querySelectorAll\(':scope > \.carta:not\(\[hidden\]\)'\)\.length < CARTE_PER_BARRA\) return '';/);
   const g = funzione('guidaSchedaHtml');
   assert.match(g, /localStorage\.getItem\('guida-vista:' \+ id\) === '1'\) aperta = false;/, 'dalla seconda volta resta chiusa');
   assert.match(g, /if \(v === '0'\) aperta = false;\n\s+else if \(v === '1'\) aperta = true;/, 'e la scelta di chi la apre o la chiude vince sempre');

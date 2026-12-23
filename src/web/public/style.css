@@ -3454,3 +3454,73 @@ body.in-studio #anime-sfondo::after, body.tel-aperta #anime-sfondo::after, body.
 @keyframes addio-posso { from { transform: scale(0); } to { transform: scale(1); } }
 @media (max-width: 720px) { .addio { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .addio * { animation: none !important; } }
+
+.casa-bot { container-type: inline-size; position: relative; margin: 3.4rem 0 1.4rem; }
+.casa-bot svg { display: block; overflow: visible; }
+.casa-bot path, .casa-bot circle { fill: none; stroke: var(--testo); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.casa-bot .casa-pieno { fill: var(--testo); stroke: none; }
+.casa-bot .casa-anta, .casa-bot .casa-tenda, .casa-detto path:first-child, .casa-camino > path { fill: var(--surface); }
+.casa-tetto { position: relative; margin: 0 -.5rem; }
+.casa-tegole { position: relative; width: 100%; height: 60px; }
+.casa-tegole path { vector-effect: non-scaling-stroke; }
+.casa-tegole path:first-child { fill: var(--acc-tint); stroke-width: 3; }
+.casa-tegole path + path { stroke: var(--testo-3); stroke-width: 1.4; }
+.casa-camino { position: absolute; right: 13%; bottom: 40px; width: 52px; }
+.casa-fumo { opacity: 0; }
+.abitata .casa-fumo { opacity: .6; }
+.casa-bot .casa-insegna {
+  position: absolute; z-index: 1; top: 42px; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 90%; margin: 0; padding: .3rem 1.1rem;
+  border: 2px solid var(--contorno); border-radius: var(--ang-mano); background: var(--acc); color: var(--su-acc);
+  font-weight: 700; text-align: center;
+}
+.casa-bot .casa-insegna:empty { display: none; }
+.casa-piani {
+  display: grid; grid-template-columns: minmax(0, 1fr); margin-top: -2px; padding: 1.7rem 0 0;
+  border: 3px solid var(--contorno); border-top: 0; background: var(--surface-2);
+}
+#aree-bot { display: contents; }
+.casa-stanza {
+  display: grid; grid-template-columns: 4.4rem minmax(0, 1fr); grid-auto-rows: min-content; column-gap: .8rem; align-content: start;
+  padding: 1rem 1.1rem 1.3rem; border-top: 1.5px dashed color-mix(in srgb, var(--testo) 32%, transparent);
+}
+#aree-bot > :first-child { border-top: 0; }
+.casa-stanza > * { grid-column: 2; }
+.casa-stanza > .casa-disegno { grid-column: 1; grid-row: 1 / span 6; }
+.casa-stanza > .casa-quanto, .casa-porta > h3 ~ * { grid-column: 1 / -1; }
+.casa-porta > .casa-disegno { grid-row: 1; }
+.casa-porta > h3 { align-self: center; }
+.casa-stanza h3 { margin: .3rem 0 0; }
+.casa-disegno { width: 100%; }
+.casa-vetro { fill: var(--surface); }
+.casa-bot .si .casa-vetro { fill: color-mix(in srgb, var(--acc) 34%, var(--surface)); }
+.casa-bot .casa-abitante path:first-child { fill: var(--surface); }
+.casa-bot text { fill: var(--testo); font-size: 14px; font-weight: 700; }
+.casa-bot .casa-occhi circle:not(.casa-pieno) { fill: var(--surface); }
+.casa-disegno.no { opacity: .72; }
+.casa-quanto { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin-top: .3rem; }
+.casa-tacche { display: flex; gap: 3px; flex: 1 0 100%; order: -1; }
+.casa-tacche i { flex: 1; min-width: 5px; height: 9px; border: 1px solid var(--testo-3); border-radius: 2px; }
+.casa-tacche .piena { background: var(--testo); border-color: var(--testo); }
+.casa-diario { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0 1.6rem; }
+@container (min-width: 36rem) {
+  .casa-piani { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .casa-stanza { display: block; }
+  .casa-disegno { width: 9.5rem; }
+  .casa-tacche { flex: none; order: 0; }
+  .casa-tacche i { height: 16px; }
+  .casa-stanza h3 { margin-top: .8rem; }
+  #aree-bot > :nth-child(-n+2) { border-top: 0; }
+}
+@container (min-width: 58rem) {
+  .casa-piani { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #aree-bot > :nth-child(-n+3) { border-top: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .abitata .casa-fumo circle { animation: casa-fumo 3.6s steps(9) infinite; }
+  .abitata .casa-fumo circle:nth-child(2) { animation-delay: -1.2s; }
+  .abitata .casa-fumo circle:nth-child(3) { animation-delay: -2.4s; }
+  .casa-occhi { transform-origin: 60px 46px; animation: casa-sbircia 5s steps(1) infinite; }
+}
+@keyframes casa-fumo { from { transform: translateY(8px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-12px); opacity: 0; } }
+@keyframes casa-sbircia { 0%, 100% { transform: none; } 40% { transform: translateX(-4px); } 60% { transform: translateX(4px); } 82% { transform: scaleY(.12); } 85% { transform: none; } }

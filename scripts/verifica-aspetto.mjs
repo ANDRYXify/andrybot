@@ -331,7 +331,7 @@ async function giro(rottura, dice) {
     await p4.selectOption('#gen-tema', 'auto');
     const segue = await p4.evaluate(() => [document.documentElement.getAttribute('data-theme'), localStorage.getItem('tema')]);
     await p4.emulateMedia({ colorScheme: 'light' });
-    await p4.waitForTimeout(150);
+    await p4.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light', null, { timeout: 5000 }).catch(() => {});
     const cambia = await p4.evaluate(() => document.documentElement.getAttribute('data-theme'));
     chiedi(fisso[0] === 'light' && fisso[1] === 'light' && segue[0] === 'dark' && segue[1] === null && cambia === 'light',
       `«Come il dispositivo» torna a seguire il dispositivo, anche mentre cambia (${JSON.stringify([fisso, segue, cambia])})`);

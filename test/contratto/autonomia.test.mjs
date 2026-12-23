@@ -97,7 +97,7 @@ test('un canale nuovo osserva, e senza permesso non guarda nemmeno i momenti', a
 test('«solo mentre sono in diretta» si disegna, si salva e si accetta', () => {
   assert.match(APP, /id="chk-proattivo-live" \$\{s\.proattivoSoloLive \? 'checked' : ''\}/);
   assert.match(APP, /proattivoSoloLive: s\.proattivoSoloLive === true,/, 'e il pannello lo normalizza come il codice: spento se non detto');
-  assert.match(APP, /proattivoSoloLive: document\.getElementById\('chk-proattivo-live'\)\.checked,/);
+  assert.match(APP, /regolaDiCasa\('chk-proattivo-live', \(el\) => \(\{ proattivoSoloLive: el\.checked \}\)\);/);
   assert.match(SRV, /if \(b\.proattivoSoloLive !== undefined\) out\.proattivoSoloLive = !!b\.proattivoSoloLive;/);
   assert.match(MAN, /\['«?Solo mentre sono in diretta»?', 'spento'/);
 });
@@ -128,6 +128,20 @@ test('i permessi: il pannello offre quelli che esistono, il server li ripulisce,
   assert.match(APP, /if \(id === 'stato'\) \{[^}]*caricaRichiesta\(\);/, 'la richiesta si trova appena si entra');
 });
 
+test('la casa del bot: una finestra per ogni stato, e le tacche hanno gli stessi estremi del conto', async () => {
+  const { STATI, doseDa, Autonomia } = await import('../../src/ai/autonomia.js');
+  const { righeFraDue } = await import('../../src/ai/convenienza.js');
+  const finestra = APP.slice(APP.indexOf('function _finestraHtml('), APP.indexOf('const RIGHE_BOT'));
+  for (const v of STATI) assert.match(finestra, new RegExp(`^ {4}${v}: [\`']<`, 'm'), `«${v}» ha il suo disegno`);
+  assert.ok(APP.includes(`const RIGHE_BOT = [${righeFraDue(doseDa(1))}, ${righeFraDue(doseDa(0))}]`), 'al minimo e al massimo il tasto si ferma dove si ferma il bot');
+  const a = new Autonomia();
+  assert.equal(a.viste('c', 'saluti'), 0);
+  a.vede('c', 'saluti'); a.vede('c', 'saluti');
+  assert.equal(a.viste('c', 'saluti'), 2, 'chi osserva dice quante volte si sarebbe fatto avanti');
+  assert.match(BOT, /viste: a\.viste\(login, area\)/);
+  assert.match(APP, /permessi = \{ \.\.\.prima, \[el\.dataset\.area\]: el\.value \}/, 'cambiare una finestra non spegne le altre');
+});
+
 test('il saluto al cursore: solo a chi lo aveva, una volta, e fermo per chi non vuole movimento', () => {
   const f = APP.slice(APP.indexOf('function addioCursoreHtml()'), APP.indexOf('async function caricaSpontanee()'));
   assert.match(f, /typeof stato\?\.streamer\?\.settings\?\.spontaneita !== 'number'\) return ''/);
@@ -137,7 +151,7 @@ test('il saluto al cursore: solo a chi lo aveva, una volta, e fermo per chi non 
 
 test('il freno dei momenti seri: si sceglie, si salva, e ferma tutto quello che parte da solo', () => {
   assert.match(APP, /momentoSerio: \[0, 5, 15, 30\]\.includes\(s\.momentoSerio\) \? s\.momentoSerio : 15,/, 'stesso valore di base del codice');
-  assert.match(APP, /momentoSerio: Number\(document\.getElementById\('sel-serio'\)\.value\),/);
+  assert.match(APP, /regolaDiCasa\('sel-serio', \(el\) => \(\{ momentoSerio: Number\(el\.value\) \}\)\);/);
   assert.match(SRV, /out\.momentoSerio = normPausa\(b\.momentoSerio\);/);
   const giro = BOT.slice(BOT.indexOf('if (Date.now() < prox) continue;'), BOT.indexOf('giroGiochi.scatta(login'));
   assert.match(giro, /this\._momenti\.serio\(login, \{ pausaMin: normPausa\(/, 'anche i giochi automatici aspettano');

@@ -20,37 +20,21 @@ export default {
 
     // ------------------------------------------------------------ PERSONALITÀ
     { h2: 'Personalità', scheda: 'personalita', p: [
-      'Decide come parla il bot: il tono, il carattere, quanto interviene da solo, cosa dice da solo e le regole che rispetta sempre. Ci sono tre carte: «Personalità», «Le frasi del bot» e «Linee guida».',
+      'Decide come parla il bot: il tono, il carattere, quanto interviene da solo, cosa dice da solo e le regole che rispetta sempre. La prima carta è «Cosa fa da solo», poi vengono «Personalità», «Le frasi del bot», «Il bot agisce» e «Linee guida».',
     ] },
 
-    { h3: 'Personalità' },
+    { h3: 'Cosa fa da solo' },
     { p: [
-      'Tutti i controlli di questa carta si salvano insieme con «Salva», in fondo. Compare «Personalità salvata ✓» e il nuovo stile vale da subito. Senza «Salva» non cambia niente.',
-      'I valori di base sono quelli con cui parte un canale nuovo.',
+      'È la casa del bot, la prima carta della scheda. Ogni finestra è una cosa che può fare senza che nessuno lo chiami: accesa se la fa da solo, con gli occhi dietro la tenda se per ora osserva, chiusa se hai scelto «Mai». L\'insegna sotto al tetto dice quante ne fa.',
+      'Alla porta ci sono le regole di casa, che valgono per tutte le finestre. Qui ogni scelta si salva appena la cambi: non c\'è un tasto «Salva».',
     ] },
     { tabella: [
       ['Controllo', 'Di base', 'Limiti', 'Cosa fa'],
-      ['«Tono»', '«Scherzoso»', '«Scherzoso», «Amichevole», «Serio»', 'La forma delle frasi: battute e ironia, caloroso e tranquillo, oppure sobrio e diretto.'],
-      ['«Carattere»', 'vuoto', '300 caratteri', 'Com\'è fatto il bot, con parole tue: «tagliente e sarcastica, ma mai cattiva». Descrivi com\'è, non cosa deve fare. Vale ovunque parli, prima di ogni regola.'],
-      ['«Come parla di sé»', '«Non lo dice»', '«Non lo dice», «Femminile», «Maschile»', 'Il genere con cui parla di sé: «sono apparsa» o «sono apparso». Con «Non lo dice» gira la frase per non doverlo dire.'],
-      ['«Cosa fa da solo»', '«Osserva, poi chiede»', '«Fa da solo», «Osserva, poi chiede», «Mai»', 'Cinque permessi separati: rispondere alle domande che sa, salutare e rispondere a chi dice come sta, dire la sua nei discorsi, ricordare i tuoi link, dire una battuta.'],
-      ['«Quando qualcuno dice una cosa seria»', '«Sta zitto per 15 minuti»', '«Continua come sempre», 5, 15 o 30 minuti', 'Davanti a un lutto, un problema di salute o uno sfogo sospende battute, promemoria e giochi automatici. A chi lo chiama risponde lo stesso, col tono serio.'],
-      ['«Rispondi quando mi nominano in chat»', 'acceso', '', 'Risponde a chi lo chiama.'],
-      ['«Solo mentre sono in diretta»', 'spento', '', 'Con la spunta parla di sua iniziativa solo a diretta accesa.'],
-      ['«Adatta la personalità al mio canale (in automatico)»', 'acceso', '', 'Il bot impara come parli dalla tua voce in diretta e dai tuoi messaggi in chat. Spento, lo stile lo decidi solo tu, col tono e con le tue frasi.'],
-      ['«Risposte intelligenti (IA locale auto-addestrata)»', 'acceso', '', 'Scrive le risposte con parole sue e capisce le domande anche scritte in un altro modo.'],
-      ['«Accesso a internet»', 'acceso', '', 'Quando non sa una cosa, può cercarla online.'],
-      ['«Le tue frasi / battute (una per riga)»', 'vuoto', '50 frasi da 200 caratteri', 'Esempi del tuo modo di scrivere, per suonare come te.'],
-    ] },
-
-    { p: [
-      '<strong>Chiamarlo per nome.</strong> Con «Rispondi quando mi nominano in chat» acceso, il bot risponde a chi lo chiama: «bot» detto come si chiama qualcuno («ciao bot», «bot, a che punto siamo?»), la risposta a una riga che ha scritto lui, o il suo account con la @ se ne ha uno suo. Chi parla di bot («quanti bot ci sono qui») non lo sta chiamando, e il bot non risponde. La stessa persona lo può richiamare dopo 10 secondi. Non risponde mai agli altri bot noti: Nightbot, StreamElements, Moobot, Streamlabs, Fossabot e Wizebot. Da spento, chi lo nomina non riceve risposta.',
-      '<strong>Chi parla a te, e chi parla a un altro.</strong> Chi scrive il nome del tuo canale, o risponde a una riga che hai scritto tu, parla a te: il bot gli dice i fatti che sa (il gioco, da quanto sei in diretta, i link, quello che c\'è nella «Conoscenza») e ricambia un saluto, ma non chiacchiera al posto tuo. Chi risponde a un altro spettatore, o lo chiama con la @, parla a lui: il bot non si mette in mezzo. Il gioco e la durata della diretta li dice a chi li chiede davvero, non a chi scrive «da quanto tempo non ci vediamo». Quando non ha una risposta vera tace: un «eccomi» lo dice solo a chi lo chiama e basta.',
     ] },
 
     { p: [
       '<strong>I permessi.</strong> All\'inizio il bot osserva: conta le volte in cui si sarebbe fatto avanti, e non dice niente. Quando ne ha viste abbastanza, dieci in una settimana o venticinque in tre giorni, ti chiede il permesso nella scheda «Stato», una cosa alla volta e al più una ogni settimana. Con «Sì, fallo» comincia. Con «Non ancora» ne riparla fra un mese. Con «No» non te lo chiede più. Puoi cambiare idea quando vuoi dai menù di «Cosa fa da solo».',
-      '<strong>Quanto spesso.</strong> Non c\'è una percentuale da scegliere. Il bot lo impara dalla tua chat, permesso per permesso: se dopo una sua riga ridono o gli rispondono si fa avanti di più, se nessuno dice niente un po\' meno, se gli dicono «zitto» molto meno. Sotto ogni permesso acceso leggi quante righe vostre aspetta fra una sua e l\'altra, da 2 a 50. «Un po\' meno» e «Un po\' di più» lo correggono.',
+      '<strong>Quanto spesso.</strong> Non c\'è una percentuale da scegliere. Il bot lo impara dalla tua chat, permesso per permesso: se dopo una sua riga ridono o gli rispondono si fa avanti di più, se nessuno dice niente un po\' meno, se gli dicono «zitto» molto meno. Sotto ogni permesso acceso leggi quante righe vostre aspetta fra una sua e l\'altra, da 2 a 50. «Un po\' meno» e «Un po\' di più» lo correggono, e le tacche fra i due tasti dicono a che punto è.',
       'Se tu o un moderatore gli scrivete «bot zitto», per mezz\'ora non dice niente di sua iniziativa.',
       'Un canale nuovo parte dalla media di quello che il bot ha imparato negli altri. Fra i canali passa solo quel numero: messaggi, nomi, fatti e permessi restano nel tuo.',
       '<strong>Se ne vale la pena.</strong> Anche col permesso non risponde a tutto. Pesa quanto serve la risposta, quanto rischia di sbagliare e da quanto non parla. Sulle chiacchiere fra spettatori non risponde. In «Perché ha risposto o taciuto» vedi le ultime scelte.',
@@ -89,9 +73,34 @@ export default {
     ] },
 
     { p: [
-      '<strong>Cosa ha detto da solo.</strong> A metà della carta c\'è l\'elenco delle ultime volte che il bot ha parlato senza che nessuno lo chiamasse, con l\'ora, il motivo e il testo. Qui vedi se la dose è giusta senza stare in chat a guardare.',
+      '<strong>Cosa ha detto da solo.</strong> Sotto la casa c\'è l\'elenco delle ultime volte che il bot ha parlato senza che nessuno lo chiamasse, con l\'ora, il motivo e il testo. Qui vedi se la dose è giusta senza stare in chat a guardare.',
       'I motivi sono «risposta a una domanda rimasta sola», «sull\'onda della chat», «rilancio a chat ferma», «una cosa sua», «battuta» e «promemoria dei link». Dai giochi arrivano anche «manche» e «boss arrivato da solo».',
       'L\'elenco tiene le ultime 30 righe, anche dopo un riavvio del bot, e si aggiorna quando riapri la scheda. «Svuota questi due elenchi» lo cancella insieme a «Perché ha risposto o taciuto». Se è vuoto leggi «Niente, finora: non ha ancora parlato di sua iniziativa.».',
+    ] },
+
+    { h3: 'Personalità' },
+    { p: [
+      'Tutti i controlli di questa carta si salvano insieme con «Salva», in fondo. Compare «Personalità salvata ✓» e il nuovo stile vale da subito. Senza «Salva» non cambia niente.',
+      'I valori di base sono quelli con cui parte un canale nuovo.',
+    ] },
+    { tabella: [
+      ['Controllo', 'Di base', 'Limiti', 'Cosa fa'],
+      ['«Tono»', '«Scherzoso»', '«Scherzoso», «Amichevole», «Serio»', 'La forma delle frasi: battute e ironia, caloroso e tranquillo, oppure sobrio e diretto.'],
+      ['«Carattere»', 'vuoto', '300 caratteri', 'Com\'è fatto il bot, con parole tue: «tagliente e sarcastica, ma mai cattiva». Descrivi com\'è, non cosa deve fare. Vale ovunque parli, prima di ogni regola.'],
+      ['«Come parla di sé»', '«Non lo dice»', '«Non lo dice», «Femminile», «Maschile»', 'Il genere con cui parla di sé: «sono apparsa» o «sono apparso». Con «Non lo dice» gira la frase per non doverlo dire.'],
+      ['«Cosa fa da solo»', '«Osserva, poi chiede»', '«Fa da solo», «Osserva, poi chiede», «Mai»', 'Cinque permessi separati: rispondere alle domande che sa, salutare e rispondere a chi dice come sta, dire la sua nei discorsi, ricordare i tuoi link, dire una battuta.'],
+      ['«Quando qualcuno dice una cosa seria»', '«Sta zitto per 15 minuti»', '«Continua come sempre», 5, 15 o 30 minuti', 'Davanti a un lutto, un problema di salute o uno sfogo sospende battute, promemoria e giochi automatici. A chi lo chiama risponde lo stesso, col tono serio.'],
+      ['«Rispondi quando mi nominano in chat»', 'acceso', '', 'Risponde a chi lo chiama.'],
+      ['«Solo mentre sono in diretta»', 'spento', '', 'Con la spunta parla di sua iniziativa solo a diretta accesa.'],
+      ['«Adatta la personalità al mio canale (in automatico)»', 'acceso', '', 'Il bot impara come parli dalla tua voce in diretta e dai tuoi messaggi in chat. Spento, lo stile lo decidi solo tu, col tono e con le tue frasi.'],
+      ['«Risposte intelligenti (IA locale auto-addestrata)»', 'acceso', '', 'Scrive le risposte con parole sue e capisce le domande anche scritte in un altro modo.'],
+      ['«Accesso a internet»', 'acceso', '', 'Quando non sa una cosa, può cercarla online.'],
+      ['«Le tue frasi / battute (una per riga)»', 'vuoto', '50 frasi da 200 caratteri', 'Esempi del tuo modo di scrivere, per suonare come te.'],
+    ] },
+
+    { p: [
+      '<strong>Chiamarlo per nome.</strong> Con «Rispondi quando mi nominano in chat» acceso, il bot risponde a chi lo chiama: «bot» detto come si chiama qualcuno («ciao bot», «bot, a che punto siamo?»), la risposta a una riga che ha scritto lui, o il suo account con la @ se ne ha uno suo. Chi parla di bot («quanti bot ci sono qui») non lo sta chiamando, e il bot non risponde. La stessa persona lo può richiamare dopo 10 secondi. Non risponde mai agli altri bot noti: Nightbot, StreamElements, Moobot, Streamlabs, Fossabot e Wizebot. Da spento, chi lo nomina non riceve risposta.',
+      '<strong>Chi parla a te, e chi parla a un altro.</strong> Chi scrive il nome del tuo canale, o risponde a una riga che hai scritto tu, parla a te: il bot gli dice i fatti che sa (il gioco, da quanto sei in diretta, i link, quello che c\'è nella «Conoscenza») e ricambia un saluto, ma non chiacchiera al posto tuo. Chi risponde a un altro spettatore, o lo chiama con la @, parla a lui: il bot non si mette in mezzo. Il gioco e la durata della diretta li dice a chi li chiede davvero, non a chi scrive «da quanto tempo non ci vediamo». Quando non ha una risposta vera tace: un «eccomi» lo dice solo a chi lo chiama e basta.',
     ] },
 
     { p: [
@@ -325,7 +334,7 @@ export default {
   ],
   faq: [
     { d: 'Il bot ringrazia in italiano anche se la mia chat è in inglese.', r: 'Le frasi del bot seguono la lingua della chat del canale: la scegli nella scheda Account, «Preferenze del canale». Se non l\'hai scelta vale quella del canale su Twitch. Il cambio vale dalla frase dopo.' },
-    { d: 'Il bot parla troppo in chat. Cosa abbasso?', r: 'Nella scheda «Personalità», sotto «Cosa fa da solo», premi «Un po\' meno» sul permesso che ti dà fastidio, oppure mettilo su «Mai». Per fermarlo subito scrivi «bot zitto» in chat: tace per mezz\'ora. In «Cosa ha detto da solo» vedi cosa ha detto e perché. Se vuoi che di sua iniziativa parli solo mentre sei live, spunta «Solo mentre sono in diretta».' },
+    { d: 'Il bot parla troppo in chat. Cosa abbasso?', r: 'Nella scheda «Personalità», carta «Cosa fa da solo», premi «Un po\' meno» sul permesso che ti dà fastidio, oppure mettilo su «Mai». Per fermarlo subito scrivi «bot zitto» in chat: tace per mezz\'ora. In «Cosa ha detto da solo» vedi cosa ha detto e perché. Se vuoi che di sua iniziativa parli solo mentre sei live, spunta «Solo mentre sono in diretta».' },
     { d: 'Lo nomino e non risponde.', r: 'Controlla che il bot sia acceso nella scheda «Stato» e che «Rispondi quando mi nominano in chat» sia spuntato. Conta come chiamata «bot» detto come si chiama qualcuno, la risposta a una sua riga o il suo account con la @; il nome del canale è una chiamata a te, e lì il bot dice solo i fatti. La stessa persona lo può richiamare dopo 10 secondi. Con «Risposte intelligenti» spento risponde solo se una voce della «Conoscenza» corrisponde alla domanda.' },
     { d: 'Il promemoria dei social non parte mai.', r: 'Parte solo in diretta, quando la chat sta parlando, al più ogni 45 minuti. Servono il permesso «Ricordare i tuoi link, in diretta» su «Fa da solo» e la pagina link accesa.' },
     { d: 'Ha detto una cosa sbagliata su di me. Dove la correggo?', r: 'Cercala in «Cosa sa il bot», nella scheda «Conoscenza». Se è «tua» o l\'ha aggiunta lui, premi «Elimina» e riscrivila giusta. Se è «dal sito», correggi il profilo su andryxify.it e premi «Ri-leggi il mio profilo andryxify.it». Se è «dalla tua pagina link», cambiala sulla pagina. Se sta in «La tua scheda», correggi il campo e premi «Salva la scheda».' },

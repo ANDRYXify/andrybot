@@ -420,7 +420,7 @@ export const GUIDE_IT = [
   {
     slug: 'diretta-dal-sito',
     schede: ['studio'],
-    titolo: 'In diretta dal sito, senza OBS: lo Studio di SocialBot (pre-alpha)',
+    titolo: 'In diretta dal sito, senza OBS: lo Studio SocialBot (pre-alpha)',
     h1: 'In diretta dal sito, senza OBS: lo Studio di SocialBot',
     desc: 'Lo Studio per andare in diretta da SocialBot su Twitch, Kick e YouTube insieme: cosa fa il tuo pc, cosa fa il server, a che punto è la pre-alpha e cosa arriva dopo.',
     aggiornata: '2026-12-23',

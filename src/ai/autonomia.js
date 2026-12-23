@@ -88,6 +88,7 @@ export class Autonomia {
     v.n++;
     c.finta = ora;
   }
+  viste(channel, area) { return this._di(channel).viste[area]?.n || 0; }
   ultimaFinta(channel) { return this._di(channel).finta; }
 
   // Ha parlato senza che lo chiamassero: da adesso si guarda come la prendono.

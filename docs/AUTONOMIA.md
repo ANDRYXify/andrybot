@@ -50,6 +50,19 @@ fatti e permessi non escono dal canale.
 quelle che gli interruttori di prima tenevano spente, e la fiducia parte dal valore
 del cursore; a zero sono tutte su «mai», perché quel silenzio era una scelta.
 
+### La casa
+
+I permessi stavano in mezzo a «Personalità», uguali a ogni altro campo, e non si
+notavano. Ora hanno una carta loro, la prima della scheda, disegnata come una casa
+(`cartaDaSolo`): cinque finestre e la porta. Lo stato si vede dalla finestra prima
+di leggere il menù (accesa, occhi dietro la tenda, persiane chiuse), e alla porta
+stanno le due regole che valgono per tutte: i momenti seri e «solo in diretta».
+
+- Ogni scelta si salva da sola: nella carta non c'è un «Salva».
+- Le sette tacche dicono a che punto è la fiducia fra i due estremi del conto (2 e
+  50 righe). All'estremo il tasto si spegne, perché premerlo non farebbe niente.
+- Chi osserva dice quante volte si sarebbe fatto avanti (`viste`).
+
 ## Quando parla da solo: momenti, non dadi
 
 Un dado su un timer parla «a caso» per costruzione: l'occasione non c'entra
