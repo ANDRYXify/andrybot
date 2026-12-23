@@ -61,6 +61,12 @@ async function api(percorso, opzioni = {}) {
   return p;
 }
 let _nonSpostare = false;
+const APP_PC = window.socialbotApp || null;
+async function viaDiretta(percorso, opzioni = {}) {
+  if (!APP_PC?.diretto() || !/^\/api\/diretta\/(avvio|pacchi|riserva|stato|fine)\b/.test(percorso)) return fetch(percorso, opzioni);
+  const { stato: status, dati } = await APP_PC.diretta(percorso, opzioni.body ?? null);
+  return { ok: status < 400, status, json: async () => dati };
+}
 async function apiServer(percorso, opzioni = {}) {
   const opts = { headers: {}, ...opzioni };
 
@@ -69,7 +75,7 @@ async function apiServer(percorso, opzioni = {}) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(opts.body);
   }
-  const res = await fetch(percorso, opts);
+  const res = await viaDiretta(percorso, opts);
   let dati = null;
   try { dati = await res.json(); } catch {  }
   if (res.status === 401 && typeof dati?.vai === 'string' && /^\/(ingresso|seconda-prova)$/.test(dati.vai) && !_nonSpostare) { location.href = dati.vai; }
@@ -1579,6 +1585,11 @@ function apiDemo(percorso, opzioni = {}) {
   if (via === '/api/streamer/effetti/lancio') return Promise.resolve(_demoLancio(opzioni.body || {}));
   if (metodo === 'GET' && via === '/api/streamer/libreria') return Promise.resolve(_demoLibreria(percorso));
   if (via.startsWith('/api/streamer/effetti-eventi')) return Promise.resolve(_demoEventi(via, metodo, opzioni.body || {}));
+  if (via.startsWith('/api/app')) {
+    if (via === '/api/app/iscrizione') _demoScritture.app = { ...opzioni.body, quando: Date.now() };
+    if (via === '/api/app/esci') _demoScritture.app = null;
+    return Promise.resolve({ aperta: true, iscritto: _demoScritture.app || null, scarichi: [], dispositivi: [], daRaccontare: null });
+  }
   if (via === '/api/studio-scene') {
     const v = _demoScritture.studioVer || 0;
     if (metodo !== 'PUT') return Promise.resolve({ doc: _demoScritture.studioScene || null, versione: v });
@@ -5202,7 +5213,7 @@ const DESC = {
   negozio: ['Cosa si compra con le monete del canale, chi lo compra, cosa c’è da consegnare, e la pagina del negozio.', 'What can be bought with channel coins, who buys it, what there is to deliver, and the shop page.', 'Qué se compra con las monedas del canal, quién lo compra, qué hay que entregar, y la página de la tienda.'],
   effetti: ['Effetti, suoni, GIF e video da lanciare in chat o in overlay — con libreria condivisa.', 'Effects, sounds, GIFs and videos to trigger in chat or overlay — with a shared library.', 'Efectos, sonidos, GIF y vídeos para lanzar en el chat o en el overlay — con biblioteca compartida.'],
   regia: ['Gestisci la diretta dal bot: titolo, categoria, tag, clip, marker, pubblicità e raid.', 'Run your stream from the bot: title, category, tags, clips, markers, ads and raids.', 'Gestiona el directo desde el bot: título, categoría, etiquetas, clips, marcadores, anuncios y raids.'],
-  studio: ['In diretta dal sito, senza OBS: scene, anteprima e programma, in orizzontale e in verticale. In beta.', 'Live from the site, without OBS: scenes, preview and program, horizontal and vertical. In beta.', 'En directo desde el sitio, sin OBS: escenas, vista previa y programa, en horizontal y en vertical. En beta.'],
+  studio: ['In diretta dal sito, senza OBS: scene, anteprima e programma, in orizzontale e in verticale. In pre-alpha.', 'Live from the site, without OBS: scenes, preview and program, horizontal and vertical. In pre-alpha.', 'En directo desde el sitio, sin OBS: escenas, vista previa y programa, en horizontal y en vertical. En pre-alpha.'],
   clip: ['Clip automatiche nei momenti di hype.', 'Automatic clips in the hype moments.', 'Clips automáticos en los momentos de hype.'],
   ascolto: ['Comanda il bot a voce mentre streammi.', 'Control the bot by voice while you stream.', 'Controla el bot por voz mientras haces directo.'],
   dcavvisi: ['In quali canali del tuo server arrivano gli avvisi, di chi e con che parole.', 'Which channels of your server get the alerts, whose, and in what words.', 'En qué canales de tu servidor llegan los avisos, de quién y con qué palabras.'],
@@ -5427,7 +5438,7 @@ const GUIDE = {
     come: [['Il livello di verifica è il filtro contro chi entra, spamma e sparisce: «email + cinque minuti» ferma quasi tutto.', 'The verification level is the filter against people who join, spam and vanish: «email + five minutes» stops nearly all of it.', 'El nivel de verificación es el filtro contra quien entra, spamea y desaparece: «correo + cinco minutos» para casi todo.', '#dce-verifica'], ['Scrivi la prima schermata: una riga tua e fino a cinque canali con un tasto per ognuno.', 'Write the first screen: one line of your own and up to five channels with a button each.', 'Escribe la primera pantalla: una línea tuya y hasta cinco canales con un botón para cada uno.', '#dce-benvenuto'], ['Aggiungi le domande: ogni risposta apre dei canali e dà un ruolo. I canali si scelgono per nome, anche quelli che la traccia deve ancora creare.', 'Add the questions: every answer opens channels and hands out a role. Channels are picked by name, including the ones the track has yet to create.', 'Añade las preguntas: cada respuesta abre canales y da un rol. Los canales se eligen por nombre, incluidos los que la plantilla aún tiene que crear.', '#dce-porta'], ['«Fammi vedere cosa faresti» e poi «Costruisci»: la porta parte insieme ai canali, in un giro solo.', '«Show me what you would do» and then «Build it»: the door goes out together with the channels, in one go.', '«Enséñame qué harías» y luego «Constrúyelo»: la puerta sale junto con los canales, de una sola vez.', '#dce-vedi']] },
   dcfiltro: { serve: ['Decidere cosa sul tuo server non si scrive: le tue parole, le liste che Discord tiene aggiornate da sé, lo spam e le raffiche di menzioni. Lo ferma Discord prima che il messaggio esista, non un bot che lo legge dopo.', 'Decide what does not get written on your server: your own words, the lists Discord keeps updated by itself, spam and mention raids. Discord stops it before the message exists, not a bot reading it afterwards.', 'Decidir qué no se escribe en tu servidor: tus palabras, las listas que Discord mantiene solo, el spam y las ráfagas de menciones. Lo para Discord antes de que el mensaje exista, no un bot que lo lee después.'],
     come: [['Le tue liste stanno in «Parole da non scrivere», una per ogni cosa che vuoi fermare. Si scrive anche a pezzi: «insult*» prende tutto quello che comincia così.', 'Your own lists live in «Words that do not get written», one per thing you want stopped. Partial words work too: «insult*» catches everything starting like that.', 'Tus listas están en «Palabras que no se escriben», una por cada cosa que quieras parar. También a trozos: «insult*» coge todo lo que empiece así.', '#dcf-parole'], ['Le liste già pronte le aggiorna Discord in tutte le lingue: tu scegli quali accendere.', 'The ready-made lists are updated by Discord in every language: you choose which to switch on.', 'Las listas ya hechas las actualiza Discord en todos los idiomas: tú eliges cuáles encender.', '#dcf-liste'], ['Per ogni regola decidi cosa succede quando scatta, e chi e dove non tocca: passano i ruoli che spunti in «Questi ruoli passano». Con le regole di base ci sono già quelli dello staff della traccia.', 'For each rule you decide what happens when it fires, and who and where it leaves alone: the roles you tick in «These roles get through» get through. With the basic rules the track’s staff roles are already there.', 'Para cada regla decides qué pasa cuando salta, y a quién y dónde no toca: pasan los roles que marques en «Estos roles pasan». Con las reglas básicas ya están los del staff de la plantilla.', '#dcf-menzioni'], ['«Fammi vedere cosa faresti» e poi «Costruisci»: il filtro parte insieme ai canali, in un giro solo.', '«Show me what you would do» and then «Build it»: the filter goes out together with the channels, in one go.', '«Enséñame qué harías» y luego «Constrúyelo»: el filtro sale junto con los canales, de una sola vez.', '#dcf-vedi']] },
-  studio: { serve: ['Andare in diretta dal sito, senza OBS, con uno studio fatto come OBS: scene, fonti, mixer, transizioni, anteprima e programma. In orizzontale, in verticale o in tutti e due insieme. È una beta aperta: il video lo fa il tuo dispositivo, il server lo passa a Twitch, Kick, YouTube o a un server tuo.', 'Going live from the site, without OBS, with a studio built like OBS: scenes, sources, mixer, transitions, preview and program. Horizontal, vertical or both at once. It is an open beta: your device makes the video, the server passes it on to Twitch, Kick, YouTube or your own server.', 'Emitir en directo desde el sitio, sin OBS, con un estudio hecho como OBS: escenas, fuentes, mezclador, transiciones, vista previa y programa. En horizontal, en vertical o en los dos a la vez. Es una beta abierta: tu dispositivo hace el vídeo, el servidor lo pasa a Twitch, Kick, YouTube o a un servidor tuyo.'],
+  studio: { serve: ['Andare in diretta dal sito, senza OBS, con uno studio fatto come OBS: scene, fonti, mixer, transizioni, anteprima e programma. In orizzontale, in verticale o in tutti e due insieme. È una pre-alpha, può bloccarsi: il video lo fa il tuo dispositivo, il server lo passa a Twitch, Kick, YouTube o a un server tuo.', 'Going live from the site, without OBS, with a studio built like OBS: scenes, sources, mixer, transitions, preview and program. Horizontal, vertical or both at once. It is a pre-alpha, it can freeze: your device makes the video, the server passes it on to Twitch, Kick, YouTube or your own server.', 'Emitir en directo desde el sitio, sin OBS, con un estudio hecho como OBS: escenas, fuentes, mezclador, transiciones, vista previa y programa. En horizontal, en vertical o en los dos a la vez. Es una pre-alpha, puede congelarse: tu dispositivo hace el vídeo, el servidor lo pasa a Twitch, Kick, YouTube o a un servidor tuyo.'],
     come: [['Premi «Voglio provarlo» ed entri subito. Serve un browser aggiornato: Chrome o Edge su computer, Chrome su Android.', 'Press «I want to try it» and you are in right away. It needs an up-to-date browser: Chrome or Edge on a computer, Chrome on Android.', 'Pulsa «Quiero probarlo» y entras enseguida. Necesita un navegador actualizado: Chrome o Edge en el ordenador, Chrome en Android.', '#studio-beta-riga'], ['Componi le scene come in OBS: a sinistra le scene, accanto le fonti (webcam, schermo, immagini e GIF, video, testo, overlay). Ogni scena sceglie quale dei tuoi overlay usare, dal pannello Fonti. Trascina e ridimensiona sulla tela; le frecce spostano di un punto, con Maiuscole di dieci.', 'Build your scenes as in OBS: scenes on the left, sources next to them (webcam, screen, images and GIFs, video, text, overlay). Every scene picks which of your overlays to use, from the Sources dock. Drag and resize on the canvas; the arrow keys move by one point, with Shift by ten.', 'Compón las escenas como en OBS: a la izquierda las escenas, al lado las fuentes (webcam, pantalla, imágenes y GIF, vídeo, texto, overlay). Cada escena elige cuál de tus overlays usar, desde el panel Fuentes. Arrastra y cambia el tamaño en el lienzo; las flechas mueven un punto, con Mayúsculas diez.', ''], ['«Modalità studio» apre anteprima e programma affiancati: prepari la scena dopo senza che il pubblico la veda, e «Transizione» la manda in onda con un taglio o una dissolvenza.', '«Studio mode» opens preview and program side by side: you prepare the next scene without the audience seeing it, and «Transition» puts it on air with a cut or a fade.', '«Modo estudio» abre vista previa y programa lado a lado: preparas la escena siguiente sin que el público la vea, y «Transición» la pone en el aire con un corte o un fundido.', ''], ['In «Impostazioni» scegli i formati: orizzontale, verticale o tutti e due. Con tutti e due partono due dirette vere, e ogni fonte ha una posizione per formato. Poi scegli dove va la diretta: Twitch e Kick sono già pronti se li hai collegati, YouTube, TikTok o un server tuo si aggiungono con la chiave di trasmissione, che resta cifrata.', 'In «Settings» pick the formats: horizontal, vertical or both. With both, two real streams start, and every source has a position per format. Then choose where the stream goes: Twitch and Kick are ready if you connected them, YouTube, TikTok or your own server are added with the stream key, which stays encrypted.', 'En «Ajustes» eliges los formatos: horizontal, vertical o los dos. Con los dos salen dos directos de verdad, y cada fuente tiene una posición por formato. Luego eliges adónde va el directo: Twitch y Kick ya están listos si los conectaste, YouTube, TikTok o un servidor tuyo se añaden con la clave de emisión, que queda cifrada.', ''], ['Sul telefono si apre la regia, a schermo intero e fatta per il pollice: scegli cosa fai (in giro, in camera, mani al lavoro, musica) e prepara scene, fotocamera e audio. Scorri il dito sulla tela per cambiare scena, due tocchi girano la fotocamera, e la diretta si chiude tenendo premuto.', 'On a phone the controls open full screen, built for the thumb: choose what you do (out and about, on camera, hands at work, music) and it sets up scenes, camera and audio. Swipe on the canvas to switch scenes, double tap flips the camera, and you end the stream by holding the button.', 'En el teléfono se abre el control a pantalla completa, hecho para el pulgar: eliges qué haces (de paseo, en cámara, manos a la obra, música) y prepara escenas, cámara y audio. Desliza el dedo sobre el lienzo para cambiar de escena, dos toques giran la cámara, y el directo se cierra manteniendo pulsado.', ''], ['In diretta dal telefono la chat si legge grande, e una voce può leggertela in cuffia; gli alert fanno vibrare. «Blocca i tocchi» evita i tocchi in tasca. Se cambi app va in onda la scritta di riserva, e al ritorno fotocamera e microfono ripartono da soli.', 'Streaming from the phone the chat reads big, and a voice can read it to you in your headphones; alerts make it vibrate. «Lock touches» avoids pocket taps. If you switch apps your fallback text goes on air, and when you are back camera and microphone restart by themselves.', 'En directo desde el teléfono el chat se lee grande, y una voz puede leértelo en los auriculares; las alertas hacen vibrar. «Bloquear toques» evita toques en el bolsillo. Si cambias de app sale tu texto de reserva, y al volver cámara y micrófono arrancan solos.', ''], ['La fotocamera: il tasto «1×» sulla tela ingrandisce a tocchi, con due dita fai lo zoom e sposti l’inquadratura, e il tasto della fotocamera apre il suo foglio: gira, specchia, scegli l’obiettivo, lo zoom e come sta l’immagine (Automatica, Riempi, Intera). Sul computer lo stesso è nelle Proprietà della fonte.', 'The camera: the «1×» button on the canvas zooms in steps, with two fingers you zoom and move the framing, and the camera button opens its sheet: flip, mirror, pick the lens, the zoom and how the picture sits (Automatic, Fill, Whole). On a computer the same is in the source’s Properties.', 'La cámara: el botón «1×» sobre el lienzo amplía a toques, con dos dedos haces zoom y mueves el encuadre, y el botón de la cámara abre su hoja: girar, espejo, elegir el objetivo, el zoom y cómo queda la imagen (Automático, Llenar, Entera). En el ordenador lo mismo está en las Propiedades de la fuente.', ''], ['Le scene si salvano da sole sul tuo account, cifrate. Immagini, GIF e video restano sul dispositivo: su un altro computer al loro posto c’è un riquadro col nome del file, e lo ricarichi una volta per tutte le scene che lo usano.', 'Scenes save by themselves to your account, encrypted. Images, GIFs and videos stay on the device: on another computer a box with the file name stands in their place, and you load it once for every scene that uses it.', 'Las escenas se guardan solas en tu cuenta, cifradas. Imágenes, GIF y vídeos se quedan en el dispositivo: en otro ordenador en su lugar hay un recuadro con el nombre del archivo, y lo vuelves a cargar una vez para todas las escenas que lo usan.', ''], ['Scrivi la frase della tua immagine di riserva e quanti minuti aspettare: se la rete rallenta resta la tua voce su quell’immagine, se cade va in onda lei, e se non torni la diretta si chiude da sola.', 'Write the line for your backup image and how many minutes to wait: if the network slows down your voice stays over that image, if it drops the image goes on air, and if you do not come back the stream ends by itself.', 'Escribe la frase de tu imagen de reserva y cuántos minutos esperar: si la red va lenta queda tu voz sobre esa imagen, si cae sale ella, y si no vuelves el directo se cierra solo.', ''], ['Con OSify acceso, i suoi canali audio (gioco, voce, musica) compaiono da soli: «Usa i canali di OSify» li mette ognuno al suo posto nel mixer.', 'With OSify running, its audio channels (game, voice, music) show up by themselves: «Use the OSify channels» puts each one in its place in the mixer.', 'Con OSify encendido, sus canales de audio (juego, voz, música) aparecen solos: «Usar los canales de OSify» pone cada uno en su sitio en el mezclador.', '']] },
   alert: { serve: ['Comporre quello che si vede sulla diretta — alert, chat a schermo, obiettivi, contatori — e prendere il link da mettere in OBS.', 'Compose what shows on your stream — alerts, on-screen chat, goals, counters — and get the link to put in OBS.', 'Componer lo que se ve en el directo — alertas, chat en pantalla, objetivos, contadores — y coger el enlace para poner en OBS.'],
     come: [['Nei «Livelli», a sinistra, c\'è tutto quello che può comparire: l\'occhio lo toglie da questo overlay.', 'In «Layers», on the left, there is everything that can show up: the eye takes it out of this overlay.', 'En «Capas», a la izquierda, está todo lo que puede aparecer: el ojo lo quita de este overlay.', '#ovl-livelli'], ['Sulla tela trascini ogni cosa dove la vuoi: si aggancia da sola ai bordi e agli altri, le frecce la spostano al pixel.', 'On the canvas you drag everything where you want it: it snaps to the edges and to the others, the arrows move it pixel by pixel.', 'En el lienzo arrastras cada cosa donde la quieras: se ajusta sola a los bordes y a las demás, las flechas la mueven píxel a píxel.', '#ovl-preview'], ['Clicca un elemento sulla tela: a destra si apre «Proprietà», e lì si veste — colori, carattere, forma, dimensione, rotazione.', 'Click an element on the canvas: «Properties» opens on the right, and there it gets dressed — colors, font, shape, size, rotation.', 'Haz clic en un elemento del lienzo: a la derecha se abre «Propiedades», y ahí se viste — colores, fuente, forma, tamaño, rotación.', '#ovl-tela'], ['Copia il link qui sopra e mettilo in OBS come sorgente Browser, 1920×1080. Ogni overlay ha il suo.', 'Copy the link above and put it in OBS as a Browser source, 1920×1080. Each overlay has its own.', 'Copia el enlace de arriba y ponlo en OBS como fuente Navegador, 1920×1080. Cada overlay tiene el suyo.', '#inp-overlay-url'], ['Per le sere diverse dalle altre c\'è l\'occasione: un\'aggiunta sopra l\'overlay che hai già. La accendi e compare, la spegni e torna tutto com\'era.', 'For the nights that are not like the others there is the occasion: an add-on over the overlay you already have. Turn it on and it shows up, turn it off and everything is back as it was.', 'Para las noches que no son como las demás está la ocasión: un añadido sobre el overlay que ya tienes. La enciendes y aparece, la apagas y todo vuelve como estaba.', '#ovl-occ-quale']] },
@@ -21602,7 +21613,7 @@ function disegnaCampana() {
   let b = document.getElementById('campana');
   if (!CAMPANA.d || !stato?.user) { b?.remove(); return; }
   if (!b) {
-    b = document.createElement('button'); b.type = 'button'; b.id = 'campana'; b.className = 'campana';
+    b = document.createElement('button'); b.type = 'button'; b.id = 'campana'; b.className = 'tema-toggle campana';
     b.setAttribute('aria-haspopup', 'dialog');
     b.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.200 15.800V10.300a6.200 6.200 0 0 0-12.400 0v5.500L4 18.300h16z"/><path d="M12 4V2.800"/><path d="M10 21.200q2 1.300 4 0"/></svg><span class="campana-conto" hidden></span>';
     b.addEventListener('click', apriNotifiche);
@@ -23950,22 +23961,32 @@ function _regiaEsiti(esiti) {
   return [...new Set(righe)].join(' ');
 }
 
+function prealphaHtml(targa = '') {
+  return `<p class="spazio-sopra">${targa}<strong>${L('La diretta da SocialBot può non funzionare.', 'Streaming from SocialBot may not work.', 'El directo desde SocialBot puede no funcionar.')}</strong> ${L('È ancora in prova: può bloccarsi o cadere. Se la serata è importante, vai in diretta con OBS e lascia questa per provare.', 'It is still being tested: it can freeze or drop. If the night matters, stream with OBS and keep this for testing.', 'Todavía está en pruebas: puede congelarse o caerse. Si la noche es importante, emite con OBS y deja esto para probar.')}</p>
+    <details><summary>${L('Per aggiustarla teniamo un diario tecnico. Cosa c’è dentro?', 'To fix it we keep a technical log. What is in it?', 'Para arreglarla llevamos un diario técnico. ¿Qué contiene?')}</summary>
+      <p>${L('Quando parte e quando finisce la diretta, la qualità scelta, quanti fotogrammi saltano, quando il segnale manca e per colpa di chi (linea, server, dispositivo), quale piattaforma si stacca e perché, il sistema, il browser e la scheda video.', 'When the stream starts and ends, the chosen quality, how many frames are skipped, when the signal goes missing and whose fault it is (line, server, device), which platform drops and why, your system, browser and graphics card.', 'Cuándo empieza y acaba el directo, la calidad elegida, cuántos fotogramas se pierden, cuándo falta la señal y por culpa de quién (línea, servidor, dispositivo), qué plataforma se cae y por qué, el sistema, el navegador y la tarjeta gráfica.')}</p>
+      <p>${L('Mai video, audio, chat, titoli, chiavi di trasmissione o indirizzi di rete. Si cancella da solo dopo tre mesi, e sta nello scarico dei tuoi dati.', 'Never video, audio, chat, titles, stream keys or network addresses. It deletes itself after three months, and it is included when you download your data.', 'Nunca vídeo, audio, chat, títulos, claves de emisión ni direcciones de red. Se borra solo a los tres meses, y está en la descarga de tus datos.')}</p></details>`;
+}
+
 function pannelloStudio() {
   if (stato?.studio && stato.studio.attivo === false) {
     return pannello('studio', `
       <div class="carta evidenziata">
-        <p><span class="badge viola">${stato.studio.betaAperta ? L('Beta aperta', 'Open beta', 'Beta abierta') : L('Beta in preparazione', 'Beta in preparation', 'Beta en preparación')}</span></p>
+        <p><span class="badge viola">${stato.studio.betaAperta ? 'Pre-alpha' : L('Pre-alpha, ora chiusa', 'Pre-alpha, closed right now', 'Pre-alpha, ahora cerrada')}</span></p>
         <h2>${_hIco(ICO.onda)}${L('In diretta dal sito, senza OBS', 'Live from the site, without OBS', 'En directo desde el sitio, sin OBS')}</h2>
-        <p>${L('Le scene dell’Overlay Studio, su Twitch, Kick e YouTube insieme. Il video lo comprime il tuo pc con la sua scheda video, il server lo passa soltanto alle piattaforme; se la rete traballa la diretta non cade, e resta in onda la tua voce con un’immagine scelta da te.', 'Your Overlay Studio scenes, on Twitch, Kick and YouTube at once. Your computer compresses the video with its graphics card and the server only passes it on to the platforms; if the network wobbles the stream stays up, with your voice and an image you chose.', 'Las escenas del Overlay Studio, en Twitch, Kick y YouTube a la vez. El vídeo lo comprime tu ordenador con su tarjeta gráfica y el servidor solo lo pasa a las plataformas; si la red falla el directo no se cae, y queda tu voz con una imagen elegida por ti.')}</p>
+        <p>${L('Le scene dell’Overlay Studio, su Twitch, Kick e YouTube insieme. Il video lo comprime il tuo pc con la sua scheda video, il server lo passa soltanto alle piattaforme.', 'Your Overlay Studio scenes, on Twitch, Kick and YouTube at once. Your computer compresses the video with its graphics card, the server only passes it on to the platforms.', 'Las escenas de tu Overlay Studio, en Twitch, Kick y YouTube a la vez. Tu ordenador comprime el vídeo con su tarjeta gráfica, el servidor solo lo pasa a las plataformas.')}</p>
         <p class="suggerimento">${stato.studio.betaAperta
-    ? L('È una beta: premi il tasto ed entri subito. Serve Chrome o Edge aggiornati su computer; se qualcosa non va, il resto di SocialBot funziona come sempre.', 'It is a beta: press the button and you are in right away. It needs an up-to-date Chrome or Edge on a computer; if something goes wrong, the rest of SocialBot works as always.', 'Es una beta: pulsa el botón y entras enseguida. Necesita Chrome o Edge actualizados en un ordenador; si algo falla, el resto de SocialBot funciona como siempre.')
-    : L('La beta in questo momento è chiusa: segnati e ti avvisiamo quando riapre. Il resto di SocialBot funziona come sempre.', 'The beta is closed right now: sign up and we will tell you when it reopens. The rest of SocialBot works as always.', 'La beta ahora está cerrada: apúntate y te avisaremos cuando reabra. El resto de SocialBot funciona como siempre.')}</p>
+    ? L('Premi il tasto ed entri subito. Serve Chrome o Edge aggiornati su computer; se qualcosa non va, il resto di SocialBot funziona come sempre.', 'Press the button and you are in right away. It needs an up-to-date Chrome or Edge on a computer; if something goes wrong, the rest of SocialBot works as always.', 'Pulsa el botón y entras enseguida. Necesita Chrome o Edge actualizados en un ordenador; si algo falla, el resto de SocialBot funciona como siempre.')
+    : L('In questo momento è chiuso: segnati e ti avvisiamo quando riapre. Il resto di SocialBot funziona come sempre.', 'It is closed right now: sign up and we will tell you when it reopens. The rest of SocialBot works as always.', 'Ahora está cerrado: apúntate y te avisaremos cuando reabra. El resto de SocialBot funciona como siempre.')}</p>
+        ${prealphaHtml()}
         <p class="spazio-sopra" id="studio-beta-riga"></p>
         <p class="suggerimento"><a href="/guide/diretta-dal-sito" target="_blank" rel="noopener">${L('Come sarà, per esteso', 'How it will work, in full', 'Cómo será, en detalle')}</a> · <a href="/guide/osify-sistema-per-lo-streaming" target="_blank" rel="noopener">${L('OSify, il sistema per lo streaming (pre-alpha)', 'OSify, the streaming operating system (pre-alpha)', 'OSify, el sistema para el streaming (pre-alpha)')}</a></p>
-      </div>`);
+      </div>
+      ${cartaAppHtml()}`);
   }
   return pannello('studio', `
     <div class="carta evidenziata" id="studio-permessi-banner" hidden></div>
+    <div class="carta" id="studio-prealpha">${prealphaHtml('<span class="badge giallo">Pre-alpha</span> ')}</div>
     <div class="carta studio-fuori" id="studio-fuori" hidden></div>
     <div class="carta studio-carta studio-largo" id="studio-carta" data-non-salva>
       <div class="studio-testa">
@@ -24204,7 +24225,8 @@ function pannelloStudio() {
       </div>
     </div>
     <input type="file" id="studio-file" accept="image/*,video/*" hidden>
-    <input type="file" id="studio-file-audio" accept="audio/*" hidden>`);
+    <input type="file" id="studio-file-audio" accept="audio/*" hidden>
+    ${cartaAppHtml()}`);
 }
 
 const STUDIO_QUAL = {
@@ -25966,7 +25988,7 @@ function studioDirettePerFormato() {
 
 async function studioAvviaFormato(D, f, sup, q, kbps, dest, testo, assenzaMin, margine) {
   let cod;
-  const sped = D.creaSpedizione({
+  const sped = D.creaSpedizione({ fetch: viaDiretta,
     formato: f,
     quandoChiave: () => cod?.forzaChiave(),
     quandoFinisce: (dati) => studioFineFormato(f, dati),
@@ -25980,7 +26002,7 @@ async function studioAvviaFormato(D, f, sup, q, kbps, dest, testo, assenzaMin, m
       quandoCambia: (x) => studioLog(x.soloAudio
         ? L('Rete molto lenta: va solo la tua voce, con la scritta di riserva.', 'Very slow network: only your voice goes out, with the fallback text.', 'Red muy lenta: solo sale tu voz, con el texto de reserva.')
         : L(`In diretta · qualità adattata a ${(x.kbps / 1000).toFixed(1)} Mbps`, `Live · quality adjusted to ${(x.kbps / 1000).toFixed(1)} Mbps`, `En directo · calidad ajustada a ${(x.kbps / 1000).toFixed(1)} Mbps`)),
-      quandoErrore: () => studioLog(L('Il codificatore del dispositivo si è fermato.', 'The device encoder stopped.', 'El codificador del dispositivo se ha parado.')),
+      quandoErrore: () => diarioSegna('codificatore') || studioLog(L('Il codificatore del dispositivo si è fermato.', 'The device encoder stopped.', 'El codificador del dispositivo se ha parado.')),
     });
   } catch (e) { sped.ferma(); throw e; }
   let turno = '', ripresa = false, vodPartito = false;
@@ -25995,11 +26017,11 @@ async function studioAvviaFormato(D, f, sup, q, kbps, dest, testo, assenzaMin, m
     await cod.ferma(); sped.ferma();
     throw e;
   }
-  const rr = await fetch(`/api/diretta/riserva?f=${f}&t=${encodeURIComponent(turno)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: cod.riserva, credentials: 'same-origin' }).catch(() => null);
+  const rr = await viaDiretta(`/api/diretta/riserva?f=${f}&t=${encodeURIComponent(turno)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: cod.riserva, credentials: 'same-origin' }).catch(() => null);
   if (!rr || !rr.ok) studioLog(L('Diretta partita, ma la scritta di riserva non è arrivata: se la rete cade, la diretta può interrompersi.', 'Stream started, but the fallback text did not arrive: if the network drops, the stream may stop.', 'Directo iniciado, pero el texto de reserva no llegó: si la red se cae, el directo puede interrumpirse.'));
   await cod.parti();
   STUDIO.dirette[f] = { cod, sped, turno, ripresa, vod: vodPartito };
-  return { f, ripresa };
+  return { f, ripresa, scheda: !!sup.video?.hardware };
 }
 
 async function studioAvvioPaziente(chiama) {
@@ -26023,6 +26045,7 @@ async function studioAvvioPaziente(chiama) {
 }
 
 async function avviaLive({ ripresa: riprendo = false } = {}) {
+  if (!riprendo && !STUDIO.live && !STUDIO.avvio) await chiediComeAndata();
   if (STUDIO.live || STUDIO.avvio || !STUDIO.doc) return;
   if (stato?.ruolo === 'moderatore') { toast(L('Solo il proprietario del canale può andare in diretta.', 'Only the channel owner can go live.', 'Solo el propietario del canal puede emitir.'), 'errore'); return; }
   const s = studioScena(STUDIO.doc.inOnda);
@@ -26050,13 +26073,14 @@ async function avviaLive({ ripresa: riprendo = false } = {}) {
     const assenzaMin = Number(document.getElementById('studio-assenza')?.value) || 10;
     const margine = Number(document.getElementById('studio-margine')?.value) || 3;
     const partite = [];
+    let nonPartita = '';
     for (const f of formati) {
       const sup = await D.supporto({ larghezza: f === 'o' ? q.w : q.h, altezza: f === 'o' ? q.h : q.w, fps: q.fps, kbps });
-      if (!sup.ok) { toast(L(`Questo browser non può andare in diretta in ${studioFormatoNome(f)}: guarda la riga in Controlli.`, `This browser cannot go live in ${studioFormatoNome(f)}: see the line in Controls.`, `Este navegador no puede emitir en ${studioFormatoNome(f)}: mira la línea en Controles.`), 'errore'); continue; }
+      if (!sup.ok) { nonPartita = 'browser'; toast(L(`Questo browser non può andare in diretta in ${studioFormatoNome(f)}: guarda la riga in Controlli.`, `This browser cannot go live in ${studioFormatoNome(f)}: see the line in Controls.`, `Este navegador no puede emitir en ${studioFormatoNome(f)}: mira la línea en Controles.`), 'errore'); continue; }
       try { partite.push(await studioAvviaFormato(D, f, sup, q, kbps, per[f], testo, assenzaMin, margine)); }
-      catch (e) { studioLog(e.message); toast(L('Non partita', 'Did not start', 'No ha empezado') + ` (${studioFormatoNome(f)}): ` + e.message, 'errore'); }
+      catch (e) { nonPartita = e.dati?.motivo || 'errore'; studioLog(e.message); toast(L('Non partita', 'Did not start', 'No ha empezado') + ` (${studioFormatoNome(f)}): ` + e.message, 'errore'); }
     }
-    if (!partite.length) { try { STUDIO.audio && STUDIO.audio.ac.close(); } catch (e) {  } STUDIO.audio = null; studioTracceChiudi(false); if (STUDIO.tel?.aperta) renderStudioTel(); return; }
+    if (!partite.length) { diarioApri(''); diarioChiudi('non-partita ' + nonPartita); try { STUDIO.audio && STUDIO.audio.ac.close(); } catch (e) {  } STUDIO.audio = null; studioTracceChiudi(false); if (STUDIO.tel?.aperta) renderStudioTel(); return; }
     STUDIO.live = true;
     STUDIO.cadute = STUDIO.riprovo = null;
     _nonSpostare = true;
@@ -26070,6 +26094,7 @@ async function avviaLive({ ripresa: riprendo = false } = {}) {
     const badge = document.getElementById('studio-badge-live'); if (badge) badge.hidden = false;
     STUDIO.timer = setInterval(aggiornaTimerStudio, 1000);
     STUDIO.giroStato = setInterval(studioControllaStato, 3000);
+    diarioApri(partite.every((p) => p.scheda) ? 'scheda' : 'processore');
     if (STUDIO.tel) { clearInterval(STUDIO.tel.giroSpett); STUDIO.tel.giroSpett = setInterval(studioTelSpettatori, 60000); studioTelSpettatori(); renderStudioTel(); }
     const ripresa = partite.some((p) => p.ripresa);
     studioLog((ripresa ? L('Ripresa: sei di nuovo in diretta, senza interruzioni sul canale.', 'Resumed: you are live again, with no break on the channel.', 'Reanudado: vuelves a estar en directo, sin cortes en el canal.') : L('In diretta!', 'Live!', '¡En directo!'))
@@ -26087,12 +26112,14 @@ async function studioControllaStato() {
     if (!st.live) { studioFineFormato(f, st.ultimaFine); continue; }
     ultimo = st;
     studioSaluteMisura(f, st);
+    diarioMisura(f, st);
     if (st.inRiserva?.video || st.inRiserva?.audio) giu = true;
     const stati = st.stati || st.destinazioni.map((nome) => ({ nome, ok: true }));
     for (const x of stati) {
       const k = `${f}:${x.id || x.nome}`, prima = STUDIO.riprovo?.has(k);
       if (!!x.riprova === !!prima) continue;
       if (x.riprova) (STUDIO.riprovo ||= new Set()).add(k); else STUDIO.riprovo.delete(k);
+      if (x.riprova || x.ok) diarioSegna(x.riprova ? 'riprova' : 'tornata', { dove: diarioDove(x.id), perche: x.motivo });
       if (!x.riprova && !x.ok) continue;
       const msg = x.riprova
         ? L(`${x.nome} non risponde: la ricollego da sola. Le altre continuano.`, `${x.nome} is not responding: it reconnects by itself. The others carry on.`, `${x.nome} no responde: se vuelve a conectar sola. Los demás siguen.`)
@@ -26103,6 +26130,7 @@ async function studioControllaStato() {
       const k = `${f}:${x.id || x.nome}`;
       if (STUDIO.cadute?.has(k)) continue;
       (STUDIO.cadute ||= new Set()).add(k);
+      diarioSegna('caduta', { dove: diarioDove(x.id), perche: x.motivo });
       const msg = L(`${x.nome} non riceve la diretta: ${(DEST_CADUTA[x.motivo] || DEST_CADUTA.altro)()}. Le altre continuano.`, `${x.nome} is not receiving the stream: ${(DEST_CADUTA[x.motivo] || DEST_CADUTA.altro)()}. The others carry on.`, `${x.nome} no recibe el directo: ${(DEST_CADUTA[x.motivo] || DEST_CADUTA.altro)()}. Los demás siguen.`);
       studioLog(msg); toast(msg, 'errore');
     }
@@ -26148,6 +26176,7 @@ async function fermaLive({ dalServer = null } = {}) {
     clearInterval(STUDIO.tel.giroSpett); STUDIO.tel.spettatori = null;
     if (STUDIO.tel.schermo && document.fullscreenElement) { STUDIO.tel.schermo = false; try { screen.orientation?.unlock?.(); } catch (e) {  } document.exitFullscreen?.().catch(() => {}); }
   }
+  diarioChiudi(dalServer?.motivo || 'fermata');
   const dirette = STUDIO.dirette; STUDIO.dirette = {};
   for (const [f, d] of Object.entries(dirette)) {
     try { await d.cod.ferma(); } catch (e) {  }
@@ -26175,6 +26204,8 @@ async function fermaLive({ dalServer = null } = {}) {
   if (STUDIO.tel?.aperta) { renderStudioTel(); studioTelAvviso(perche ? perche() : L('Diretta terminata.', 'Stream ended.', 'Directo finalizado.'), 6000); }
   if (FIN.ceduto) { studioSpegniRegia(); renderStudioFuori(); renderStudioPillola(); return; }
   if (perche) toast(perche(), 'errore');
+  await DIARIO.ultimo;
+  chiediComeAndata();
 }
 
 function studioRenderRientra(vai) {
@@ -26198,7 +26229,221 @@ function aggiornaTimerStudio() {
   studioFinestraAnnuncia(); renderStudioPillola();
 }
 
+const DIARIO = { id: '', da: 0, giro: 0, fatti: [], tecnica: {}, conta: {}, ultimo: Promise.resolve() };
+const diarioDove = (x) => (['twitch', 'kick'].includes(x) ? x : 'altra');
+function diarioSegna(che, altro = {}) {
+  if (!DIARIO.id || DIARIO.fatti.length >= 150) return;
+  DIARIO.fatti.push({ s: Math.round((Date.now() - DIARIO.da) / 1000), che, ...altro });
+}
+function diarioMisura(f, st) {
+  const c = DIARIO.conta[f] ||= { riserve: 0 }, m = STUDIO.dirette[f]?.cod?.stato?.() || {}, v = st.riserve || {};
+  if ((v.n || 0) > c.riserve) diarioSegna('riserva', { perche: v.ultima?.causa, v: v.ultima?.ms });
+  if (m.kbps && c.kbps && m.kbps !== c.kbps) diarioSegna('qualita', { v: m.kbps });
+  Object.assign(c, { fotogrammi: m.fotogrammi || 0, saltati: m.saltati || 0, kbps: m.kbps, riserve: v.n || 0, ms: v.ms || 0, cause: v.cause || {}, dove: (st.stati || []).map((x) => diarioDove(x.id)) });
+}
+function diarioManda(fase, motivo) {
+  if (!DIARIO.id || DEMO) return DIARIO.ultimo;
+  const t = { ...DIARIO.tecnica, fotogrammi: 0, saltati: 0, riserve: 0, riserveMs: 0, cause: {}, ricollegate: DIARIO.fatti.filter((x) => x.che === 'riprova').length, destinazioni: [] };
+  for (const c of Object.values(DIARIO.conta)) {
+    t.fotogrammi += c.fotogrammi || 0; t.saltati += c.saltati || 0; t.riserve += c.riserve; t.riserveMs += c.ms || 0; t.destinazioni.push(...(c.dove || []));
+    for (const [k, x] of Object.entries(c.cause || {})) t.cause[k] = (t.cause[k] || 0) + (x.n || 0);
+  }
+  const body = { id: DIARIO.id, fase, motivo, tecnica: t, fatti: DIARIO.fatti };
+  return DIARIO.ultimo = DIARIO.ultimo.then(() => (APP_PC ? APP_PC.racconta(body) : api('/api/app/diario', { method: 'POST', body }))).catch(() => {});
+}
+function diarioApri(codificatore) {
+  const q = STUDIO_QUAL[STUDIO.qual] || {};
+  Object.assign(DIARIO, { id: [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, '0')).join(''), da: Date.now(), fatti: [], conta: {},
+    tecnica: { qualita: STUDIO.qual, kbps: Math.round((q.vbps || 0) / 1000), codificatore, sistema: APP_PC ? '' : diarioSistema(), gpu: diarioGpu() } });
+  diarioManda('inizio');
+  clearInterval(DIARIO.giro);
+  DIARIO.giro = setInterval(() => diarioManda('battito'), 30_000);
+}
+function diarioChiudi(motivo) {
+  clearInterval(DIARIO.giro);
+  const p = diarioManda('fine', motivo);
+  DIARIO.id = '';
+  return p;
+}
+function diarioSistema() {
+  const v = /(Edg|Chrome|Firefox|Version)\/(\d+)/.exec(navigator.userAgent) || [];
+  const so = /Windows|Mac OS|Android|iPhone|iPad|CrOS|Linux/.exec(navigator.userAgent) || [''];
+  return `${so[0]} · ${{ Edg: 'Edge', Version: 'Safari' }[v[1]] || v[1] || ''} ${v[2] || ''}`.trim();
+}
+function diarioGpu() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl'), x = gl.getExtension('WEBGL_debug_renderer_info');
+    const nome = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return nome;
+  } catch (e) { return ''; }
+}
+
+const APP_VOTI = () => ({ bene: L('Tutto bene', 'All good', 'Todo bien'), cosi: L('Così così', 'So-so', 'Regular'), male: L('Male', 'Badly', 'Mal') });
+const APP_COSE = () => ({
+  blocchi: L('Il video si bloccava', 'The video kept freezing', 'El vídeo se congelaba'),
+  scatti: L('Andava a scatti', 'It was choppy', 'Iba a tirones'),
+  audio: L('Audio che salta o fuori tempo', 'Audio dropping or out of sync', 'Audio cortado o desfasado'),
+  caduta: L('La diretta è caduta', 'The stream dropped', 'El directo se cayó'),
+  ritardo: L('Troppo ritardo', 'Too much delay', 'Demasiado retraso'),
+  qualita: L('Immagine brutta', 'Poor picture', 'Mala imagen'),
+  gioco: L('Il gioco rallentava', 'The game slowed down', 'El juego iba lento'),
+  crash: L('L’app si è chiusa o piantata', 'The app closed or hung', 'La app se cerró o se colgó'),
+  altro: L('Altro', 'Something else', 'Otra cosa'),
+});
+const APP_SISTEMI = { windows: 'Windows', macos: 'macOS' };
+const APP_SCELTE = () => ({
+  scheda: [L('Scheda video', 'Graphics card', 'Tarjeta gráfica'), { nonso: L('Non lo so', 'I don’t know', 'No lo sé'), nvidia: 'NVIDIA', amd: 'AMD', intel: 'Intel', apple: 'Apple (M1, M2…)' }],
+  linea: [L('Velocità in caricamento', 'Upload speed', 'Velocidad de subida'), { nonso: L('Non lo so', 'I don’t know', 'No lo sé'), meno10: L('Meno di 10 Mbps', 'Under 10 Mbps', 'Menos de 10 Mbps'), '10-20': L('Fra 10 e 20 Mbps', '10 to 20 Mbps', 'Entre 10 y 20 Mbps'), piu20: L('Più di 20 Mbps', 'Over 20 Mbps', 'Más de 20 Mbps') }],
+  oraCon: [L('Oggi vai in diretta con', 'You currently stream with', 'Ahora emites con'), { obs: 'OBS', streamlabs: 'Streamlabs', browser: L('Lo Studio dal browser', 'The Studio in the browser', 'El Estudio en el navegador'), altro: L('Altro', 'Something else', 'Otra cosa'), mai: L('Non sono mai andato in diretta', 'I have never streamed', 'Nunca he emitido') }],
+});
+
+function cartaAppHtml() {
+  if (stato?.ruolo === 'moderatore') return '';
+  return `<div class="carta" id="studio-app" data-non-salva>${attesaHtml()}</div>`;
+}
+
+async function caricaApp() {
+  const box = document.getElementById('studio-app');
+  if (!box) return;
+  try { STUDIO.app = await api('/api/app'); } catch (e) { box.hidden = true; return; }
+  renderApp();
+}
+
+function appModuloHtml(i) {
+  const s = APP_SCELTE();
+  return `<form id="app-modulo">
+    <fieldset class="app-gruppo"><legend>${L('Su che computer la provi?', 'Which computer will you use?', '¿En qué ordenador la pruebas?')}</legend>
+      ${Object.entries(APP_SISTEMI).map(([k, n]) => `<label class="riga-check"><input type="checkbox" name="sistemi" value="${k}"${i?.sistemi?.includes(k) ? ' checked' : ''}> ${n}</label>`).join('')}</fieldset>
+    <div class="app-scelte">${Object.entries(s).map(([k, [nome, voci]]) => `<div><label class="campo" for="app-${k}">${nome}</label><select id="app-${k}" class="campo-largo" name="${k}">${Object.entries(voci).map(([v, t]) => `<option value="${v}"${(i?.[k] || 'nonso') === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`).join('')}</div>
+    <label class="campo spazio-sopra" for="app-note">${L('Cosa porti in diretta, e cosa ti serve? (facoltativo)', 'What do you stream, and what do you need? (optional)', '¿Qué emites y qué necesitas? (opcional)')}</label>
+    <textarea id="app-note" class="campo-largo" name="note" rows="3" maxlength="500">${esc(i?.note || '')}</textarea>
+    <label class="riga-check spazio-sopra"><input type="checkbox" name="impegno"${i ? ' checked' : ''}> ${L('Dopo ogni diretta dico se è andato tutto bene: un tocco, e se qualcosa non va due parole.', 'After each stream I say whether it went well: one tap, and a few words if something was off.', 'Después de cada directo digo si ha ido bien: un toque, y dos palabras si algo falla.')}</label>
+    <p class="suggerimento">${L('Insieme alla risposta l’app manda le misure della diretta: durata, qualità, fotogrammi saltati, ricollegamenti, scheda video e sistema. Mai immagini, audio, chat o chiavi.', 'With your answer the app sends the stream’s measurements: length, quality, skipped frames, reconnections, graphics card and system. Never video, audio, chat or keys.', 'Con la respuesta la app envía las medidas del directo: duración, calidad, fotogramas perdidos, reconexiones, tarjeta gráfica y sistema. Nunca imágenes, audio, chat ni claves.')}</p>
+    <p class="riga-flessibile spazio-sopra"><button type="submit" class="btn">${i ? L('Salva', 'Save', 'Guardar') : L('Iscrivimi alla beta', 'Join the beta', 'Apúntame a la beta')}</button>${i ? `<button type="button" class="btn secondario" data-app="chiudi">${L('Annulla', 'Cancel', 'Cancelar')}</button>` : ''}</p>
+  </form>`;
+}
+
+function renderApp() {
+  const box = document.getElementById('studio-app'), a = STUDIO.app;
+  if (!box || !a) return;
+  const i = a.iscritto;
+  box.hidden = !a.aperta && !i;
+  const manca = a.daRaccontare;
+  const pronti = i ? i.sistemi.filter((x) => a.scarichi.includes(x)) : [];
+  const attesa = i ? i.sistemi.filter((x) => !a.scarichi.includes(x)) : [];
+  box.innerHTML = `<p><span class="badge viola">Beta</span></p>
+    <h2>${_hIco(ICO.onda)}${L('SocialBot Studio per il computer', 'SocialBot Studio for your computer', 'SocialBot Studio para el ordenador')}</h2>
+    ${manca ? `<div class="spazio-sopra" id="app-manca"><p><strong>${L(`Com’è andata la diretta di ${quandoDetto(manca.da)}?`, `How did the stream go (${quandoDetto(manca.da)})?`, `¿Qué tal fue el directo (${quandoDetto(manca.da)})?`)}</strong></p>${appVotiHtml()}</div>` : ''}
+    ${APP_PC ? appQuiHtml() : ''}
+    ${!i ? `<p>${L('Lo stesso Studio, in un’app da installare. Il video va dal tuo computer dritto a Twitch, Kick e YouTube, senza passare da noi: meno strada, meno cose che si bloccano.', 'The same Studio, as an app you install. Video goes straight from your computer to Twitch, Kick and YouTube without passing through us: shorter path, fewer things that can freeze.', 'El mismo Estudio, en una app para instalar. El vídeo va de tu ordenador directo a Twitch, Kick y YouTube, sin pasar por nosotros: menos camino, menos cosas que se congelan.')}</p>
+      <p class="suggerimento spazio-sopra">${L('È una beta: può avere difetti. Serve una linea che regga una copia del video per ogni piattaforma, e se salta internet a casa salta anche la diretta. Dall’app puoi sempre tornare a passare dal server.', 'It is a beta and may have faults. Your line must carry one copy of the video per platform, and if your home internet drops, so does the stream. From the app you can always switch back to going through the server.', 'Es una beta: puede tener fallos. Tu línea tiene que aguantar una copia del vídeo por plataforma, y si se cae internet en casa se cae el directo. Desde la app siempre puedes volver a pasar por el servidor.')}</p>${appModuloHtml(null)}`
+    : STUDIO.appModifica ? appModuloHtml(i)
+    : `<p class="spazio-sopra">${L('Sei nella beta.', 'You are in the beta.', 'Estás en la beta.')} ${pronti.length ? L('Installa l’app, aprila e collegala al tuo canale.', 'Install the app, open it and link it to your channel.', 'Instala la app, ábrela y vincúlala a tu canal.') : ''}</p>
+      ${pronti.length ? `<p class="riga-flessibile spazio-sopra">${pronti.map((x) => `<a class="btn" href="/app/scarica/${x}">${L('Scarica per', 'Download for', 'Descargar para')} ${APP_SISTEMI[x]}</a>`).join('')}</p>
+      <details class="spazio-sopra"><summary>${L('Il computer dice che non conosce l’app?', 'Does your computer say it doesn’t know the app?', '¿El ordenador dice que no conoce la app?')}</summary>
+        ${pronti.includes('windows') ? `<p>${L('<strong>Windows</strong>: premi «Ulteriori informazioni», poi «Esegui comunque».', '<strong>Windows</strong>: click “More info”, then “Run anyway”.', '<strong>Windows</strong>: pulsa «Más información» y luego «Ejecutar de todas formas».')}</p>` : ''}
+        ${pronti.includes('macos') ? `<p>${L('<strong>macOS</strong>: prova ad aprirla, poi vai in Impostazioni di Sistema → Privacy e sicurezza, in fondo, e premi «Apri comunque».', '<strong>macOS</strong>: try to open it, then go to System Settings → Privacy & Security, at the bottom, and press “Open Anyway”.', '<strong>macOS</strong>: intenta abrirla, ve a Ajustes del Sistema → Privacidad y seguridad, abajo del todo, y pulsa «Abrir igualmente».')}</p>` : ''}
+        <p class="suggerimento">${L('Succede perché durante la beta l’app non ha ancora la firma a pagamento di Microsoft e Apple. Scaricala solo da qui.', 'It happens because during the beta the app does not have Microsoft’s and Apple’s paid signature yet. Only download it from here.', 'Pasa porque durante la beta la app todavía no tiene la firma de pago de Microsoft y Apple. Descárgala solo desde aquí.')}</p></details>` : ''}
+      ${attesa.length ? `<p class="suggerimento spazio-sopra">${L(`Per ${attesa.map((x) => APP_SISTEMI[x]).join(' e ')} non è ancora pronta: appena c’è, il tasto per scaricarla compare qui.`, `Not ready for ${attesa.map((x) => APP_SISTEMI[x]).join(' and ')} yet: as soon as it is, the download button shows up here.`, `Para ${attesa.map((x) => APP_SISTEMI[x]).join(' y ')} todavía no está lista: en cuanto lo esté, el botón para descargarla aparece aquí.`)}</p>` : ''}
+      ${a.dispositivi.length ? `<h3>${L('Computer collegati', 'Linked computers', 'Ordenadores vinculados')}</h3><ul class="lista-voci">${a.dispositivi.map((d) => `<li><div class="testo-voce"><span class="domanda">${esc(d.nome)}${APP_SISTEMI[d.sistema] ? ' · ' + APP_SISTEMI[d.sistema] : ''}</span> <span class="meta">${L('visto', 'seen', 'visto')} ${esc(quandoDetto(d.visto))}</span></div><button type="button" class="btn secondario mini" data-app-togli="${esc(d.id)}">${L('Scollega', 'Unlink', 'Desvincular')}</button></li>`).join('')}</ul>` : ''}
+      <p class="riga-flessibile spazio-sopra"><button type="button" class="btn secondario mini" data-app="modifica">${L('Cambia le risposte', 'Change my answers', 'Cambiar mis respuestas')}</button><button type="button" class="btn testo mini" data-app="esci">${L('Esci dalla beta', 'Leave the beta', 'Salir de la beta')}</button></p>`}`;
+  if (box.dataset.collegato) return;
+  box.dataset.collegato = '1';
+  box.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const d = new FormData(ev.target);
+    if (!d.getAll('sistemi').length) { toast(L('Scegli su che computer la provi.', 'Choose which computer you will use.', 'Elige en qué ordenador la pruebas.'), 'errore'); return; }
+    if (!d.get('impegno')) { toast(L('Ci serve il tuo sì a dire com’è andata: è a questo che serve la beta.', 'We need your yes to telling us how it went: that is what the beta is for.', 'Necesitamos tu sí a contarnos cómo fue: para eso es la beta.'), 'errore'); return; }
+    conErrore(async () => {
+      const nuovo = !STUDIO.app.iscritto;
+      STUDIO.app = await api('/api/app/iscrizione', { method: 'POST', body: { sistemi: d.getAll('sistemi'), scheda: d.get('scheda'), linea: d.get('linea'), oraCon: d.get('oraCon'), note: d.get('note'), impegno: true } });
+      STUDIO.appModifica = false;
+      renderApp();
+      toast(nuovo ? L('Sei nella beta, grazie! ✓', 'You are in the beta, thank you! ✓', '¡Estás en la beta, gracias! ✓') : L('Salvato ✓', 'Saved ✓', 'Guardado ✓'));
+    });
+  });
+  box.addEventListener('change', (ev) => { if (ev.target.name === 'app-via') conErrore(async () => { await APP_PC.usaDiretto(ev.target.value === 'pc'); renderApp(); }); });
+  box.addEventListener('click', (ev) => {
+    const t = ev.target.closest('[data-app],[data-app-togli],[data-app-voto]');
+    if (!t) return;
+    if (t.dataset.appVoto) return conErrore(() => appEsito(STUDIO.app.daRaccontare.id, t.dataset.appVoto));
+    if (t.dataset.app === 'modifica' || t.dataset.app === 'chiudi') { STUDIO.appModifica = t.dataset.app === 'modifica'; renderApp(); return; }
+    conErrore(async () => {
+      if (t.dataset.app === 'esci') {
+        const si = await chiediScelta({ titolo: L('Esci dalla beta?', 'Leave the beta?', '¿Salir de la beta?'), testo: L('L’app smette di funzionare su tutti i tuoi computer. Lo Studio dal browser resta com’è, e puoi rientrare quando vuoi.', 'The app stops working on all your computers. The browser Studio stays as it is, and you can rejoin whenever you like.', 'La app deja de funcionar en todos tus ordenadores. El Estudio del navegador sigue igual y puedes volver cuando quieras.'), azioni: [{ id: 'si', testo: L('Esci', 'Leave', 'Salir'), tono: 'pericolo' }, { id: 'no', testo: L('Resta', 'Stay', 'Quedarme'), tono: 'secondario' }], fuoco: 'no' });
+        if (si !== 'si') return;
+        STUDIO.app = await api('/api/app/esci', { method: 'POST' });
+      } else STUDIO.app = await api(`/api/app/dispositivi/${encodeURIComponent(t.dataset.appTogli)}/togli`, { method: 'POST' });
+      renderApp();
+    });
+  });
+}
+
+const appVotiHtml = () => `<p class="riga-flessibile spazio-sopra">${Object.entries(APP_VOTI()).map(([k, t]) => `<button type="button" class="btn secondario mini" data-app-voto="${k}">${t}</button>`).join('')}</p>`;
+
+function appQuiHtml() {
+  const pc = APP_PC.diretto(), live = STUDIO.live ? ' disabled' : '';
+  return `<fieldset class="app-gruppo spazio-sopra"><legend>${L('Da dove parte il video', 'Where the video goes out from', 'De dónde sale el vídeo')}</legend>
+    <label class="riga-check"><input type="radio" name="app-via" value="pc"${pc ? ' checked' : ''}${live}> ${L('Dal computer, dritto alle piattaforme. Una copia del video per ogni piattaforma.', 'From the computer, straight to the platforms. One copy of the video per platform.', 'Del ordenador, directo a las plataformas. Una copia del vídeo por plataforma.')}</label>
+    <label class="riga-check"><input type="radio" name="app-via" value="server"${pc ? '' : ' checked'}${live}> ${L('Passando dal server. Mandi una copia sola, e se ti salta internet resta in onda «Torno subito».', 'Through the server. You send one copy only, and if your internet drops “Be right back” stays on air.', 'Pasando por el servidor. Envías una sola copia, y si se te cae internet sigue en el aire «Vuelvo enseguida».')}</label></fieldset>`;
+}
+
+async function appEsito(id, voto) {
+  let cose = [], note = '';
+  if (voto !== 'bene') { const d = await chiediDettagliApp(voto); if (!d) return false; ({ cose, note } = d); }
+  STUDIO.app = await api('/api/app/esito', { method: 'POST', body: { id, voto, cose, note } });
+  renderApp();
+  toast(voto === 'bene' ? L('Bene così, grazie ✓', 'Great, thank you ✓', 'Genial, gracias ✓') : L('Grazie: ci serve proprio questo ✓', 'Thank you: this is exactly what we need ✓', 'Gracias: es justo lo que necesitamos ✓'));
+  return true;
+}
+
+function chiediDettagliApp(voto) {
+  return new Promise((risolvi) => {
+    const f = document.createElement('dialog');
+    f.className = 'nov-finestra';
+    f.setAttribute('aria-labelledby', 'app-det-tit');
+    f.innerHTML = `<form method="dialog"><div class="nov-testa"><h2 id="app-det-tit">${voto === 'male' ? L('Cos’è andato storto?', 'What went wrong?', '¿Qué ha fallado?') : L('Cosa non ti è piaciuto?', 'What didn’t you like?', '¿Qué no te ha gustado?')}</h2></div>
+      <div class="nov-corpo">${Object.entries(APP_COSE()).map(([k, t]) => `<label class="riga-check"><input type="checkbox" name="cose" value="${k}"> ${t}</label>`).join('')}
+      <label class="campo spazio-sopra" for="app-det-note">${L('Raccontaci, se vuoi: cosa stavi facendo, dopo quanto è successo.', 'Tell us more if you like: what you were doing, how long in it happened.', 'Cuéntanos si quieres: qué estabas haciendo, cuánto tardó en pasar.')}</label><textarea id="app-det-note" class="campo-largo" name="note" rows="3" maxlength="1000"></textarea></div>
+      <div class="nov-piede"><button class="btn" value="ok">${L('Manda', 'Send', 'Enviar')}</button> <button class="btn secondario" value="">${L('Non adesso', 'Not now', 'Ahora no')}</button></div></form>`;
+    f.addEventListener('close', () => { const d = new FormData(f.querySelector('form')), ok = f.returnValue === 'ok'; f.remove(); risolvi(ok ? { cose: d.getAll('cose'), note: String(d.get('note') || '') } : null); });
+    document.body.appendChild(f);
+    f.showModal();
+  });
+}
+
+async function chiediComeAndata() {
+  try { STUDIO.app = await api('/api/app'); } catch (e) { return; }
+  const m = STUDIO.app.daRaccontare;
+  if (!m) return;
+  const voto = await chiediScelta({
+    titolo: L('Com’è andata la diretta?', 'How did the stream go?', '¿Qué tal ha ido el directo?'),
+    testo: (m.interrotta ? L('Si è interrotta di colpo dopo ', 'It cut off suddenly after ', 'Se cortó de golpe a los ') : L('Durata: ', 'Length: ', 'Duración: ')) + studioDurata(m.durata) + '.',
+    azioni: Object.entries(APP_VOTI()).map(([id, testo]) => ({ id, testo, tono: id === 'bene' ? '' : 'secondario' })),
+  });
+  if (voto) await conErrore(() => appEsito(m.id, voto));
+  else renderApp();
+}
+
+async function caricaAppAdmin() {
+  const box = document.getElementById('adm-app');
+  if (!box) return;
+  let d;
+  try { d = await api('/api/admin/app-studio'); } catch (e) { box.textContent = L('Errore', 'Error', 'Error') + ': ' + e.message; return; }
+  const v = APP_VOTI(), cose = APP_COSE(), s = APP_SCELTE(), colore = { bene: BADGE.ok, cosi: BADGE.attenzione, male: BADGE.male };
+  const diretta = (x) => { const t = x.tecnica; return `<li><span class="badge ${x.esito ? colore[x.esito.voto] : ''}">${x.inCorso ? L('in corso', 'live now', 'en curso') : x.esito ? v[x.esito.voto] : L('senza risposta', 'no answer', 'sin respuesta')}</span>
+    ${esc(dataIt(x.da))} · ${studioDurata(x.durata)}${x.motivo && x.motivo !== 'fermata' ? ' · ' + esc(x.motivo) : ''}${x.interrotta ? ' · ' + L('interrotta di colpo', 'cut off suddenly', 'cortada de golpe') : ''}
+    ${x.esito?.cose?.length ? `<br>${x.esito.cose.map((c) => esc(cose[c] || c)).join(', ')}` : ''}${x.esito?.note ? `<p class="contatto-testo">${esc(x.esito.note)}</p>` : ''}
+    ${t ? `<span class="meta">${esc([t.qualita, t.kbps ? t.kbps + ' kbps' : '', t.codificatore, [...new Set(t.destinazioni)].join(' + '), t.fotogrammi ? `${L('saltati', 'skipped', 'perdidos')} ${(100 * t.saltati / (t.fotogrammi + t.saltati)).toFixed(1)}%` : '', `${L('riserve', 'fallbacks', 'reservas')} ${t.riserve} (${Math.round(t.riserveMs / 1000)} s${Object.entries(t.cause || {}).map(([k, n]) => `, ${k} ${n}`).join('')})`, t.ricollegate ? `${L('ricollegate', 'reconnections', 'reconexiones')} ${t.ricollegate}` : '', t.gpu, t.sistema, t.versione ? 'app ' + t.versione : 'browser'].filter(Boolean).join(' · '))}</span>` : ''}${x.fatti.length ? `<details><summary>${L('Diario', 'Log', 'Diario')} (${x.fatti.length})</summary><ul>${x.fatti.map((y) => `<li><code>${studioDurata(y.s * 1000)}</code> ${esc([y.che, y.dove, y.perche, y.v].filter(Boolean).join(' · '))}</li>`).join('')}</ul></details>` : ''}</li>`; };
+  box.innerHTML = `<p><strong>${d.conti.iscritti}</strong> ${L('iscritti', 'signed up', 'inscritos')} · <strong>${d.conti.dirette}</strong> ${L('dirette', 'streams', 'directos')} · <span class="badge ${BADGE.ok}">${v.bene} ${d.conti.bene}</span> <span class="badge ${BADGE.attenzione}">${v.cosi} ${d.conti.cosi}</span> <span class="badge ${BADGE.male}">${v.male} ${d.conti.male}</span> · ${L('senza risposta', 'no answer', 'sin respuesta')} ${d.conti.senza}</p>
+    ${d.canali.length ? `<ul class="lista-voci">${d.canali.map((c) => `<li><div class="testo-voce"><span class="domanda">#${esc(c.canale)}${c.iscritto ? ' · ' + c.iscritto.sistemi.map((x) => APP_SISTEMI[x]).join(' + ') : ''}</span>
+      <span class="meta">${esc((c.iscritto ? [s.scheda[1][c.iscritto.scheda], s.linea[1][c.iscritto.linea], s.oraCon[1][c.iscritto.oraCon], c.abbinati ? L(`${c.abbinati} computer collegati`, `${c.abbinati} linked computers`, `${c.abbinati} ordenadores vinculados`) : L('non ha ancora collegato l’app', 'app not linked yet', 'aún no ha vinculado la app')] : [L('dal browser', 'from the browser', 'desde el navegador')]).filter(Boolean).join(' · '))}</span>
+      ${c.iscritto?.note ? `<p class="contatto-testo">${esc(c.iscritto.note)}</p>` : ''}${c.dirette.length ? `<details><summary>${L('Dirette', 'Streams', 'Directos')} (${c.dirette.length})</summary><ul>${c.dirette.map(diretta).join('')}</ul></details>` : ''}</div></li>`).join('')}</ul>` : `<p class="suggerimento">${L('Ancora niente.', 'Nothing yet.', 'Todavía nada.')}</p>`}`;
+}
+
 function caricaStudioBeta() {
+  caricaApp();
   const riga = document.getElementById('studio-beta-riga');
   if (!riga) return;
   const dentro = !!stato?.studio?.beta;
@@ -26221,6 +26466,7 @@ function caricaStudioBeta() {
 }
 
 async function caricaStudio() {
+  caricaApp();
   if (schedaAttiva === 'studio') document.body.classList.add('in-studio');
   if (!studioSonoRegia()) {
     const occupato = FIN.ceduto || await studioFinestraAltrove();
@@ -41010,7 +41256,7 @@ function caricaDatiScheda(id) {
   if (id === 'follower') caricaFollower();
   if (id === 'sottoscrizione') caricaSottoscrizione();
   if (id === 'dirette') { caricaDirette(); caricaRecapiti(); }
-  if (id === 'admin' && stato.isAdmin) { caricaAiutiAdmin(); caricaContattiAdmin(); caricaTabellaAdmin(); caricaSalute(); caricaLicenza(); caricaBackup(); caricaRecensioniAdmin(); caricaAnima(); caricaLLM(); caricaVita(); caricaEcosistema(); }
+  if (id === 'admin' && stato.isAdmin) { caricaAiutiAdmin(); caricaContattiAdmin(); caricaAppAdmin(); caricaTabellaAdmin(); caricaSalute(); caricaLicenza(); caricaBackup(); caricaRecensioniAdmin(); caricaAnima(); caricaLLM(); caricaVita(); caricaEcosistema(); }
 }
 
 const fmtGiornoMese = (g, m) => String(g).padStart(2, '0') + '/' + String(m).padStart(2, '0');
@@ -45421,6 +45667,10 @@ function vistaAdminContenuto() {
       <h2>${_hIco(ICO.chat)}${L('Messaggi dal sito', 'Messages from the site', 'Mensajes del sitio')}</h2>
       <p>${L('Quello che arriva dalla pagina Contatti. Rispondi tu, sul contatto che hanno lasciato.', 'What comes in from the Contact page. You reply, on the contact they left.', 'Lo que llega desde la página de Contacto. Respondes tú, en el contacto que dejaron.')}</p>
       <div id="adm-contatti" data-non-salva>${attesaHtml()}</div>
+    </div>
+    <div class="carta">
+      <h2>${_hIco(ICO.onda)}${L('Dirette dallo Studio e beta dell’app', 'Studio streams and app beta', 'Directos del Estudio y beta de la app')}</h2>
+      <div id="adm-app">${attesaHtml()}</div>
     </div>
     <div class="carta">
       <h2>${_hIco(ICO.corona)}${L('Pannello andryxify', 'andryxify panel', 'Panel de andryxify')}</h2>

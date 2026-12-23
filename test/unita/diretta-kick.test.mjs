@@ -35,8 +35,8 @@ test('il permesso della chiave di Kick si chiede solo a chi ha lo Studio, e rico
 
 test('all\'avvio Kick si prende da Kick, con la chiave chiesta in quel momento', () => {
   const srv = leggi('src/web/server.js');
-  const avvio = srv.slice(srv.indexOf("app.post('/api/diretta/avvio'"), srv.indexOf("app.post('/api/diretta/riserva'"));
-  assert.match(avvio, /\} else if \(id === 'kick'\) \{\n\s+if \(!kickApi\.puoDiretta\(login\)\) return res\.status\(403\)/);
+  const avvio = srv.slice(srv.indexOf('async function destinazioniPer('), srv.indexOf("app.post('/api/diretta/riserva'"));
+  assert.match(avvio, /\} else if \(id === 'kick'\) \{\n\s+if \(!kickApi\.puoDiretta\(login\)\) return \{ stato: 403,/);
   assert.match(avvio, /const url = await kickApi\.chiaveDiretta\(login\)/);
   assert.doesNotMatch(avvio, /direttaDest\.salva\(/, 'la chiave di Kick non si salva');
 });

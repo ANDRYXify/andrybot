@@ -113,6 +113,9 @@ export const config = {
   // STUDIO_BETA=0 la chiude a tutti. La banda in uscita che le dirette possono
   // usare, in Mbps: lo scudo ne tiene libero un quinto per sito e bot.
   studioBeta: env('STUDIO_BETA') !== '0',
+  // L'app per il computer (app/): la versione pubblicata e i suoi installatori.
+  // Il file lo cambia chi pubblica; vuoto, il sito dice che sta arrivando.
+  appStudio: (() => { try { return { versione: '', scarichi: {}, ...JSON.parse(readFileSync(new URL('./app-pubblicata.json', import.meta.url), 'utf8')) }; } catch { return { versione: '', scarichi: {} }; } })(),
   direttaBandaMbps: Math.max(10, parseInt(env('DIRETTA_BANDA_MBPS', '300'), 10) || 300),
   // Il ponte TURN per i dispositivi dello Studio (docs/DIRETTA.md, «Più
   // dispositivi, una regia»): serve quando due reti non si parlano da sole.

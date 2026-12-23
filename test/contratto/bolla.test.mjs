@@ -113,9 +113,10 @@ test('nessun riquadro all\'ingresso, e una diretta non perde un pezzo in silenzi
   const leggi = (f) => readFileSync(new URL('../../src/web/' + f, import.meta.url), 'utf8');
   const app = leggi('public/app.js'), srv = leggi('server.js');
   assert.doesNotMatch(app, /invitoBolla|stato\??\.bolla/);
-  const avvio = srv.slice(srv.indexOf("app.post('/api/diretta/avvio'"), srv.indexOf("app.post('/api/diretta/riserva'"));
+  const avvio = srv.slice(srv.indexOf('async function destinazioniPer('), srv.indexOf("app.post('/api/diretta/riserva'"));
   assert.match(avvio, /if \(d\?\.chiusa\) chiuse\.push\(d\.nome\);\n\s*if \(!d\?\.chiave\) continue;/);
   assert.match(avvio, /if \(chiuse\.length && !destinazioni\.length\) throw new BollaChiusa\(\);/);
+  assert.match(avvio, /await destinazioniPer\(login, scelte, f\);\n\s*if \(con\.errore\) return/);
   const live = app.slice(app.indexOf('async function avviaLive('));
   assert.match(live.slice(0, live.indexOf('studioDirettePerFormato()')), /await studioPartoSenzaBolla\(riprendo\);[^\n]*\n\s*if \(!vai\) return;/, 'si chiede prima di scegliere dove andare');
 });

@@ -370,6 +370,62 @@ riprodotti prima di correggerli.
 
 Con una destinazione sola il primo difetto non c'entra.
 
+## Pre-alpha, e il diario tecnico
+
+La diretta da SocialBot può non funzionare, e lo diciamo dove la si accende:
+nella scheda Studio (`prealphaHtml`), nella guida e nella vetrina.
+
+Per capire i blocchi ogni diretta tiene un diario (`DIARIO` in app.js, salvato da
+`src/features/app-studio.js`): inizio, un battito ogni mezzo minuto, fine col suo
+motivo, le misure (qualità, fotogrammi saltati, riserve per causa, scheda video,
+sistema) e i fatti in ordine (`riserva`, `riprova`, `tornata`, `caduta`,
+`qualita`, `codificatore`) col secondo in cui sono successi. Anche una partenza
+fallita lascia la sua riga («non-partita» e il motivo).
+
+Il server non si fida di quello che arriva: i fatti sono solo codici da un elenco,
+le piattaforme diventano `twitch`, `kick` o `altra` (il nome di una destinazione
+lo sceglie lo streamer), il testo libero si butta. Niente video, audio, chat,
+titoli, chiavi o indirizzi. Dopo 90 giorni sparisce (`pulisci`). Lo legge l'admin
+in «Dirette dallo Studio e beta dell'app».
+
+Finita una diretta di almeno un minuto si chiede «Com'è andata?»: un tocco, e due
+parole se è andata male. Chi non risponde se lo ritrova prima della diretta dopo;
+può chiudere e partire lo stesso.
+
+## L'app per il computer (beta)
+
+Lo stesso Studio in una finestra sua, e il video che va dal computer alle
+piattaforme senza passare dal server. Il codice sta in `app/`.
+
+- **Una pagina sola.** L'app apre il pannello vero. La pagina parla col guscio da
+  una porta stretta (`window.socialbotApp`), e solo per `/api/diretta/avvio`,
+  `pacchi`, `riserva`, `stato` e `fine` (`viaDiretta` in app.js).
+- **Un tramite solo.** Nel processo principale gira lo stesso `creaTramite` del
+  server, con `creaUscitaRtmp` al posto di ffmpeg: margine, riserva e stato per
+  piattaforma sono gli stessi, e niente ffmpeg da distribuire.
+- **Le chiavi non passano dalla pagina.** Le chiede il processo principale a
+  `/api/app/chiavi` col gettone del computer, passano dagli stessi controlli
+  dell'avvio (`destinazioniPer`) e restano in memoria finché dura la diretta.
+- **L'abbinamento** è quello delle app da computer (RFC 8252 con PKCE): l'app apre
+  `/app/collega` nel browser vero, dove passkey e seconda prova funzionano; il
+  codice torna su `127.0.0.1`, vale un minuto e una volta, e senza il segreto
+  dell'app non serve a niente. Del gettone teniamo l'impronta.
+- **Si sceglie la strada.** Dritto dal computer serve una copia del video per
+  piattaforma, e se salta internet a casa salta la diretta. Passando dal server
+  se ne manda una sola e «Torno subito» resta in onda.
+- **Si entra dal modulo** nella scheda Studio. Uscendo dalla beta tutti i computer
+  si scollegano.
+- **La finestra è chiusa.** Dentro gira solo il pannello: gli altri siti e gli
+  accessi si aprono nel browser. La pagina non ha Node, e il gettone sul disco è
+  cifrato dal sistema (se il sistema non sa farlo, resta in memoria).
+- **Come esce.** `.github/workflows/app.yml` fa girare `app/prova.mjs` e il
+  pacchetto su Windows e macOS veri. Con una versione nuova in
+  `app/package.json`, su main nasce la pagina di scarico; il sito la offre quando
+  `src/app-pubblicata.json` la nomina. A mano: `cd app && npm ci && npm run avvia`.
+- **Non è firmata** con un certificato a pagamento: Windows mostra SmartScreen e
+  macOS chiede di aprirla da Impostazioni, Privacy e sicurezza. Il modulo lo dice
+  prima dello scarico.
+
 ## Partire senza sorprese, e le destinazioni in un gesto
 
 Chiesto così: «ancora non si riesce a streammare, e aggiungere piattaforme

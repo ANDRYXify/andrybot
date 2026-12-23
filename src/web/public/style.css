@@ -901,6 +901,9 @@ body.tutto-schermo .fam-barra.dal-gruppo { display: flex; }
 .riga-check { --rc-lato: 0px; --rc-cima: 0px; display: block; position: relative; padding-left: var(--rc-lato); margin: .7rem 0; font-size: .9rem; }
 .riga-check:has(> input:is([type="checkbox"], [type="radio"]):first-child) { padding-left: calc(var(--rc-lato) + 1.05rem + .6rem); }
 label.riga-check, .riga-check label { cursor: pointer; }
+.app-gruppo { border: 0; margin: 1rem 0 0; padding: 0; min-width: 0; }
+.app-gruppo legend { padding: 0; font-weight: 600; }
+.app-scelte { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .9rem; margin-top: 1rem; }
 .riga-check > input:is([type="checkbox"], [type="radio"]):first-child { position: absolute; left: var(--rc-lato); font: inherit; top: calc(var(--rc-cima) + .25em); top: calc(var(--rc-cima) + (1lh - 1.05rem) / 2); margin: 0; }
 .riga-check:has(> :is(input:not([type="checkbox"]):not([type="radio"]), select)) { display: flex; align-items: center; gap: .6rem; padding-left: 0; }
 .riga-check:has(> :is(input:not([type="checkbox"]):not([type="radio"]), select)) > input:is([type="checkbox"], [type="radio"]) { position: static; flex: none; }
@@ -2684,9 +2687,7 @@ body.ce-aperto { overflow: hidden; }
 .nov-altri { margin-top: 1rem; padding-top: .7rem; border-top: 1px solid var(--border); }
 
 .campana {
-  position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 40px; height: 40px; padding: 0; margin-left: auto; cursor: pointer;
-  background: transparent; border: 1px solid var(--border); border-radius: 10px; color: var(--testo);
+  position: relative; margin-left: auto;
 }
 .campana + .apri-menu { margin-left: 0; }
 .campana svg { transform-origin: 50% 12%; }
@@ -2697,7 +2698,6 @@ body.ce-aperto { overflow: hidden; }
   background: var(--acc); color: var(--su-acc); font-size: .7rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums;
 }
 .campana-conto[hidden] { display: none; }
-@media (hover: hover) { .campana:hover { background: var(--acc-soft); border-color: var(--acc-bordo); } }
 @media (prefers-reduced-motion: no-preference) {
   .campana.suona svg { animation: campana-suona .9s cubic-bezier(.3, 0, .3, 1) 1; }
 }

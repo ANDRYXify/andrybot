@@ -394,7 +394,7 @@ test('le rotte scelgono la sessione dal formato, Twitch resta orizzontale, e una
   for (const r of ['tramite.avvia(sessioneDi(login, f)', 'tramite.riserva(sessioneDi(currentUser(req).login, req.query.f)', 'tramite.pacchi(sessioneDi(currentUser(req).login, req.query.f)', "tramite.ferma(sessioneDi(currentUser(req).login, req.body?.formato)", 'tramite.stato(sessioneDi(currentUser(req).login, req.query.f))']) {
     assert.ok(srv.includes(r), r);
   }
-  assert.match(srv, /if \(f === 'v' && scelte\.includes\('twitch'\)\) return res\.status\(400\)/);
+  assert.match(srv, /if \(f === 'v' && scelte\.includes\('twitch'\)\) return \{ stato: 400,/);
   assert.match(srv, /if \(altra\.live && \(altra\.ids \|\| \[\]\)\.some\(\(id\) => scelte\.includes\(id\)\)\) return res\.status\(409\)/);
 });
 

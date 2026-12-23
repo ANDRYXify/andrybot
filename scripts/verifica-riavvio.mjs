@@ -36,6 +36,7 @@ const SELFTEST = process.argv.includes('--selftest');
 
 // verdetto: 'resta' (ha una casa nel database) | 'volatile' (muore col processo, e va bene)
 const DECISO = [
+  ['features/app-studio.js', 'codici', 'via', 'il codice che abbina l\'app vale un minuto: dopo un riavvio si preme di nuovo «Collega»'],
   ['features/giveaway.js', 'attivi', 'resta', 'i biglietti sono una cosa che qualcuno si e\' guadagnato scrivendo !join'],
   ['features/partite.js', 'attive', 'resta', 'la fila, le manche e chi ha pagato per entrare: una serata con la chat non si perde a una pubblicazione'],
   ['features/penitenze.js', 'attive', 'resta', 'il premio a punti canale e\' gia\' stato pagato: la sfida non puo\' sparire a meta\''],

@@ -53,7 +53,7 @@ test('il formato dei pacchetti e\' uno solo: il dispositivo scrive, il server le
 
 test('nessun pacchetto parte prima che la diretta esista sul server, e la riserva arriva prima del via', () => {
   const avvio = APP.slice(APP.indexOf('async function studioAvviaFormato('), APP.indexOf('async function studioControllaStato() {'));
-  const i = avvio.indexOf("await studioAvvioPaziente(() => api('/api/diretta/avvio', { method: 'POST', body: { formato: f,"), j = avvio.indexOf('fetch(`/api/diretta/riserva?f=${f}&t=${encodeURIComponent(turno)}`'), k = avvio.indexOf('await cod.parti();');
+  const i = avvio.indexOf("await studioAvvioPaziente(() => api('/api/diretta/avvio', { method: 'POST', body: { formato: f,"), j = avvio.indexOf('viaDiretta(`/api/diretta/riserva?f=${f}&t=${encodeURIComponent(turno)}`'), k = avvio.indexOf('await cod.parti();');
   assert.ok(i > 0 && j > i && k > j, `avvio ${i}, riserva ${j}, partenza ${k}`);
   assert.match(avvio, /riprendi: true, vod: !!cod\.vod \} \}\)\);\n\s+turno = r\.turno; ripresa = r\.ripresa; vodPartito = !!r\.vod;\n\s+sped\.usaTurno\(turno\);/, 'ogni avvio e\' un turno: i pacchetti partono col turno che il server ha dato');
   // Mentre il bot si aggiorna (docs/AGGIORNARE.md) l'avvio si riprova da solo:

@@ -104,6 +104,8 @@ import { montaWalkon } from './rotte-walkon.js';
 import { montaIngresso } from './rotte-ingresso.js';
 import { montaAiutoAccesso } from './rotte-aiuto-accesso.js';
 import { montaContatti } from './rotte-contatti.js';
+import { montaApp } from './rotte-app.js';
+import { leggi as leggiApp } from '../features/app-studio.js';
 import * as perContoDb from '../features/per-conto.js';
 import { ritiraTutto } from '../features/revoca.js';
 import * as storiaImp from '../features/storia-impostazioni.js';
@@ -4802,7 +4804,7 @@ ${abbonamenti.prezziPerAssistenti()}
       // Regia (Vai live): quali permessi ha concesso per gestire la diretta dal bot
       regia: user ? { broadcast: canaleOk(user.login), raid: raidOk(user.login), commercial: commercialOk(user.login), ads: adsOk(user.login) } : null,
       // Studio Web: acceso? permesso stream key concesso? live in corso?
-      studio: user ? { attivo: studioPerMe(user.login), keyOk: studioKeyOk(user.login), live: tramite.attiva(sessioneDi(user.login, 'o')) || tramite.attiva(sessioneDi(user.login, 'v')), beta: !!streamers.get(user.login)?.settings?.betaStudio, betaAperta: config.studioBeta } : null,
+      studio: user ? { attivo: studioPerMe(user.login), keyOk: studioKeyOk(user.login), live: tramite.attiva(sessioneDi(user.login, 'o')) || tramite.attiva(sessioneDi(user.login, 'v')), app: !!leggiApp(user.login).iscritto, beta: !!streamers.get(user.login)?.settings?.betaStudio, betaAperta: config.studioBeta } : null,
       telegram: user ? statoTelegram(user.login) : null,
       knowledgeCount: user ? knowledge.count(user.login) : 0,
       preaddestramento: user
@@ -10248,6 +10250,37 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     res.json(vestiDirettaDi(login));
   });
 
+  // Le destinazioni scelte, con indirizzo e chiave. Le chiede l'avvio del
+  // tramite e, col suo gettone, l'app per il computer (rotte-app.js).
+  async function destinazioniPer(login, chieste, f = 'o') {
+    const scelte = [...new Set((Array.isArray(chieste) ? chieste : []).map(String))].slice(0, MAX_DESTINAZIONI + 2);
+    if (f === 'v' && scelte.includes('twitch')) return { stato: 400, errore: 'Dallo Studio Twitch riceve l\'orizzontale: il verticale di Twitch (Dual Format) qui non c\'è ancora.', motivo: 'formato' };
+    const destinazioni = [], chiuse = [];
+    for (const id of scelte) {
+      if (id === 'twitch') {
+        if (!studioKeyOk(login)) return { stato: 403, errore: 'Per Twitch concedi il permesso della chiave di trasmissione.', permesso: true };
+        const key = await helix.getStreamKey(login).catch(() => null);
+        if (!key) return { stato: 400, errore: 'Twitch non ha dato la chiave di trasmissione: concedi di nuovo i permessi.', permesso: true };
+        destinazioni.push({ id: 'twitch', nome: 'Twitch', url: `${config.twitchRtmp}/${key}` });
+      } else if (id === 'kick') {
+        if (!kickApi.puoDiretta(login)) return { stato: 403, errore: 'Per Kick ricollega Kick dalla riga di Kick: serve il permesso di leggere la chiave di trasmissione.', permesso: true };
+        const url = await kickApi.chiaveDiretta(login).catch(() => null);
+        if (!url) return { stato: 400, errore: 'Kick non ha dato la chiave di trasmissione: ricollega Kick e riprova.', permesso: true };
+        destinazioni.push({ id: 'kick', nome: 'Kick', url });
+      } else {
+        const d = direttaDest.conChiave(login, id);
+        // la chiave e' nella bolla chiusa: le altre partono, e lo Studio lo dice
+        if (d?.chiusa) chiuse.push(d.nome);
+        if (!d?.chiave) continue;
+        // il nome si risolve di nuovo adesso: un indirizzo che intanto e' diventato interno non parte
+        const pubblico = await controllaIndirizzo(`${d.server}/${d.chiave}`);
+        if (!pubblico.ok) return { stato: 400, errore: `${d.nome}: ${MOTIVI_INDIRIZZO[pubblico.motivo]}`, motivo: 'privato' };
+        destinazioni.push({ id: d.id, nome: d.nome, url: `${d.server}/${d.chiave}` });
+      }
+    }
+    if (chiuse.length && !destinazioni.length) throw new BollaChiusa();
+    return { destinazioni, chiuse };
+  }
   app.post('/api/diretta/avvio', requireOwner, studioAperto, wrap(async (req, res) => {
     const login = currentUser(req).login;
     if (streamers.get(login)?.status !== 'approved') return res.status(403).json({ errore: 'non sei ancora abilitato' });
@@ -10258,33 +10291,11 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     // per non chiedere chiavi a vuoto, e di nuovo prima di partire.)
     if (inOnda.riavvioImminente() && !tramite.attiva(sessioneDi(login, f))) return res.status(503).json({ errore: MOTIVI_DIRETTA.aggiornamento, motivo: 'aggiornamento' });
     const scelte = [...new Set((Array.isArray(b.destinazioni) ? b.destinazioni : []).map(String))].slice(0, MAX_DESTINAZIONI + 2);
-    if (f === 'v' && scelte.includes('twitch')) return res.status(400).json({ errore: 'Dallo Studio Twitch riceve l\'orizzontale: il verticale di Twitch (Dual Format) qui non c\'è ancora.', motivo: 'formato' });
     const altra = tramite.stato(sessioneDi(login, f === 'v' ? 'o' : 'v'));
     if (altra.live && (altra.ids || []).some((id) => scelte.includes(id))) return res.status(409).json({ errore: 'Questa destinazione sta già ricevendo l\'altro formato.', motivo: 'doppia' });
-    const destinazioni = [], chiuse = [];
-    for (const id of scelte) {
-      if (id === 'twitch') {
-        if (!studioKeyOk(login)) return res.status(403).json({ errore: 'Per Twitch concedi il permesso della chiave di trasmissione.', permesso: true });
-        const key = await helix.getStreamKey(login).catch(() => null);
-        if (!key) return res.status(400).json({ errore: 'Twitch non ha dato la chiave di trasmissione: concedi di nuovo i permessi.', permesso: true });
-        destinazioni.push({ id: 'twitch', nome: 'Twitch', url: `${config.twitchRtmp}/${key}` });
-      } else if (id === 'kick') {
-        if (!kickApi.puoDiretta(login)) return res.status(403).json({ errore: 'Per Kick ricollega Kick dalla riga di Kick: serve il permesso di leggere la chiave di trasmissione.', permesso: true });
-        const url = await kickApi.chiaveDiretta(login).catch(() => null);
-        if (!url) return res.status(400).json({ errore: 'Kick non ha dato la chiave di trasmissione: ricollega Kick e riprova.', permesso: true });
-        destinazioni.push({ id: 'kick', nome: 'Kick', url });
-      } else {
-        const d = direttaDest.conChiave(login, id);
-        // la chiave e' nella bolla chiusa: le altre partono, e lo Studio lo dice
-        if (d?.chiusa) chiuse.push(d.nome);
-        if (!d?.chiave) continue;
-        // il nome si risolve di nuovo adesso: un indirizzo che intanto e' diventato interno non parte
-        const pubblico = await controllaIndirizzo(`${d.server}/${d.chiave}`);
-        if (!pubblico.ok) return res.status(400).json({ errore: `${d.nome}: ${MOTIVI_INDIRIZZO[pubblico.motivo]}`, motivo: 'privato' });
-        destinazioni.push({ id: d.id, nome: d.nome, url: `${d.server}/${d.chiave}` });
-      }
-    }
-    if (chiuse.length && !destinazioni.length) throw new BollaChiusa();
+    const con = await destinazioniPer(login, scelte, f);
+    if (con.errore) return res.status(con.stato).json({ errore: con.errore, permesso: con.permesso, motivo: con.motivo });
+    const { destinazioni, chiuse } = con;
     const v = b.video || {}, a = b.audio || {};
     // Di nuovo qui, dopo le attese per le chiavi e nello stesso giro in cui la
     // sessione nasce e si scrive in data/.in-onda: aggiorna.sh, che mette il
@@ -13427,6 +13438,25 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   montaContatti(app, {
     wrap, requireAdmin, currentUser, store: ingressoDb, chiaveProva: segno('ingresso-prova', 'chiave'),
     paginaContatti: CONTATTI_HTML, avvisaAdmin: (m) => recapito.avvisaAdmin(m), baseUrl: config.baseUrl, log,
+  });
+
+  // L'app per il computer, in beta (docs/DIRETTA.md): rotte in src/web/rotte-app.js.
+  montaApp(app, {
+    wrap, requireOwner, requireAdmin, currentUser, destinazioniPer,
+    aperta: () => config.studioBeta || config.studioAttivo,
+    abilitato: (login) => streamers.get(login)?.status === 'approved',
+    entra: (req, login) => {
+      if (!apriSessionePerLogin(req, login)) return false;
+      ingresso.lega(req, { via: 'app', prova: true });
+      return true;
+    },
+    // chi e' nella beta dell'app ha anche lo Studio: e' lo stesso
+    apriStudio: (login) => {
+      const s = streamers.get(login);
+      if (s && !s.settings?.betaStudio) streamers.setSettings(login, { ...(s.settings || {}), betaStudio: Date.now() });
+    },
+    paginaCollega: guscio.pagina('app-collega.html', '/app/collega'), scarichi: () => config.appStudio.scarichi, versioneApp: () => config.appStudio.versione,
+    avvisaAdmin: (m) => recapito.avvisaAdmin(m), log,
   });
 
   // ---------------------------------------------------------- PASSKEY (WebAuthn)

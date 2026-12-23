@@ -28,7 +28,9 @@ test('salvare una destinazione: si divide, e solo se e\' pubblica', () => {
 
 test('partire: ogni destinazione scritta a mano si controlla di nuovo, adesso', () => {
   const h = rotta("app.post('/api/diretta/avvio', requireOwner, studioAperto,");
-  const altro = h.slice(h.indexOf("const d = direttaDest.conChiave(login, id);"));
+  assert.match(h, /await destinazioniPer\(login, scelte, f\);\n\s*if \(con\.errore\) return/);
+  const chi = SRV.slice(SRV.indexOf('async function destinazioniPer('), SRV.indexOf("app.post('/api/diretta/avvio'"));
+  const altro = chi.slice(chi.indexOf("const d = direttaDest.conChiave(login, id);"));
   assert.ok(altro.indexOf('await controllaIndirizzo(') > 0 && altro.indexOf('await controllaIndirizzo(') < altro.indexOf('destinazioni.push('), 'prima di metterla fra quelle che partono');
   assert.match(h, /r\.motivo === 'rtmps' && r\.quali\?\.length/);
   assert.match(h, /r\.motivo === 'ffmpeg' && r\.manca\?\.length/);

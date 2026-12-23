@@ -14,16 +14,16 @@ const leggi = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8'
 const SRV = leggi('src/web/server.js');
 const APP = leggi('src/web/public/app.js');
 
-test('la guida dello Studio dice per prima cosa che e\' una beta, e separa quello che c\'e\' da quello che arriva', () => {
+test('la guida dello Studio dice per prima cosa che e\' una pre-alpha e puo\' non andare, e separa quello che c\'e\' da quello che arriva', () => {
   const g = GUIDE.find((x) => x.slug === 'diretta-dal-sito');
   assert.ok(g, 'la guida c\'e\'');
-  assert.match(g.titolo, /\(beta\)/);
-  assert.match(g.corpo[0].p[0], /^<strong>A che punto è: beta aperta\.<\/strong>/);
-  assert.match(g.corpo[0].p[0], /serve un browser aggiornato \(Chrome o Edge su computer, Chrome su Android\)/, 'dice subito cosa serve, telefono compreso');
+  assert.match(g.titolo, /\(pre-alpha\)/);
+  assert.match(g.corpo[0].p[0], /^<strong>A che punto è: pre-alpha\.<\/strong>.*può non funzionare.*diario tecnico/);
+  assert.match(g.corpo[0].p[0], /Serve un browser aggiornato \(Chrome o Edge su computer, Chrome su Android\)/, 'dice subito cosa serve, telefono compreso');
   const titoli = g.corpo.map((b) => b.h2).filter(Boolean);
-  assert.ok(titoli.includes('Cosa c\'è nella beta') && titoli.includes('Cosa arriva dopo'), titoli.join(' | '));
+  assert.ok(titoli.includes('Cosa c\'è adesso') && titoli.includes('Cosa arriva dopo'), titoli.join(' | '));
   assert.match(JSON.stringify(g.corpo.find((b) => b.h2 === 'Cosa arriva dopo')), /telefono come seconda camera/, 'cio\' che non c\'e\' sta in «dopo», non promesso come fatto');
-  assert.ok(paginaGuida('diretta-dal-sito').includes('beta aperta'));
+  assert.ok(paginaGuida('diretta-dal-sito').includes('A che punto è: pre-alpha'));
 });
 
 test('la guida di OSify dice pre-alpha in testa, e come provarlo senza rischi', () => {

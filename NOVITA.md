@@ -58,6 +58,18 @@ comandi diversi da quelli della riga italiana.
 - Dopo un intoppo della tua connessione la diretta dallo Studio riprende: prima, se durava più di cinque secondi, poteva chiudersi del tutto.
   en: After a hiccup in your connection, the Studio stream picks up again: before, if it lasted more than five seconds, it could close altogether.
   es: Tras un tropiezo de tu conexión, el directo desde el Estudio continúa: antes, si duraba más de cinco segundos, podía cerrarse del todo.
+- Accanto allo Studio ora c'è scritto com'è messo: pre-alpha, può bloccarsi. Per capire perché teniamo un diario tecnico di ogni diretta, senza video, chat o chiavi.
+  en: The Studio now says where it stands: pre-alpha, it can freeze. To find out why, we keep a technical log of each stream, without video, chat or keys.
+  es: El Estudio dice ahora cómo está: pre-alpha, puede congelarse. Para entender por qué, llevamos un diario técnico de cada directo, sin vídeo, chat ni claves.
+- Finita una diretta dallo Studio ti chiediamo com'è andata: un tocco, e due parole se qualcosa non andava.
+  en: When a Studio stream ends we ask how it went: one tap, and a few words if something was off.
+  es: Al acabar un directo desde el Estudio te preguntamos qué tal ha ido: un toque, y dos palabras si algo fallaba.
+- Aperte le iscrizioni alla beta dell'app per Windows e macOS, che manda il video dal tuo computer dritto alle piattaforme. Il modulo è nella scheda Studio; appena l'app è pronta la scarichi da lì.
+  en: Sign-ups are open for the Windows and macOS app beta, which sends video straight from your computer to the platforms. The form is in the Studio tab; you will download it there once ready.
+  es: Abiertas las inscripciones a la beta de la app para Windows y macOS, que envía el vídeo de tu ordenador directo a las plataformas. El formulario está en la pestaña Estudio; la descargarás ahí.
+- La campanella in alto ha lo stesso disegno degli altri tasti.
+  en: The bell at the top now matches the other buttons.
+  es: La campanita de arriba tiene el mismo dibujo que los demás botones.
 
 ## 2026-12-22
 

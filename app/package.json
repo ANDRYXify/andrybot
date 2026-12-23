@@ -1,0 +1,50 @@
+{
+  "name": "socialbot-studio",
+  "productName": "SocialBot Studio",
+  "version": "0.1.0",
+  "description": "Lo Studio di SocialBot sul tuo computer, con la diretta che va dritta alle piattaforme.",
+  "author": "Andrea Taliento",
+  "homepage": "https://socialbot.live",
+  "private": true,
+  "type": "module",
+  "main": "principale.js",
+  "scripts": {
+    "prepara": "node prepara.mjs",
+    "avvia": "node prepara.mjs && electron .",
+    "pacchetto": "node prepara.mjs && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.63.0"
+  },
+  "build": {
+    "appId": "live.socialbot.studio",
+    "copyright": "© 2024–2026 Andrea Taliento (ANDRYXify)",
+    "directories": { "output": "uscita" },
+    "files": ["*.js", "*.cjs", "*.html", "icona.png", "tramite/**"],
+    "icon": "icona.png",
+    "asar": true,
+    "electronLanguages": ["it", "en", "en-US", "es"],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true
+    },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "SocialBot-Studio-windows.exe" },
+    "nsis": { "oneClick": true, "perMachine": false, "deleteAppDataOnUninstall": true },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "artifactName": "SocialBot-Studio-macos.dmg",
+      "category": "public.app-category.video",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSCameraUsageDescription": "La fotocamera serve per mostrarti in diretta.",
+        "NSMicrophoneUsageDescription": "Il microfono serve per farti sentire in diretta.",
+        "NSAudioCaptureUsageDescription": "L'audio del computer serve per far sentire gioco e musica in diretta."
+      }
+    }
+  }
+}

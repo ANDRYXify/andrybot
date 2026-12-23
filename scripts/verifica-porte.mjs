@@ -45,6 +45,7 @@ const GUARDIANI = [
   'soloProprietario',
   'cancelliRegia',   // le rotte della regia dei dispositivi: requireOwner e Studio aperto (rotte-dispositivi.js)
   'camDi',           // un dispositivo collegato: la sua chiave contro l'impronta salvata, e lo Studio aperto
+  'chiApp',          // l'app per il computer (rotte-app.js): il suo gettone contro l'impronta salvata, e il canale ancora nella beta
   'usaBiglietto',    // il flusso di un dispositivo: un biglietto monouso da un minuto, dato solo a chi ha la chiave
   'chiDiSessione',   // i dati di uno spettatore (rotte-miei-dati.js): chi e' lo dice solo la sessione messa dal ritorno di Twitch o Kick, per mezz'ora
   'contoInAttesa',   // il primo ingresso (rotte-ingresso.js): solo il conto nato con la mail che questa sessione ha appena confermato o aperto, in attesa d'approvazione
@@ -218,6 +219,8 @@ const PUBBLICHE = new Map([
   ['GET /cam/:token', 'la stessa pagina aperta dal QR: il token e\' un invito monouso da dieci minuti, e la pagina non mostra niente di nessuno'],
   ['GET /api/cam/invito/:token', 'dice solo di quale canale e\' un invito valido: token monouso da dieci minuti, e un tetto per indirizzo'],
   ['POST /api/cam/entra', 'entrare con un invito o un codice di sei cifre: tetto per indirizzo e in tutto, e la chiave del dispositivo la sa solo lui'],
+  ['GET /app/collega', 'la pagina che chiede «vuoi collegare quest\'app?»: da sola non fa niente, e chi non e\' entrato legge solo di entrare'],
+  ['POST /api/app/scambia', 'il codice dell\'abbinamento col segreto che solo l\'app conosce (PKCE): vale un minuto e una volta sola, con un tetto per indirizzo'],
   ['GET /api/cam/versione', 'la versione del sito per il telefono-fotocamera, che una sessione non ce l\'ha: l\'impronta dei file pubblici, nient\'altro'],
 ]);
 

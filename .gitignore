@@ -23,3 +23,8 @@ licenza.txt
 # roba che macOS semina in ogni cartella
 .DS_Store
 **/.DS_Store
+
+# l'app per il computer: copie e pacchetti fatti da app/prepara.mjs
+app/tramite/
+app/uscita/
+app/icona.png

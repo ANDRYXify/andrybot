@@ -420,17 +420,17 @@ export const GUIDE_IT = [
   {
     slug: 'diretta-dal-sito',
     schede: ['studio'],
-    titolo: 'In diretta dal sito, senza OBS: lo Studio di SocialBot (beta)',
+    titolo: 'In diretta dal sito, senza OBS: lo Studio di SocialBot (pre-alpha)',
     h1: 'In diretta dal sito, senza OBS: lo Studio di SocialBot',
-    desc: 'Lo Studio per andare in diretta da SocialBot su Twitch, Kick e YouTube insieme: cosa fa il tuo pc, cosa fa il server, cosa c\'è nella beta aperta e cosa arriva dopo.',
-    aggiornata: '2026-10-15',
+    desc: 'Lo Studio per andare in diretta da SocialBot su Twitch, Kick e YouTube insieme: cosa fa il tuo pc, cosa fa il server, a che punto è la pre-alpha e cosa arriva dopo.',
+    aggiornata: '2026-12-23',
     tipo: 'articolo',
     corpo: [
       { p: [
-        '<strong>A che punto è: beta aperta.</strong> Lo Studio si può provare: nel pannello premi «Voglio provarlo» ed entri subito. È una beta: serve un browser aggiornato (Chrome o Edge su computer, Chrome su Android), e qualcosa può non andare ancora. Quello che c\'è e quello che arriva dopo è scritto qui sotto, senza mescolarli.',
+        '<strong>A che punto è: pre-alpha.</strong> Lo Studio si può provare: nel pannello premi «Voglio provarlo» ed entri subito. Ma può non funzionare: la diretta può bloccarsi o cadere, quindi per le serate importanti usa OBS. Serve un browser aggiornato (Chrome o Edge su computer, Chrome su Android). Per aggiustarlo teniamo un diario tecnico di ogni diretta, senza video, audio, chat o chiavi. Quello che c\'è e quello che arriva dopo è scritto qui sotto, senza mescolarli.',
         'L\'idea è semplice: andare in diretta senza installare OBS, con uno studio che si usa come OBS, su Twitch, Kick, YouTube e TikTok insieme, in orizzontale, in verticale o in tutti e due, con una diretta fluida anche quando la connessione non è perfetta.',
       ] },
-      { h2: 'Perché la prima versione laggava, e questa no', p: [
+      { h2: 'Perché la prima versione laggava, e cosa cambia in questa', p: [
         'Una prima versione dello Studio c\'era già, e l\'abbiamo spenta prima di farla usare a qualcuno: le dirette laggavano. Il motivo non era un dettaglio da sistemare ma il disegno. Il video si comprimeva due volte, una nel browser e una sul nostro server, e la seconda compressione si mangiava il processore del server proprio mentre doveva tenere la chat e gli alert di tutti.',
         'La versione nuova ribalta il disegno: <strong>tutto il lavoro sul video lo fa il tuo dispositivo</strong>, con la sua scheda video. Il server non comprime niente: riceve la tua diretta già pronta e ne manda una copia a ogni piattaforma. Il carico non cresce con la qualità, e il lag del server sparisce per costruzione.',
       ] },
@@ -458,7 +458,7 @@ export const GUIDE_IT = [
         'Le scene, i preset e le scelte dello studio si salvano da soli sul tuo account, cifrati, mentre lavori: non c\'è un tasto da premere. Se apri lo studio in due finestre e le cambi in tutte e due, la seconda te lo dice e scegli tu quali tenere.',
         'Immagini, GIF e video invece <strong>restano sul tuo dispositivo</strong>, nella memoria del browser, e al server non arrivano. Nella scena resta il loro segno: su un altro computer, al posto del file c\'è un riquadro col suo nome, che non va in onda; lo ricarichi una volta e torna in tutte le scene che lo usano.',
       ] },
-      { h2: 'Cosa c\'è nella beta', ul: [
+      { h2: 'Cosa c\'è adesso', ul: [
         '<strong>Le sorgenti</strong>: schermo, finestra o scheda del browser, webcam (anche le schede di acquisizione, che il browser vede come camere), immagini, video, testi e il tuo overlay con alert, chat ed effetti.',
         '<strong>Il mixer</strong>: microfono, audio del desktop, video ed effetti, ognuno col suo volume, il muto e il misuratore.',
         '<strong>Le destinazioni</strong>: Twitch e Kick con la chiave presa da sola dopo un permesso, YouTube, TikTok o qualunque servizio RTMP con l\'indirizzo e la chiave che incolli una volta. La chiave resta cifrata sul server e non torna al browser.',
@@ -484,12 +484,12 @@ export const GUIDE_IT = [
       ] },
       { h2: DENTRO.it, passi: [
         { t: 'Entra in SocialBot', d: 'Con l\'account con cui streammi, su Twitch o su Kick. L\'Essenziale è gratis.' },
-        { t: 'Apri la scheda «Studio Web»', d: 'Sta nel menù, in «In diretta». Lì trovi lo stato aggiornato della beta.' },
+        { t: 'Apri la scheda «Studio Web»', d: 'Sta nel menù, in «In diretta». Lì trovi lo stato aggiornato.' },
         { t: 'Premi «Voglio provarlo»', d: 'Entri subito, senza altri dati: resta segnato sul tuo account. Poi in «Impostazioni» scegli i formati e dove va la diretta, componi la scena e premi «Vai live».' },
       ] },
     ],
     faq: [
-      { d: 'Lo Studio di SocialBot si può già usare?', r: 'Sì, in beta: nel pannello premi «Voglio provarlo» ed entri subito. Serve un browser aggiornato (Chrome o Edge su computer, Chrome su Android), e alcune cose arrivano dopo: sono elencate qui sopra.' },
+      { d: 'Lo Studio di SocialBot si può già usare?', r: 'Sì, in pre-alpha: nel pannello premi «Voglio provarlo» ed entri subito. Può bloccarsi o cadere, quindi per le serate importanti tieni OBS. Serve un browser aggiornato (Chrome o Edge su computer, Chrome su Android), e alcune cose arrivano dopo: sono elencate qui sopra.' },
       { d: 'Posso fare una diretta verticale e una orizzontale insieme?', r: 'Sì: accendi tutti e due i formati e partono due dirette vere dalle stesse scene, ognuna con le sue destinazioni. Ogni fonte ha la sua posizione in ogni formato. Serve il doppio della connessione in uscita.' },
       { d: 'Posso andare in diretta dal telefono?', r: 'Sì: sul telefono lo Studio apre una regia fatta per il pollice, in verticale, in orizzontale o in tutti e due. Scegli cosa fai (in giro, in camera, mani al lavoro, musica) e prepara scene, fotocamera e audio. Il gioco sul telefono invece dal browser non si può.' },
       { d: 'Le immagini che metto nelle scene finiscono sul vostro server?', r: 'No. Restano nel tuo browser; sul tuo account salviamo, cifrate, solo le scene, col nome del file al posto del file. Su un altro computer lo ricarichi una volta.' },

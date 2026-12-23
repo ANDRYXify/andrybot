@@ -38,7 +38,7 @@
   <meta name="twitter:description" content="Qué datos recoge SocialBot, por qué, cuánto tiempo los guarda y cómo descargarlos o borrarlos. Los tokens siguen cifrados en el servidor y nunca llegan al navegador.">
   <meta name="twitter:image" content="https://socialbot.live/icons/og.png?v=10">
   <meta name="twitter:image:alt" content="SocialBot, el bot que en el chat escribe con tu nombre, para Twitch y Kick">
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://socialbot.live/es/privacidad#webpage","url":"https://socialbot.live/es/privacidad","name":"Privacidad y seguridad en SocialBot","inLanguage":"es-ES","isPartOf":{"@type":"WebSite","@id":"https://socialbot.live/#website","url":"https://socialbot.live/","name":"SocialBot"},"publisher":{"@type":"Organization","@id":"https://socialbot.live/#org","name":"andryxify.it","url":"https://andryxify.it"},"dateModified": "2026-12-22"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://socialbot.live/es/privacidad#webpage","url":"https://socialbot.live/es/privacidad","name":"Privacidad y seguridad en SocialBot","inLanguage":"es-ES","isPartOf":{"@type":"WebSite","@id":"https://socialbot.live/#website","url":"https://socialbot.live/","name":"SocialBot"},"publisher":{"@type":"Organization","@id":"https://socialbot.live/#org","name":"andryxify.it","url":"https://andryxify.it"},"dateModified": "2026-12-23"}</script>
 </head>
 <body>
   <div class="wrap">
@@ -187,7 +187,7 @@
           comando o contar la penitencia, y no la guardamos. Para los <strong>momentos destacados</strong> el servidor
           escucha el audio público del directo solo para medir su volumen y hacer un clip cuando sube de golpe: no lo graba
           ni lo convierte en texto.</li>
-        <li><strong>El Estudio del directo</strong> (beta), si el streamer lo usa. El vídeo y el audio los prepara su
+        <li><strong>El Estudio del directo</strong> (pre-alpha), si el streamer lo usa. El vídeo y el audio los prepara su
           dispositivo; el servidor los recibe y los pasa tal cual a las plataformas que eligió, sin grabarlos ni
           mirarlos. Las <strong>claves de emisión</strong> de YouTube o de un servidor suyo las guardamos cifradas,
           hasta que las quite; las de Twitch y Kick se las pedimos a ellos solo cuando empieza el directo, y no las guardamos. En
@@ -196,6 +196,16 @@
           Imágenes, GIF y vídeos se quedan en su dispositivo y no nos llegan. También anotamos que pidió probar la beta. En el teléfono el control lee la batería y el tipo de red, donde el
           navegador los da, y la voz que lee el chat es la del teléfono: nada de esto nos llega. También la cámara elegida (qué
           objetivo, delantera o trasera) y el espejo se quedan en el navegador del dispositivo.</li>
+        <li><strong>El diario técnico de los directos del Estudio</strong>, para entender por qué se congelan: cuándo empieza y acaba
+          el directo, la calidad, cuántos fotogramas se pierden, cuándo falta la señal y si la culpa es de la línea, del servidor
+          o del dispositivo, qué plataforma se cae y por qué, el sistema, el navegador y la tarjeta gráfica. Si el streamer
+          responde a «¿qué tal ha ido?», también su respuesta. Nunca vídeo, audio, chat, títulos, claves ni direcciones de red.
+          Solo lo lee quien hace SocialBot, y se borra solo a los 90 días.</li>
+        <li><strong>La app para el ordenador</strong> (beta), si el streamer se apunta: las respuestas del formulario (sistema, tarjeta
+          gráfica, velocidad de la línea, con qué emite, notas) y, por cada ordenador vinculado, el nombre, el sistema, cuándo se
+          vinculó y se vio, y la huella de su clave. Desde la app el vídeo puede ir directo a las plataformas sin pasar por
+          nosotros: las claves de emisión llegan a la app solo cuando empieza el directo, y quedan en memoria mientras dura. Al
+          salir de la beta los ordenadores se desvinculan; al borrar la cuenta desaparece todo.</li>
         <li><strong>Los dispositivos conectados al Estudio</strong>, si el streamer conecta alguno: un teléfono, una tableta u
           otro ordenador que hace de cámara para su control. El vídeo y la voz van directos del dispositivo al ordenador del
           control, cifrados de extremo a extremo: nosotros solo pasamos los mensajes con los que los dos se encuentran
@@ -398,7 +408,7 @@
 
     <footer>
       <p><a href="/es">← Volver al panel</a> · <a href="https://www.andryxify.it">andryxify.it</a></p>
-      <p class="aggiornato">SocialBot, política de privacidad resumida y transparente. Última actualización: <time class="aggiornato-il" datetime="2026-12-22">22 de diciembre de 2026</time>.</p>
+      <p class="aggiornato">SocialBot, política de privacidad resumida y transparente. Última actualización: <time class="aggiornato-il" datetime="2026-12-23">23 de diciembre de 2026</time>.</p>
     </footer>
   </div>
 

@@ -1,0 +1,78 @@
+# © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
+# Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
+# L'APP PER IL COMPUTER (docs/DIRETTA.md): si prova e si impacchetta sui sistemi
+# veri. Quando cambia la versione in app/package.json esce una pagina di scarico;
+# il sito la offre solo dopo che src/app-pubblicata.json la nomina.
+name: app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/app.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  pacchetto:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { su: windows-latest, file: SocialBot-Studio-windows.exe, exe: 'app/uscita/win-unpacked/SocialBot Studio.exe' }
+          - { su: macos-latest, file: SocialBot-Studio-macos.dmg, exe: 'app/uscita/mac-universal/SocialBot Studio.app/Contents/MacOS/SocialBot Studio' }
+    runs-on: ${{ matrix.su }}
+    name: pacchetto ${{ matrix.su }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+        working-directory: app
+      - run: node app/prepara.mjs
+      - name: si apre, si abbina e va in onda
+        run: node app/prova.mjs
+      - name: il pacchetto
+        run: npm run pacchetto
+        working-directory: app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: il pacchetto si apre
+        run: node app/regge.mjs "${{ matrix.exe }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: app/uscita/${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 14
+
+  scarico:
+    needs: pacchetto
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    name: pagina di scarico
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: pacchetti
+          merge-multiple: true
+      - name: esce solo se la versione e' nuova
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="app-v$(node -p "require('./app/package.json').version")"
+          if gh release view "$V" >/dev/null 2>&1; then echo "$V c'e' gia'"; exit 0; fi
+          (cd pacchetti && sha256sum *) > impronte.txt
+          { echo "SocialBot Studio per il computer, in beta. Si scarica dalla scheda Studio del sito, dopo l'iscrizione."; echo; echo '```'; cat impronte.txt; echo '```'; } > note.md
+          gh release create "$V" pacchetti/* --prerelease --target "$GITHUB_SHA" --title "SocialBot Studio ${V#app-v} (beta)" --notes-file note.md
