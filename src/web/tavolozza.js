@@ -62,6 +62,15 @@ export const REGOLA_MARCHIO = (() => {
   return css.slice(i, css.indexOf('}', i) + 1);
 })();
 
+// Il tasto «carattere più semplice» lo mette tema.js in ogni pagina, guide
+// comprese; la regola che cambia davvero il carattere sta in tema.css, che le
+// guide non caricano. Senza, li' il tasto c'era e non faceva niente.
+export const REGOLE_SCRITTURA = (() => {
+  const righe = readFileSync(VIA, 'utf8').split('\n').filter((r) => /^(:root\[data-scrittura=|\.scrittura-tasto)/.test(r));
+  if (!righe.some((r) => r.startsWith(':root[data-scrittura="semplice"]')) || righe.length < 2) throw new Error('tavolozza: mancano le regole del carattere semplice in tema.css');
+  return righe.join('\n');
+})();
+
 // Un token puo' essere scritto in funzione di un altro (`--tratto-mano:
 // var(--tratto-2)`). Chi chiede il primo e non sa del secondo si porta via una
 // dichiarazione che punta nel vuoto: la regola non e' invalida, il browser la

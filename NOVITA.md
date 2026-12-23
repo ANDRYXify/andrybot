@@ -100,6 +100,18 @@ comandi diversi da quelli della riga italiana.
 - Entrare è più semplice: passkey, password e codice per mail sono in un foglio solo. La password può metterla chiunque abbia confermato la mail, anche chi è nato da Twitch o Kick.
   en: Signing in is simpler: passkey, password and email code are on one page. Anyone with a confirmed email can set a password, even if they started from Twitch or Kick.
   es: Entrar es más sencillo: passkey, contraseña y código por correo están en una sola página. La contraseña puede ponerla quien haya confirmado el correo, aunque empezara desde Twitch o Kick.
+- La home del sito è più diretta: si entra con un tocco, la scena del gioco è disegnata a mano e i prezzi si leggono prima.
+  en: The home page gets to the point: one tap to sign in, a hand-drawn game scene, and prices you can read faster.
+  es: La portada va más al grano: se entra con un toque, la escena del juego está dibujada a mano y los precios se leen antes.
+- Sul telefono la lente della ricerca sta nella barra in alto, accanto alla campanella: non copre più quello che leggi.
+  en: On phones the search lens now sits in the top bar, next to the bell: it no longer covers what you are reading.
+  es: En el móvil la lupa está en la barra de arriba, junto a la campanita: ya no tapa lo que lees.
+- Nelle guide, nei manuali e in questa pagina il tasto «Usa un carattere più semplice» ora funziona, e i titoli sono più grandi.
+  en: In the guides, the manuals and on this page the “Use a simpler font” button now works, and headings are bigger.
+  es: En las guías, los manuales y esta página el botón «Usa una letra más sencilla» ahora funciona, y los títulos son más grandes.
+- «Come funziona», in cima alle schede, va subito ai passi: prima ripeteva la frase che avevi appena letto.
+  en: “How it works”, at the top of each tab, goes straight to the steps: it used to repeat the line you had just read.
+  es: «Cómo funciona», arriba en cada pestaña, va directo a los pasos: antes repetía la frase que acababas de leer.
 
 ## 2026-12-22
 

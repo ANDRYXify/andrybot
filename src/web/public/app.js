@@ -5659,7 +5659,7 @@ const GUIDA_CHIUSA = new Set(['studio', 'regia']);
 function guidaSchedaHtml(id) {
   const g = GUIDE[id];
   if (!g) return '';
-  const serve = Array.isArray(g.serve) ? L(g.serve[0], g.serve[1], g.serve[2]) : g.serve;
+  const serve = id === SEZ_BANCO || !descScheda(id) ? (Array.isArray(g.serve) ? L(g.serve[0], g.serve[1], g.serve[2]) : g.serve) : '';
   const come = Array.isArray(g.come) ? g.come.map((c) => (Array.isArray(c) ? L(c[0], c[1], c[2]) : c)) : [];
 
   let aperta = !stretto() && !SOTTO_SCHEDE[id] && id !== SEZ_BANCO && !GUIDA_CHIUSA.has(id);
@@ -5677,7 +5677,7 @@ function guidaSchedaHtml(id) {
     <summary><span class="guida-ico">${_icoGuida}</span> ${L('Come funziona', 'How it works', 'Cómo funciona')}</summary>
     <div class="guida-corpo">
       ${serve ? `<p class="guida-serve"><strong>${L('A cosa serve.', 'What it’s for.', 'Para qué sirve.')}</strong> ${esc(serve)}</p>` : ''}
-      ${come.length ? `<p class="guida-titolo">${L('Come si fa', 'How to do it', 'Cómo se hace')}</p><ol class="guida-come">${come.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
+      ${come.length ? `${serve ? `<p class="guida-titolo">${L('Come si fa', 'How to do it', 'Cómo se hace')}</p>` : ''}<ol class="guida-come">${come.map((c) => `<li>${esc(c)}</li>`).join('')}</ol>` : ''}
     </div>
   </details>`;
 }
@@ -13679,7 +13679,7 @@ function disegnaRichiesta(r) {
         <button type="button" class="btn secondario" data-permesso="dopo">${L('Non ancora', 'Not yet', 'Todavía no')}</button>
         <button type="button" class="btn secondario" data-permesso="no">${L('No', 'No', 'No')}</button>
       </p>
-      ${id === 'richiesta-bot' ? `<p class="suggerimento">${L('Puoi cambiare idea quando vuoi, in «Cosa fa da solo».', 'You can change your mind anytime, in “What it does on its own”.', 'Puedes cambiar de idea cuando quieras, en «Qué hace por su cuenta».')}</p>` : ''}
+      ${id === 'richiesta-bot' ? `<p class="suggerimento spazio-sopra">${L('Puoi cambiare idea quando vuoi, in «Cosa fa da solo».', 'You can change your mind anytime, in “What it does on its own”.', 'Puedes cambiar de idea cuando quieras, en «Qué hace por su cuenta».')}</p>` : ''}
     </div>`;
     box.querySelectorAll('[data-permesso]').forEach((b) => b.addEventListener('click', () => conErrore(() => chiediAutonomia({ area: r.area, risposta: b.dataset.permesso }, b.dataset.permesso === 'si' ? L('Grazie! Ci provo ✓', 'Thanks! I’ll give it a go ✓', '¡Gracias! Lo intento ✓') : L('Va bene ✓', 'All right ✓', 'De acuerdo ✓')))));
   }
@@ -24104,7 +24104,7 @@ function pannelloStudio() {
     return pannello('studio', `
       <div class="carta evidenziata">
         <p><span class="badge viola">${stato.studio.betaAperta ? 'Pre-alpha' : L('Pre-alpha, ora chiusa', 'Pre-alpha, closed right now', 'Pre-alpha, ahora cerrada')}</span></p>
-        <h2>${_hIco(ICO.onda)}${L('In diretta dal sito, senza OBS', 'Live from the site, without OBS', 'En directo desde el sitio, sin OBS')}</h2>
+        <h2 class="spazio-sopra">${_hIco(ICO.onda)}${L('In diretta dal sito, senza OBS', 'Live from the site, without OBS', 'En directo desde el sitio, sin OBS')}</h2>
         <p>${L('Le scene dell’Overlay Studio, su Twitch, Kick e YouTube insieme. Il video lo comprime il tuo pc con la sua scheda video, il server lo passa soltanto alle piattaforme.', 'Your Overlay Studio scenes, on Twitch, Kick and YouTube at once. Your computer compresses the video with its graphics card, the server only passes it on to the platforms.', 'Las escenas de tu Overlay Studio, en Twitch, Kick y YouTube a la vez. Tu ordenador comprime el vídeo con su tarjeta gráfica, el servidor solo lo pasa a las plataformas.')}</p>
         <p class="suggerimento">${stato.studio.betaAperta
     ? L('Premi il tasto ed entri subito. Serve Chrome o Edge aggiornati su computer; se qualcosa non va, il resto di SocialBot funziona come sempre.', 'Press the button and you are in right away. It needs an up-to-date Chrome or Edge on a computer; if something goes wrong, the rest of SocialBot works as always.', 'Pulsa el botón y entras enseguida. Necesita Chrome o Edge actualizados en un ordenador; si algo falla, el resto de SocialBot funciona como siempre.')

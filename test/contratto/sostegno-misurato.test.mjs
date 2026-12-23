@@ -14,11 +14,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { vetrinaHtml } from '../../src/web/vetrina-vista.js';
+import { guscioVetrina } from '../../src/web/vetrina-vista.js';
 
 const RAD = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const leggi = (p) => readFileSync(join(RAD, p), 'utf8');
 const quante = (t) => (t.match(/href="\/sostieni"/g) || []).length;
+
+const GUSCIO = leggi('src/web/public/index.html');
 
 const PIANI = {
   free: { nome: 'Essenziale' },
@@ -29,12 +31,11 @@ const PIANI = {
 
 test('la vetrina lo dice una volta, e lo dice', () => {
   for (const l of ['it', 'en', 'es']) {
-    const h = vetrinaHtml(l, { kick: true, youtube: false, piani: PIANI });
+    // La pagina intera, pie' compreso: contare solo il corpo lasciava passare la
+    // seconda richiesta, quella in fondo.
+    const h = guscioVetrina(GUSCIO, l, { kick: true, youtube: false, piani: PIANI });
     assert.equal(quante(h), 1, `${l}: una richiesta di sostegno in pagina, ne' zero ne' due`);
   }
-  // Zero era il difetto vero: la pagina del sostegno esisteva e dalla home non
-  // ci arrivava nessuno.
-  assert.ok(vetrinaHtml('it', { piani: PIANI }).includes('/sostieni'));
 });
 
 test('il pannello lo dice una volta, in fondo, sempre uguale', () => {

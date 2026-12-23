@@ -31,12 +31,13 @@ test('la vetrina non ha una tavolozza sua: usa quella del sito', () => {
   assert.deepEqual(propri, [], 'la vetrina ridefinisce colori che sono del sito');
 });
 
-test('lo schermo finto resta scuro, e lo dice una volta sola', () => {
+test('la scena disegnata della home non cambia colori col tema', () => {
   const css = leggi('src/web/public/vetrina.css');
-  const i = css.indexOf('.vt-schermo {');
-  const blocco = css.slice(i, css.indexOf('}', i));
-  for (const t of ['testo', 'surface', 'border']) {
-    assert.match(blocco, new RegExp(`--${t}\\s*:`), `dentro lo schermo --${t} è dichiarato`);
+  const regola = (s) => { const i = css.indexOf(`\n${s} {`); assert.ok(i >= 0, `c'è ${s}`); return css.slice(i, css.indexOf('}', i)); };
+  assert.match(regola('.vt-schermo'), /--china:\s*#\w+;\s*--foglio:\s*#\w+;/, 'china e foglio sono suoi, e fissi');
+  for (const s of ['.vt-etichetta', '.vt-alert', '.vt-chat li', '.vt-chat li.bot', '.vt-cam']) {
+    const presi = [...PALETTE, 'contorno', 'border'].filter((t) => regola(s).includes(`var(--${t})`));
+    assert.deepEqual(presi, [], `${s} sta sopra un disegno di colori fissi: col tema scuro si perderebbe`);
   }
 });
 
@@ -200,3 +201,12 @@ test('ogni pagina con dei campi carica campi.css dopo tema.css, e la home no', a
 
 // Il consenso alla transizione fra pagine (vedi transizioni.test.mjs).
 const CONSENSO = '<style>@view-transition { navigation: auto; }</style>';
+
+test('nelle guide il tasto del carattere più semplice cambia davvero il carattere', async () => {
+  const { paginaGuida, paginaIndice } = await import('../../src/web/guide.js');
+  for (const html of [paginaGuida('comandi-chat-twitch'), paginaIndice()]) {
+    assert.match(html, /:root\[data-scrittura="semplice"\]\{?\s*\{?[^}]*--testo-font:/, 'la regola arriva con la pagina');
+    assert.match(html, /--semplice:/, 'e il carattere che nomina è dichiarato');
+    assert.match(html, /\.scrittura-tasto/, 'e il tasto è vestito');
+  }
+});

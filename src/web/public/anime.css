@@ -173,8 +173,10 @@ body.cerca-aperta { overflow: hidden; }
   background-size: 0% 1px; background-position: 0 100%; background-repeat: no-repeat;
   transition: background-size .35s var(--an-morbido), color .3s ease; padding-bottom: 1px;
 }
+p a:not(.btn) { background-size: 100% 1px; }
 @media (hover: hover) {
-.blocco a:not(.btn):not(.menu-voce):hover, .pannello a:not(.btn):hover, p a:not(.btn):hover { background-size: 100% 1px; color: var(--acc); }
+.blocco a:not(.btn):not(.menu-voce):hover, .pannello a:not(.btn):hover { background-size: 100% 2px; color: var(--acc); }
+p a:not(.btn):hover { background-size: 100% 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1036,7 +1038,7 @@ body.leggero .vivo::after, body.meno-moto .vivo::after { animation: none; opacit
     background: transparent; transition: background .22s var(--molla-lieve);
   }
   .bg-ico .lat-svg { width: 19px; height: 19px; stroke-width: 2.2; }
-  .bg-eti { font-size: .625rem; font-weight: 600; letter-spacing: .01em; line-height: 1; }
+  .bg-eti { font-size: .75rem; font-weight: 600; line-height: 1; }
   .bg-voce.on { color: var(--acc); }
   .bg-voce.on .bg-ico {
     background: var(--acc); color: var(--su-acc);
@@ -1051,8 +1053,8 @@ body.leggero .vivo::after, body.meno-moto .vivo::after { animation: none; opacit
   body.con-nav .pie { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
   body.con-nav .apri-menu { display: none; }
   body.con-nav #cerca-lancia {
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
-    width: 44px; height: 44px;
+    top: calc(5px + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(62px + env(safe-area-inset-right, 0px));
+    width: 40px; height: 40px; border-radius: var(--ang-mano); box-shadow: var(--ombra-ink-timbro);
   }
   body.con-nav #plancia-lancia { display: none !important; }
   body.con-nav .cookie-banner { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
@@ -1063,7 +1065,7 @@ body.leggero .vivo::after, body.meno-moto .vivo::after { animation: none; opacit
   body.con-nav .riga-interruttore .badge { flex: 0 0 auto; }
 
   body.con-nav .bt-sezione {
-    display: block; min-width: 0; flex: 1 1 auto;
+    display: block; min-width: 0; flex: 1 1 auto; margin-right: 48px;
     font-size: .95rem; font-weight: 600; letter-spacing: -.01em; color: var(--testo);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     opacity: 0; transform: translateY(6px); pointer-events: none;
@@ -1078,7 +1080,6 @@ body.leggero .vivo::after, body.meno-moto .vivo::after { animation: none; opacit
   body.con-nav #pagina-testata { margin-bottom: .9rem; }
   body.con-nav #pagina-testata h1 { font-size: 1.42rem; line-height: 1.15; margin: .1rem 0 .3rem; }
   body.con-nav #pagina-testata > p { font-size: .86rem; line-height: 1.45; margin-bottom: .7rem; }
-  body.con-nav .pt-occhiello { font-size: .6rem; letter-spacing: .22em; }
   body.con-nav .guida-scheda { border-radius: var(--r-m); }
   body.con-nav .guida-scheda summary { min-height: 44px; font-size: .9rem; }
   body.con-nav .carte-ctrl {
@@ -1333,6 +1334,10 @@ body.banco-on .pagina-testata > .pt-occhiello,
 body.banco-on .pagina-testata > .carte-ctrl { display: none; }
 body.banco-on .pagina-testata > h1 { grid-column: 1; margin: 0; }
 body.banco-on .pagina-testata > .fam-barra { grid-column: 2; justify-self: start; margin: 0; }
+@media (max-width: 720px) {
+  body.banco-on .pagina-testata > .fam-barra { grid-column: 1 / -1; grid-row: 2; }
+  body.banco-on .pagina-testata > h1 { white-space: nowrap; }
+}
 body.banco-on .pagina-testata > .pt-schermo { position: static; grid-column: 3; grid-row: 1; }
 body.banco-on .pagina-testata > .guida-scheda { grid-column: 1 / -1; }
 body.banco-guida #ovl-aiuto { background: var(--acc-soft); border-color: var(--acc-bordo); color: var(--acc); }

@@ -32,8 +32,10 @@ p, li { line-height: 1.72; }
   background-size: 0% 1px; background-position: 0 100%; background-repeat: no-repeat;
   transition: background-size .35s var(--an-morbido), color .3s ease; padding-bottom: 1px;
 }
+p a:not(.btn) { background-size: 100% 1px; }
 @media (hover: hover) {
-  .blocco a:not(.btn):not(.menu-voce):hover, .pannello a:not(.btn):hover, p a:not(.btn):hover { background-size: 100% 1px; color: var(--acc); }
+  .blocco a:not(.btn):not(.menu-voce):hover, .pannello a:not(.btn):hover { background-size: 100% 2px; color: var(--acc); }
+  p a:not(.btn):hover { background-size: 100% 2px; }
 }
 @media (prefers-reduced-motion: reduce) and (hover: hover) {
   .blocco:hover, .carta:hover, .pannello:hover, .btn:hover, #cerca-lancia:hover, .menu-voce:hover { transform: none; }

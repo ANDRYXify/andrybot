@@ -72,7 +72,7 @@ const tinta = (s) => {
 // dichiarato: e' la scritta a dover vincere sul suo fondo, comunque sia fatto.
 const PROVE = [
   ['.vt-btn-primo', 4.5], ['.vt-btn:not(.vt-btn-primo)', 4.5],
-  ['.vt-occhiello', 4.5], ['.vt-frase', 4.5], ['.vt-sotto', 4.5],
+  ['.vt-occhiello', 4.5], ['.vt-frase', 4.5], ['.vt-sotto', 4.5], ['.vt-sotto a', 4.5],
   ['.vt-titolo', 3], ['.vt-titolo em', 3],
 ];
 
@@ -121,6 +121,9 @@ async function misura(p, tema, prove) {
         return fuori;
       });
       const riempi = riempiStr.map(tinta).filter(Boolean);
+      // Un collegamento dentro la frase e' un'altra scritta, non il suo fondo:
+      // si misura per conto suo (`.vt-sotto a`), sul fondo vero.
+      const dentro = (await el.evaluate((n) => [...n.querySelectorAll('a, b')].map((e) => getComputedStyle(e).color))).map(tinta).filter(Boolean);
       const contornata = await el.evaluate((n) => (parseFloat(getComputedStyle(n).webkitTextStrokeWidth) || 0) >= 0.5);
       // Si guarda DENTRO: fuori c'e' il bordo, che su un fondo a sfumatura e'
       // l'unico colore piatto e vincerebbe come «piu' frequente» pur non stando
@@ -174,19 +177,19 @@ async function misura(p, tema, prove) {
       // copre ben di piu' del 12%, e resta misurato.
       let dominante = null, nDom = 0;
       for (const [key, n] of conta) if (n > nDom) { nDom = n; dominante = key.split(',').map((v) => Number(v) * 16 + 8); }
-      const sfumatura = (col) => {
-        if (!dominante || rapporto(rgb, dominante) < 1.6) return false;
-        const t = [0, 1, 2].filter((i) => Math.abs(dominante[i] - rgb[i]) > 24).map((i) => (col[i] - rgb[i]) / (dominante[i] - rgb[i]));
+      const sfumatura = (col, da = rgb) => {
+        if (!dominante || rapporto(da, dominante) < 1.6) return false;
+        const t = [0, 1, 2].filter((i) => Math.abs(dominante[i] - da[i]) > 24).map((i) => (col[i] - da[i]) / (dominante[i] - da[i]));
         if (!t.length) return false;
         const lo = Math.min(...t), hi = Math.max(...t);
-        const fuori = [0, 1, 2].some((i) => Math.abs(dominante[i] - rgb[i]) <= 24 && Math.abs(col[i] - rgb[i]) > 24);
+        const fuori = [0, 1, 2].some((i) => Math.abs(dominante[i] - da[i]) <= 24 && Math.abs(col[i] - da[i]) > 24);
         return !fuori && lo > 0.02 && hi < 0.98 && hi - lo < 0.15;
       };
       let peggio = null;
       for (const [key, n] of conta) {
         if (n / totale < 0.04) continue;
         const col = key.split(',').map((v) => Number(v) * 16 + 8);
-        if (n / totale < 0.12 && sfumatura(col)) continue;
+        if (n / totale < 0.12 && (sfumatura(col) || dentro.some((d) => sfumatura(col, d) || d.every((v, i) => Math.abs(v - col[i]) <= 16)))) continue;
         const r = rapporto(rgb, col);
         // Quel che ha il colore della scritta E' la scritta: per definizione non
         // e' il suo fondo, e contarlo faceva fallire ogni bottone scritto scuro.

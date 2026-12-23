@@ -251,14 +251,14 @@ const CAPACITA = [
 
 function capacitaHtml(L) {
   const etichetta = (pacc) => {
-    if (pacc === 'free') return { testo: L('Essenziale · gratis', 'Essenziale · free', 'Essenziale · gratis'), cls: 'gratis' };
+    if (pacc === 'free') return null;
     const na = NOME_ADDON[pacc];
     return { testo: na ? na[0] : pacc, cls: pacc === 'base' ? 'base' : 'addon' };
   };
   const aree = CAPACITA.map((g, i) => {
     const righe = g.voci.map((v) => {
       const e = etichetta(v.pacc);
-      return `<li class="cap-voce"><div class="cap-testo"><strong>${esc(L(v.t[0], v.t[1], v.t[2]))}</strong><span>${esc(L(v.d[0], v.d[1], v.d[2]))}</span></div><span class="cap-pacc ${e.cls}">${esc(e.testo)}</span></li>`;
+      return `<li class="cap-voce"><div class="cap-testo"><strong>${esc(L(v.t[0], v.t[1], v.t[2]))}</strong><span>${esc(L(v.d[0], v.d[1], v.d[2]))}</span></div>${e ? `<span class="cap-pacc ${e.cls}">${esc(e.testo)}</span>` : ''}</li>`;
     }).join('');
     const ico = g.ico ? `<span class="cap-ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${g.ico}</svg></span>` : '';
     return `<details class="cap-area"${i === 0 ? ' open' : ''}><summary>${ico}${esc(L(g.area[0], g.area[1], g.area[2]))} <span class="cap-quante">${g.voci.length}</span></summary><ul class="cap-elenco">${righe}</ul></details>`;
@@ -275,13 +275,19 @@ function capacitaHtml(L) {
   </div>`;
 }
 
+// La diretta finta dell'anteprima e' disegnata, come il resto: un gioco di
+// piattaforme e chi lo gioca, a tinte piatte e contorno nero. I colori sono
+// quelli del gioco e non cambiano col tema. Al telefono il quadro si stringe a
+// 4:3 (si vede da x=120 a x=840): quello che conta sta li' dentro.
+const GIOCO = `<svg class="vt-gioco" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice"><defs><pattern id="vt-punti" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.1"/></pattern></defs><path fill="#f7c3d6" d="M0 0h960v540H0z"/><path fill="url(#vt-punti)" opacity=".13" d="M0 0h960v250H0z"/><g stroke="#150910" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><circle cx="668" cy="196" r="78" fill="#fff3d6"/><path fill="#fffdf8" d="M196 186c-22 1-31-25-10-34 0-27 36-32 45-12 17-14 41-1 37 18 22 2 21 28 1 28zM806 128c-16 0-22-18-8-25 1-19 26-22 33-8 12-10 30 0 27 13 16 1 15 20 1 20z"/><path fill="#d9689f" d="M-9 372c70-92 128-120 196-52 62-88 150-104 222-6 66-60 128-58 188 14 74-94 160-98 226-18 60-44 104-30 146 22v220H-9z"/><path fill="#8c2f69" d="M-9 456c98-62 176-58 262-14 104-58 208-52 300-4 112-54 246-50 416 6v106H-9z"/><path fill="#5aa27c" d="M356 356l250-3 2 30-254 2zM712 288l154-2 1 28-154 2z"/><path fill="#6d3a2c" d="M366 385l230-2-22 46-46-10-38 22-52-20-48 12zM724 316l132-2-22 34-40-8-44 12z"/><path fill="#ffc83d" d="M786 206l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z"/><path fill="none" d="M452 330c18-54 56-86 104-88M470 338c10-30 26-52 48-66"/><g transform="rotate(9 590 262)"><path fill="none" d="M590 212v-20"/><circle cx="590" cy="186" r="7" fill="#ffc83d"/><path fill="#ff3fb0" d="M552 215q38-6 77 0 6 34 0 68-38 6-77 0-6-34 0-68z"/><path fill="#fffdf8" d="M563 229q27-4 55 0 3 17 0 34-27 4-55 0-3-17 0-34z"/><path fill="none" d="M579 240v7M602 240v7M580 254q10 8 21 0M552 250l-22-14M629 246l24-18M574 286l-14 18-14-4M606 286l10 20 16-2"/></g></g></svg>`;
+const CAM = `<svg class="vt-cam" viewBox="0 0 240 180"><path fill="#3c1c4a" d="M0 0h240v180H0z"/><g stroke="#150910" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#ffc83d" d="M18 26l46-3 2 40-47 2z"/><path fill="#6ec1c9" d="M190 0l3 74 34-2V0z"/><path fill="#c0007a" d="M44 190c2-42 28-56 76-56s76 14 78 56z"/><path fill="#f3c3a0" d="M104 122h32v20q-16 12-32 0zM82 78q0-40 38-40t38 40q0 50-38 50t-38-50z"/><path fill="#3a1d16" d="M80 80q-8-54 42-54 46 0 38 52-10-22-26-26-22 16-46 8-6 8-8 20z"/><path fill="none" d="M74 84q-4-64 46-64t46 64M104 84v5M136 84v5M108 104q12 11 25-1"/><path fill="#ff3fb0" d="M66 78q14-3 17 2v28q-6 5-17 1zM174 78q-14-3-17 2v28q6 5 17 1z"/></g></svg>`;
+
 function heroAnteprima(L) {
   const stella = '<svg class="vt-stella" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 15.09 8.26 22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>';
   const riga = (cls, nome, testo) => `<li><b class="${cls}">${esc(nome)}</b> ${esc(testo)}</li>`;
   return `<figure class="vt-vetro" aria-hidden="true">
     <div class="vt-schermo">
-      <div class="vt-gioco"></div>
-      <span class="vt-scena-eti">${L('la tua diretta', 'your stream', 'tu directo')}</span>
+      ${GIOCO}
       <span class="vt-etichetta vt-live"><i class="vivo"></i>Live</span>
       <span class="vt-etichetta vt-spett"><i></i>&nbsp;${L('spettatori', 'watching', 'viendo')}</span>
       <div class="vt-alert">${stella}<span><b>${L('Nuovo follower!', 'New follower!', '¡Nuevo follower!')}</b> MarioRossi</span></div>
@@ -292,9 +298,9 @@ function heroAnteprima(L) {
         ${riga('n3', 'marco99', 'GG!')}
         ${riga('n4', 'sara_v', L('che bella diretta', 'great stream', 'qué buen directo'))}
       </ul>
-      <div class="vt-cam">webcam</div>
+      ${CAM}
     </div>
-    <figcaption class="vt-didascalia">${L('L’overlay dal vivo: avvisi, chat a schermo e widget, tutto tuo da personalizzare.', 'The overlay live: alerts, on-screen chat and widgets, all yours to customize.', 'El overlay en vivo: avisos, chat en pantalla y widgets, todo tuyo para personalizar.')}</figcaption>
+    <figcaption class="vt-didascalia">${L('Avvisi, chat a schermo e widget vanno sopra al tuo gioco. Li sposti e li vesti come vuoi.', 'Alerts, on-screen chat and widgets sit on top of your game. Move them and style them your way.', 'Avisos, chat en pantalla y widgets van encima de tu juego. Los mueves y los vistes como quieras.')}</figcaption>
   </figure>`;
 }
 
@@ -544,7 +550,7 @@ function listinoHtml(L, piani) {
   const { free: cartaFree, base: cartaBase } = carteListino(L, piani);
   const piano = ({ nome, prezzo, sotto, testo, voci, punta, azione }) => `
     <article class="vt-piano${punta ? ' punta' : ''}">
-      ${punta ? `<span class="vt-piano-tag">${L('il più scelto', 'most picked', 'el más elegido')}</span>` : ''}
+      ${punta ? `<span class="vt-piano-tag">${L('Il passo dopo', 'The next step', 'El siguiente paso')}</span>` : ''}
       <h3>${esc(nome)}</h3>
       <div class="vt-prezzo"><b>${prezzo}</b><span>${sotto}</span></div>
       <p>${esc(testo)}</p>
@@ -670,27 +676,24 @@ function corpo(L, l, kick, youtube, dirette, piani, recensioni) {
           <a href="${VIE[l].manuali}">${L('Manuali', 'Manuals', 'Manuales')}</a>
           <a href="${VIE[l].novita}">${L('Novità', 'What’s new', 'Novedades')}</a>
           <a href="${demoVia(l)}">${L('Demo', 'Demo', 'Demo')}</a>
+          <a href="/ingresso">${L('Accedi', 'Log in', 'Entrar')}</a>
         </nav>
         <div class="vt-strumenti">${selettoreLingua(l, L)}</div>
       </header>
-      <span class="vt-occhiello"><i class="vivo"></i>${L('Per ', 'For ', 'Para ')}${porteAParole(porteAperte(kick, youtube), L)}${L(' · di andryxify.it', ' · by andryxify.it', ' · de andryxify.it')}</span>
+      <p class="vt-occhiello">${L('Per ', 'For ', 'Para ')}${porteAParole(porteAperte(kick, youtube), L)}${youtube ? '' : L(', presto anche YouTube', ', YouTube coming soon', ', pronto también YouTube')}</p>
       <h1 class="vt-titolo">${L('Il bot che in chat scrive', 'The bot that writes in chat', 'El bot que en el chat escribe')} <em>${L('con il tuo nome', 'under your own name', 'con tu nombre')}</em></h1>
       <p class="vt-frase">${L('Chat, alert, donazioni e pagina link in un posto solo, con un accesso solo.', 'Chat, alerts, donations and your link page in one place, with one login.', 'Chat, avisos, donaciones y página de enlaces en un solo sitio, con un solo acceso.')}</p>
       <p class="vt-nota">${L('Scrivere col tuo nome si sceglie dal pannello e si spegne quando vuoi; il bot fa solo quello che i permessi che gli dai consentono.', 'Writing under your name is chosen in the panel and switched off whenever you like; the bot only does what the permissions you give it allow.', 'Escribir con tu nombre se elige en el panel y se apaga cuando quieras; el bot solo hace lo que permiten los permisos que le das.')}</p>
       <div class="vt-azioni">
         <a class="vt-btn vt-btn-primo" href="/entra?nuovo=1">${L('Registrati con Twitch', 'Sign up with Twitch', 'Regístrate con Twitch')}</a>
-        <a class="vt-btn" href="/ingresso">${L('Accedi', 'Log in', 'Entrar')}</a>
         ${kick ? `<a class="vt-btn" href="/accedi/kick">${L('Registrati con Kick', 'Sign up with Kick', 'Regístrate con Kick')}</a>` : ''}
-        ${youtube
-          ? `<a class="vt-btn" href="/accedi/youtube">${L('Registrati con YouTube', 'Sign up with YouTube', 'Regístrate con YouTube')}</a>`
-          : `<span class="vt-btn vt-btn-spento" aria-disabled="true">${L('YouTube · in arrivo', 'YouTube · coming soon', 'YouTube · muy pronto')}</span>`}
+        ${youtube ? `<a class="vt-btn" href="/accedi/youtube">${L('Registrati con YouTube', 'Sign up with YouTube', 'Regístrate con YouTube')}</a>` : ''}
       </div>
-      <p class="vt-sotto">${L('L’<b>Essenziale è gratis per sempre</b> · nessuna carta richiesta', 'The <b>Essenziale plan is free forever</b> · no card needed', 'El <b>plan Essenziale es gratis para siempre</b> · sin tarjeta')}</p>
-      <div class="vt-azioni vt-prova">
-        <a class="vt-btn vt-btn-prova" href="${demoVia(l)}">${L('Prova la demo', 'Try the demo', 'Prueba la demo')}</a>
-        <a class="vt-btn" href="/manuale/moduli#porta-qui-quello-che-hai-gia">${L('Scopri cosa puoi importare', 'See what you can import', 'Descubre qué puedes importar')}</a>
+      <p class="vt-sotto">${L('L’<b>Essenziale è gratis per sempre</b>, senza carta. Hai già un account?', 'The <b>Essenziale plan is free forever</b>, no card needed. Already have an account?', 'El <b>plan Essenziale es gratis para siempre</b>, sin tarjeta. ¿Ya tienes cuenta?')} <a href="/ingresso">${L('Accedi', 'Log in', 'Entra')}</a></p>
+      <div class="vt-prova">
+        <a class="vt-btn" href="${demoVia(l)}">${L('Prova la demo', 'Try the demo', 'Prueba la demo')}</a>
+        <p>${L('Senza account. Arrivi da Nightbot, StreamElements o Fossabot?', 'No account needed. Coming from Nightbot, StreamElements or Fossabot?', 'Sin cuenta. ¿Vienes de Nightbot, StreamElements o Fossabot?')} <a href="/manuale/moduli#porta-qui-quello-che-hai-gia">${L('Guarda cosa puoi importare', 'See what you can import', 'Mira qué puedes importar')}</a>${l === 'it' ? '' : ` <span class="vt-lingua">(${L('', 'in Italian', 'en italiano')})</span>`}</p>
       </div>
-      <p class="vt-sotto vt-prova-nota">${L('Comandi, timer e punti da Nightbot, StreamElements, Fossabot o da un elenco: nella demo li provi senza account, e prima di importare vedi sempre l’anteprima.', 'Commands, timers and points from Nightbot, StreamElements, Fossabot or a list: try it in the demo without an account, and you always see the preview before importing.', 'Comandos, temporizadores y puntos de Nightbot, StreamElements, Fossabot o una lista: lo pruebas en la demo sin cuenta, y antes de importar siempre ves la vista previa.')}${l === 'it' ? '' : ` <span class="vt-lingua">(${L('', 'in Italian', 'en italiano')})</span>`}</p>
       ${heroAnteprima(L)}
       ${fasciaLive(L, l, dirette)}
       ${recensioniHtml(L, l, recensioni)}
@@ -712,7 +715,7 @@ function corpo(L, l, kick, youtube, dirette, piani, recensioni) {
     <section class="vt-sez">
       <div class="vt-testa">
         <h2 class="vt-tit">${L('Cosa c’è dentro', 'What is inside', 'Qué hay dentro')}</h2>
-        <p class="vt-testo">${L('Tutto, con accanto scritto se è già tuo o se è un pacchetto in più.', 'All of it, each marked as already yours or as an extra package.', 'Todo, con al lado si ya es tuyo o si es un paquete extra.')}</p>
+        <p class="vt-testo">${L('Con l’etichetta accanto sono pacchetti in più. Senza, sono già tue.', 'The ones with a label are extra packages. The rest are already yours.', 'Las que llevan etiqueta son paquetes extra. Las demás ya son tuyas.')}</p>
       </div>
       ${capacitaHtml(L)}
     </section>
@@ -743,16 +746,8 @@ function corpo(L, l, kick, youtube, dirette, piani, recensioni) {
         <a class="vt-btn vt-btn-primo" href="/entra?nuovo=1">${L('Registrati con Twitch', 'Sign up with Twitch', 'Regístrate con Twitch')}</a>
         ${kick ? `<a class="vt-btn" href="/accedi/kick">${L('Registrati con Kick', 'Sign up with Kick', 'Regístrate con Kick')}</a>` : ''}
         ${youtube ? `<a class="vt-btn" href="/accedi/youtube">${L('Registrati con YouTube', 'Sign up with YouTube', 'Regístrate con YouTube')}</a>` : ''}
-        <a class="vt-btn" href="https://andryxify.it">${L('Vai al sito principale', 'Go to the main site', 'Ir al sitio principal')}</a>
       </div>
-      <p class="vt-sotto">${L('Preferisci un altro modo?', 'Prefer another way?', '¿Prefieres otra forma?')}
-        <a href="/sblocca">${L('Entra con passkey', 'Log in with a passkey', 'Entra con passkey')}</a>
-        <span aria-hidden="true">·</span>
-        <a href="/mod">${L('Accesso moderatore', 'Moderator access', 'Acceso moderador')}</a>
-      </p>
-      <p class="vt-sotto">${L('SocialBot lo tengo su io, e l’Essenziale resta gratis.', 'I keep SocialBot running, and Essenziale stays free.', 'SocialBot lo mantengo yo, y Essenziale sigue siendo gratis.')}
-        <a href="/sostieni">${L('Sostieni il progetto', 'Support the project', 'Apoya el proyecto')}</a>
-      </p>
+      <p class="vt-sotto">${L('Entri in un altro modo?', 'Another way in?', '¿Entras de otra forma?')} <a href="/sblocca">${L('Passkey', 'Passkey', 'Passkey')}</a>${L(' o ', ' or ', ' o ')}<a href="/mod">${L('accesso moderatore', 'moderator access', 'acceso de moderador')}</a></p>
     </section>`;
 }
 
@@ -996,15 +991,15 @@ const PIE_GUIDE = [
 const PIE_MANUALI = [['giochi', 'Games manual', 'Manual de juegos'], ['moduli', 'Commands manual', 'Manual de comandos']];
 const PIE_TESTI = {
   en: {
-    mano: '<p><strong>I write SocialBot myself</strong>, and almost everything it does stays free. If it helps you and you feel like giving me a hand, you can: whatever amount you like, just once.</p>\n<a class="btn" href="/sostieni">Give a hand</a>',
+    mano: '<p><strong>I write SocialBot myself</strong>, and almost everything it does stays free. If it helps you and you feel like giving me a hand, you can: whatever amount you like, just once.</p>\n<a class="btn secondario" href="/sostieni">Give a hand</a>',
     voce: '<p>SocialBot talks in your chat <strong>with your own account</strong>, and you stay in control.</p>',
-    guide: 'Guides', manuali: 'Manuals', novita: 'What’s new', privacy: 'Privacy &amp; security', termini: 'Terms of service', contatti: 'Contact',
+    guide: 'Guides', tutte: 'All guides', leggere: 'Read more', manuali: 'All manuals', novita: 'What’s new', privacy: 'Privacy &amp; security', termini: 'Terms of service', contatti: 'Contact',
     cookie: 'We only use a <strong>technical cookie</strong> to keep you signed in.\nNo tracking, no ads.', dettagli: 'Details', ok: 'Got it',
   },
   es: {
-    mano: '<p><strong>SocialBot lo escribo yo</strong>, y casi todo lo que hace sigue siendo gratis. Si te sirve y te apetece echarme una mano, puedes: lo que quieras, una sola vez.</p>\n<a class="btn" href="/sostieni">Echar una mano</a>',
+    mano: '<p><strong>SocialBot lo escribo yo</strong>, y casi todo lo que hace sigue siendo gratis. Si te sirve y te apetece echarme una mano, puedes: lo que quieras, una sola vez.</p>\n<a class="btn secondario" href="/sostieni">Echar una mano</a>',
     voce: '<p>SocialBot habla en tu chat <strong>con tu propia cuenta</strong>, y el control siempre es tuyo.</p>',
-    guide: 'Guías', manuali: 'Manuales', novita: 'Novedades', privacy: 'Privacidad y seguridad', termini: 'Términos del servicio', contatti: 'Contacto',
+    guide: 'Guías', tutte: 'Todas las guías', leggere: 'Para leer', manuali: 'Todos los manuales', novita: 'Novedades', privacy: 'Privacidad y seguridad', termini: 'Términos del servicio', contatti: 'Contacto',
     cookie: 'Solo usamos una <strong>cookie técnica</strong> para mantener tu sesión abierta.\nNada de rastreo ni publicidad.', dettagli: 'Detalles', ok: 'Entendido',
   },
 };
@@ -1012,14 +1007,15 @@ function pieDi(l) {
   const t = PIE_TESTI[l], v = VIE[l], k = l === 'en' ? 1 : 2;
   const a = (href, testo) => `<a href="${href}">${testo}</a>`;
   const guide = guideIn(l), manuali = manualiIn(l);
-  const voci = [a(v.guide, t.guide)];
-  if (manuali.length) voci.push(a(v.manuali, t.manuali));
-  for (const m of PIE_MANUALI) { const x = manuali.find((y) => y.id === m[0]); if (x) voci.push(a(`${v.manuali}/${x.slug}`, m[k])); }
-  voci.push(a(v.novita, t.novita));
-  for (const g of PIE_GUIDE) { const x = guide.find((y) => y.id === g[0]); if (x) voci.push(a(new URL(urlGuida(l, x.slug)).pathname, g[k])); }
+  const colonna = (titolo, voci) => `<div><strong>${titolo}</strong>${voci.join('')}</div>`;
+  const lette = [a(v.guide, t.tutte)], daLeggere = [a(v.novita, t.novita)];
+  for (const g of PIE_GUIDE) { const x = guide.find((y) => y.id === g[0]); if (x) lette.push(a(new URL(urlGuida(l, x.slug)).pathname, g[k])); }
+  if (manuali.length) daLeggere.push(a(v.manuali, t.manuali));
+  for (const m of PIE_MANUALI) { const x = manuali.find((y) => y.id === m[0]); if (x) daLeggere.push(a(`${v.manuali}/${x.slug}`, m[k])); }
+  const casa = [a(v.privacy, t.privacy), a(v.termini, t.termini), a('/contatti', t.contatti), `<a href="${INSTAGRAM}" rel="noopener">Instagram</a>`, '<a href="https://andryxify.it" rel="noopener">andryxify.it</a>'];
   return {
     mano: `<aside class="pie-mano">\n${t.mano}\n</aside>`,
-    pie: `<footer class="pie">\n${t.voce}\n<p class="pie-guide">${voci.join(' · ')}</p>\n<p class="pie-legale">${a(v.privacy, t.privacy)} · ${a(v.termini, t.termini)} · ${a('/contatti', t.contatti)} · <a href="${INSTAGRAM}" rel="noopener">Instagram</a> · <a href="https://andryxify.it" rel="noopener">andryxify.it</a></p>\n</footer>`,
+    pie: `<footer class="pie">\n${t.voce}\n<nav class="pie-guide" aria-label="SocialBot">${colonna(t.guide, lette)}${colonna(t.leggere, daLeggere)}${colonna('SocialBot', casa)}</nav>\n</footer>`,
     cookie: `<p>${t.cookie} <a href="${v.privacy}">${t.dettagli}</a></p>\n<button type="button" id="cookie-ok" class="btn">${t.ok}</button>`,
   };
 }

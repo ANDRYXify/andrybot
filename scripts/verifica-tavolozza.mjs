@@ -169,7 +169,7 @@ for (const tema of ['chiaro', 'scuro']) {
     ['style.css', '.btn'],
     ['vetrina.css', '.vt-btn'],
     ['vetrina.css', '.vt-btn-primo'],
-    ['vetrina.css', '.vt-occhiello'],
+    ['vetrina.css', '.vt-schermo'],
   ];
   // La regola va cercata a INIZIO RIGA: `.btn` compare anche dentro selettori
   // piu' lunghi (`.top-strumenti .btn`) e si finiva a misurare quelli.

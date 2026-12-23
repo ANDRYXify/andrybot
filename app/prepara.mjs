@@ -12,4 +12,5 @@ for (const f of ['risorse.js', 'features/diretta.js', 'features/diretta-mkv.js',
   mkdirSync(dirname(join(QUI, 'tramite', f)), { recursive: true });
   cpSync(join(SRC, f), join(QUI, 'tramite', f));
 }
+for (const f of ['socialbot-mano-400.woff', 'socialbot-mano-800.woff']) cpSync(join(SRC, 'web/public/vendor/font', f), join(QUI, 'tramite', f));
 cpSync(join(SRC, 'web/public/icons/icon-512.png'), join(QUI, 'icona.png'));

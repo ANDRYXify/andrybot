@@ -7,7 +7,7 @@
   const porta = document.getElementById('porta');
   document.title = L('Entra', 'Sign in', 'Entrar') + ' | SocialBot';
 
-  const tasto = (classe, href, testo) => el('a', { classe: 'azione ' + classe, href, 'aria-label': L('Entra con ', 'Sign in with ', 'Entra con ') + testo }, testo);
+  const tasto = (classe, href, testo) => el('a', { classe: 'azione ' + classe, href }, L('Continua con ', 'Continue with ', 'Continuar con ') + testo);
 
   const campoMail = (id) => el('input', { type: 'email', id, name: 'username', autocomplete: 'username', inputmode: 'email', required: true, placeholder: L('nome@esempio.it', 'name@example.com', 'nombre@ejemplo.es') });
   const campoParola = (id, nuova) => el('input', { type: 'password', id, name: nuova ? 'new-password' : 'password', autocomplete: nuova ? 'new-password' : 'current-password', minlength: '8', maxlength: '128' });
@@ -132,8 +132,8 @@
       s.discord ? tasto('discord', '/accedi/discord', 'Discord') : null);
     const mie = [el('div', { classe: 'porte' }, btnPasskey), msg, ...(s.posta ? conMail() : [])];
     const vie = app
-      ? [...mie, oppure(L('oppure dal browser con', 'or in your browser with', 'o desde el navegador con')), piattaforme]
-      : [el('p', { testo: L('Entra con', 'Sign in with', 'Entra con') }), piattaforme, oppure(L('oppure', 'or', 'o')), ...mie];
+      ? [...mie, oppure(L('oppure dal browser', 'or in your browser', 'o desde el navegador')), piattaforme]
+      : [piattaforme, oppure(L('oppure', 'or', 'o')), ...mie];
     porta.append(...[
       el('h1', { testo: L('Entra in SocialBot', 'Sign in to SocialBot', 'Entra en SocialBot') }),
       s.avviso === 'anomalia' ? el('div', { classe: 'avviso-anomalia', role: 'alert', id: 'avviso-anomalia' },
