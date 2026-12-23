@@ -168,7 +168,7 @@ const SENZA_CODA = new Set(['troppo', 'coda', 'uscita-lenta', 'ffmpeg', 'uscita'
 const CAUSE = ['linea', 'server', 'dispositivo'];
 const TRACCE = ['video', 'audio'];
 
-export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora = () => Date.now(), bandaMbps = 300, log = null, ogniMs = PERIODO_GIRO_MS, alCambio = null, sondaVod = sondaDiSerie(risorse, ffmpeg), sondaCapacita = sondaCapacitaDiSerie(risorse, ffmpeg) } = {}) {
+export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora = () => Date.now(), bandaMbps = 300, log = null, ogniMs = PERIODO_GIRO_MS, alCambio = null, creaUscita = null, sondaVod = sondaDiSerie(risorse, ffmpeg), sondaCapacita = sondaCapacitaDiSerie(risorse, ffmpeg) } = {}) {
   const sessioni = new Map();
   let giro = null, vodPossibile = false, capacita = null;
   Promise.resolve().then(sondaVod).then((si) => { vodPossibile = !!si; }, () => {});
@@ -208,12 +208,54 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
   }
   function spegniGiroSeVuoto() { if (!sessioni.size && giro) { clearInterval(giro); giro = null; ultimoGiro = null; } }
 
-  function scrivi(s, buf) {
-    const w = s.ff.stdin;
-    if (s.finita || !w || w.destroyed || !w.writable) return;
-    if (w.writableLength > CODA_MAX_BYTE) { fine(s, 'uscita-lenta'); return; }
-    try { w.write(buf); } catch { /* ffmpeg gia' chiuso: lo dice l'uscita */ }
+  // L'USCITA. Sul server e' un ffmpeg che copia; nell'app per il computer e'
+  // l'RTMP fatto da noi (features/diretta-rtmp.js), dato con `creaUscita`. Il
+  // tramite non sa quale delle due ha davanti.
+  function uscitaFfmpeg(s, { video, audio, vod }) {
+    const { ff, destinazioni: dest } = s, blocco = creaScrittore();
+    const scrivi = (buf) => {
+      const w = ff.stdin;
+      if (s.finita || !w || w.destroyed || !w.writable) return;
+      if (w.writableLength > CODA_MAX_BYTE) { fine(s, 'uscita-lenta'); return; }
+      try { w.write(buf); } catch { /* ffmpeg gia' chiuso: lo dice l'uscita */ }
+    };
+    let err = '', riga = '';
+    ff.stderr?.on('data', (d) => {
+      err = (err + d).slice(-2000);
+      s.errore = mascherato(err.trim().split('\n').pop() || '', dest).slice(0, 300);
+      const righe = (riga + d).split('\n');
+      riga = righe.pop().slice(-2000);
+      for (const r of righe) {
+        const c = cadutaIn(r), inc = inciampoIn(r, dest);
+        if (inc) avvisi(s).inciampo(inc.i, inc.motivo);
+        if (c && dest[c.i]) avvisi(s).caduta(c.i, c.motivo);
+      }
+    });
+    ff.stdin?.on('error', () => {});
+    ff.on('error', () => fine(s, 'ffmpeg'));
+    ff.on('exit', () => fine(s, s.finita ? s.motivo : 'uscita'));
+    scrivi(testata({ video, audio, vod }));
+    return {
+      pacco: (tipo, ms, chiave, dati) => scrivi(blocco(TRACCIA[tipo], ms, chiave, dati)),
+      chiudi() {
+        try { ff.stdin?.end(); } catch { /* niente */ }
+        setTimeout(() => { try { if (ff.exitCode == null) ff.kill('SIGKILL'); } catch { /* niente */ } }, 3_000).unref?.();
+      },
+    };
   }
+  // Quello che un'uscita dice delle sue destinazioni.
+  const avvisi = (s) => ({
+    inciampo: (i, motivo) => { s.inciampi.set(i, { motivo, quando: ora() }); },
+    tornata: (i) => { s.inciampi.delete(i); },
+    caduta: (i, motivo) => {
+      if (s.cadute.has(i)) return;
+      s.cadute.set(i, { motivo, quando: ora() });
+      log?.warn?.(`diretta #${s.login}: ${s.destinazioni[i].nome || s.destinazioni[i].id} caduta (${motivo})`);
+    },
+    // una destinazione appena entrata comincia da una chiave: la si chiede
+    serveChiave: () => { s.vuoleChiave = true; },
+    finita: () => fine(s, 'uscita'),
+  });
 
   // L'orologio d'uscita: millisecondi di diretta, presi dal muro del server
   // dal primo fotogramma chiave in poi.
@@ -365,7 +407,7 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
     for (const tipo of TRACCE) scorri(s, tipo, tutto ? Infinity : tocca(s, tipo), fuori, !tutto);
     // le tracce si intrecciano nei tempi, come le vuole il Matroska
     fuori.sort((a, b) => a.ms - b.ms);
-    for (const u of fuori) scrivi(s, s.blocco(TRACCIA[u.tipo], u.ms, u.chiave, u.dati));
+    for (const u of fuori) if (!s.finita) s.uscita.pacco(u.tipo, u.ms, u.chiave, u.dati);
   }
 
   // Chi trasmette lo si dice a chi aspetta per riavviare (src/in-onda.js), nello
@@ -390,9 +432,7 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
     chiudiEpisodio(s);
     s.coda = { video: [], audio: [] };
     s.codaByte = 0;
-    try { s.ff.stdin?.end(); } catch { /* niente */ }
-    const ff = s.ff;
-    setTimeout(() => { try { if (ff.exitCode == null) ff.kill('SIGKILL'); } catch { /* niente */ } }, 3_000).unref?.();
+    s.uscita.chiudi();
     s.rendi();
     if (sessioni.get(s.login) === s) { sessioni.delete(s.login); cambiato(); }
     s.ultimaFine = { motivo, alle: ora(), errore: s.errore };
@@ -448,8 +488,8 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
     if (prima) fine(prima, 'sostituita');
     const rendi = risorse.prova('diretta', ch);
     if (!rendi) return { ok: false, motivo: 'carico' };
-    let ff;
-    try { ff = risorse.avvia(ffmpeg, argomenti(dest, audio.codec, vod), { stdio: ['pipe', 'ignore', 'pipe'] }); }
+    let ff = null;
+    if (!creaUscita) try { ff = risorse.avvia(ffmpeg, argomenti(dest, audio.codec, vod), { stdio: ['pipe', 'ignore', 'pipe'] }); }
     catch { rendi(); return { ok: false, motivo: 'ffmpeg' }; }
     const margine = Math.min(MARGINE_MAX_S * 1000, Math.max(MARGINE_MIN_S * 1000, Number(margineMs) || MARGINE_MS));
     const s = {
@@ -460,27 +500,13 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
       coda: { video: [], audio: [] }, codaByte: 0, base: { video: 0, audio: 0 }, minimi: { video: [], audio: [] }, ultimaCura: null,
       inRiserva: { video: false, audio: false }, serveChiave: true, riserva: null, giroV: 0, giroA: 0, episodio: null,
       conti: { n: 0, ms: 0, ultima: null, cause: Object.fromEntries(CAUSE.map((c) => [c, { n: 0, ms: 0 }])) },
-      blocco: creaScrittore(), byte: 0, finestra: [], debito: 0, debitoA: ora(), ultimoN: -1, assenzaMax: assenzaMaxMs, finita: false, errore: '', cadute: new Map(), inciampi: new Map(),
+      byte: 0, vuoleChiave: false, finestra: [], debito: 0, debitoA: ora(), ultimoN: -1, assenzaMax: assenzaMaxMs, finita: false, errore: '', cadute: new Map(), inciampi: new Map(),
     };
     sessioni.set(ch, s);
     finite.delete(ch);
     cambiato();
-    let err = '', riga = '';
-    ff.stderr?.on('data', (d) => {
-      err = (err + d).slice(-2000);
-      s.errore = mascherato(err.trim().split('\n').pop() || '', dest).slice(0, 300);
-      const righe = (riga + d).split('\n');
-      riga = righe.pop().slice(-2000);
-      for (const r of righe) {
-        const c = cadutaIn(r), inc = inciampoIn(r, dest);
-        if (inc) s.inciampi.set(inc.i, { motivo: inc.motivo, quando: ora() });
-        if (c && dest[c.i] && !s.cadute.has(c.i)) { s.cadute.set(c.i, { motivo: c.motivo, quando: ora() }); log?.warn?.(`diretta #${ch}: ${dest[c.i].nome || dest[c.i].id} caduta (${c.motivo})`); }
-      }
-    });
-    ff.stdin?.on('error', () => {});
-    ff.on('error', () => fine(s, 'ffmpeg'));
-    ff.on('exit', () => fine(s, s.finita ? s.motivo : 'uscita'));
-    scrivi(s, testata({ video: { ...video, config: s.config.video }, audio: { ...audio, config: audio.config ? Buffer.from(audio.config) : null }, vod }));
+    const forma = { video: { ...video, config: s.config.video }, audio: { ...audio, config: audio.config ? Buffer.from(audio.config) : null }, vod };
+    s.uscita = creaUscita ? creaUscita({ destinazioni: dest, ...forma, kbps: k, ora, avvisa: avvisi(s) }) : uscitaFfmpeg(s, forma);
     accendiGiro();
     log?.info?.(`diretta #${ch} partita verso ${dest.map((d) => d.nome || d.id).join(', ')} (margine ${margine / 1000} s)`);
     return { ok: true, turno: s.turno, vod, margineMs: margine };
@@ -505,7 +531,7 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
 
   // Il video aspetta una chiave (al via, alla ripresa, in riserva) e in coda non
   // ce n'e' una che vada avanti: la si chiede al dispositivo.
-  const chiedeChiave = (s) => s.serveChiave || (s.inRiserva.video && !s.coda.video.some((p) => p.chiave && p.ms > s.ultimo.video));
+  const chiedeChiave = (s) => s.serveChiave || s.vuoleChiave || (s.inRiserva.video && !s.coda.video.some((p) => p.chiave && p.ms > s.ultimo.video));
 
   function pacchi(login, n, buf, turno) {
     const s = sessioni.get(String(login || '').toLowerCase());
@@ -551,6 +577,7 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
         s.riancora = false;
       }
       const ms = p.us / 1000 + s.offset;
+      if (p.tipo === 'video' && p.chiave) s.vuoleChiave = false;
       if (p.tipo === 'video' && s.serveChiave) {
         if (!p.chiave) continue;
         s.serveChiave = false;
