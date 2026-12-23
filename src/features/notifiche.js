@@ -14,7 +14,7 @@
 //    stessa cosa che torna non fa un'altra riga: conta quante volte, e risale.
 //    Quella che si aggiusta da sola se ne va (`risolvi`);
 //  · le NOVITA': restano in NOVITA.md, qui non se ne fa una copia.
-import { notificheDb, managers, walkon, negozio } from '../db.js';
+import { notificheDb, managers, walkon, negozio, bolle, contiDonazioni, contiSatispay } from '../db.js';
 
 // Cosa puo' scegliere lo streamer, per genere: 'subito' accende la campanella,
 // 'zitta' le raccoglie in silenzio, 'mai' non le tiene. I soldi e l'account
@@ -44,9 +44,19 @@ export function registra(login, { genere = 'canale', gruppo, titolo, testo, vai 
 
 export const risolvi = (login, gruppo) => notificheDb.risolvi(String(login || '').toLowerCase(), gruppo);
 
+// La bolla si richiude a ogni aggiornamento del server, e finche' non serve non
+// e' una notizia: `calma` la tiene nell'elenco senza accendere la campanella.
+// Conta come domanda aperta solo quando ferma le donazioni.
+function laBolla(l, proponi) {
+  if (bolle.aperta(l)) return null;
+  if (!bolle.di(l)) return proponi ? { tipo: 'bolla-nuova', calma: true } : null;
+  const ferme = !!(contiDonazioni.get(l)?.chiusa || contiSatispay.get(l)?.chiusa);
+  return ferme ? { tipo: 'bolla-donazioni' } : { tipo: 'bolla', calma: true };
+}
+
 // Le domande aperte adesso. Un moderatore vede quelle a cui puo' rispondere:
 // chi entra nella squadra lo decide solo il proprietario.
-export function attese(login, { proprietario = true, permesso = null, gruppo = 0, rapporti = 0, attacchi = 0 } = {}) {
+export function attese(login, { proprietario = true, permesso = null, gruppo = 0, rapporti = 0, attacchi = 0, proponiBolla = false } = {}) {
   const l = String(login || '').toLowerCase(), out = [];
   if (permesso) out.push({ tipo: 'permesso', ...permesso });
   const dentro = (tipo, vai, elenco) => { if (elenco.length) out.push({ tipo, vai, quante: elenco.length, da: elenco[0] || '' }); };
@@ -58,6 +68,8 @@ export function attese(login, { proprietario = true, permesso = null, gruppo = 0
   // queste non chiedono niente, ma si spengono allo stesso modo: aprendo la scheda
   if (attacchi) out.push({ tipo: 'attacco', vai: 'attacchi', quante: attacchi, da: '' });
   if (rapporti) out.push({ tipo: 'rapporto', vai: 'dirette', quante: rapporti, da: '' });
+  const b = proprietario ? laBolla(l, proponiBolla) : null;
+  if (b) out.push({ vai: 'account', quante: 1, da: '', ...b });
   return out;
 }
 

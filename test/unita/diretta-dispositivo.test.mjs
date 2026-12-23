@@ -58,7 +58,7 @@ test('nessun pacchetto parte prima che la diretta esista sul server, e la riserv
   assert.match(avvio, /riprendi: true, vod: !!cod\.vod \} \}\)\);\n\s+turno = r\.turno; ripresa = r\.ripresa; vodPartito = !!r\.vod;\n\s+sped\.usaTurno\(turno\);/, 'ogni avvio e\' un turno: i pacchetti partono col turno che il server ha dato');
   // Mentre il bot si aggiorna (docs/AGGIORNARE.md) l'avvio si riprova da solo:
   // solo per quello o per il server giu', e non per sempre.
-  const paziente = APP.slice(APP.indexOf('async function studioAvvioPaziente('), APP.indexOf('async function avviaLive() {'));
+  const paziente = APP.slice(APP.indexOf('async function studioAvvioPaziente('), APP.indexOf('async function avviaLive('));
   assert.match(paziente, /const fino = Date\.now\(\) \+ 3 \* 60_000;/);
   assert.match(paziente, /const aggiorna = e\?\.dati\?\.motivo === 'aggiornamento';\n\s+const giu = !e\?\.dati && \(e instanceof TypeError \|\| \/\^errore 50\[234\]\$\/\.test\(e\?\.message \|\| ''\)\);\n\s+if \(!\(aggiorna \|\| giu\) \|\| Date\.now\(\) > fino\) throw e;/, 'ogni altro rifiuto si dice subito');
   const ferma = APP.slice(APP.indexOf('async function fermaLive('), APP.indexOf('function aggiornaTimerStudio()'));

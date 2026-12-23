@@ -126,6 +126,7 @@ export async function verificaChiave(login) {
 }
 
 export function statoDi(c) {
+  if (c?.chiusa) return 'chiusa';
   if (!c?.chiave) return 'nessuno';
   return c.pronto ? 'pronto' : 'incompleto';
 }

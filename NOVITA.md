@@ -41,6 +41,18 @@ questa non è una cosa da ricordarsi: il cancello boccia una riga pubblica senza
 traduzione, una traduzione staccata dalla sua riga, o una che dice numeri e
 comandi diversi da quelli della riga italiana.
 
+## 2026-12-23
+
+- La bolla di sicurezza non si presenta più a ogni ingresso: sta nella campanella, in silenzio. La accende solo se è chiusa e ferma le tue donazioni.
+  en: The security bubble no longer pops up every time you come in: it sits quietly in the bell. It only lights it up if it is locked and pausing your donations.
+  es: La burbuja de seguridad ya no aparece cada vez que entras: está en la campanita, en silencio. Solo la enciende si está cerrada y tiene en pausa tus donaciones.
+- Se vai in diretta dallo Studio con la bolla chiusa, prima di partire ti dice quali destinazioni restano fuori. Prima le saltava senza dirlo.
+  en: If you go live from the Studio with the bubble locked, it tells you which destinations are left out before starting. It used to skip them without a word.
+  es: Si sales en directo desde el Estudio con la burbuja cerrada, antes de empezar te dice qué destinos se quedan fuera. Antes los saltaba sin avisar.
+- I riquadri con i consigli e l'invito alla recensione si fanno vedere al massimo una volta al giorno, anche se non rispondi.
+  en: The boxes with tips and the review invitation show up at most once a day, even if you do not answer.
+  es: Los recuadros con consejos y la invitación a dejar una reseña aparecen como mucho una vez al día, aunque no respondas.
+
 ## 2026-12-22
 
 - SocialBot ha una faccina: la nuova icona nel browser, sul telefono e nelle pagine è il robottino del logo, lo stesso dei social.

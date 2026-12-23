@@ -409,7 +409,6 @@ async function caricaStato() {
   _fmAvvia().catch(() => {});
   autoAllAvvio();
   avvisoCosaManca();
-  invitoBolla();
   invito();
   invitoRecensione();
 }
@@ -540,7 +539,7 @@ let _mancaOrologio = 0;
 let _mancaFatto = false;
 
 function avvisoCosaManca() {
-  if (DEMO || _mancaFatto || !(stato?.avvisi || []).length) return;
+  if (DEMO || _mancaFatto || stato?.avvisoOggi || !(stato?.avvisi || []).length) return;
   clearTimeout(_mancaOrologio);
   _mancaOrologio = setTimeout(mostraAvvisoManca, MANCA_DOPO_MS);
 }
@@ -551,6 +550,7 @@ function mostraAvvisoManca() {
   if (!id) return;
   if (occupatoPerInvito()) { _mancaOrologio = setTimeout(mostraAvvisoManca, MANCA_RIPROVA_MS); return; }
   _mancaFatto = true;
+  api('/api/streamer/avvisi', { method: 'POST', body: { visto: true } }).catch(() => {  });
   const prova = !AVVISI_MANCA[id];
   const v = (prova ? AVVISI_PROVA : AVVISI_MANCA)[id]();
   const el = document.createElement('section');
@@ -648,6 +648,7 @@ function mostraInvitoRecensione() {
   if (!stato?.recensione?.invito) return;
   if (occupatoPerInvito()) { _recensioneOrologio = setTimeout(mostraInvitoRecensione, RECENSIONE_RIPROVA_MS); return; }
   stato.recensione.invito = false;
+  api('/api/recensione/invito', { method: 'POST', body: { azione: 'dopo' } }).catch(() => {  });
   const el = document.createElement('section');
   el.className = 'rec-invito';
   el.setAttribute('aria-labelledby', 'rec-inv-tit');
@@ -21588,11 +21589,11 @@ function notificheInOrdine() {
   const piccole = come.piccole === 'mai' || !nov ? [] : (nov.gruppi || []);
   const quantePiccole = piccole.reduce((n, g) => n + (g.sezioni || []).reduce((k, s) => k + s.voci.length, 0), 0) + (piccole.length ? Number(nov?.altre) || 0 : 0);
   const voci = (d?.voci || []).filter((v) => come[v.genere] !== 'mai'), stanno = (d?.attese || []).filter((a) => ATTESA_FATTO.has(a.tipo) ? come.canale !== 'mai' : true);
-  const domande = stanno.filter((a) => !ATTESA_FATTO.has(a.tipo)), fatti = stanno.filter((a) => ATTESA_FATTO.has(a.tipo));
+  const calma = stanno.filter((a) => a.calma), domande = stanno.filter((a) => !a.calma && !ATTESA_FATTO.has(a.tipo)), fatti = stanno.filter((a) => ATTESA_FATTO.has(a.tipo));
   const nuove = voci.filter((v) => !v.letta), subito = (g) => come[g] === 'subito';
   const accese = (subito('attese') ? domande.length : 0) + (subito('canale') ? fatti.length : 0) + nuove.filter((v) => subito(v.genere)).length
     + (subito('novita') ? novita.length : 0) + (subito('piccole') && quantePiccole ? 1 : 0);
-  return { attese: domande, fatti, nuove, viste: voci.filter((v) => v.letta), novita, piccole, quantePiccole, recenti: come.novita === 'mai' ? [] : nov?.recenti || [], accese };
+  return { attese: domande, calma, fatti, nuove, viste: voci.filter((v) => v.letta), novita, piccole, quantePiccole, recenti: come.novita === 'mai' ? [] : nov?.recenti || [], accese };
 }
 
 function disegnaCampana() {
@@ -21626,6 +21627,7 @@ const ATTESA_DICE = (a) => ({
     : L(`${a.quante} ingressi di spettatori da guardare.`, `${a.quante} viewer entrances to check.`, `${a.quante} entradas de espectadores por mirar.`),
   gruppo: _testoDaDecidere(a.quante),
   rapporto: L('C’è il rapporto dell’ultima diretta.', 'The report of your last stream is in.', 'Está el informe del último directo.'),
+  'bolla-donazioni': L('Le donazioni sono ferme: la loro chiave è nella tua bolla di sicurezza, che è chiusa.', 'Donations are paused: their key is in your security bubble, which is locked.', 'Las donaciones están en pausa: su clave está en tu burbuja de seguridad, que está cerrada.'),
   attacco: a.quante === 1 ? L('Lo scudo è salito: c’è stato un attacco.', 'The shield went up: there was an attack.', 'El escudo subió: hubo un ataque.') : L(`Lo scudo è salito ${a.quante} volte.`, `The shield went up ${a.quante} times.`, `El escudo subió ${a.quante} veces.`),
 }[a.tipo] || '');
 
@@ -21655,7 +21657,7 @@ function ntfAttesaHtml(a) {
       <button type="button" class="btn secondario mini" data-ntf-permesso="no" data-area="${esc(a.area)}">${L('No', 'No', 'No')}</button></p></div></li>`;
   }
   const dice = ATTESA_DICE(a);
-  return dice ? `<li class="ntf ntf-attesa">${_hIco(ICO[a.tipo === 'consegna' ? 'negozio' : 'persona'] || ICO.persona)}<div><p>${esc(dice)}</p><p>${portaA(a.vai)}</p></div></li>` : '';
+  return dice ? `<li class="ntf ntf-attesa">${_hIco(ICO[a.tipo === 'consegna' ? 'negozio' : 'persona'] || ICO.persona)}<div><p>${esc(dice)}</p><p>${a.tipo === 'bolla-donazioni' ? apriBollaHtml() : portaA(a.vai)}</p></div></li>` : '';
 }
 
 const notificaHtml = (v) => `<li class="ntf${v.letta ? ' letta' : ''}" data-ntf="${v.id}">
@@ -21702,10 +21704,19 @@ function scelteNotificheHtml() {
     <p class="suggerimento">${L('Pagamenti e account arrivano sempre. In diretta il foglietto non esce: la campanella ti aspetta.', 'Payments and account always get through. While you are live the note stays away: the bell waits for you.', 'Los pagos y la cuenta llegan siempre. En directo la notita no sale: la campana te espera.')}</p></details>`;
 }
 
-function daSistemareHtml() {
+const apriBollaHtml = () => `<button type="button" class="btn secondario mini" data-nov-vai="account" data-nov-a="bolla-carta">${L('Apri la bolla', 'Unlock the bubble', 'Abrir la burbuja')}</button>`;
+const bollaCalmaHtml = (a) => (a.tipo === 'bolla'
+  ? `<li class="ntf"><div><p class="ntf-tit">${L('La tua bolla di sicurezza è chiusa', 'Your security bubble is locked', 'Tu burbuja de seguridad está cerrada')}</p>
+    <p>${L('Si chiude quando il server si aggiorna. Aprila quando ti serve quello che c’è dentro: il bot in chat lavora lo stesso.', 'It locks when the server updates. Unlock it when you need what is inside: the bot keeps working in chat anyway.', 'Se cierra cuando el servidor se actualiza. Ábrela cuando necesites lo que hay dentro: el bot sigue trabajando en el chat.')}</p><p class="ntf-piede">${apriBollaHtml()}</p></div></li>`
+  : `<li class="ntf"><div><p class="ntf-tit">${L('Una bolla di sicurezza tutta tua', 'A security bubble of your own', 'Una burbuja de seguridad solo tuya')}</p>
+    <p>${L('Facoltativa: chiude le chiavi delle tue dirette con la tua passkey o una parola tua, che sul server non resta mai.', 'Optional: it locks your stream keys with your passkey or a passphrase of yours, which is never kept on the server.', 'Opcional: cierra las claves de tus directos con tu passkey o una frase tuya, que nunca se queda en el servidor.')}</p>
+    <p class="ntf-piede"><button type="button" class="btn secondario mini" data-nov-vai="account" data-nov-a="bolla-carta">${L('Guardala', 'Have a look', 'Mírala')}</button> <button type="button" class="btn testo mini" data-ntf-bolla-mai>${L('Non mi interessa', 'Not interested', 'No me interesa')}</button></p></div></li>`);
+
+function daSistemareHtml(calma) {
   const voci = (stato?.avvisi || []).filter((x) => AVVISI_MANCA[x] && schedaValida(schedaAvviso(x)) && !schedaBloccata(schedaAvviso(x)));
-  if (!voci.length) return '';
-  return `<details class="ntf-altre"><summary>${L(`Da sistemare, con calma (${voci.length})`, `To set up, no rush (${voci.length})`, `Por ajustar, con calma (${voci.length})`)}</summary><ul class="ntf-lista">${voci.map((x) => { const v = AVVISI_MANCA[x](); return `<li class="ntf"><div><p class="ntf-tit">${esc(v.titolo)}</p><p>${esc(v.testo)}</p><p class="ntf-piede">${portaA(schedaAvviso(x))}</p></div></li>`; }).join('')}</ul></details>`;
+  const n = voci.length + calma.length;
+  if (!n) return '';
+  return `<details class="ntf-altre"><summary>${L(`Da sistemare, con calma (${n})`, `To set up, no rush (${n})`, `Por ajustar, con calma (${n})`)}</summary><ul class="ntf-lista">${calma.map(bollaCalmaHtml).join('')}${voci.map((x) => { const v = AVVISI_MANCA[x](); return `<li class="ntf"><div><p class="ntf-tit">${esc(v.titolo)}</p><p>${esc(v.testo)}</p><p class="ntf-piede">${portaA(schedaAvviso(x))}</p></div></li>`; }).join('')}</ul></details>`;
 }
 
 function corpoNotifiche() {
@@ -21715,7 +21726,7 @@ function corpoNotifiche() {
   return `${lista(L('Aspettano te', 'Waiting for you', 'Te esperan'), o.attese.map(ntfAttesaHtml).join(''), 'ntf-s-attese')}
     ${lista(L('Da sapere', 'Worth knowing', 'Para saber'), o.fatti.map((a) => `<li class="ntf"><div><p class="ntf-tit">${esc(ATTESA_DICE(a))}</p><p class="ntf-piede">${portaA(a.vai)}</p></div></li>`).join('') + o.nuove.map(notificaHtml).join(''), 'ntf-s-nuove')}
     ${niente ? `<div class="ntf-niente"><svg viewBox="0 0 120 84" width="120" height="84" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 76q46-3 92 0"/><rect class="ntf-bot" x="36" y="30" width="46" height="40" rx="11"/><path d="M49 30l-4-13M69 30l4-13"/><path d="M50 49q3 3 6 0M63 49q3 3 6 0M54 59q5 4 11 0"/><path d="M88 24h8l-8 9h8M101 10h6l-6 7h6"/></svg><p>${L('Tutto a posto. Qui ti scrivo solo quando serve.', 'All good. I only write here when it matters.', 'Todo en orden. Aquí solo te escribo cuando hace falta.')}</p></div>` : ''}
-    ${nov.evidenza}${nov.minute}${daSistemareHtml()}
+    ${nov.evidenza}${nov.minute}${daSistemareHtml(o.calma)}
     ${o.viste.length ? `<details class="ntf-altre"><summary>${L(`Già lette (${o.viste.length})`, `Already read (${o.viste.length})`, `Ya leídas (${o.viste.length})`)}</summary><ul class="ntf-lista">${o.viste.map(notificaHtml).join('')}</ul>${CAMPANA.d?.proprietario ? `<p><button type="button" class="btn secondario mini" id="ntf-svuota">${L('Togli quelle lette', 'Clear the read ones', 'Quitar las leídas')}</button></p>` : ''}</details>` : ''}
     ${nov.prima}${CAMPANA.d?.proprietario ? scelteNotificheHtml() : ''}`;
 }
@@ -21747,6 +21758,7 @@ function apriNotifiche() {
     const via = ev.target.closest('[data-ntf-via]'), si = ev.target.closest('[data-ntf-permesso]');
     if (via) conErrore(async () => { const id = Number(via.dataset.ntfVia); await api(`/api/notifiche/${id}`, { method: 'DELETE' }); CAMPANA.d.voci = CAMPANA.d.voci.filter((v) => v.id !== id); ridisegna(); });
     else if (ev.target.closest('#ntf-svuota')) conErrore(async () => { await api('/api/notifiche', { method: 'DELETE' }); CAMPANA.d.voci = CAMPANA.d.voci.filter((v) => !v.letta); ridisegna(); });
+    else if (ev.target.closest('[data-ntf-bolla-mai]')) conErrore(async () => { await api('/api/bolla/invito', { method: 'POST', body: { azione: 'mai' } }); CAMPANA.d.attese = CAMPANA.d.attese.filter((a) => a.tipo !== 'bolla-nuova'); ridisegna(); });
     else if (si) conErrore(async () => {
       await chiediAutonomia({ area: si.dataset.area, risposta: si.dataset.ntfPermesso }, si.dataset.ntfPermesso === 'si' ? L('Grazie! Ci provo ✓', 'Thanks! I’ll give it a go ✓', '¡Gracias! Lo intento ✓') : L('Va bene ✓', 'All right ✓', 'De acuerdo ✓'));
       CAMPANA.d.attese = CAMPANA.d.attese.filter((a) => a.tipo !== 'permesso'); ridisegna();
@@ -25789,7 +25801,7 @@ async function studioRiprendiDiretta() {
   if (prima.mic !== false && !STUDIO.cap.micStream) await studioCapMic();
   renderStudioTutto();
   if (STUDIO.tel?.aperta) { studioTelSeguiTracce(); renderStudioTel(); }
-  await avviaLive();
+  await avviaLive({ ripresa: true });
   if (prima.scr) studioLog(L('La condivisione dello schermo la riscegli tu: il browser lo chiede ogni volta.', 'Pick the screen share again yourself: the browser asks every time.', 'La pantalla compartida la vuelves a elegir tú: el navegador lo pregunta cada vez.'));
 }
 
@@ -25822,7 +25834,7 @@ function studioRenderDestinazioni() {
   const kick = d.kick?.su
     ? (d.kick.keyOk ? voce('kick', 'Kick') : `<p class="suggerimento">${_bIco(ICO.lucchetto)}${L('Per Kick serve il permesso di leggere la chiave di trasmissione: si dà ricollegando Kick.', 'Kick needs the permission to read the stream key: you grant it by reconnecting Kick.', 'Kick necesita el permiso para leer la clave de emisión: se da reconectando Kick.')} <a class="btn secondario mini" href="${esc(d.kick.azione)}">${L('Ricollega Kick', 'Reconnect Kick', 'Reconectar Kick')}</a></p>`)
     : '';
-  const altre = (d.destinazioni || []).map((x) => voce(x.id, x.nome, ` <span class="tenue">${esc(x.server.replace(/^rtmps?:\/\//, ''))}</span> <button type="button" class="btn secondario mini" data-dest-togli="${esc(x.id)}"${bloccato}>${L('Togli', 'Remove', 'Quitar')}</button>`)).join('');
+  const altre = (d.destinazioni || []).map((x) => x.chiusa ? `<p class="suggerimento">${_bIco(ICO.lucchetto)}${L(`${esc(x.nome)}: la chiave è nella tua bolla di sicurezza, che è chiusa.`, `${esc(x.nome)}: the key is in your security bubble, which is locked.`, `${esc(x.nome)}: la clave está en tu burbuja de seguridad, que está cerrada.`)} ${apriBollaHtml()}</p>` : voce(x.id, x.nome, ` <span class="tenue">${esc(x.server.replace(/^rtmps?:\/\//, ''))}</span> <button type="button" class="btn secondario mini" data-dest-togli="${esc(x.id)}"${bloccato}>${L('Togli', 'Remove', 'Quitar')}</button>`)).join('');
   const srv = d.server;
   const tramite = srv && !srv.pronta
     ? `<p class="suggerimento">${_bIco(ICO.avviso)}${L(`Il tramite di questo server non è pronto (manca: ${esc(srv.manca.join(', '))}): la diretta non può partire. Avvisa chi gestisce il server.`, `This server’s relay is not ready (missing: ${esc(srv.manca.join(', '))}): the stream cannot start. Tell whoever runs the server.`, `El relé de este servidor no está listo (falta: ${esc(srv.manca.join(', '))}): el directo no puede salir. Avisa a quien gestiona el servidor.`)}</p>`
@@ -25929,7 +25941,23 @@ async function studioTieniSveglio(si) {
 
 function studioDestValide() {
   const d = STUDIO.dir;
-  return [...studioDestScelte()].filter((id) => id === 'twitch' ? d?.twitch?.keyOk : id === 'kick' ? d?.kick?.keyOk : (d?.destinazioni || []).some((x) => x.id === id));
+  return [...studioDestScelte()].filter((id) => id === 'twitch' ? d?.twitch?.keyOk : id === 'kick' ? d?.kick?.keyOk : (d?.destinazioni || []).some((x) => x.id === id && !x.chiusa));
+}
+
+const studioDestChiuse = () => { const s = studioDestScelte(); return (STUDIO.dir?.destinazioni || []).filter((x) => x.chiusa && s.has(x.id)).map((x) => x.nome); };
+const studioBollaDice = (nomi) => (nomi.length === 1
+  ? L(`${nomi[0]} resta fuori: la chiave è nella tua bolla di sicurezza, che è chiusa.`, `${nomi[0]} is left out: the key is in your security bubble, which is locked.`, `${nomi[0]} se queda fuera: la clave está en tu burbuja de seguridad, que está cerrada.`)
+  : L(`Restano fuori ${nomi.join(', ')}: le chiavi sono nella tua bolla di sicurezza, che è chiusa.`, `Left out: ${nomi.join(', ')}. The keys are in your security bubble, which is locked.`, `Se quedan fuera ${nomi.join(', ')}: las claves están en tu burbuja de seguridad, que está cerrada.`));
+
+async function studioPartoSenzaBolla(riprendo) {
+  await caricaDiretta().catch(() => {});
+  const chiuse = studioDestChiuse(), altre = studioDestValide().length > 0;
+  if (!chiuse.length) return true;
+  if (riprendo) { studioLog(studioBollaDice(chiuse)); return true; }
+  const come = await chiediScelta({ titolo: altre ? L('Parto senza?', 'Go live without it?', '¿Empiezo sin él?') : L('La bolla è chiusa', 'The bubble is locked', 'La burbuja está cerrada'), testo: studioBollaDice(chiuse),
+    azioni: [{ id: 'apri', testo: L('Apri la bolla', 'Unlock the bubble', 'Abrir la burbuja') }, altre ? { id: 'senza', testo: L('Parti senza', 'Go live without', 'Empezar sin'), tono: 'secondario' } : { id: 'no', testo: L('Lascia stare', 'Never mind', 'Déjalo'), tono: 'secondario' }] });
+  if (come === 'apri') { vaiAScheda('account'); setTimeout(() => document.getElementById('bolla-carta')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); }
+  return come === 'senza';
 }
 
 function studioDirettePerFormato() {
@@ -25960,6 +25988,7 @@ async function studioAvviaFormato(D, f, sup, q, kbps, dest, testo, assenzaMin, m
     const r = await studioAvvioPaziente(() => api('/api/diretta/avvio', { method: 'POST', body: { formato: f, destinazioni: dest, video: cod.config.video, audio: cod.config.audio, kbps, assenzaMin, margine, riprendi: true, vod: !!cod.vod } }));
     turno = r.turno; ripresa = r.ripresa; vodPartito = !!r.vod;
     sped.usaTurno(turno);
+    if (r.chiuse?.length) { const msg = studioBollaDice(r.chiuse); studioLog(msg); toast(msg, 'errore'); }
     if (ripresa && r.margine && r.margine !== margine) studioLog(L(`La diretta continua col margine di ${r.margine} s con cui è partita: quello nuovo vale dalla prossima.`, `The stream keeps the ${r.margine} s buffer it started with: the new one applies from the next stream.`, `El directo sigue con el margen de ${r.margine} s con el que empezó: el nuevo vale desde el próximo.`));
     if (cod.vod && !vodPartito) studioLog(L('La traccia per il VOD non è partita: stavolta il VOD di Twitch avrà lo stesso audio della diretta.', 'The VOD track did not start: this time the Twitch VOD will have the same audio as the stream.', 'La pista para el VOD no arrancó: esta vez el VOD de Twitch tendrá el mismo audio que el directo.'));
   } catch (e) {
@@ -25993,11 +26022,17 @@ async function studioAvvioPaziente(chiama) {
   }
 }
 
-async function avviaLive() {
+async function avviaLive({ ripresa: riprendo = false } = {}) {
   if (STUDIO.live || STUDIO.avvio || !STUDIO.doc) return;
   if (stato?.ruolo === 'moderatore') { toast(L('Solo il proprietario del canale può andare in diretta.', 'Only the channel owner can go live.', 'Solo el propietario del canal puede emitir.'), 'errore'); return; }
   const s = studioScena(STUDIO.doc.inOnda);
   if (!s || !s.fonti.some((f) => f.pos.o.vis || f.pos.v.vis)) { toast(L('Aggiungi almeno una fonte visibile alla scena in onda.', 'Add at least one visible source to the scene on air.', 'Añade al menos una fuente visible a la escena en el aire.'), 'errore'); return; }
+  if (studioDestChiuse().length) {
+    STUDIO.avvio = true;
+    let vai = false;
+    try { vai = await studioPartoSenzaBolla(riprendo); } finally { STUDIO.avvio = false; }
+    if (!vai) return;
+  }
   const per = studioDirettePerFormato();
   const formati = ['o', 'v'].filter((f) => per[f].length);
   if (!formati.length) { toast(L('Scegli dove va la diretta, in un formato acceso: Impostazioni → Dove va la diretta.', 'Choose where the stream goes, in a format that is on: Settings → Where the stream goes.', 'Elige adónde va el directo, en un formato activo: Ajustes → Adónde va el directo.'), 'errore'); studioApriImpostazioni(true); return; }
@@ -31187,8 +31222,10 @@ function _contoKofiHtml(st) {
     <p class="spazio-sopra"><button type="button" class="btn" data-dona="kofi-collega">${L('Collega Ko-fi', 'Connect Ko-fi', 'Conectar Ko-fi')}</button>${s === 'meta' ? ` <button type="button" class="btn secondario" data-dona="kofi-scollega">${L('Scollega', 'Disconnect', 'Desconectar')}</button>` : ''}</p>
     <p class="suggerimento">${L('Il token non lo conserviamo: ne teniamo l\'impronta, che basta a riconoscere gli avvisi di Ko-fi e non serve a nient\'altro.', 'We do not keep the token: we keep its fingerprint, which is enough to recognize Ko-fi\'s notices and is good for nothing else.', 'No guardamos el token: guardamos su huella, que basta para reconocer los avisos de Ko-fi y no sirve para nada más.')}</p>`;
 }
+const contoInBollaHtml = () => `<p>${_bIco(ICO.lucchetto)}${L('Il conto è collegato, ma la sua chiave è nella tua bolla di sicurezza, che è chiusa: finché non la apri le donazioni restano ferme.', 'The account is connected, but its key is in your security bubble, which is locked: donations stay paused until you unlock it.', 'La cuenta está conectada, pero su clave está en tu burbuja de seguridad, que está cerrada: las donaciones siguen en pausa hasta que la abras.')}</p><p>${apriBollaHtml()}</p>`;
 function _contoStripeHtml(st) {
   const s = st?.conto?.stato || 'nessuno';
+  if (s === 'chiusa') return `<h3>Stripe</h3>${contoInBollaHtml()}`;
   if (s === 'pronto') return `<h3>Stripe</h3><p>${_bIco(ICO.spunta)}${L('Conto collegato: i pagamenti con carta arrivano sul tuo conto Stripe.', 'Account connected: card payments land on your Stripe account.', 'Cuenta conectada: los pagos con tarjeta llegan a tu cuenta de Stripe.')} <span class="suggerimento">${L('Chiave che finisce con', 'Key ending in', 'Clave que termina en')} …${esc(st.conto.coda || '')}</span></p>
     <p class="suggerimento">${L('SocialBot non trattiene niente e non tocca i tuoi soldi. Le commissioni sono quelle di Stripe, sull\'incasso. Puoi revocare la chiave dal tuo Dashboard quando vuoi.', 'SocialBot keeps nothing and never touches your money. The fees are Stripe\'s, on the amount received. You can revoke the key from your Dashboard whenever you like.', 'SocialBot no se queda con nada y no toca tu dinero. Las comisiones son las de Stripe, sobre lo recibido. Puedes revocar la clave desde tu Dashboard cuando quieras.')}</p>
     <p><a class="btn secondario" href="https://dashboard.stripe.com/" target="_blank" rel="noopener">${L('Apri Stripe', 'Open Stripe', 'Abrir Stripe')}</a> <button type="button" class="btn secondario" data-dona="scollega">${L('Scollega', 'Disconnect', 'Desconectar')}</button></p>`;
@@ -31211,6 +31248,7 @@ function _contoStripeHtml(st) {
 }
 function _contoSatispayHtml(st) {
   const s = st?.satispay?.stato || 'nessuno';
+  if (s === 'chiusa') return contoInBollaHtml();
   if (s === 'pronto') return `<p>${_bIco(ICO.spunta)}${L('Negozio online collegato: chi ha l\'app Satispay paga da lì, e i soldi arrivano sul tuo conto Satispay Business.', 'Online shop connected: whoever has the Satispay app pays from there, and the money lands on your Satispay Business account.', 'Tienda online conectada: quien tiene la app de Satispay paga desde ahí, y el dinero llega a tu cuenta Satispay Business.')} <span class="suggerimento">KeyId …${esc(st.satispay.coda || '')}</span></p>
     <p class="suggerimento">${L('Solo in euro. Le commissioni sono quelle di Satispay Business, sull\'incasso. Disattivi il negozio online dal tuo pannello quando vuoi.', 'Euro only. The fees are Satispay Business\'s, on the amount received. You can deactivate the online shop from your panel whenever you like.', 'Solo en euros. Las comisiones son las de Satispay Business, sobre lo recibido. Desactivas la tienda online desde tu panel cuando quieras.')}</p>
     <p><a class="btn secondario" href="https://business.satispay.com/" target="_blank" rel="noopener">${L('Apri Satispay Business', 'Open Satispay Business', 'Abrir Satispay Business')}</a> <button type="button" class="btn secondario" data-dona="satispay-scollega">${L('Scollega', 'Disconnect', 'Desconectar')}</button></p>`;
@@ -46356,6 +46394,7 @@ document.addEventListener('click', (ev) => {
     const f = dove.closest('dialog');
     if (f) { try { f.close(); } catch (e) {  } }
     vaiAScheda(dove.dataset.novVai);
+    if (dove.dataset.novA) setTimeout(() => document.getElementById(dove.dataset.novA)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
     return;
   }
   if (ev.target.id === 'btn-richiesta') {
@@ -46448,6 +46487,7 @@ function _bollaRiservaHtml(codice) {
 
 let _bollaDati = null;
 function disegnaBolla(d, riserva) {
+  if (_bollaDati && CAMPANA.d && (_bollaDati.esiste !== d.esiste || _bollaDati.aperta !== d.aperta || _bollaDati.extra !== d.extra)) { caricaNotifiche(); if (STUDIO.dir) caricaDiretta().catch(() => {}); }
   _bollaDati = d;
   const box = document.getElementById('bolla-box');
   if (!box) return;
@@ -46580,42 +46620,6 @@ async function caricaBolla() {
     } else if (id === 'btn-bolla-togli-no') disegnaBolla(_bollaDati);
     else if (id === 'btn-bolla-togli-si') fa(b, async () => { disegnaBolla(await manda('', {}, 'DELETE')); toast(L('Bolla tolta', 'Bubble removed', 'Burbuja quitada')); });
   });
-}
-
-function invitoBolla() {
-  const s = stato?.bolla;
-  if (DEMO || !s || (s.esiste ? s.aperta : !s.invito)) return;
-  setTimeout(function mostra() {
-    if (occupatoPerInvito()) { setTimeout(mostra, RECENSIONE_RIPROVA_MS); return; }
-    const el = document.createElement('section');
-    el.className = 'rec-invito';
-    el.setAttribute('aria-labelledby', 'bolla-inv-tit');
-    el.innerHTML = s.esiste
-      ? `<h2 id="bolla-inv-tit">${L('La tua bolla di sicurezza è chiusa', 'Your security bubble is locked', 'Tu burbuja de seguridad está cerrada')}</h2>
-        <p>${L('Il server si è aggiornato: aprila per usare quello che c’è dentro. Lia e la chat lavorano lo stesso.', 'The server was updated: unlock it to use what is inside. Lia and the chat keep working anyway.', 'El servidor se ha actualizado: ábrela para usar lo que hay dentro. Lia y el chat siguen trabajando igual.')}</p>
-        <div class="rec-invito-azioni"><button type="button" class="btn mini" data-bolla-vai>${L('Aprila', 'Unlock it', 'Ábrela')}</button>
-        <button type="button" class="btn secondario mini" data-bolla-via>${L('Più tardi', 'Later', 'Más tarde')}</button></div>`
-      : `<h2 id="bolla-inv-tit">${L('Vuoi una bolla di sicurezza tutta tua?', 'Want a security bubble of your own?', '¿Quieres una burbuja de seguridad solo tuya?')}</h2>
-        <p>${L('Una chiave che nasce dalla tua passkey o da una parola tua e sul server non resta mai: nemmeno chi entrasse nel server potrebbe leggere quello che ci metti dentro. È facoltativa, la crei da telefono, tablet o computer.', 'A key that comes from your passkey or your own passphrase and is never kept on the server: not even someone who got into the server could read what you put inside. It is optional, and you can create it from your phone, tablet or computer.', 'Una clave que nace de tu passkey o de una frase tuya y nunca se queda en el servidor: ni siquiera quien entrara en el servidor podría leer lo que metes dentro. Es opcional y la creas desde el teléfono, la tableta o el ordenador.')}</p>
-        <div class="rec-invito-azioni"><button type="button" class="btn mini" data-bolla-vai>${L('Creala', 'Create it', 'Créala')}</button>
-        <button type="button" class="btn secondario mini" data-bolla-dopo>${L('Più tardi', 'Later', 'Más tarde')}</button>
-        <button type="button" class="btn testo mini" data-bolla-mai>${L('Non chiedermelo più', 'Do not ask me again', 'No me lo vuelvas a preguntar')}</button></div>`;
-    document.body.appendChild(el);
-    const via = (azione) => {
-      if (azione) api('/api/bolla/invito', { method: 'POST', body: { azione } }).catch(() => {});
-      stato.bolla = { ...s, invito: false, aperta: true };
-      el.classList.add('esce');
-      setTimeout(() => el.remove(), _duraUscita() + 20);
-    };
-    el.querySelector('[data-bolla-vai]').addEventListener('click', () => {
-      via(null);
-      vaiAScheda('account');
-      setTimeout(() => document.getElementById('bolla-carta')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
-    });
-    el.querySelector('[data-bolla-via]')?.addEventListener('click', () => via(null));
-    el.querySelector('[data-bolla-dopo]')?.addEventListener('click', () => via('dopo'));
-    el.querySelector('[data-bolla-mai]')?.addEventListener('click', () => via('mai'));
-  }, 1500);
 }
 
 function mostraInvito(invito) {

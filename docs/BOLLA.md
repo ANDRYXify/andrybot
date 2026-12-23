@@ -2,9 +2,10 @@
 <!-- Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live -->
 # La bolla di sicurezza
 
-Facoltativa, una per utente (proprietario del canale). La propone un avviso al
-primo ingresso nel pannello; si crea, si apre e si gestisce da «Il tuo
-account» su telefono, tablet o computer.
+Facoltativa, una per utente (proprietario del canale). Sta nella
+campanella fra le cose «con calma», finché lo streamer non la crea o dice che
+non gli interessa; si crea, si apre e si gestisce da «Il tuo account» su
+telefono, tablet o computer.
 
 ## Il modello
 
@@ -44,6 +45,12 @@ bolla si possa aprire).
 - Scrittura a bolla chiusa: un valore che non cambia resta con la sua busta
   intatta; uno nuovo si rifiuta (`BollaChiusa`, HTTP 423) invece di finire
   fuori dalla bolla di nascosto.
+- Dirlo: si richiude a ogni aggiornamento del server, quindi un avviso a ogni
+  chiusura vorrebbe dire a quasi ogni ingresso. Si dice **dove serve**: nello Studio,
+  prima di partire, con i nomi delle destinazioni che restano fuori; in
+  Donazioni, al posto del «collega»; nella campanella, che si accende solo se la
+  bolla ferma le donazioni (`laBolla` in `src/features/notifiche.js`). Una diretta
+  che riprende da sola non aspetta la bolla: parte con le altre destinazioni.
 - Creare, cambiare l'extra e togliere la bolla rifanno i sigilli di tutte le
   righe dell'utente in una transazione; servono a bolla aperta.
 - Le prove: `test/contratto/bolla.test.mjs`.

@@ -5,11 +5,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { cartellaUsaEGetta } from '../aiuto.mjs';
 
 const casa = cartellaUsaEGetta('bolla-');
 test.after(() => casa.pulisci());
 const { bolle, contiDonazioni, contiSatispay, direttaDest, tokens, db } = await import('../../src/db.js');
+const { attese } = await import('../../src/features/notifiche.js');
+const { statoDi } = await import('../../src/features/donazioni-stripe.js');
 const { cifra, decifra } = await import('../../src/segreti.js');
 const { eSigillato } = await import('../../src/bolla.js');
 
@@ -82,4 +85,37 @@ test('togliendola i dati tornano solo nella busta', () => {
   assert.equal(bolle.di('anna'), null);
   assert.ok(!eSigillato(busta('conti_donazioni', 'anna')));
   assert.equal(contiDonazioni.get('anna').chiave, 'rk_live_123');
+});
+
+test('la campanella la dice piano, e forte solo se ferma le donazioni', () => {
+  const nel = (o) => attese('anna', o).map((a) => [a.tipo, !!a.calma]);
+  assert.deepEqual(nel({ proponiBolla: true }), [['bolla-nuova', true]]);
+  assert.deepEqual(nel(), [], 'detto «non mi interessa», non torna');
+  bolle.crea('anna', { parola: 'una parola lunga' });
+  assert.deepEqual(nel({ proponiBolla: true }), [], 'aperta non c\'è niente da dire');
+  bolle.chiudi('anna');
+  assert.deepEqual(nel(), [['bolla', true]], 'i pagamenti sono fuori: le donazioni vanno');
+  bolle.apri('anna', { tipo: 'parola', segreto: 'una parola lunga' });
+  bolle.extra('anna', true);
+  bolle.chiudi('anna');
+  assert.deepEqual(nel(), [['bolla-donazioni', false]]);
+  assert.deepEqual(nel({ proprietario: false }), [], 'un moderatore non la può aprire');
+  assert.equal(statoDi(contiDonazioni.get('anna')), 'chiusa', 'non «mai collegato»: rifarebbe la chiave per niente');
+});
+
+test('a bolla chiusa la destinazione si riconosce prima di partire', () => {
+  assert.equal(direttaDest.elenco('anna').find((d) => d.id === 'd1').chiusa, true);
+  bolle.apri('anna', { tipo: 'parola', segreto: 'una parola lunga' });
+  assert.equal(direttaDest.elenco('anna').find((d) => d.id === 'd1').chiusa, undefined);
+});
+
+test('nessun riquadro all\'ingresso, e una diretta non perde un pezzo in silenzio', () => {
+  const leggi = (f) => readFileSync(new URL('../../src/web/' + f, import.meta.url), 'utf8');
+  const app = leggi('public/app.js'), srv = leggi('server.js');
+  assert.doesNotMatch(app, /invitoBolla|stato\??\.bolla/);
+  const avvio = srv.slice(srv.indexOf("app.post('/api/diretta/avvio'"), srv.indexOf("app.post('/api/diretta/riserva'"));
+  assert.match(avvio, /if \(d\?\.chiusa\) chiuse\.push\(d\.nome\);\n\s*if \(!d\?\.chiave\) continue;/);
+  assert.match(avvio, /if \(chiuse\.length && !destinazioni\.length\) throw new BollaChiusa\(\);/);
+  const live = app.slice(app.indexOf('async function avviaLive('));
+  assert.match(live.slice(0, live.indexOf('studioDirettePerFormato()')), /await studioPartoSenzaBolla\(riprendo\);[^\n]*\n\s*if \(!vai\) return;/, 'si chiede prima di scegliere dove andare');
 });

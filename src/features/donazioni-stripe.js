@@ -123,6 +123,7 @@ export async function puoRimborsare(chiave, prima = false) {
 }
 
 export function statoDi(c) {
+  if (c?.chiusa) return 'chiusa';
   if (!c?.chiave) return 'nessuno';
   return c.pronto ? 'pronto' : 'incompleto';
 }

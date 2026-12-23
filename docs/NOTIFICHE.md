@@ -33,7 +33,7 @@ al massimo un foglietto in basso. L'ordine non è l'ora: è **quanto ti riguarda
    quando apri la loro scheda (prima erano due avvisi volanti, uno sopra l'altro).
 3. **Da provare.** Le novità importanti: la prima per intero, le altre a un tocco.
 4. Chiuso, a un tocco: le piccole cose cambiate, quello che è da sistemare con
-   calma (`stato.avvisi`), le già lette, le novità di poco fa, le scelte.
+   calma (`stato.avvisi`, e le attese segnate `calma`, che non accendono niente), le già lette, le novità di poco fa, le scelte.
 
 Il numero sulla campanella conta le domande aperte e le cose non lette dei generi
 che hai messo su «Avvisami». Leggere azzera le seconde, non le prime: quelle si

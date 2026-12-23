@@ -12,7 +12,7 @@ const TENTATIVI = 5;
 const FINESTRA = 15 * 60_000;
 const B64 = /^[A-Za-z0-9_-]{40,90}$/;
 
-export function montaBolla(app, { wrap, requireOwner, currentUser, identitaDi, passkeys, streamers, rimandaFino }) {
+export function montaBolla(app, { wrap, requireOwner, currentUser, identitaDi, passkeys, streamers }) {
   const sbagli = new Map();
   const troppi = (l) => {
     const s = sbagli.get(l);
@@ -124,22 +124,13 @@ export function montaBolla(app, { wrap, requireOwner, currentUser, identitaDi, p
     res.json({ ok: true, ...stato(req) });
   }));
 
-  // L'invito al prossimo ingresso: «più tardi» lo rimanda, «mai» lo spegne.
-  // Si tiene con lo streamer, non nel browser: vale su telefono, tablet e pc.
+  // «Non mi interessa», dalla campanella. Si tiene con lo streamer, non nel
+  // browser: vale su telefono, tablet e pc.
   app.post('/api/bolla/invito', requireOwner, wrap(async (req, res) => {
     const login = currentUser(req).login;
     const suo = streamers.get(login);
-    const azione = String(req.body?.azione || '');
-    if (!suo || !['dopo', 'mai'].includes(azione)) return no(res, 'azione');
-    streamers.setSettings(login, { ...(suo.settings || {}), bollaInvito: azione === 'mai' ? { mai: true } : { rimandaFino: rimandaFino() } });
+    if (!suo || req.body?.azione !== 'mai') return no(res, 'azione');
+    streamers.setSettings(login, { ...(suo.settings || {}), bollaInvito: { mai: true } });
     res.json({ ok: true });
   }));
-}
-
-// Cosa sa il pannello appena entra: se proporre la bolla, o se chiedere di aprirla.
-export function statoBollaPerPannello(login, settings = {}, ora = Date.now()) {
-  const b = bolle.di(login);
-  if (b) return { esiste: true, aperta: bolle.aperta(login), invito: false };
-  const inv = settings.bollaInvito || {};
-  return { esiste: false, aperta: false, invito: !inv.mai && !(inv.rimandaFino > ora) };
 }

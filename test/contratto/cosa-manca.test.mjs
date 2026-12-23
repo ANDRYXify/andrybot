@@ -58,6 +58,8 @@ test('uno per volta, e mai sopra un\'altra cosa', () => {
   const m = APP.slice(APP.indexOf('function mostraAvvisoManca('), APP.indexOf('const RECENSIONE_DOPO_MS'));
   assert.match(m, /if \(occupatoPerInvito\(\)\) \{ _mancaOrologio = setTimeout\(mostraAvvisoManca, MANCA_RIPROVA_MS\); return; \}/);
   assert.match(m, /_mancaFatto = true;/, 'uno per visita');
+  assert.match(m, /body: \{ visto: true \}/, 'e visto vuol dire visto, anche senza risposta');
+  assert.match(APP, /if \(DEMO \|\| _mancaFatto \|\| stato\?\.avvisoOggi/, 'quindi uno al giorno, su ogni dispositivo');
   assert.match(m, /schedaAvviso\(x\) !== schedaAttiva/, 'e non sulla scheda dove sei gia\'');
   assert.match(APP, /dialog\[open\], \.bv-velo, \.giro-velo, \.aiuto-banner, \.rec-invito, \.manca-avviso, #cerca-overlay\.aperto/,
     'e l\'invito alle recensioni aspetta lui, come lui aspetta l\'invito');

@@ -110,9 +110,9 @@ import * as storiaImp from '../features/storia-impostazioni.js';
 import * as provaGenerale from '../features/prova-generale.js';
 import { montaMieiDati } from './rotte-miei-dati.js';
 import { montaBolla } from './rotte-bolla.js';
+import { BollaChiusa } from '../bolla.js';
 import { montaElenco } from './rotte-elenco.js';
 import { SERVIZI as SERVIZI_ELENCO } from '../features/elenco.js';
-import { statoBollaPerPannello } from './rotte-bolla.js';
 import { ritira } from '../features/revoca.js';
 import { daiSocial } from '../features/ingresso-aiuto.js';
 import { avvisoPer, legaLeSessioni, utenteAperto } from './rotte-ingresso.js';
@@ -3868,7 +3868,7 @@ ${abbonamenti.prezziPerAssistenti()}
     recensioniCambiate();
     res.json({ ok: true });
   }));
-  montaBolla(app, { wrap, requireOwner, currentUser, identitaDi, passkeys, streamers, rimandaFino });
+  montaBolla(app, { wrap, requireOwner, currentUser, identitaDi, passkeys, streamers });
   app.post('/api/recensione/invito', requireOwner, wrap(async (req, res) => {
     const login = currentUser(req).login;
     const suo = streamers.get(login);
@@ -3902,7 +3902,7 @@ ${abbonamenti.prezziPerAssistenti()}
     res.json({
       ok: true,
       attese: notifiche.attese(u.login, { proprietario, permesso: manager.autonomia?.(u.login)?.richiesta || null,
-        gruppo: tgScudo.quanteDaDecidere(u.login), rapporti: proprietario ? rapporti.nuovi(u.login) : 0, attacchi: proprietario ? attacchiNuovi(u.login) : 0 }),
+        gruppo: tgScudo.quanteDaDecidere(u.login), rapporti: proprietario ? rapporti.nuovi(u.login) : 0, attacchi: proprietario ? attacchiNuovi(u.login) : 0, proponiBolla: !s.bollaInvito?.mai }),
       voci: notifiche.elenco(u.login, { proprietario, lingua: linguaNovita(req) }),
       scelte: notifiche.normScelte(s.notifiche),
       proprietario,
@@ -4844,8 +4844,9 @@ ${abbonamenti.prezziPerAssistenti()}
       inviti: invitiAperti(req, user, isOwner),
       avvisi: avvisiDi(req, user),
       avvisiSpenti: isOwner(req) ? streamers.get(user.login)?.settings?.avvisiSpenti === true : undefined,
+      // il riquadro che si presenta da solo, uno al giorno: gli altri stanno nella campanella
+      avvisoOggi: isOwner(req) && Date.now() - (Number(streamers.get(user.login)?.settings?.avvisoVisto) || 0) < 20 * 3600_000,
       recensione: { invito: statoRecensione(req, user).invito },
-      bolla: isOwner(req) ? statoBollaPerPannello(user.login, streamers.get(user.login)?.settings || {}) : null,
     });
   }));
 
@@ -9129,6 +9130,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     const b = req.body || {};
     const out = { ...(s.settings || {}) };
     if (b.spenti !== undefined) out.avvisiSpenti = b.spenti === true;
+    if (b.visto === true) out.avvisoVisto = Date.now();
     if (b.id !== undefined) {
       const r = cosaManca.rispondi(out.avvisi, String(b.id), String(b.come || ''));
       if (!r) return res.status(400).json({ errore: 'risposta sconosciuta' });
@@ -10236,7 +10238,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     let url = '';
     if (id === 'twitch') url = `${config.twitchRtmp}/prova`;
     else if (id === 'kick') url = kickApi.puoDiretta(login) ? await kickApi.chiaveDiretta(login).catch(() => '') : '';
-    else { const d = direttaDest.conChiave(login, id); url = d?.chiave ? `${d.server}/${d.chiave}` : ''; }
+    else { const d = direttaDest.conChiave(login, id); if (d?.chiusa) throw new BollaChiusa(); url = d?.chiave ? `${d.server}/${d.chiave}` : ''; }
     if (!url) return res.status(404).json({ errore: 'Destinazione non trovata.' });
     res.json(await provaRtmp(url));
   }));
@@ -10259,7 +10261,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     if (f === 'v' && scelte.includes('twitch')) return res.status(400).json({ errore: 'Dallo Studio Twitch riceve l\'orizzontale: il verticale di Twitch (Dual Format) qui non c\'è ancora.', motivo: 'formato' });
     const altra = tramite.stato(sessioneDi(login, f === 'v' ? 'o' : 'v'));
     if (altra.live && (altra.ids || []).some((id) => scelte.includes(id))) return res.status(409).json({ errore: 'Questa destinazione sta già ricevendo l\'altro formato.', motivo: 'doppia' });
-    const destinazioni = [];
+    const destinazioni = [], chiuse = [];
     for (const id of scelte) {
       if (id === 'twitch') {
         if (!studioKeyOk(login)) return res.status(403).json({ errore: 'Per Twitch concedi il permesso della chiave di trasmissione.', permesso: true });
@@ -10273,6 +10275,8 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
         destinazioni.push({ id: 'kick', nome: 'Kick', url });
       } else {
         const d = direttaDest.conChiave(login, id);
+        // la chiave e' nella bolla chiusa: le altre partono, e lo Studio lo dice
+        if (d?.chiusa) chiuse.push(d.nome);
         if (!d?.chiave) continue;
         // il nome si risolve di nuovo adesso: un indirizzo che intanto e' diventato interno non parte
         const pubblico = await controllaIndirizzo(`${d.server}/${d.chiave}`);
@@ -10280,6 +10284,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
         destinazioni.push({ id: d.id, nome: d.nome, url: `${d.server}/${d.chiave}` });
       }
     }
+    if (chiuse.length && !destinazioni.length) throw new BollaChiusa();
     const v = b.video || {}, a = b.audio || {};
     // Di nuovo qui, dopo le attese per le chiavi e nello stesso giro in cui la
     // sessione nasce e si scrive in data/.in-onda: aggiorna.sh, che mette il
@@ -10300,7 +10305,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       const piu = r.motivo === 'rtmps' && r.quali?.length ? ` (${r.quali.join(', ')})` : r.motivo === 'ffmpeg' && r.manca?.length ? ` Manca: ${r.manca.join(', ')}.` : '';
       return res.status(r.motivo === 'carico' || r.motivo === 'banda' ? 503 : 400).json({ errore: (MOTIVI_DIRETTA[r.motivo] || 'La diretta non è partita.') + piu, motivo: r.motivo });
     }
-    res.json({ ok: true, turno: r.turno, ripresa: !!r.ripresa, vod: !!r.vod, margine: Math.round((r.margineMs || 0) / 1000), destinazioni: destinazioni.map((d) => d.nome) });
+    res.json({ ok: true, turno: r.turno, ripresa: !!r.ripresa, vod: !!r.vod, margine: Math.round((r.margineMs || 0) / 1000), destinazioni: destinazioni.map((d) => d.nome), chiuse });
   }));
   app.post('/api/diretta/riserva', requireOwner, studioAperto, express.raw({ type: () => true, limit: '4mb' }), (req, res) => {
     const r = tramite.riserva(sessioneDi(currentUser(req).login, req.query.f), Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0), String(req.query.t || ''));

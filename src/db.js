@@ -3375,8 +3375,9 @@ export const contiSatispay = {
 export const MAX_DESTINAZIONI = 6;
 export const direttaDest = {
   elenco(login) {
-    return db.prepare('SELECT id, nome, server, attiva FROM diretta_dest WHERE login=? ORDER BY updated_at').all(String(login).toLowerCase())
-      .map((r) => ({ id: r.id, nome: r.nome, server: r.server, attiva: !!r.attiva }));
+    const l = String(login).toLowerCase(), bollaChiusa = !!_bollaDi(l) && !bolla.memoria.chiave(l);
+    return db.prepare('SELECT id, nome, server, attiva FROM diretta_dest WHERE login=? ORDER BY updated_at').all(l)
+      .map((r) => ({ id: r.id, nome: r.nome, server: r.server, attiva: !!r.attiva, ...(bollaChiusa && this.conChiave(l, r.id)?.chiusa ? { chiusa: true } : {}) }));
   },
   conChiave(login, id) {
     const l = String(login).toLowerCase();
