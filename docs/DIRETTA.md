@@ -406,7 +406,13 @@ piattaforme senza passare dal server. Il codice sta in `app/`.
 - **Le chiavi non passano dalla pagina.** Le chiede il processo principale a
   `/api/app/chiavi` col gettone del computer, passano dagli stessi controlli
   dell'avvio (`destinazioniPer`) e restano in memoria finché dura la diretta.
-- **L'abbinamento** è quello delle app da computer (RFC 8252 con PKCE): l'app apre
+- **Si entra nella finestra dell'app**, con passkey, password o codice per mail
+  sulla pagina `/ingresso` del sito. Appena la sessione è aperta l'app chiede il
+  suo gettone con quella (`abbinaQui`) e apre lo Studio. Chi non è nella beta lo
+  legge lì, col tasto per il modulo.
+- **Con Twitch, Kick, YouTube e Discord si passa dal browser**, dove si è già
+  dentro; e così la passkey su macOS, che a un'app non firmata il sistema non la
+  dà. È l'abbinamento delle app da computer (RFC 8252 con PKCE): l'app apre
   `/app/collega` nel browser vero, dove passkey e seconda prova funzionano; il
   codice torna su `127.0.0.1`, vale un minuto e una volta, e senza il segreto
   dell'app non serve a niente. Del gettone teniamo l'impronta.
@@ -415,8 +421,10 @@ piattaforme senza passare dal server. Il codice sta in `app/`.
   se ne manda una sola e «Torno subito» resta in onda.
 - **Si entra dal modulo** nella scheda Studio. Uscendo dalla beta tutti i computer
   si scollegano.
-- **La finestra è chiusa.** Dentro gira solo il pannello: gli altri siti e gli
-  accessi si aprono nel browser. La pagina non ha Node, e il gettone sul disco è
+- **I menu sono quelli del sistema**: pannelli, impostazioni, diretta,
+  registrazione, cartella dei video, cambio di canale.
+- **La finestra è chiusa.** Dentro gira solo il nostro sito: gli altri si aprono
+  nel browser. La pagina non ha Node, e il gettone sul disco è
   cifrato dal sistema (se il sistema non sa farlo, resta in memoria).
 - **Come esce.** `.github/workflows/app.yml` fa girare `app/prova.mjs` e il
   pacchetto su Windows e macOS veri. Con una versione nuova in
@@ -562,6 +570,24 @@ apre. Il tasto della fotocamera dice quale è in uso; se è spenta la accende, s
 è accesa apre le impostazioni sulla scelta della fotocamera. In modalità studio
 le due tele prendono tutta la larghezza e la colonna scende sotto. Sul
 telefono l'ordine è: tela, controlli, barra rapida, fonti.
+
+**Nella finestra sua, e nell'app, lo Studio è una regia** (`js/studio-obs.js`,
+`studio-obs.css`). Chiesto così: «pensavo che l'app sarebbe stata più "obs
+like"». La tela sta al centro e tutto il resto sono pannelli attaccati ai bordi:
+- si trascinano per il titolo a sinistra, a destra o in basso; si nascondono e
+  si rimettono dal menu «Pannelli»; i divisori si muovono col mouse, con le
+  frecce, e un doppio clic li riporta di serie. Il menu di ogni pannello fa le
+  stesse cose senza trascinare;
+- la disposizione resta su quel computer (`andrybot-studio-regia:<canale>`).
+  Qualunque cosa ci sia salvata, `normalizza` mette ogni pannello una volta
+  sola: nessuno si può perdere;
+- le impostazioni sono una finestra con le schede di lato; in basso c'è la barra
+  di stato, con la salute della diretta, la qualità, la registrazione e,
+  nell'app, carico del processore e spazio sul disco;
+- niente scorre: la tela tiene almeno 200 pixel, i pannelli si stringono.
+
+Nel sito e sul telefono resta la disposizione di sopra. Lo guarda
+`scripts/verifica-studio-obs.mjs`.
 
 Le proprietà di una fonte si aprono dalla fonte. Le impostazioni (ingressi,
 qualità, destinazioni, riserva, formati) stanno in **Impostazioni**, nei
@@ -922,6 +948,21 @@ il VOD solo la voce (servono ffmpeg dalla 7.1, `SB_FFMPEG_MULTI`, e Chrome,
 `SB_CHROME`); nel browser, il bus del VOD che non sente la traccia esclusa e la
 risente appena rientra (`verifica-studio-diretta.mjs`).
 
+### Registrare
+
+«Avvia registrazione» salva sul computer quello che è in onda, con o senza una
+diretta (`js/studio-registra.js`). I fotogrammi li scandisce l'orologio
+dell'audio, come nella diretta: a finestra coperta la registrazione continua. Se
+c'è una diretta usa la stessa tela e lo stesso audio, e nessuna delle due ferma
+l'altra. MP4 dove il browser lo sa fare, altrimenti WebM. Si sceglie la qualità
+rispetto alla diretta; nell'app anche di registrare ogni volta che si va in onda
+(nel browser no: «Salva con nome» vuole un gesto).
+
+Dove finisce: nel browser lo chiede la finestra «Salva con nome» (senza, il file
+si scarica alla fine); nell'app va in `Video/SocialBot Studio`, o nella cartella
+scelta, un pezzo al secondo (`app/registra.js`). Nome e cartella li decide
+l'app, mai la pagina, e un file che c'è già non si tocca.
+
 ### Lo Studio in una finestra a parte
 
 Sul computer lo Studio si **stacca in una finestra sua** («Stacca in una
@@ -961,7 +1002,11 @@ dice «● LIVE 12:34 · Studio», così si ritrova fra le finestre aperte.
 **Tasti sul computer**, come i tasti rapidi di OBS: **1–9** mandano in onda
 le scene (in modalità studio le mettono in anteprima), **M** zittisce e
 riaccende il microfono, **T** fa la transizione in modalità studio. Mentre
-si scrive in un campo i tasti non fanno niente.
+si scrive in un campo i tasti non fanno niente. In Impostazioni, «Scorciatoie»,
+se ne scelgono altri per diretta, registrazione, audio, transizione e scene
+(`js/studio-tasti.js`); nell'app valgono anche con un gioco davanti. Una lettera
+da sola e le combinazioni del sistema (copia, incolla, chiudi) non si possono
+prendere.
 
 ### La fotocamera del telefono
 
@@ -1234,9 +1279,10 @@ tasto, per le notifiche e le password.
 
 ## Quello che resta a OBS
 
-Il browser non sa: plugin VST, NDI, audio di una sola applicazione,
-scorciatoie globali quando il browser non è davanti (si usano il telefono come
-regia o una Stream Deck tramite la regia), camera virtuale. Per chi gioca su
+Il browser non sa: plugin VST, NDI, audio di una sola applicazione, camera
+virtuale, tasti globali quando non è davanti (quelli li ha l'app; altrimenti il
+telefono come regia o una Stream Deck). E per ora lo Studio tiene una webcam e
+una cattura per volta, senza filtri sull'audio. Per chi gioca su
 un pc solo con giochi pesanti OBS resta una strada buona, e con la strada 3
 prende comunque multistream e immagine di riserva da SocialBot. Lo Studio non
 promette di sostituire OBS per tutti: promette di non servire per la maggior

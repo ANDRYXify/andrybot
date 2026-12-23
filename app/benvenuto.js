@@ -15,15 +15,17 @@ const ERRORI = {
   no: L('Hai risposto di no, e va bene. Se cambi idea, riprova da qui.', 'You said no, and that is fine. If you change your mind, try again from here.', 'Has dicho que no, y está bien. Si cambias de idea, inténtalo desde aquí.'),
   tempo: L('È passato troppo tempo. Riprova.', 'It took too long. Try again.', 'Ha pasado demasiado tiempo. Inténtalo otra vez.'),
   rete: L('Non riesco a parlare con SocialBot. Controlla la connessione e riprova.', 'I can’t reach SocialBot. Check your connection and try again.', 'No consigo hablar con SocialBot. Revisa la conexión e inténtalo de nuevo.'),
-  scollegata: L('Questo computer non è più collegato. Ricollegalo per continuare.', 'This computer is no longer linked. Link it again to carry on.', 'Este ordenador ya no está vinculado. Vuelve a vincularlo para continuar.'),
+  iscrizione: L('L’app è in prova: compila il modulo nella scheda Studio del sito, poi torna qui.', 'The app is being tested: fill in the form in the site’s Studio tab, then come back here.', 'La app está en pruebas: rellena el formulario en la pestaña Estudio del sitio y vuelve aquí.'),
+  conto: L('Questo conto non ha un canale suo. Entra con quello del canale.', 'This account has no channel of its own. Sign in with the channel’s one.', 'Esta cuenta no tiene canal propio. Entra con la del canal.'),
+  scollegata: L('Questo computer non è più collegato. Entra di nuovo per continuare.', 'This computer is no longer linked. Sign in again to carry on.', 'Este ordenador ya no está vinculado. Vuelve a entrar para continuar.'),
 };
 const SCHERMATE = {
-  collega: ({ errore }) => [marchio(), el('h1', { textContent: L('Colleghiamo il tuo canale', 'Let’s link your channel', 'Vinculemos tu canal') }),
-    el('p', { textContent: errore ? ERRORI[errore] || ERRORI.rete : L('Si apre il browser: lì dici di sì, e torni qui.', 'Your browser opens: say yes there, then come back here.', 'Se abre el navegador: allí dices que sí y vuelves aquí.') }),
-    tasto(L('Collega il canale', 'Link your channel', 'Vincular el canal'), 'collega', null, true)],
+  collega: ({ errore }) => [marchio(), el('h1', { textContent: errore === 'iscrizione' ? L('Manca l’iscrizione alla beta', 'You need to join the beta', 'Falta apuntarse a la beta') : L('Entra in SocialBot', 'Sign in to SocialBot', 'Entra en SocialBot') }),
+    el('p', { textContent: ERRORI[errore] || ERRORI.rete }),
+    ...(errore === 'iscrizione' ? [tasto(L('Apri il modulo', 'Open the form', 'Abrir el formulario'), 'modulo', null, true), tasto(L('Fatto', 'Done', 'Listo'), 'entra')] : [tasto(L('Entra', 'Sign in', 'Entrar'), errore === 'conto' ? 'altro-conto' : 'entra', null, true)])],
   attesa: () => [marchio(), el('h1', { textContent: L('Rispondi nel browser', 'Answer in your browser', 'Responde en el navegador') }),
     el('p', { textContent: L('Se non si è aperto, premi di nuovo.', 'If it did not open, press again.', 'Si no se ha abierto, pulsa otra vez.') }),
-    tasto(L('Apri di nuovo', 'Open again', 'Abrir otra vez'), 'collega')],
+    tasto(L('Apri di nuovo', 'Open again', 'Abrir otra vez'), 'collega'), tasto(L('Entra in un altro modo', 'Sign in another way', 'Entrar de otra forma'), 'entra')],
   rete: () => [marchio(), el('h1', { textContent: L('SocialBot non risponde', 'SocialBot is not responding', 'SocialBot no responde') }), el('p', { textContent: ERRORI.rete }), tasto(L('Riprova', 'Try again', 'Reintentar'), 'riprova', null, true)],
   scegli: ({ fonti }) => {
     const gruppo = (titolo, voci) => (voci.length ? [el('h1', { textContent: titolo }), el('div', { className: 'griglia' }, ...voci.map((f) => { const b = tasto('', 'scelto', f.id); b.title = f.nome; b.append(el('img', { src: f.foto, alt: '' }), el('span', { textContent: f.nome })); return b; }))] : []);

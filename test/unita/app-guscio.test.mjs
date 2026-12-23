@@ -5,17 +5,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { abbina } from '../../app/abbina.js';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { abbina, abbinaQui } from '../../app/abbina.js';
+import { creaRegistrazione } from '../../app/registra.js';
 import { creaDirettaQui } from '../../app/diretta-qui.js';
 
 const leggi = (f) => readFileSync(new URL('../../app/' + f, import.meta.url), 'utf8');
 const L = (it) => it;
 
-test('la porta della pagina: cinque cose, e nessuna dà chiavi, file o processi', () => {
+test('la porta della pagina: nove cose, e nessuna dà chiavi, processi o un file a scelta sua', () => {
   const p = leggi('ponte.cjs');
   const porta = p.slice(p.indexOf("exposeInMainWorld('socialbotApp'"), p.indexOf('} else {'));
-  assert.deepEqual([...porta.matchAll(/^ {4}(\w+):/gm)].map((m) => m[1]), ['versione', 'diretto', 'usaDiretto', 'diretta', 'racconta']);
+  assert.deepEqual([...porta.matchAll(/^ {4}(\w+):/gm)].map((m) => m[1]), ['versione', 'diretto', 'usaDiretto', 'diretta', 'racconta', 'registra', 'tasti', 'misure', 'comando']);
   const m = leggi('principale.js');
   for (const x of ['contextIsolation: true', 'sandbox: true', 'nodeIntegration: false']) assert.ok(m.includes(x), x);
   for (const r of m.matchAll(/ipcMain\.handle\('([^']+)', \((e[^)]*)\) => (.*)/g)) assert.ok(/daPannello\(e\)|daNoi\(e\)|\{$/.test(r[3]), r[1] + ' non guarda chi chiama');
@@ -45,6 +48,43 @@ test('l\'abbinamento: conta solo la risposta con lo stato giusto, e il segreto p
   assert.ok(!via.href.includes(corpo.verificatore));
   const b = abbina({ sito: 'https://sito.test', L, apri: (x) => { via = new URL(x); }, manda: fetch, attesaMs: 60 });
   await assert.rejects(b.esito, { codice: 'tempo' });
+});
+
+test('chi entra nella finestra dell\'app si abbina con la sua sessione, e il segreto va solo allo scambio', async () => {
+  const chiamate = [];
+  const finta = (via, risposta) => async (u, o) => { chiamate.push([via, new URL(u).pathname, JSON.parse(o.body)]); return risposta; };
+  const si = (d) => ({ ok: true, json: async () => d });
+  const r = await abbinaQui({ sito: 'https://sito.test', nome: 'PC', sistema: 'macos', conSessione: finta('sessione', si({ codice: 'c' })), manda: finta('senza', si({ gettone: 'g', canale: 'x' })) });
+  assert.equal(r.gettone, 'g');
+  const [[v1, p1, a], [v2, p2, s]] = chiamate;
+  assert.deepEqual([v1, p1, v2, p2, s.codice], ['sessione', '/api/app/autorizza', 'senza', '/api/app/scambia', 'c']);
+  assert.equal(crypto.createHash('sha256').update(s.verificatore).digest('base64url'), a.sfida);
+  assert.ok(!JSON.stringify(a).includes(s.verificatore));
+  const no = (status, d) => abbinaQui({ sito: 'https://sito.test', conSessione: async () => ({ ok: false, status, json: async () => d }), manda: () => assert.fail('niente scambio') });
+  await assert.rejects(no(403, { codice: 'iscrizione' }), { codice: 'iscrizione' });
+  await assert.rejects(no(401, {}), { codice: 'sessione' });
+});
+
+test('la registrazione: nome e cartella li decide l\'app, un file che c\'è non si tocca, e i pezzi stanno in fila', async () => {
+  const base = mkdtempSync(join(tmpdir(), 'registra-')), dove = join(base, 'video');
+  try {
+    const r = creaRegistrazione({ cartella: () => dove, ora: () => new Date(2026, 0, 2, 3, 4, 5) });
+    for (const x of ['exe', '../a.mp4', '', null, {}]) assert.deepEqual(await r.chiama('apri', x), { ok: false });
+    assert.deepEqual(await r.chiama('pezzo', new Uint8Array(3)), { ok: false }, 'senza un file aperto non si scrive');
+    const a = await r.chiama('apri', 'webm');
+    await Promise.all([1, 2, 3].map((n) => r.chiama('pezzo', new Uint8Array(4).fill(n))));
+    assert.deepEqual(await r.chiama('pezzo', '/etc/passwd'), { ok: false });
+    assert.equal(r.inCorso(), true);
+    const b = await r.chiama('apri', 'webm');
+    assert.notEqual(a.nome, b.nome, 'stesso secondo, due file');
+    await r.chiudi();
+    assert.equal(r.inCorso(), false);
+    assert.deepEqual(readdirSync(dove).sort(), [a.nome, b.nome].sort());
+    assert.deepEqual([...readFileSync(join(dove, a.nome))], [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
+    assert.equal(statSync(join(dove, b.nome)).size, 0);
+    assert.ok(await r.libero() > 0);
+    assert.deepEqual(readdirSync(base), ['video']);
+  } finally { rmSync(base, { recursive: true, force: true }); }
 });
 
 test('la diretta da qui: senza AAC non chiede nemmeno le chiavi, e le chiavi non tornano alla pagina', async () => {

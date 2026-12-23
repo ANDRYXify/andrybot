@@ -292,7 +292,7 @@ export function creaIngresso({ store, identitaDi, passkeyQuante = () => 0, posta
     if (!login) return '';
     if (eMail(login)) return login;            // un conto nato con la mail: la mail e' il conto
     const f = fattoriDi(login);
-    return f.passkey > 0 || f.totp ? login : '';
+    return f.passkey > 0 || f.totp || f.password ? login : '';
   }
   // LA PASSWORD: solo il calco, nella busta; confrontata a tempo costante.
   async function mettiPassword(login, chiara) {

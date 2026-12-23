@@ -1303,6 +1303,15 @@ input[type="file"]::file-selector-button:hover { background: var(--acc-600); }
 .studio-cam-uso span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .studio-ctrl-riga { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .4rem; }
 .studio-ctrl-riga .btn { padding-inline: .5rem; justify-content: center; }
+.studio-ctrl-onda { display: flex; gap: .4rem; }
+.studio-controlli .studio-ctrl-onda .btn { flex: 2 1 0; min-width: 0; margin: 0; padding-inline: .5rem; }
+.studio-controlli #studio-registra { flex-grow: 1.4; }
+#studio-registra.attivo .b-ico { color: #e0245e; }
+.studio-tasto-riga { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, 11rem) auto; gap: .3rem .5rem; align-items: center; margin-top: .35rem; }
+.studio-tasto-riga label { min-width: 0; overflow-wrap: anywhere; }
+.studio-tasto-riga input { cursor: pointer; text-align: center; }
+.studio-tasto-riga input[aria-invalid="true"] { border-color: var(--rosso-bordo); }
+.studio-tasto-riga .suggerimento { grid-column: 1 / -1; }
 body.in-studio #cerca-lancia, body.in-studio #plancia-lancia { display: none !important; }
 .studio-dock { display: flex; flex-direction: column; gap: .45rem; min-width: 0; border: 1px solid var(--border); border-radius: var(--r-m); background: var(--surface-2); padding: .7rem .75rem; }
 .studio-dock-tit { display: flex; align-items: center; gap: .35rem; margin: 0 0 .15rem; font-size: .8rem; font-weight: 700; color: var(--testo-2); }

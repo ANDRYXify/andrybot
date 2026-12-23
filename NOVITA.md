@@ -82,6 +82,24 @@ comandi diversi da quelli della riga italiana.
   en> The same Studio in its own window, without going through our server: a shorter path, fewer things that can freeze. You join with a form, and after each stream you tell us how it went. It is a beta and may have faults.
   es> El Estudio, en tu ordenador
   es> El mismo Estudio en su propia ventana, sin pasar por nuestro servidor: menos camino, menos cosas que se cuelgan. Te apuntas con un formulario y, tras cada directo, nos cuentas qué tal ha ido. Es una beta y puede tener fallos.
+- Staccato in una finestra sua, o nell'app, lo Studio ora si usa come OBS: tela al centro, pannelli da spostare, allargare o nascondere, impostazioni a schede e barra di stato in basso.
+  en: In its own window, or in the app, the Studio now works like OBS: canvas in the middle, panels to move, resize or hide, tabbed settings and a status bar at the bottom.
+  es: En su propia ventana, o en la app, el Estudio ahora se usa como OBS: lienzo en el centro, paneles para mover, ampliar u ocultar, ajustes por pestañas y barra de estado abajo.
+- [importante] Lo Studio registra: un tasto e quello che è in onda finisce in un video sul tuo computer, anche senza andare in diretta. [vai: studio]
+  en: The Studio records: one button and what is on air ends up in a video on your computer, even without going live.
+  es: El Estudio graba: un botón y lo que está en antena acaba en un vídeo en tu ordenador, incluso sin salir en directo.
+  > Registra dallo Studio
+  > «Avvia registrazione» salva scena e audio sul tuo computer, da solo o mentre sei in diretta. Formato e qualità li scegli nelle impostazioni.
+  en> Record from the Studio
+  en> “Start recording” saves scene and audio to your computer, on its own or while you are live. You choose format and quality in the settings.
+  es> Graba desde el Estudio
+  es> «Iniciar grabación» guarda escena y audio en tu ordenador, por su cuenta o mientras estás en directo. El formato y la calidad los eliges en los ajustes.
+- Le scorciatoie dello Studio ora le scegli tu, una per ogni scena, microfono, transizione, diretta e registrazione. Stanno nelle sue impostazioni.
+  en: You now choose the Studio shortcuts, one each for scenes, microphone, transition, stream and recording. They are in its settings.
+  es: Los atajos del Estudio ahora los eliges tú, uno por escena, micrófono, transición, directo y grabación. Están en sus ajustes.
+- Entrare è più semplice: passkey, password e codice per mail sono in un foglio solo. La password può metterla chiunque abbia confermato la mail, anche chi è nato da Twitch o Kick.
+  en: Signing in is simpler: passkey, password and email code are on one page. Anyone with a confirmed email can set a password, even if they started from Twitch or Kick.
+  es: Entrar es más sencillo: passkey, contraseña y código por correo están en una sola página. La contraseña puede ponerla quien haya confirmado el correo, aunque empezara desde Twitch o Kick.
 
 ## 2026-12-22
 

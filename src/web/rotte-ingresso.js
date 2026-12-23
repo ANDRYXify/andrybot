@@ -110,13 +110,13 @@ export function montaIngresso(app, d) {
     return no(res, 'conto', 403);
   }
 
-  // ── ENTRARE CON LA PASSWORD (solo i conti nati con la mail) ─────────────
+  // ── ENTRARE CON LA PASSWORD (chi ne ha messa una, da qualunque porta sia nato) ──
   app.post('/api/ingresso/password', wrap(async (req, res) => {
     if (!tetto('modulo|' + ip(req), 10, 60_000, ora())) return troppe(res);
     const p = provaOk(req, 'password');
     if (!p.ok) return no(res, 'prova');
     const login = store.perMail(improntaMail(normMail(req.body?.mail)));
-    const ok = !!login && eMail(login) && tetto('parola|' + login, 10, 3_600_000, ora()) && await ingresso.usaPassword(login, req.body?.password);
+    const ok = !!login && tetto('parola|' + login, 10, 3_600_000, ora()) && await ingresso.usaPassword(login, req.body?.password);
     if (!ok) return sbagliato(res);
     return dentroOAttesa(req, res, login, 'password');
   }));
@@ -446,10 +446,11 @@ export function montaIngresso(app, d) {
     store.annota(login, 'tolto', { nota: tipo }, ora());
     res.json({ ok: true, ...vista(req) });
   }));
-  // La password: solo per i conti nati con la mail. Si salva solo il suo calco.
+  // La password: per chiunque abbia la mail confermata, che e' il nome con cui
+  // si presenta alla porta. Si salva solo il suo calco.
   app.post('/api/sicurezza/password', requireLogin, wrap(async (req, res) => {
     const login = mio(req);
-    if (!eMail(login)) return no(res, 'tipo');
+    if (!store.fattore(login, 'mail')) return no(res, 'prima-mail');
     if (!lunghezzaOk(req.body?.nuova)) return no(res, 'misura');
     await ingresso.mettiPassword(login, req.body.nuova);
     store.annota(login, 'fattore', { nota: 'password' }, ora());

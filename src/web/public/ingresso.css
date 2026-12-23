@@ -5,6 +5,7 @@
 .card p.grande { font-size: 1.05rem; color: var(--testo); }
 .porte { display: grid; gap: 10px; margin-top: 18px; }
 .porte .azione { margin-top: 0; width: 100%; line-height: 1.5; box-sizing: border-box; border: 1px solid transparent; }
+.azione.twitch { background: #9146ff; color: #ffffff; }
 .azione.discord { background: #5865f2; color: #ffffff; }
 .azione.secondaria { background: var(--surface-2); color: var(--testo); border: 1px solid var(--border); }
 .azione.pericolo { background: var(--rosso); color: var(--su-rosso); border-color: var(--rosso); }
@@ -78,6 +79,16 @@ code.chiave { display: inline-block; word-break: break-all; margin-top: 4px; }
 .con-mail input[type="password"]:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
 .con-mail label { font-size: .9rem; color: var(--testo-2); }
 .separa { margin: 14px 0 0; font-size: .9rem; color: var(--testo-2); }
+.separa.riga { display: flex; align-items: center; gap: 12px; margin: 18px 0; }
+.separa.riga::before, .separa.riga::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+.separa + .azione { margin-top: 8px; }
+.porte.due { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.porte + .msg:empty { display: none; }
+.porte + .msg + .con-mail { margin-top: 10px; }
+.con-mail p { margin: 0; color: var(--testo); overflow-wrap: anywhere; }
+.con-mail .riga-due { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
+.link-in-riga { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 16px; }
+.link-in-riga .link-indietro { margin-top: 0; min-height: 44px; }
 #porta-nuovo[hidden], form.con-mail[hidden] { display: none; }
 .card input.codice-campo.parola { letter-spacing: normal; font-family: inherit; font-size: 1rem; text-align: left; }
 .attesa .azione { text-align: center; }

@@ -47,7 +47,7 @@
 
   function spAdatta(el) {
     return el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio') &&
-      !el.closest('.interruttore') && !el.hasAttribute('data-nativo');
+      !el.closest('.interruttore, [data-dg-no]') && !el.hasAttribute('data-nativo');
   }
 
   function spSiVede(el) {

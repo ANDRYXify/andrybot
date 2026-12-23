@@ -101,7 +101,7 @@ test('le chiavi: solo col gettone vivo, solo del canale abbinato', async () => {
   const [l, id, segreto] = gettone.split('.');
   for (const g of ['', 'a.b.c', `${l}.${id}.${segreto}x`, `${Buffer.from('altro').toString('base64url')}.${id}.${segreto}`]) assert.equal((await chiama('/api/app/chiavi', {}, col(g))).stato, 401, g);
   assert.equal((await chiama('/api/app/chiavi', {})).stato, 401);
-  assert.equal((await chiama('/app/entra', undefined, col(gettone))).dove, '/#studio');
+  assert.equal((await chiama('/app/entra', undefined, col(gettone))).dove, '/?finestra=studio#studio');
   assert.deepEqual(entrati, ['canale']);
   abilitati.delete('canale');
   assert.equal((await chiama('/api/app/chiavi', {}, col(gettone))).stato, 401, 'conto sospeso');

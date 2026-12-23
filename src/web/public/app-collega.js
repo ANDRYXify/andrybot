@@ -2,7 +2,7 @@
 // Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 (function () {
   'use strict';
-  const { L, el, chiama } = window.SB_INGRESSO;
+  const { L, el, chiama, segnaDopo } = window.SB_INGRESSO;
   const scatola = document.getElementById('collega'), logo = scatola.querySelector('img');
   const q = new URLSearchParams(location.search);
   const sfida = q.get('sfida') || '', porta = Number(q.get('porta')), stato = q.get('stato') || '', nome = (q.get('nome') || '').slice(0, 40), sistema = q.get('sistema') || '';
@@ -12,25 +12,29 @@
   const dice = (titolo, ...altro) => mostra(el('h1', { testo: titolo }), ...altro);
   const torna = (dati) => { location.href = `http://127.0.0.1:${porta}/?${new URLSearchParams({ stato, ...dati })}`; };
 
+  const PORTE = { twitch: '/entra', kick: '/accedi/kick', youtube: '/accedi/youtube', discord: '/accedi/discord' };
+  const entra = () => { segnaDopo(); location.href = PORTE[q.get('con')] || '/ingresso'; };
+
   async function via() {
     if (!/^[A-Za-z0-9_-]{43}$/.test(sfida) || !(porta > 1023 && porta < 65536) || !/^[A-Za-z0-9_-]{16,64}$/.test(stato)) {
       return dice(L('Questa pagina si apre dall’app', 'This page opens from the app', 'Esta página se abre desde la app'), testo(L('Apri SocialBot Studio sul computer e premi «Collega il canale».', 'Open SocialBot Studio on your computer and press “Link your channel”.', 'Abre SocialBot Studio en el ordenador y pulsa «Vincular el canal».')));
     }
     let chi;
     try { chi = await chiama('/api/app/collega'); } catch (e) { return dice(L('Non riesco a guardare chi sei', 'I can’t check who you are', 'No puedo comprobar quién eres'), testo(L('Ricarica la pagina fra poco.', 'Reload the page shortly.', 'Recarga la página en un rato.'))); }
+    if (!chi.canale && !chi.delegato) return entra();
     if (!chi.canale) {
-      return dice(L('Prima entra in SocialBot', 'Sign in to SocialBot first', 'Primero entra en SocialBot'),
-        testo(chi.delegato ? L('Adesso sei dentro come moderatore: per collegare l’app serve il proprietario del canale.', 'You are signed in as a moderator: only the channel owner can link the app.', 'Has entrado como moderador: para vincular la app hace falta el propietario del canal.')
-          : L('Entra qui, in un’altra scheda, col conto del tuo canale. Poi torna su questa pagina e premi «Ho fatto».', 'Sign in from here, in another tab, with your channel’s account. Then come back to this page and press “Done”.', 'Entra desde aquí, en otra pestaña, con la cuenta de tu canal. Luego vuelve a esta página y pulsa «Listo».')),
-        el('a', { classe: 'azione', href: '/ingresso', target: '_blank', rel: 'noopener' }, L('Entra', 'Sign in', 'Entrar')),
-        el('button', { type: 'button', classe: 'azione secondaria', suclick: via, testo: L('Ho fatto', 'Done', 'Listo') }));
+      return dice(L('Serve il conto del canale', 'The channel’s account is needed', 'Hace falta la cuenta del canal'),
+        testo(L('Adesso sei dentro come moderatore: per collegare l’app serve il proprietario del canale.', 'You are signed in as a moderator: only the channel owner can link the app.', 'Has entrado como moderador: para vincular la app hace falta el propietario del canal.')),
+        el('button', { type: 'button', classe: 'azione', suclick: async () => { await fetch('/auth/logout').catch(() => {}); entra(); }, testo: L('Entra con un altro conto', 'Sign in with another account', 'Entrar con otra cuenta') }));
     }
     if (!chi.iscritto) {
+      document.onvisibilitychange = () => { if (!document.hidden) via(); };
       return dice(L('Manca l’iscrizione alla beta', 'You need to join the beta', 'Falta apuntarse a la beta'),
-        testo(L('L’app è in prova: compila il modulo nella scheda Studio, poi torna qui e premi «Ho fatto».', 'The app is being tested: fill in the form in the Studio tab, then come back here and press “Done”.', 'La app está en pruebas: rellena el formulario en la pestaña Estudio, vuelve aquí y pulsa «Listo».')),
+        testo(L('L’app è in prova: compila il modulo nella scheda Studio, poi torna qui.', 'The app is being tested: fill in the form in the Studio tab, then come back here.', 'La app está en pruebas: rellena el formulario en la pestaña Estudio y vuelve aquí.')),
         el('a', { classe: 'azione', href: '/#studio', target: '_blank', rel: 'noopener' }, L('Apri il modulo', 'Open the form', 'Abrir el formulario')),
         el('button', { type: 'button', classe: 'azione secondaria', suclick: via, testo: L('Ho fatto', 'Done', 'Listo') }));
     }
+    document.onvisibilitychange = null;
     const si = el('button', { type: 'button', classe: 'azione', testo: L('Sì, collega', 'Yes, link it', 'Sí, vincular') });
     si.addEventListener('click', async () => {
       si.disabled = true;

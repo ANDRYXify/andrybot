@@ -83,7 +83,7 @@ export function montaApp(app, d) {
   // ── COL GETTONE DELL'APP ───────────────────────────────────────────────
   app.get('/app/entra', chiApp, wrap(async (req, res) => {
     if (!entra(req, req.abbinato.login)) return no(res, 'conto', 403);
-    res.redirect('/#studio');
+    res.redirect('/?finestra=studio#studio');
   }));
   app.post('/api/app/chiavi', chiApp, wrap(async (req, res) => {
     res.set('Cache-Control', 'no-store');

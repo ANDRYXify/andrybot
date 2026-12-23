@@ -342,7 +342,15 @@ la stessa riga: corretto per costruzione, e nessuno chiuso fuori per errore.
   l'altra. Chi è entrato con la sola prova che ha (la mail, senza password)
   trova a `/seconda-prova` il modo di attivarne un'altra (passkey o app),
   come chi arriva da Twitch senza niente. Per un account dei social la mail
-  resta com'era: vale per entrare solo se accanto c'è un'altra prova.
+  vale per entrare solo se accanto c'è un'altra prova, e la password è una di
+  quelle.
+- **La password è per tutti**, da qualunque porta sia nato l'account: serve la
+  mail confermata, che è il nome con cui ci si presenta. Chi prova a metterla
+  prima si sente dire di confermare la mail (`prima-mail`).
+- **Un foglio solo.** `/ingresso` mostra insieme piattaforme, passkey, mail e
+  password; «Mandami un codice per mail» usa la mail già scritta, e la sesta
+  cifra manda il codice da sola. `/seconda-prova` parte dal modo più rapido fra
+  quelli che la persona ha. Chi arriva da `/app/collega` ci torna.
 - **Le domande del primo ingresso** (`/primo-ingresso`) vanno nelle
   impostazioni che ci sono: il nome del canale nel nome da mostrare, di cosa
   parla in `scheda.faccio`, cosa non deve dire mai in `scheda.evita`, il tono

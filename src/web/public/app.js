@@ -421,7 +421,7 @@ async function caricaStato() {
 
 let _aggiornataInDiretta = false;
 function _pannelloInUso() {
-  if (STUDIO.live || STUDIO.avvio) return true;
+  if (STUDIO.live || STUDIO.avvio || STUDIO.reg) return true;
   for (const v of STUDIO.rem?.regia?.remoti?.values() || []) if (v.collegato || v.stato === 'collegato') return true;
   if (STUDIO.cap.camStream || STUDIO.cap.micStream || STUDIO.cap.scrStream) return true;
   if (_scrittureInViaggio > 0 || _ciSonoModifiche()) return true;
@@ -5638,6 +5638,8 @@ const ICO = {
   play: '<path d="M7 4.5v15l12-7.5z"/>',
   pausa: '<path d="M8 5v14"/><path d="M16 5v14"/>',
   cestino: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  altri: '<circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/>',
+  registra: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.6" fill="currentColor"/>',
   scene: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.9a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m6.08 9.5-3.49 1.58a1 1 0 0 0 0 1.81l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9a1 1 0 0 0 0-1.83l-3.49-1.59"/><path d="m6.08 14.5-3.49 1.58a1 1 0 0 0 0 1.81l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9a1 1 0 0 0 0-1.83l-3.49-1.59"/>',
   testo: '<path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/><path d="M12 4v16"/>',
 };
@@ -21184,7 +21186,7 @@ function _rigeneraSelOverlay() {
 const _TENDINE = new WeakMap();
 
 function vestiTendina(sel) {
-  if (!sel || _TENDINE.has(sel) || !sel.parentNode) return;
+  if (!sel || _TENDINE.has(sel) || !sel.parentNode || STUDIO_FINESTRA) return;
   try { if (matchMedia('(pointer: coarse)').matches) return; } catch (e) { }
   const guscio = document.createElement('span');
   guscio.className = 'tendina';
@@ -24122,7 +24124,7 @@ function pannelloStudio() {
         <details class="studio-prealpha" id="studio-prealpha"><summary><span class="badge giallo">Pre-alpha</span> ${L('può bloccarsi', 'it can freeze', 'puede congelarse')}</summary>${prealphaHtml()}</details>
         <div class="studio-lavoro" id="studio-lavoro"></div>
         <span class="studio-salvato" id="studio-salvato" aria-live="polite"></span>
-        ${STUDIO_FINESTRA ? `<button type="button" class="btn secondario mini studio-stacca" data-fin="torna" title="${esc(L('Lo Studio torna nella scheda del sito; in diretta passa senza interruzioni', 'The Studio goes back into the site tab; when live it moves with no break', 'El Estudio vuelve a la pestaña del sitio; en directo pasa sin cortes'))}">${_bIco(ICO.freccia)}${L('Rimettilo nel sito', 'Put it back in the site', 'Devolverlo al sitio')}</button>`
+        ${APP_PC ? '' : STUDIO_FINESTRA ? `<button type="button" class="btn secondario mini studio-stacca" data-fin="torna" title="${esc(L('Lo Studio torna nella scheda del sito; in diretta passa senza interruzioni', 'The Studio goes back into the site tab; when live it moves with no break', 'El Estudio vuelve a la pestaña del sitio; en directo pasa sin cortes'))}">${_bIco(ICO.freccia)}${L('Rimettilo nel sito', 'Put it back in the site', 'Devolverlo al sitio')}</button>`
     : (studioTelefono() ? '' : `<button type="button" class="btn secondario mini studio-stacca" data-fin="stacca" title="${esc(L('Lo Studio in una finestra sua, sempre a portata: il sito resta navigabile', 'The Studio in its own window, always at hand: the site stays browsable', 'El Estudio en su propia ventana, siempre a mano: el sitio sigue navegable'))}">${_bIco(ICO.monitor)}${L('Stacca in una finestra', 'Pop out into a window', 'Separar en una ventana')}</button>`)}
       </div>
 
@@ -24272,13 +24274,26 @@ function pannelloStudio() {
           </select>
           <p class="suggerimento" id="studio-margine-aiuto">${L('Più margine, più ritardo, meno intoppi: un intoppo della tua linea più corto del margine chi guarda non lo vede. La diretta arriva sulle piattaforme con questo ritardo in più. Vale dalla prossima diretta.', 'More buffer, more delay, fewer hiccups: a hiccup on your line shorter than the buffer is invisible to viewers. The stream reaches the platforms with this much extra delay. It applies from the next stream.', 'Más margen, más retraso, menos tropiezos: un tropiezo de tu línea más corto que el margen el público no lo ve. El directo llega a las plataformas con este retraso de más. Vale desde el próximo directo.')}</p>
         </section>
+
+        <section class="studio-dock" id="studio-reg-box" aria-labelledby="studio-t-reg">
+          <h3 class="studio-dock-tit" id="studio-t-reg">${_bIco(ICO.registra)}${L('Registrazione', 'Recording', 'Grabación')}</h3>
+          <div id="studio-reg-opz"></div>
+        </section>
+
+        <section class="studio-dock" id="studio-tasti-box" aria-labelledby="studio-t-tasti">
+          <h3 class="studio-dock-tit" id="studio-t-tasti">${_bIco(ICO.fulmine)}${L('Scorciatoie', 'Hotkeys', 'Atajos')}</h3>
+          <div id="studio-tasti"></div>
+        </section>
       </div>
       </div>
       <aside class="studio-regia-col" id="studio-regia-col" aria-label="${esc(L('Regia', 'Control room', 'Control'))}">
         <section class="studio-dock studio-controlli" aria-labelledby="studio-t-ctrl">
           <h3 class="studio-dock-tit solo-lettori" id="studio-t-ctrl">${_bIco(ICO.onda)}${L('Controlli', 'Controls', 'Controles')}</h3>
-          <button type="button" class="btn grande" id="studio-live" title="${esc(L('Manda in diretta il programma. Da qui in poi ti guarda il pubblico', 'Sends the program out live. From here on, the audience is watching', 'Pone en directo el programa. A partir de aquí te ve el público'))}">${_bIco(ICO.onda)}${L('VAI LIVE', 'GO LIVE', 'EMITIR')}</button>
-          <button type="button" class="btn secondario" id="studio-ferma" hidden>${_bIco(ICO.stop)}${L('Ferma diretta', 'Stop stream', 'Detener directo')}</button>
+          <div class="studio-ctrl-onda">
+            <button type="button" class="btn grande" id="studio-live" title="${esc(L('Manda in diretta il programma. Da qui in poi ti guarda il pubblico', 'Sends the program out live. From here on, the audience is watching', 'Pone en directo el programa. A partir de aquí te ve el público'))}">${_bIco(ICO.onda)}${L('VAI LIVE', 'GO LIVE', 'EMITIR')}</button>
+            <button type="button" class="btn secondario" id="studio-ferma" hidden>${_bIco(ICO.stop)}${L('Ferma diretta', 'Stop stream', 'Detener directo')}</button>
+            <button type="button" class="btn secondario" id="studio-registra" aria-pressed="false">${_bIco(ICO.registra)}<span></span></button>
+          </div>
           <button type="button" class="btn secondario studio-cam-uso" data-studio-cam>${_bIco(ICO.fotocamera)}<span></span></button>
           <div class="studio-ctrl-riga">
             <button type="button" class="btn secondario" id="studio-modalita" aria-pressed="false">${L('Modalità studio', 'Studio mode', 'Modo estudio')}</button>
@@ -24392,6 +24407,7 @@ const STUDIO = {
 };
 
 const STUDIO_FINESTRA = new URLSearchParams(location.search).get('finestra') === 'studio';
+if (STUDIO_FINESTRA) document.body.dataset.dgNo = '';
 const FIN_NOME = 'sb-studio', FIN_VIVA_MS = 6000;
 const FIN = { id: window.crypto?.randomUUID?.() || String(performance.now()).replace('.', '') + String(Math.random()).slice(2), bc: null, altrove: null, ceduto: false, chiusaLive: false, prendi: false, subentra: false, attese: new Map(), giro: 0, orologio: 0 };
 
@@ -24429,7 +24445,7 @@ function studioTela(f) {
 
 function studioMisureTele() {
   const q = STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30'];
-  const piena = STUDIO.live || !!STUDIO.avvio;
+  const piena = STUDIO.live || !!STUDIO.avvio || !!STUDIO.reg;
   for (const f of ['o', 'v']) {
     let w = f === 'o' ? q.w : q.h, h = f === 'o' ? q.h : q.w;
     const c = studioTela(f);
@@ -24480,8 +24496,8 @@ function studioMontaTele() {
     + (STUDIO.doc.scelte.formati.o && STUDIO.doc.scelte.formati.v ? ' · ' + studioFormatoNome(f) : '');
 }
 
-const studioFormatoServe = (f) => !!STUDIO.doc && (STUDIO.lavoro === f || !!STUDIO.dirette[f] || ((STUDIO.live || STUDIO.avvio) && STUDIO.doc.scelte.formati[f]));
-const studioServeDisegnare = () => STUDIO.live || !!STUDIO.avvio || (!FIN.ceduto && (!!STUDIO.tel?.aperta || schedaAttiva === 'studio'));
+const studioFormatoServe = (f) => !!STUDIO.doc && (STUDIO.lavoro === f || STUDIO.reg?.f === f || !!STUDIO.dirette[f] || ((STUDIO.live || STUDIO.avvio) && STUDIO.doc.scelte.formati[f]));
+const studioServeDisegnare = () => STUDIO.live || !!STUDIO.reg || !!STUDIO.avvio || (!FIN.ceduto && (!!STUDIO.tel?.aperta || schedaAttiva === 'studio'));
 function studioRidisegna() {
   STUDIO.ridisegna = true;
   if (!STUDIO.raf && STUDIO.doc && studioServeDisegnare()) STUDIO.raf = requestAnimationFrame(studioDisegna);
@@ -24552,11 +24568,11 @@ function studioDisegna() {
   STUDIO.raf = requestAnimationFrame(studioDisegna);
   if (!STUDIO.doc) return;
   const ora = performance.now();
-  const fps = STUDIO.live || STUDIO.avvio ? (STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30']).fps : 30;
+  const fps = STUDIO.live || STUDIO.avvio || STUDIO.reg ? (STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30']).fps : 30;
   if (ora - (STUDIO.ultimoDisegno || 0) < 1000 / fps - 3) return;
   const d = STUDIO.doc, f0 = STUDIO.lavoro;
   const viva = studioScenaViva(studioScena(d.inOnda), f0) || (studioModalita() && studioScenaViva(studioScena(d.anteprima), f0));
-  const libero = !STUDIO.live && !STUDIO.avvio && !STUDIO.trans;
+  const libero = !STUDIO.live && !STUDIO.avvio && !STUDIO.reg && !STUDIO.trans;
   if (libero && STUDIO.palcoNascosto && !STUDIO.tel?.aperta) { cancelAnimationFrame(STUDIO.raf); STUDIO.raf = 0; return; }
   if (libero && !STUDIO.ridisegna && !viva && !STUDIO.eraViva) { cancelAnimationFrame(STUDIO.raf); STUDIO.raf = 0; return; }
   STUDIO.eraViva = viva; STUDIO.ridisegna = false; STUDIO.ultimoDisegno = ora;
@@ -25368,7 +25384,7 @@ async function studioOsifyUsa() {
 }
 
 function studioApplicaQualita(key) {
-  if (STUDIO.live) return;
+  if (STUDIO.live || STUDIO.reg) return;
   const prima = STUDIO_QUAL[STUDIO.qual];
   STUDIO.qual = STUDIO_QUAL[key] ? key : '720p30';
   const ora = STUDIO_QUAL[STUDIO.qual];
@@ -25697,6 +25713,14 @@ async function studioTracciaApri(c) {
 
 async function studioTracceApri() {
   for (const c of studioAudioScelte().canali) { try { await studioTracciaApri(c); } catch (e) { studioLog(L('La traccia «', 'The track «', 'La pista «') + c.nome + L('» non si apre: ', '» does not open: ', '» no se abre: ') + e.message); } }
+}
+
+function studioAudioChiudi() {
+  if (STUDIO.live || STUDIO.reg) return;
+  try { STUDIO.audio && STUDIO.audio.ac.close(); } catch (e) {  }
+  STUDIO.audio = null;
+  studioTracceChiudi(false);
+  for (const id in STUDIO.media) { const mm = STUDIO.media[id]; if (mm && mm.tipo === 'video' && mm.el) { try { mm.el.muted = true; } catch (e) {  } } }
 }
 
 function studioTracceChiudi(tutte) {
@@ -26196,7 +26220,7 @@ async function avviaLive({ ripresa: riprendo = false } = {}) {
     studioLog(L('Preparo la diretta…', 'Preparing the stream…', 'Preparando el directo…'));
     avviaLoopStudio();
     await studioTracceApri();
-    studioAudioInit();
+    if (STUDIO.audio) collegaTracce(); else studioAudioInit();
     const D = await import('/js/diretta-codifica.js');
     const testo = document.getElementById('studio-riserva-testo')?.value || L('Torno subito', 'Be right back', 'Vuelvo enseguida');
     const assenzaMin = Number(document.getElementById('studio-assenza')?.value) || 10;
@@ -26209,7 +26233,7 @@ async function avviaLive({ ripresa: riprendo = false } = {}) {
       try { partite.push(await studioAvviaFormato(D, f, sup, q, kbps, per[f], testo, assenzaMin, margine)); }
       catch (e) { nonPartita = e.dati?.motivo || 'errore'; studioLog(e.message); toast(L('Non partita', 'Did not start', 'No ha empezado') + ` (${studioFormatoNome(f)}): ` + e.message, 'errore'); }
     }
-    if (!partite.length) { diarioApri(''); diarioChiudi('non-partita ' + nonPartita); try { STUDIO.audio && STUDIO.audio.ac.close(); } catch (e) {  } STUDIO.audio = null; studioTracceChiudi(false); if (STUDIO.tel?.aperta) renderStudioTel(); return; }
+    if (!partite.length) { diarioApri(''); diarioChiudi('non-partita ' + nonPartita); studioAudioChiudi(); if (STUDIO.tel?.aperta) renderStudioTel(); return; }
     STUDIO.live = true;
     STUDIO.cadute = STUDIO.riprovo = null;
     _nonSpostare = true;
@@ -26224,6 +26248,7 @@ async function avviaLive({ ripresa: riprendo = false } = {}) {
     STUDIO.timer = setInterval(aggiornaTimerStudio, 1000);
     STUDIO.giroStato = setInterval(studioControllaStato, 3000);
     diarioApri(partite.every((p) => p.scheda) ? 'scheda' : 'processore');
+    if (studioRegScelte().conLive && !STUDIO.reg) conErrore(() => studioRegistra());
     if (STUDIO.tel) { clearInterval(STUDIO.tel.giroSpett); STUDIO.tel.giroSpett = setInterval(studioTelSpettatori, 60000); studioTelSpettatori(); renderStudioTel(); }
     const ripresa = partite.some((p) => p.ripresa);
     studioLog((ripresa ? L('Ripresa: sei di nuovo in diretta, senza interruzioni sul canale.', 'Resumed: you are live again, with no break on the channel.', 'Reanudado: vuelves a estar en directo, sin cortes en el canal.') : L('In diretta!', 'Live!', '¡En directo!'))
@@ -26312,12 +26337,10 @@ async function fermaLive({ dalServer = null } = {}) {
     try { d.sped.ferma(); } catch (e) {  }
     if (!dalServer) { try { await api('/api/diretta/fine', { method: 'POST', body: { turno: d.turno, formato: f } }); } catch (e) {  } }
   }
-  studioTieniSveglio(false);
+  if (!STUDIO.reg) studioTieniSveglio(false);
+  if (STUDIO.reg?.conLive) STUDIO.reg.ferma();
   studioMisureTele(); studioRidisegna();
-  try { STUDIO.audio && STUDIO.audio.ac.close(); } catch (e) {  }
-  STUDIO.audio = null;
-  studioTracceChiudi(false);
-  for (const id in STUDIO.media) { const mm = STUDIO.media[id]; if (mm && mm.tipo === 'video' && mm.el) { try { mm.el.muted = true; } catch (e) {  } } }
+  studioAudioChiudi();
   const badge = document.getElementById('studio-badge-live'); if (badge) badge.hidden = true;
   renderStudioSalute();
   studioFinestraAnnuncia();
@@ -26606,7 +26629,10 @@ async function caricaStudio() {
   if (!STUDIO.M) STUDIO.M = await import('/js/studio-modello.js');
   if (!STUDIO.MD) STUDIO.MD = await import('/js/studio-media.js');
   if (!STUDIO.OV) { STUDIO.OV = await import('/js/studio-overlay.js'); studioOverlayOspita(); }
+  if (!STUDIO.TA) { STUDIO.TA = await import('/js/studio-tasti.js'); studioTastiRileggi(); }
+  if (!STUDIO.RE) STUDIO.RE = await import('/js/studio-registra.js');
   studioAggiornaMobile();
+  if (STUDIO_FINESTRA && !STUDIO.mobile) await studioRegia();
   if (!STUDIO.doc) await studioCaricaScene();
   if (!STUDIO.cap.camEl) studioCamRileggi();
   studioRemotiPrepara();
@@ -26728,7 +26754,7 @@ function studioRenderIO() {
       const et = { '720p30': '720p 30fps', '1080p30': '1080p 30fps', '1080p60': '1080p 60fps', '1440p30': '2K (1440p) 30fps', '1440p60': '2K (1440p) 60fps' };
       qs.innerHTML = Object.keys(STUDIO_QUAL).map((k) => `<option value="${k}">${et[k] || k}</option>`).join('');
     }
-    qs.disabled = STUDIO.live; if (STUDIO.qual) qs.value = STUDIO.qual;
+    qs.disabled = STUDIO.live || !!STUDIO.reg; if (STUDIO.qual) qs.value = STUDIO.qual;
   }
   const cs = document.getElementById('studio-cam-sel'); if (cs && STUDIO.dev.camId) cs.value = STUDIO.dev.camId;
   const ms = document.getElementById('studio-mic-sel'); if (ms && STUDIO.dev.micId) ms.value = STUDIO.dev.micId;
@@ -26753,6 +26779,7 @@ function studioRegiaCam() {
 function studioMisuraTela() {
   const carta = document.getElementById('studio-carta'), palco = document.getElementById('studio-palco-prog');
   if (!carta || !palco || STUDIO.mobile || !palco.offsetParent) return;
+  if (STUDIO.regia) { requestAnimationFrame(() => { studioMisureTele(); renderStudioUI(); studioRidisegna(); }); return; }
   const sopra = palco.getBoundingClientRect().top + window.scrollY;
   const alta = Math.max(240, Math.floor(window.innerHeight - sopra - 16));
   if (carta.style.getPropertyValue('--tela-alta') !== alta + 'px') carta.style.setProperty('--tela-alta', alta + 'px');
@@ -26923,7 +26950,11 @@ function renderStudioProp() {
   const box = document.getElementById('studio-prop-box'), el = document.getElementById('studio-prop');
   if (!box || !el) return;
   const f = studioTrovaFonte(STUDIO.sel);
-  if (!f) { box.hidden = true; el.innerHTML = ''; return; }
+  if (!f) {
+    box.hidden = !STUDIO.regia;
+    el.innerHTML = STUDIO.regia ? `<p class="suggerimento">${L('Scegli una fonte, qui o sulla tela, per vedere le sue proprietà.', 'Pick a source, here or on the canvas, to see its properties.', 'Elige una fuente, aquí o en el lienzo, para ver sus propiedades.')}</p>` : '';
+    return;
+  }
   box.hidden = false;
   let extra = '';
   if (f.tipo === 'testo') {
@@ -27030,6 +27061,7 @@ function renderStudioControlli() {
   const live = document.getElementById('studio-live'), ferma = document.getElementById('studio-ferma');
   if (live) live.hidden = STUDIO.live;
   if (ferma) ferma.hidden = !STUDIO.live;
+  renderStudioRegistra();
   document.getElementById('studio-carta')?.classList.toggle('in-diretta', STUDIO.live);
   document.body.classList.toggle('studio-live', STUDIO.live);
   const imp = document.getElementById('studio-impostazioni'), btn = document.getElementById('studio-impostazioni-apri');
@@ -27040,7 +27072,9 @@ function studioApriImpostazioni(si) {
   const imp = document.getElementById('studio-impostazioni'); if (!imp) return;
   imp.hidden = !(si ?? imp.hidden);
   renderStudioControlli();
-  if (!imp.hidden) { studioRenderIO(); studioRenderDestinazioni(); imp.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (!imp.hidden) { studioRenderIO(); studioRenderDestinazioni(); renderStudioRegOpzioni(); renderStudioTasti(); }
+  if (STUDIO.regia) STUDIO.regia.impostazioni(!imp.hidden);
+  else if (!imp.hidden) imp.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function renderStudioMobile() {
@@ -27872,6 +27906,9 @@ async function onStudioClick(ev) {
   const io = t.closest('[data-io]'); if (io) { if (io.dataset.io === 'aggiorna') return conErrore(() => studioPopolaDispositivi()); return; }
   if (t.closest('#studio-live')) return conErrore(() => avviaLive());
   if (t.closest('#studio-ferma')) return conErrore(() => fermaLive());
+  if (t.closest('#studio-registra')) return conErrore(() => studioRegistra());
+  const rg = t.closest('[data-reg]'); if (rg) return conErrore(() => studioRegCartella(rg.dataset.reg));
+  const ts = t.closest('[data-tasto-togli]'); if (ts) return studioTastoMetti(ts.dataset.tastoTogli, '');
   if (t.closest('#studio-modalita')) { if (STUDIO.doc) { STUDIO.doc.scelte.modalitaStudio = !STUDIO.doc.scelte.modalitaStudio; if (STUDIO.doc.scelte.modalitaStudio) STUDIO.doc.anteprima = STUDIO.doc.inOnda; STUDIO.sel = null; renderStudioTutto(); studioSporco(); } return; }
   if (t.closest('#studio-transizione')) { if (STUDIO.doc) studioVaiInOnda(STUDIO.doc.anteprima); return; }
   if (t.closest('#studio-impostazioni-apri')) return studioApriImpostazioni();
@@ -27940,6 +27977,7 @@ function studioRileggiOpzioni() {
 function onStudioChange(ev) {
   const t = ev.target;
   if (t.id === 'studio-riserva-testo' || t.id === 'studio-assenza' || t.id === 'studio-margine') { studioRicordaOpzioni(); return; }
+  if (t.dataset.regOpz) { studioRegCambia({ [t.dataset.regOpz]: t.type === 'checkbox' ? t.checked : t.value }); return; }
   if (t.id === 'sp-grass') { const f = studioTrovaFonte(STUDIO.sel); if (f) { f.grassetto = t.checked; studioSporco(); } return; }
   if (t.id === 'studio-file') { const file = t.files && t.files[0]; if (file) conErrore(() => studioFileScelto(file)); return; }
   if (t.id === 'studio-file-audio') { const file = t.files && t.files[0]; t.value = ''; if (file) conErrore(() => studioTracciaFile(file)); return; }
@@ -28000,6 +28038,7 @@ function onStudioPointerUp(ev) {
 }
 
 function onStudioTasto(ev) {
+  if (ev.target.dataset?.tasto) { studioTastoPreme(ev); return; }
   if (!ev.target.closest('.studio-palco')) return;
   const f = studioTrovaFonte(STUDIO.sel); if (!f || f.tipo === 'overlay') return;
   const passo = ev.shiftKey ? 10 : 1, p = studioPos(f), { W, H } = studioMisura();
@@ -28055,6 +28094,7 @@ async function studioCedi() {
   if (STUDIO.salvo.timer) { clearTimeout(STUDIO.salvo.timer); STUDIO.salvo.timer = 0; studioSalva(); }
   for (let i = 0; i < 60 && (STUDIO.salvo.inCorso || STUDIO.salvo.ancora); i++) await new Promise((r) => setTimeout(r, 50));
   if (STUDIO.tel?.aperta) studioTelChiudi();
+  if (STUDIO.reg) await STUDIO.reg.ferma();
   if (!STUDIO.live) studioSpegniRegia();
   renderStudioFuori(); renderStudioPillola();
 }
@@ -28202,19 +28242,160 @@ function renderStudioPillola() {
 }
 
 function onStudioScorciatoia(ev) {
+  const mia = STUDIO.TA && !ev.repeat && !ev.defaultPrevented && !ev.target.dataset?.tasto && studioSonoRegia() && (schedaAttiva === 'studio' || STUDIO_FINESTRA) ? STUDIO.TA.trova(STUDIO.tasti, STUDIO.TA.daEvento(ev)) : '';
+  if (mia) { ev.preventDefault(); studioAzione(mia); return; }
   if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat || ev.defaultPrevented) return;
   if (!studioSonoRegia() || STUDIO.tel?.aperta || (schedaAttiva !== 'studio' && !STUDIO_FINESTRA)) return;
   if (ev.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog') || document.querySelector('dialog[open]')) return;
   const n = /^[1-9]$/.test(ev.key) ? Number(ev.key) : 0, k = ev.key.toLowerCase();
   if (n) { const sc = STUDIO.doc.scene[n - 1]; if (!sc) return; ev.preventDefault(); studioScegliScena(sc.id); return; }
-  if (k === 'm') {
-    ev.preventDefault();
+  if (k === 'm') { ev.preventDefault(); studioAzione('mic'); return; }
+  if (k === 't' && studioModalita()) { ev.preventDefault(); studioVaiInOnda(STUDIO.doc.anteprima); }
+}
+
+function studioAzione(a) {
+  if (!STUDIO.doc || !studioSonoRegia()) return;
+  if (a === 'diretta') { conErrore(() => (STUDIO.live ? fermaLive() : avviaLive())); return; }
+  if (a === 'registra') { conErrore(() => studioRegistra()); return; }
+  if (a === 'trans') { if (studioModalita()) studioVaiInOnda(STUDIO.doc.anteprima); return; }
+  if (a === 'desk') {
+    STUDIO.mix.desk.mute = !STUDIO.mix.desk.mute; applicaMix(); renderStudioMixer();
+    toast(STUDIO.mix.desk.mute ? L('Audio del computer muto', 'Computer audio muted', 'Audio del ordenador silenciado') : L('Audio del computer attivo', 'Computer audio live', 'Audio del ordenador activo'));
+    return;
+  }
+  if (a === 'mic') {
     if (!STUDIO.cap.micStream) { conErrore(async () => { await studioCapMic(); renderStudioTutto(); }); return; }
     STUDIO.mix.mic.mute = !STUDIO.mix.mic.mute; applicaMix(); renderStudioMixer();
     toast(STUDIO.mix.mic.mute ? L('Microfono muto', 'Microphone muted', 'Micrófono silenciado') : L('Microfono attivo', 'Microphone live', 'Micrófono activo'));
     return;
   }
-  if (k === 't' && studioModalita()) { ev.preventDefault(); studioVaiInOnda(STUDIO.doc.anteprima); }
+  const sc = STUDIO.doc.scene[Number(/^scena([1-9])$/.exec(a)?.[1]) - 1];
+  if (sc) studioScegliScena(sc.id);
+}
+
+const studioRegChiave = () => 'andrybot-studio-registra:' + studioChi();
+function studioRegScelte() {
+  let s = null; try { s = JSON.parse(localStorage.getItem(studioRegChiave()) || 'null'); } catch (e) {  }
+  return STUDIO.RE.scelte(s);
+}
+function studioRegCambia(x) {
+  try { localStorage.setItem(studioRegChiave(), JSON.stringify({ ...studioRegScelte(), ...x })); } catch (e) {  }
+  renderStudioRegOpzioni();
+}
+function renderStudioRegistra() {
+  const b = document.getElementById('studio-registra'); if (!b) return;
+  b.hidden = STUDIO.mobile || !STUDIO.RE || !Object.keys(STUDIO.RE.formati()).length;
+  b.disabled = !!STUDIO.regInizia;
+  b.setAttribute('aria-pressed', String(!!STUDIO.reg)); b.classList.toggle('attivo', !!STUDIO.reg);
+  const nome = STUDIO.reg ? L('Ferma registrazione', 'Stop recording', 'Detener grabación') : L('Avvia registrazione', 'Start recording', 'Iniciar grabación');
+  b.title = nome; b.setAttribute('aria-label', nome);
+  b.querySelector('span').textContent = STUDIO.regia ? nome : STUDIO.reg ? L('Ferma REC', 'Stop REC', 'Parar REC') : L('Registra', 'Record', 'Grabar');
+}
+function renderStudioRegOpzioni() {
+  const el = document.getElementById('studio-reg-opz'); if (!el || !STUDIO.RE) return;
+  document.getElementById('studio-reg-box').hidden = STUDIO.mobile;
+  const ci = STUDIO.RE.formati(), s = studioRegScelte(), si = STUDIO.reg ? ' disabled' : '';
+  if (!Object.keys(ci).length) { el.innerHTML = `<p class="suggerimento">${L('Questo browser non sa registrare: prova con Chrome, Edge o l’app per il computer.', 'This browser cannot record: try Chrome, Edge or the desktop app.', 'Este navegador no sabe grabar: prueba con Chrome, Edge o la app para el ordenador.')}</p>`; return; }
+  const scelta = (k, nome, voci) => `<label class="campo spazio-sopra" for="reg-${k}">${nome}</label><select id="reg-${k}" class="campo-largo" data-reg-opz="${k}"${si}>${voci.map(([v, t]) => `<option value="${v}"${s[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+  el.innerHTML = `<p class="suggerimento">${L('Registra quello che vedi nel Programma, con l’audio del mixer. Anche senza essere in diretta.', 'Records what you see in the Program, with the mixer’s audio. Even when you are not live.', 'Graba lo que ves en el Programa, con el audio del mezclador. También sin estar en directo.')}</p>
+    ${scelta('formato', L('Formato', 'Format', 'Formato'), [['mp4', 'MP4'], ['webm', 'WebM']].filter(([k]) => ci[k]))}
+    ${scelta('qualita', L('Qualità', 'Quality', 'Calidad'), [['diretta', L('Come la diretta', 'Same as the stream', 'Como el directo')], ['alta', L('Alta, il doppio della diretta', 'High, twice the stream', 'Alta, el doble del directo')], ['massima', L('Massima, file grandi', 'Maximum, large files', 'Máxima, archivos grandes')]])}
+    ${APP_PC || !window.showSaveFilePicker ? `<label class="riga-check spazio-sopra"><input type="checkbox" data-reg-opz="conLive"${s.conLive ? ' checked' : ''}> ${L('Registra da sola ogni volta che vado in diretta', 'Record by itself every time I go live', 'Graba sola cada vez que emito')}</label>` : ''}
+    ${APP_PC?.registra ? `<p class="spazio-sopra" id="reg-cartella"></p><p class="riga-flessibile spazio-sopra"><button type="button" class="btn secondario mini" data-reg="scegli"${si}>${L('Cambia cartella', 'Change folder', 'Cambiar carpeta')}</button><button type="button" class="btn secondario mini" data-reg="mostra">${L('Apri la cartella', 'Open the folder', 'Abrir la carpeta')}</button></p>` : `<p class="suggerimento spazio-sopra">${window.showSaveFilePicker ? L('Ogni volta ti chiedo dove salvarla, e scrivo mentre registri.', 'I ask you where to save it each time, and write while you record.', 'Cada vez te pregunto dónde guardarla, y escribo mientras grabas.') : L('La trovi fra gli scaricati quando la fermi.', 'You find it in your downloads when you stop.', 'La encuentras en descargas cuando la detienes.')}</p>`}`;
+  if (APP_PC?.registra) studioRegCartella('dove').catch(() => {});
+}
+async function studioRegCartella(cosa) {
+  const r = await APP_PC.registra(cosa), el = document.getElementById('reg-cartella');
+  if (el && r?.cartella) el.textContent = L('Cartella: ', 'Folder: ', 'Carpeta: ') + r.cartella;
+}
+async function studioRegistra() {
+  if (STUDIO.reg) { await STUDIO.reg.ferma(); return; }
+  if (STUDIO.regInizia || !STUDIO.doc) return;
+  const s = studioRegScelte(), tipo = STUDIO.RE.formati()[s.formato]; if (!tipo) return;
+  STUDIO.regInizia = true; renderStudioRegistra();
+  let file = null;
+  try {
+    file = await STUDIO.RE.dove(s.formato, { app: APP_PC });
+    const q = STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30'], sc = STUDIO.doc.scelte.formati, f = sc[STUDIO.lavoro] ? STUDIO.lavoro : (sc.o ? 'o' : 'v');
+    STUDIO.reg = { f, da: Date.now(), conLive: STUDIO.live, ferma: async () => {} };
+    studioMisureTele(); avviaLoopStudio();
+    if (!STUDIO.audio) { await studioTracceApri(); studioAudioInit(); }
+    const A = STUDIO.audio;
+    const r = await STUDIO.RE.registra({ canvas: studioTela(f), ac: A.ac, nodo: A.gMaster, flusso: A.dest.stream, fps: q.fps, kbps: Math.round(q.vbps / 1000 * STUDIO.RE.QUALITA[s.qualita]), tipo, file,
+      disegna: (ora) => { if (!STUDIO.dirette[f]?.cod && ora - (STUDIO.ultimoDisegno || 0) > 1500 / q.fps) studioDisegnaUnaVolta(f); },
+      quandoFinisce: studioRegFinita });
+    STUDIO.reg.ferma = r.ferma;
+    studioTieniSveglio(true); studioRenderIO(); renderStudioRegOpzioni();
+    toast(L('Registro ✓', 'Recording ✓', 'Grabando ✓'));
+  } catch (e) {
+    STUDIO.reg = null; studioAudioChiudi();
+    if (file) { try { await file.chiudi(); } catch (x) {  } }
+    if (e?.name === 'AbortError') return;
+    throw e?.codice === 'disco' ? new Error(L('Non riesco a scrivere nella cartella delle registrazioni: controlla lo spazio, o scegline un’altra.', 'I cannot write to the recordings folder: check the free space, or pick another one.', 'No puedo escribir en la carpeta de grabaciones: revisa el espacio o elige otra.')) : e;
+  } finally { STUDIO.regInizia = false; renderStudioRegistra(); STUDIO.regia?.dati(); }
+}
+function studioRegFinita(r) {
+  STUDIO.reg = null;
+  if (!STUDIO.live) studioTieniSveglio(false);
+  studioAudioChiudi();
+  if (STUDIO.doc) { studioMisureTele(); studioRidisegna(); }
+  renderStudioRegistra(); studioRenderIO(); renderStudioRegOpzioni(); STUDIO.regia?.dati();
+  if (r.guasto) toast(L('La registrazione si è fermata: quello che c’era fin lì è salvato, se il disco ha spazio.', 'The recording stopped: what was there so far is saved, if the disk has room.', 'La grabación se ha detenido: lo grabado hasta ahí está guardado, si hay espacio en el disco.'), 'errore');
+  else toast(L('Registrazione salvata: ', 'Recording saved: ', 'Grabación guardada: ') + r.nome);
+}
+
+const studioTastiChiave = () => 'andrybot-studio-tasti:' + studioChi();
+function studioTastiRileggi() {
+  let m = null; try { m = JSON.parse(localStorage.getItem(studioTastiChiave()) || 'null'); } catch (e) {  }
+  STUDIO.tasti = STUDIO.TA.normalizza(m); STUDIO.tastiPresi = [];
+  if (APP_PC?.tasti && STUDIO_FINESTRA) APP_PC.tasti(STUDIO.tasti).then((no) => { STUDIO.tastiPresi = no || []; renderStudioTasti(); }).catch(() => {});
+}
+function studioTastoMetti(a, c) {
+  const m = { ...STUDIO.tasti };
+  for (const k of Object.keys(m)) if (m[k] === c) delete m[k];
+  if (c) m[a] = c; else delete m[a];
+  try { localStorage.setItem(studioTastiChiave(), JSON.stringify(m)); } catch (e) {  }
+  studioTastiRileggi(); renderStudioTasti();
+  document.querySelector(`[data-tasto="${a}"]`)?.focus();
+}
+function studioTastoPreme(ev) {
+  if (ev.key === 'Tab' || ev.key === 'Escape') return;
+  ev.preventDefault();
+  const a = ev.target.dataset.tasto;
+  if (['Backspace', 'Delete'].includes(ev.key)) { studioTastoMetti(a, ''); return; }
+  const c = STUDIO.TA.daEvento(ev);
+  if (!c) return;
+  if (!STUDIO.TA.valido(c)) { const es = scorciatoia('mod', 'maiusc', 'M'); toast(L(`Usa un tasto F, oppure più tasti insieme, come ${es}. Copia, incolla e simili restano al computer.`, `Use an F key, or several keys together, like ${es}. Copy, paste and the like stay with the computer.`, `Usa una tecla F, o varias teclas juntas, como ${es}. Copiar, pegar y similares se quedan para el ordenador.`), 'errore'); return; }
+  studioTastoMetti(a, c);
+}
+function renderStudioTasti() {
+  const el = document.getElementById('studio-tasti'); if (!el || !STUDIO.TA) return;
+  document.getElementById('studio-tasti-box').hidden = STUDIO.mobile;
+  const mac = /Mac/.test(navigator.platform || ''), nomi = { diretta: L('Avvia o ferma la diretta', 'Start or stop the stream', 'Iniciar o detener el directo'), registra: L('Avvia o ferma la registrazione', 'Start or stop recording', 'Iniciar o detener la grabación'), mic: L('Microfono muto sì o no', 'Mute or unmute the microphone', 'Silenciar o activar el micrófono'), desk: L('Audio del computer muto sì o no', 'Mute or unmute computer audio', 'Silenciar o activar el audio del ordenador'), trans: L('Transizione, in Modalità studio', 'Transition, in Studio mode', 'Transición, en Modo estudio') };
+  el.innerHTML = `<p class="suggerimento">${APP_PC ? L('Funzionano anche mentre giochi, con lo Studio in secondo piano.', 'They work while you play too, with the Studio in the background.', 'Funcionan también mientras juegas, con el Estudio en segundo plano.') : L('Valgono quando lo Studio è davanti. Per usarle mentre giochi serve l’app per il computer.', 'They work when the Studio is in front. To use them while you play you need the desktop app.', 'Valen cuando el Estudio está delante. Para usarlas mientras juegas hace falta la app para el ordenador.')} ${L('Tocca un campo e premi i tasti.', 'Click a field and press the keys.', 'Toca un campo y pulsa las teclas.')}</p>
+    ${STUDIO.TA.AZIONI.map((a) => { const sc = /^scena(\d)$/.exec(a), n = nomi[a] || L('Scena ', 'Scene ', 'Escena ') + sc[1] + (STUDIO.doc?.scene[sc[1] - 1] ? ' · ' + STUDIO.doc.scene[sc[1] - 1].nome : ''), c = STUDIO.tasti[a] || '', no = STUDIO.tastiPresi.includes(a);
+    return `<div class="studio-tasto-riga"><label for="tasto-${a}">${esc(n)}</label><input id="tasto-${a}" type="text" readonly data-tasto="${a}" value="${esc(STUDIO.TA.mostra(c, mac))}" placeholder="${L('nessuno', 'none', 'ninguno')}"${no ? ' aria-invalid="true"' : ''}><button type="button" class="sf-btn" data-tasto-togli="${a}"${c ? '' : ' disabled'} aria-label="${esc(L('Togli: ', 'Remove: ', 'Quitar: ') + n)}">${_bIco(ICO.cestino)}</button>${no ? `<p class="suggerimento">${L('Lo sta usando un altro programma: scegline un altro.', 'Another program is using it: pick another one.', 'Lo está usando otro programa: elige otro.')}</p>` : ''}</div>`; }).join('')}`;
+}
+
+async function studioRegia() {
+  if (!STUDIO.regia) {
+    if (!document.getElementById('studio-obs-css')) await new Promise((ok) => { const l = Object.assign(document.createElement('link'), { id: 'studio-obs-css', rel: 'stylesheet', href: '/studio-obs.css', onload: ok, onerror: ok }); document.head.append(l); });
+    const { creaRegia } = await import('/js/studio-obs.js');
+    STUDIO.regia = creaRegia({ L, esc, chi: studioChi, app: APP_PC, ico: (k) => _bIco(ICO[k === 'menu' ? 'altri' : k]), azioni: {
+      misura: studioMisuraTela, impostazioni: studioApriImpostazioni, sito: () => studioFinestraFuori('stato'),
+      tema: (v) => { TEMA = v; try { if (v === 'auto') localStorage.removeItem('tema'); else localStorage.setItem('tema', v); } catch (e) {  } applicaTema(); },
+      dati: () => ({ registro: STUDIO.reg ? studioDurata(Date.now() - STUDIO.reg.da) : '', qualita: ({ '1440p30': '2K 30 fps', '1440p60': '2K 60 fps' })[STUDIO.qual] || STUDIO.qual.replace('p', 'p ') + ' fps' }),
+    } });
+    APP_PC?.comando?.((c) => {
+      const [cosa, dato] = String(c).split(':');
+      if (cosa === 'azione') studioAzione(dato);
+      if (cosa === 'dock') STUDIO.regia.commuta(dato);
+      if (cosa === 'disposizione') STUDIO.regia.diSerie();
+      if (cosa === 'impostazioni') { studioApriImpostazioni(true); if (dato) STUDIO.regia.foglio(dato); }
+    });
+  }
+  document.body.classList.add('studio-obs');
+  STUDIO.regia.monta();
 }
 
 function studioFinestraAvvia() {
@@ -28241,7 +28422,7 @@ function initStudio() {
     document.addEventListener('pointercancel', onStudioPointerUp);
     window.addEventListener('popstate', () => { if (STUDIO.tel?.aperta) studioTelIndietro(); });
     window.addEventListener('resize', () => { if (schedaAttiva === 'studio') studioMisuraTela(); clearTimeout(STUDIO.misuraT); STUDIO.misuraT = setTimeout(() => { studioTelSegui(); if (STUDIO.doc && !STUDIO.live) { studioMisureTele(); studioRidisegna(); } }, 200); });
-    window.addEventListener('beforeunload', (e) => { if (STUDIO.live && !window.SB_VERSIONE?.stato().ricarico) { e.preventDefault(); e.returnValue = ''; } });
+    window.addEventListener('beforeunload', (e) => { if ((STUDIO.live || STUDIO.reg) && !window.SB_VERSIONE?.stato().ricarico) { e.preventDefault(); e.returnValue = ''; } });
     window.addEventListener('offline', () => { if (STUDIO.live) studioTelAvviso(L('Niente rete: in onda c’è la tua scritta di riserva finché non torna.', 'No network: your fallback text is on air until it is back.', 'Sin red: en el aire está tu texto de reserva hasta que vuelva.'), 0); });
     window.addEventListener('online', () => { if (STUDIO.live) studioTelAvviso(L('Rete tornata', 'Network back', 'Red de vuelta'), 2500); });
     window.addEventListener('pagehide', studioSalvaUscendo);
@@ -47181,11 +47362,11 @@ function disegnaSicurezza(d) {
   const f = d.fattori;
   const quante = (f.passkey > 0 ? 1 : 0) + (f.totp ? 1 : 0) + (f.mail ? 1 : 0) + (f.password ? 1 : 0);
   const pw = document.getElementById('sic-password');
-  if (pw) pw.innerHTML = !d.conMail ? '' : `<h3>${L('La password', 'The password', 'La contraseña')}</h3>
-    <p>${f.password ? L('Ce l’hai: con la password entri, e il codice per mail fa da seconda prova.', 'You have one: you sign in with it, and the email code is the second check.', 'La tienes: entras con ella, y el código por correo hace de segunda prueba.') : L('Non ce l’hai: entri col codice per mail. Se la vuoi, almeno 8 caratteri.', 'You do not have one: you sign in with the email code. If you want one, at least 8 characters.', 'No la tienes: entras con el código por correo. Si la quieres, al menos 8 caracteres.')}</p>
+  if (pw) pw.innerHTML = !d.posta && !f.password ? '' : `<h3>${L('La password', 'The password', 'La contraseña')}</h3>
+    ${!f.mail ? `<p>${L('Se vuoi entrare con mail e password, prima attiva il codice per mail qui sopra: la mail è il nome con cui entri.', 'To sign in with email and password, turn on the email code above first: your email is the name you sign in with.', 'Si quieres entrar con correo y contraseña, activa antes el código por correo aquí arriba: el correo es el nombre con el que entras.')}</p>` : `<p>${f.password ? L('Ce l’hai: entri con mail e password, anche dall’app per il computer, e il codice per mail fa da seconda prova.', 'You have one: you sign in with email and password, in the computer app too, and the email code is the second check.', 'La tienes: entras con correo y contraseña, también en la app para el ordenador, y el código por correo hace de segunda prueba.') : L('Non ce l’hai. Con una (almeno 8 caratteri) entri con mail e password, anche senza Twitch o Kick.', 'You do not have one. With one (at least 8 characters) you sign in with email and password, even without Twitch or Kick.', 'No la tienes. Con una (al menos 8 caracteres) entras con correo y contraseña, incluso sin Twitch o Kick.')}</p>
     <div class="riga-flessibile"><input type="password" id="sic-password-nuova" class="cresce" autocomplete="new-password" minlength="8" maxlength="128" aria-label="${esc(L('La password nuova', 'The new password', 'La contraseña nueva'))}">
     <button class="btn" id="btn-sic-password">${f.password ? L('Cambiala', 'Change it', 'Cámbiala') : L('Mettila', 'Set it', 'Ponla')}</button>
-    ${f.password ? `<button class="btn secondario" id="btn-sic-password-togli">${L('Toglila', 'Remove it', 'Quítala')}</button>` : ''}</div>`;
+    ${f.password ? `<button class="btn secondario" id="btn-sic-password-togli">${L('Toglila', 'Remove it', 'Quítala')}</button>` : ''}</div>`}`;
   const st = document.getElementById('sic-stato');
   if (st) st.textContent = quante >= 2 ? L('Sei a posto: hai più di una prova.', 'You are all set: you have more than one check.', 'Estás bien: tienes más de una prueba.')
     : quante === 1 ? L('Hai una prova. Aggiungerne una seconda ti salva il giorno che perdi il telefono.', 'You have one check. Adding a second one saves you the day you lose your phone.', 'Tienes una prueba. Añadir una segunda te salva el día que pierdas el teléfono.')

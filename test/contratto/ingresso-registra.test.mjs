@@ -294,3 +294,31 @@ test('aprire la pagina del link non usa niente', async () => {
   const c = await a.chiama('/api/ingresso/registra/conferma', { metodo: 'POST', corpo: { codice: ultimoCodice() } });
   assert.equal(c.dati.vai, '/primo-ingresso', 'il codice vale ancora: la pagina aperta non l\'ha bruciato');
 });
+
+test('la password vale per chi è nato da Twitch: serve la mail confermata, e da sola non apre', async () => {
+  azzeraTetti();
+  const { b, segreto } = await dentroConApp('tino');
+  streamers.request('tino', '', ''); streamers.setStatus('tino', 'approved');
+  assert.equal((await b.chiama('/api/sicurezza/password', { metodo: 'POST', corpo: { nuova: PAROLA } })).dati.codice, 'prima-mail');
+  await b.chiama('/api/sicurezza/mail/manda', { metodo: 'POST', corpo: { mail: 'tino@esempio.it' } });
+  assert.equal((await b.chiama('/api/sicurezza/mail/conferma', { metodo: 'POST', corpo: { codice: ultimoCodice() } })).stato, 200);
+  const prova = async (c) => c.chiama('/api/ingresso/password', { metodo: 'POST', corpo: { mail: 'tino@esempio.it', password: PAROLA, ...(await provaDi(c, 'password')) } });
+  assert.equal((await prova(browser(UA_CHROME, '67.1.1.1'))).stato, 400, 'senza una password messa da lui, no');
+  assert.equal((await b.chiama('/api/sicurezza/password', { metodo: 'POST', corpo: { nuova: PAROLA } })).stato, 200);
+
+  const c = browser(UA_CHROME, '67.2.1.1');
+  assert.equal((await prova(c)).dati.vai, '/seconda-prova');
+  assert.equal((await c.chiama('/finto/pannello')).stato, 401, 'la password da sola non apre');
+  adesso += 30_000;
+  assert.equal((await c.chiama('/api/ingresso/prova/totp', { metodo: 'POST', corpo: { codice: T.codiceAlPasso(segreto, T.passoDi(adesso)) } })).stato, 200);
+  assert.equal((await c.chiama('/finto/pannello')).dati.dentro, 'tino');
+
+  // tolta l'app dei codici, restano mail e password: il codice per mail apre, e la password fa da seconda prova
+  assert.equal((await b.chiama('/api/sicurezza/fattore/totp', { metodo: 'DELETE' })).stato, 200);
+  const m = browser(UA_CHROME, '67.3.1.1');
+  await m.chiama('/api/ingresso/mail/codice', { metodo: 'POST', corpo: { mail: 'tino@esempio.it', ...(await provaDi(m, 'mail')) } });
+  assert.equal((await m.chiama('/api/ingresso/mail/entra', { metodo: 'POST', corpo: { mail: 'tino@esempio.it', codice: ultimoCodice() } })).dati.vai, '/seconda-prova');
+  assert.equal((await m.chiama('/finto/pannello')).stato, 401, 'la mail da sola non apre');
+  assert.equal((await m.chiama('/api/ingresso/prova/password', { metodo: 'POST', corpo: { password: PAROLA } })).stato, 200);
+  assert.equal((await m.chiama('/finto/pannello')).dati.dentro, 'tino');
+});

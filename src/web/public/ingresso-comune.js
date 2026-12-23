@@ -46,6 +46,7 @@
     misura: () => L('La password va da 8 a 128 caratteri.', 'The password must be 8 to 128 characters.', 'La contraseña va de 8 a 128 caracteres.'),
     password: () => L('Hai già usato la password: scegli un’altra prova.', 'You already used the password: choose another check.', 'Ya usaste la contraseña: elige otra prueba.'),
     presa: () => L('Questa mail la usa già un altro accesso.', 'This email is already used by another account.', 'Este correo ya lo usa otro acceso.'),
+    'prima-mail': () => L('Prima conferma la tua mail: è il nome con cui entri.', 'Confirm your email first: it is the name you sign in with.', 'Primero confirma tu correo: es el nombre con el que entras.'),
     prova: () => L('Il controllo del browser non è andato: ricarica la pagina e riprova.', 'The browser check did not go through: reload the page and try again.', 'La comprobación del navegador no ha ido bien: recarga la página y vuelve a intentarlo.'),
     conto: () => L('Questo accesso adesso non apre nessun pannello.', 'This account does not open any panel right now.', 'Este acceso ahora no abre ningún panel.'),
     mail: () => L('Il codice per mail adesso non si può usare.', 'Email codes cannot be used right now.', 'Ahora no se pueden usar códigos por correo.'),
@@ -100,6 +101,22 @@
     return { sfida: s.sfida, numero: await risolvi(s.sfida, s.bit) };
   }
 
+  const campoCodice = (id, etichetta, attr) => el('input', { type: 'text', id, inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '7', placeholder: '123456', classe: 'codice-campo', 'aria-label': etichetta, ...attr });
+  const alleSei = (campo, fai) => campo.addEventListener('input', () => { if (campo.value.replace(/\D/g, '').length === 6) fai(); });
+
+  const DOPO = 'ingresso:dopo';
+  const segnaDopo = () => { try { radice.sessionStorage.setItem(DOPO, JSON.stringify({ via: location.pathname + location.search, ora: Date.now() })); } catch {} };
+  const arriva = (vai = '/') => {
+    try {
+      const d = JSON.parse(radice.sessionStorage.getItem(DOPO) || 'null');
+      if (vai === '/' && d && Date.now() - d.ora < 1_800_000 && /^\/app\/collega\?/.test(d.via)) { radice.sessionStorage.removeItem(DOPO); vai = d.via; }
+    } catch {}
+    location.href = vai;
+  };
+
+  const app = radice.socialbotApp || null;
+  const passkeyFuori = !!app && /Macintosh/.test(navigator.userAgent || '');
+
   const passkeyQui = (segna) => {
     try {
       if (segna) radice.localStorage.setItem('passkey:qui', '1');
@@ -130,5 +147,5 @@
     return r;
   }
 
-  radice.SB_INGRESSO = { LINGUA, L, el, chiama, errore, prova, segni, risolvi, passkeyUsa, passkeyCrea, passkeyQui };
+  radice.SB_INGRESSO = { LINGUA, L, el, chiama, errore, prova, segni, risolvi, passkeyUsa, passkeyCrea, passkeyQui, campoCodice, alleSei, segnaDopo, arriva, app, passkeyFuori };
 })(window);

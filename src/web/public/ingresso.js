@@ -3,46 +3,80 @@
 
 (function () {
   'use strict';
-  const { L, LINGUA, el, chiama, errore, prova, passkeyUsa } = window.SB_INGRESSO;
+  const { L, LINGUA, el, chiama, errore, prova, passkeyUsa, campoCodice, alleSei, arriva, app, passkeyFuori } = window.SB_INGRESSO;
   const porta = document.getElementById('porta');
   document.title = L('Entra', 'Sign in', 'Entrar') + ' | SocialBot';
 
-  const tasto = (classe, href, testo) => el('a', { classe: 'azione ' + classe, href }, testo);
+  const tasto = (classe, href, testo) => el('a', { classe: 'azione ' + classe, href, 'aria-label': L('Entra con ', 'Sign in with ', 'Entra con ') + testo }, testo);
 
-  const campoMail = (id) => el('input', { type: 'email', id, name: 'username', autocomplete: 'username', inputmode: 'email', required: true, placeholder: L('nome@esempio.it', 'name@example.com', 'nombre@ejemplo.es'), 'aria-label': L('La tua mail', 'Your email', 'Tu correo') });
-  const campoParola = (id, nuova) => el('input', { type: 'password', id, name: nuova ? 'new-password' : 'password', autocomplete: nuova ? 'new-password' : 'current-password', minlength: '8', maxlength: '128', 'aria-label': L('La password', 'The password', 'La contraseña') });
+  const campoMail = (id) => el('input', { type: 'email', id, name: 'username', autocomplete: 'username', inputmode: 'email', required: true, placeholder: L('nome@esempio.it', 'name@example.com', 'nombre@ejemplo.es') });
+  const campoParola = (id, nuova) => el('input', { type: 'password', id, name: nuova ? 'new-password' : 'password', autocomplete: nuova ? 'new-password' : 'current-password', minlength: '8', maxlength: '128' });
   const apribile = (id, testo, box, fuoco) => {
     const b = el('button', { classe: 'azione secondaria', id, type: 'button' }, testo);
     b.addEventListener('click', () => { b.hidden = true; box.hidden = false; fuoco.focus(); });
     return b;
   };
 
-  function conPassword() {
+  function conMail() {
     const m = el('div', { classe: 'msg', role: 'status' });
-    const mail = campoMail('porta-parola-mail');
+    const mail = campoMail('porta-mail-indirizzo');
     const parola = campoParola('porta-parola', false);
     const entra = el('button', { classe: 'azione', id: 'btn-porta-parola-entra', type: 'submit' }, L('Entra', 'Sign in', 'Entrar'));
-    const box = el('form', { classe: 'con-mail', id: 'porta-parola-box', hidden: true, method: 'post', action: '/ingresso' },
-      el('label', { for: 'porta-parola-mail', testo: L('La tua mail', 'Your email', 'Tu correo') }), mail,
-      el('label', { for: 'porta-parola', testo: L('La password', 'The password', 'La contraseña') }), parola, entra, m);
-    box.addEventListener('submit', async (ev) => {
-      ev.preventDefault();
+    const conCodice = el('button', { classe: 'azione secondaria', id: 'btn-porta-mail-manda', type: 'button' }, L('Mandami un codice per mail', 'Email me a code', 'Mándame un código por correo'));
+    const primo = el('form', { classe: 'con-mail', id: 'porta-parola-box', method: 'post', action: '/ingresso' },
+      el('label', { for: 'porta-mail-indirizzo', testo: L('La tua mail', 'Your email', 'Tu correo') }), mail,
+      el('label', { for: 'porta-parola', testo: L('La password', 'The password', 'La contraseña') }), parola,
+      el('div', { classe: 'riga-due' }, entra, conCodice));
+    const dove = el('p');
+    const codice = campoCodice('porta-mail-codice', L('Il codice della mail', 'The code from the email', 'El código del correo'));
+    const conferma = el('button', { classe: 'azione', id: 'btn-porta-mail-entra', type: 'submit' }, L('Entra', 'Sign in', 'Entrar'));
+    const ancora = el('button', { classe: 'link-indietro', id: 'btn-porta-mail-ancora', type: 'button' }, L('Mandalo di nuovo', 'Send it again', 'Mándalo otra vez'));
+    const indietro = el('button', { classe: 'link-indietro', type: 'button' }, L('← Cambia mail', '← Change email', '← Cambiar correo'));
+    const secondo = el('form', { classe: 'con-mail', id: 'porta-mail', hidden: true }, dove, codice, conferma, el('div', { classe: 'link-in-riga' }, indietro, ancora));
+
+    const lavora = async (tasti, fai, sbagliato) => {
       m.className = 'msg'; m.textContent = L('Un attimo…', 'One moment…', 'Un momento…');
-      entra.disabled = true;
-      try {
-        const p = await prova('password');
-        const r = await chiama('/api/ingresso/password', { mail: mail.value, password: parola.value, ...p });
-        location.href = r.vai || '/seconda-prova';
-      } catch (e) { m.className = 'msg err'; m.textContent = e.codice === 'sbagliato' ? L('La mail o la password non sono giuste.', 'The email or the password is not right.', 'El correo o la contraseña no son correctos.') : errore(e); entra.disabled = false; }
+      for (const t of tasti) t.disabled = true;
+      try { await fai(); m.textContent = ''; }
+      catch (e) { m.className = 'msg err'; m.textContent = (e.codice === 'sbagliato' && sbagliato) || errore(e); }
+      finally { for (const t of tasti) t.disabled = false; }
+    };
+    const manda = () => {
+      if (!mail.reportValidity()) return;
+      lavora([entra, conCodice, ancora], async () => {
+        await chiama('/api/ingresso/mail/codice', { mail: mail.value, lingua: LINGUA, ...(await prova('mail')) });
+        dove.textContent = L(`Se ${mail.value} è di casa, ti sono arrivate 6 cifre: scrivile qui. Guarda anche fra lo spam.`, `If ${mail.value} is one of ours, 6 digits have arrived: type them here. Check your spam folder too.`, `Si ${mail.value} es de casa, te han llegado 6 cifras: escríbelas aquí. Mira también en el spam.`);
+        primo.hidden = true; secondo.hidden = false; codice.value = ''; codice.focus();
+      });
+    };
+    primo.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      if (!parola.value) { manda(); return; }
+      lavora([entra, conCodice], async () => {
+        const r = await chiama('/api/ingresso/password', { mail: mail.value, password: parola.value, ...(await prova('password')) });
+        arriva(r.vai || '/seconda-prova');
+      }, L('La mail o la password non sono giuste. Se non ne hai mai messa una, entra in un altro modo e mettila in «Accesso e sicurezza».', 'The email or the password is not right. If you never set one, sign in another way and set it in “Sign-in and security”.', 'El correo o la contraseña no son correctos. Si nunca has puesto una, entra de otra forma y ponla en «Acceso y seguridad».'));
     });
-    return [apribile('btn-porta-parola', L('Entra con mail e password', 'Sign in with email and password', 'Entra con correo y contraseña'), box, mail), box];
+    conCodice.addEventListener('click', manda);
+    ancora.addEventListener('click', manda);
+    indietro.addEventListener('click', () => { m.textContent = ''; secondo.hidden = true; primo.hidden = false; mail.focus(); });
+    secondo.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      if (conferma.disabled) return;
+      lavora([conferma, ancora], async () => {
+        const r = await chiama('/api/ingresso/mail/entra', { mail: mail.value, codice: codice.value });
+        arriva(r.vai || '/seconda-prova');
+      });
+    });
+    alleSei(codice, () => secondo.requestSubmit());
+    return [primo, secondo, m];
   }
 
   function registrati() {
     const m = el('div', { classe: 'msg', role: 'status' });
     const mail = campoMail('porta-nuovo-mail');
     const parola = campoParola('porta-nuovo-parola', true);
-    const codice = el('input', { type: 'text', id: 'porta-nuovo-codice', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '7', placeholder: '123456', classe: 'codice-campo', 'aria-label': L('Il codice della mail', 'The code from the email', 'El código del correo') });
+    const codice = campoCodice('porta-nuovo-codice', L('Il codice della mail', 'The code from the email', 'El código del correo'));
     const manda = el('button', { classe: 'azione', id: 'btn-porta-nuovo-manda', type: 'submit' }, L('Registrati', 'Sign up', 'Regístrate'));
     const conferma = el('button', { classe: 'azione', id: 'btn-porta-nuovo-conferma', type: 'button' }, L('Conferma la mail', 'Confirm the email', 'Confirmar el correo'));
     const primo = el('form', { classe: 'con-mail', method: 'post', action: '/ingresso' },
@@ -70,73 +104,44 @@
       try { const r = await chiama('/api/ingresso/registra/conferma', { codice: codice.value }); location.href = r.vai || '/primo-ingresso'; }
       catch (e) { m.className = 'msg err'; m.textContent = errore(e); conferma.disabled = false; }
     });
+    alleSei(codice, () => conferma.click());
     return [el('p', { classe: 'separa', testo: L('Non hai ancora un account?', 'No account yet?', '¿Aún no tienes cuenta?') }),
       apribile('btn-porta-nuovo', L('Registrati con la mail', 'Sign up with email', 'Regístrate con el correo'), box, mail), box];
-  }
-
-  function conMail() {
-    const box = el('div', { classe: 'con-mail', id: 'porta-mail', hidden: true });
-    const m = el('div', { classe: 'msg', role: 'status' });
-    const mail = el('input', { type: 'email', id: 'porta-mail-indirizzo', name: 'username', autocomplete: 'username', inputmode: 'email', placeholder: L('nome@esempio.it', 'name@example.com', 'nombre@ejemplo.es'), 'aria-label': L('La tua mail', 'Your email', 'Tu correo') });
-    const codice = el('input', { type: 'text', id: 'porta-mail-codice', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '7', placeholder: '123456', classe: 'codice-campo', 'aria-label': L('Il codice della mail', 'The code from the email', 'El código del correo') });
-    const secondo = el('div', { classe: 'secondo', hidden: true }, el('p', { classe: 'minuta', testo: L('Se la mail è di casa, ti è arrivato un codice di 6 cifre. Scrivilo qui:', 'If the email is one of ours, a 6-digit code has arrived. Type it here:', 'Si el correo es de casa, te ha llegado un código de 6 cifras. Escríbelo aquí:') }), codice);
-    const manda = el('button', { classe: 'azione', id: 'btn-porta-mail-manda', type: 'button' }, L('Mandami il codice', 'Send me the code', 'Mándame el código'));
-    const entra = el('button', { classe: 'azione', id: 'btn-porta-mail-entra', type: 'button', hidden: true }, L('Entra', 'Sign in', 'Entrar'));
-    manda.addEventListener('click', async () => {
-      m.className = 'msg'; m.textContent = L('Un attimo…', 'One moment…', 'Un momento…');
-      manda.disabled = true;
-      try {
-        const p = await prova('mail');
-        await chiama('/api/ingresso/mail/codice', { mail: mail.value, lingua: LINGUA, ...p });
-        m.textContent = ''; secondo.hidden = false; entra.hidden = false;
-        manda.textContent = L('Mandalo di nuovo', 'Send it again', 'Mándalo otra vez'); manda.classList.add('secondaria');
-        codice.focus();
-      } catch (e) { m.className = 'msg err'; m.textContent = errore(e); }
-      finally { manda.disabled = false; }
-    });
-    entra.addEventListener('click', async () => {
-      m.className = 'msg'; m.textContent = '';
-      entra.disabled = true;
-      try { const r = await chiama('/api/ingresso/mail/entra', { mail: mail.value, codice: codice.value }); location.href = r.vai || '/seconda-prova'; }
-      catch (e) { m.className = 'msg err'; m.textContent = errore(e); entra.disabled = false; }
-    });
-    box.append(el('p', { classe: 'minuta', testo: L('Funziona se nel pannello hai aggiunto la mail e anche un’altra prova (la passkey o l’app dei codici).', 'It works if in the panel you added your email and another check too (a passkey or the code app).', 'Funciona si en el panel has añadido el correo y también otra prueba (la passkey o la app de códigos).') }), mail, secondo, entra, manda, m);
-    const apri = el('button', { classe: 'azione secondaria', id: 'btn-porta-mail', type: 'button' }, L('Entra con un codice per mail', 'Sign in with an email code', 'Entra con un código por correo'));
-    apri.addEventListener('click', () => { apri.hidden = true; box.hidden = false; mail.focus(); });
-    return [apri, box];
   }
 
   function disegna(s) {
     const msg = el('div', { classe: 'msg', id: 'msg-porta', role: 'status' });
     const btnPasskey = el('button', { classe: 'azione secondaria', id: 'btn-porta-passkey', type: 'button' }, L('Entra con la passkey', 'Sign in with a passkey', 'Entra con passkey'));
     btnPasskey.addEventListener('click', async () => {
+      if (passkeyFuori) { location.href = '/accedi/passkey'; return; }
       msg.className = 'msg'; msg.textContent = '';
       btnPasskey.disabled = true;
       try {
         const r = await passkeyUsa('/api/passkey/login/inizio', '/api/passkey/login/fine');
-        location.href = (r && r.vai) || '/';
+        arriva((r && r.vai) || '/');
       } catch (e) {
         btnPasskey.disabled = false;
-        msg.className = 'msg err'; msg.textContent = errore(e);
+        msg.className = 'msg err'; msg.replaceChildren(errore(e), ...(app ? [' ', el('a', { href: '/accedi/passkey', testo: L('Prova dal browser', 'Try from the browser', 'Prueba desde el navegador') })] : []));
       }
     });
+    const oppure = (testo) => el('p', { classe: 'separa riga', testo });
+    const piattaforme = el('div', { classe: 'porte due' },
+      tasto('twitch', '/entra', 'Twitch'),
+      s.kick ? tasto('kick', '/accedi/kick', 'Kick') : null,
+      s.youtube ? tasto('youtube', '/accedi/youtube', 'YouTube') : null,
+      s.discord ? tasto('discord', '/accedi/discord', 'Discord') : null);
+    const mie = [el('div', { classe: 'porte' }, btnPasskey), msg, ...(s.posta ? conMail() : [])];
+    const vie = app
+      ? [...mie, oppure(L('oppure dal browser con', 'or in your browser with', 'o desde el navegador con')), piattaforme]
+      : [el('p', { testo: L('Entra con', 'Sign in with', 'Entra con') }), piattaforme, oppure(L('oppure', 'or', 'o')), ...mie];
     porta.append(...[
       el('h1', { testo: L('Entra in SocialBot', 'Sign in to SocialBot', 'Entra en SocialBot') }),
       s.avviso === 'anomalia' ? el('div', { classe: 'avviso-anomalia', role: 'alert', id: 'avviso-anomalia' },
         el('strong', { testo: L('Abbiamo notato un’anomalia', 'We noticed something unusual', 'Hemos notado una anomalía') }),
         el('p', { testo: L('Potrebbe non essere niente, ma per sicurezza rifai l’accesso.', 'It may be nothing, but to be safe please sign in again.', 'Puede que no sea nada, pero por seguridad vuelve a entrar.') }),
         el('p', { classe: 'minuta', testo: L('Dopo, se non l’hai ancora, attiva la seconda prova: ci vuole un minuto.', 'Afterwards, if you have not yet, turn on the second check: it takes a minute.', 'Después, si aún no la tienes, activa la segunda prueba: se tarda un minuto.') })) : null,
-      el('p', { testo: L('Scegli come entrare.', 'Choose how to sign in.', 'Elige cómo entrar.') }),
-      el('div', { classe: 'porte' },
-        tasto('twitch', '/entra', L('Entra con Twitch', 'Sign in with Twitch', 'Entra con Twitch')),
-        s.kick ? tasto('kick', '/accedi/kick', L('Entra con Kick', 'Sign in with Kick', 'Entra con Kick')) : null,
-        s.youtube ? tasto('youtube', '/accedi/youtube', L('Entra con YouTube', 'Sign in with YouTube', 'Entra con YouTube')) : null,
-        s.discord ? tasto('discord', '/accedi/discord', L('Entra con Discord', 'Sign in with Discord', 'Entra con Discord')) : null,
-        btnPasskey,
-        ...(s.posta ? conMail() : []),
-        ...(s.posta ? conPassword() : []),
-        ...(s.posta ? registrati() : [])),
-      msg,
+      ...vie,
+      ...(s.posta ? registrati() : []),
       el('p', { classe: 'non-riesci' }, el('a', { href: '/aiuto-accesso', id: 'link-non-riesci', testo: L('Non riesci a entrare?', 'Cannot sign in?', '¿No puedes entrar?') })),
       el('p', { classe: 'piccolo', testo: L('Per entrare nel pannello ti chiediamo anche una seconda prova che sei tu: una passkey, un codice per mail o l’app dei codici.', 'To get into the panel we also ask for a second check that it is you: a passkey, an email code or a code app.', 'Para entrar en el panel también te pedimos una segunda prueba de que eres tú: una passkey, un código por correo o la app de códigos.') }),
       el('p', { classe: 'piccolo' },
@@ -147,7 +152,7 @@
   }
 
   chiama('/api/ingresso/stato').then((s) => {
-    if (s.dentro === 'aperta') { location.href = '/'; return; }
+    if (s.dentro === 'aperta') { arriva('/'); return; }
     if (s.dentro === 'attesa') { location.href = '/seconda-prova'; return; }
     if (s.conto) { location.href = '/primo-ingresso'; return; }
     disegna(s);

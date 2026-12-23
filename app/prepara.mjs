@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const QUI = dirname(fileURLToPath(import.meta.url)), SRC = join(QUI, '..', 'src');
 rmSync(join(QUI, 'tramite'), { recursive: true, force: true });
-for (const f of ['risorse.js', 'features/diretta.js', 'features/diretta-mkv.js', 'features/diretta-rtmp.js', 'web/public/js/diretta-pacchi.js']) {
+for (const f of ['risorse.js', 'features/diretta.js', 'features/diretta-mkv.js', 'features/diretta-rtmp.js', 'web/public/js/diretta-pacchi.js', 'web/public/js/studio-tasti.js']) {
   mkdirSync(dirname(join(QUI, 'tramite', f)), { recursive: true });
   cpSync(join(SRC, f), join(QUI, 'tramite', f));
 }

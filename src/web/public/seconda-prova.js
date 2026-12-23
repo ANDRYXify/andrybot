@@ -3,7 +3,7 @@
 
 (function () {
   'use strict';
-  const { L, LINGUA, el, chiama, errore, passkeyUsa, passkeyCrea } = window.SB_INGRESSO;
+  const { L, LINGUA, el, chiama, errore, passkeyUsa, passkeyCrea, campoCodice, alleSei, arriva, passkeyFuori } = window.SB_INGRESSO;
   const scatola = document.getElementById('prova');
   document.title = L('Seconda prova', 'Second check', 'Segunda prueba') + ' | SocialBot';
   const logo = scatola.querySelector('img');
@@ -13,16 +13,13 @@
   const metti = (...x) => scatola.append(...x.filter((v) => v != null && v !== false));
   const messaggio = () => el('div', { classe: 'msg', role: 'status' });
   const sbaglio = (m, e) => { m.className = 'msg err'; m.textContent = errore(e); };
-  const indietro = () => el('button', { classe: 'link-indietro', type: 'button', suclick: () => disegna() }, L('← Scegli un altro modo', '← Choose another way', '← Elige otra forma'));
+  const indietro = () => el('button', { classe: 'link-indietro', type: 'button', suclick: () => disegna(true) }, L('← Scegli un altro modo', '← Choose another way', '← Elige otra forma'));
   const piede = () => el('p', { classe: 'piccolo' }, el('a', { href: '/aiuto-accesso', testo: L('Non riesci a entrare?', 'Cannot sign in?', '¿No puedes entrar?') }), ' · ', L('Non sei tu? ', 'Not you? ', '¿No eres tú? '), el('a', { href: '/auth/logout', testo: L('Esci', 'Sign out', 'Salir') }));
-  const campoCodice = (id, etichetta) => {
-    const i = el('input', { type: 'text', id, inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '7', placeholder: '123456', classe: 'codice-campo', 'aria-label': etichetta });
-    return i;
-  };
   const scelta = (id, titolo, perche, fare) => el('button', { classe: 'scelta', id, type: 'button', suclick: fare },
     el('span', { classe: 'scelta-titolo', testo: titolo }), el('span', { classe: 'scelta-perche', testo: perche }));
   const passo = (n, testo) => el('p', { classe: 'passo' }, el('span', { classe: 'passo-n', testo: String(n) }), el('span', { testo }));
-  const entra = (r) => { location.href = (r && r.vai) || '/'; };
+  const entra = (r) => { try { sessionStorage.removeItem('prova:mail'); } catch {} arriva((r && r.vai) || '/'); };
+  const ricorda = (come) => { try { localStorage.setItem('prova:come', come); } catch {} };
 
   function conBottone(btn, m, azione) {
     btn.addEventListener('click', async () => {
@@ -58,6 +55,8 @@
   }
 
   function usaPasskey() {
+    if (passkeyFuori) { location.href = '/accedi/passkey'; return; }
+    ricorda('passkey');
     pulisci();
     const m = messaggio();
     const b = conBottone(el('button', { classe: 'azione', id: 'btn-prova-passkey', type: 'button' }, L('Usa la passkey', 'Use the passkey', 'Usar la passkey')), m,
@@ -67,33 +66,40 @@
   }
 
   function usaMail() {
+    ricorda('mail');
     pulisci();
     const m = messaggio();
     const campo = campoCodice('campo-prova-mail', L('Il codice della mail', 'The code from the email', 'El código del correo'));
     const conferma = conBottone(el('button', { classe: 'azione', id: 'btn-prova-mail', type: 'button' }, L('Entra', 'Sign in', 'Entrar')), m,
       async () => entra(await chiama('/api/ingresso/prova/mail/verifica', { codice: campo.value })));
-    const manda = async () => { await chiama('/api/ingresso/prova/mail/manda', { lingua: LINGUA }); m.className = 'msg ok'; m.textContent = L('Mail partita. Guarda anche fra lo spam.', 'Email sent. Check your spam folder too.', 'Correo enviado. Mira también en el spam.'); };
+    alleSei(campo, () => conferma.click());
+    const manda = async () => { await chiama('/api/ingresso/prova/mail/manda', { lingua: LINGUA }); try { sessionStorage.setItem('prova:mail', Date.now()); } catch {} m.className = 'msg ok'; m.textContent = L('Mail partita. Guarda anche fra lo spam.', 'Email sent. Check your spam folder too.', 'Correo enviado. Mira también en el spam.'); };
     const ancora = conBottone(el('button', { classe: 'link-indietro', type: 'button', id: 'btn-prova-mail-ancora' }, L('Non è arrivata? Mandala di nuovo', 'Did not arrive? Send it again', '¿No ha llegado? Mándalo otra vez')), m, manda);
     metti(el('h1', { testo: T.mail[0] }),
       passo(1, L(`Ti abbiamo scritto a ${stato.fattori.mail}.`, `We wrote to ${stato.fattori.mail}.`, `Te hemos escrito a ${stato.fattori.mail}.`)),
       passo(2, L('Scrivi qui le 6 cifre della mail. Valgono 10 minuti.', 'Type the 6 digits from the email here. They work for 10 minutes.', 'Escribe aquí las 6 cifras del correo. Valen 10 minutos.')),
       campo, conferma, m, el('p', { classe: 'piccolo' }, ancora), indietro(), piede());
-    manda().catch((e) => sbaglio(m, e));
+    let mandata = 0;
+    try { mandata = Number(sessionStorage.getItem('prova:mail')) || 0; } catch {}
+    if (Date.now() - mandata > 540_000) manda().catch((e) => sbaglio(m, e));
     campo.focus();
   }
 
   function usaTotp() {
+    ricorda('totp');
     pulisci();
     const m = messaggio();
     const campo = campoCodice('campo-prova-totp', L('Le 6 cifre dell’app', 'The 6 digits from the app', 'Las 6 cifras de la app'));
     const b = conBottone(el('button', { classe: 'azione', id: 'btn-prova-totp', type: 'button' }, L('Entra', 'Sign in', 'Entrar')), m,
       async () => entra(await chiama('/api/ingresso/prova/totp', { codice: campo.value })));
+    alleSei(campo, () => b.click());
     metti(el('h1', { testo: T.totp[0] }), passo(1, L('Apri l’app dei codici.', 'Open your code app.', 'Abre la app de códigos.')),
       passo(2, L('Scrivi qui le 6 cifre di SocialBot.', 'Type the 6 SocialBot digits here.', 'Escribe aquí las 6 cifras de SocialBot.')), campo, b, m, indietro(), piede());
     campo.focus();
   }
 
   function usaPassword() {
+    ricorda('password');
     pulisci();
     const m = messaggio();
     const campo = el('input', { type: 'password', id: 'campo-prova-password', name: 'password', autocomplete: 'current-password', maxlength: '128', classe: 'codice-campo parola', 'aria-label': L('La password', 'The password', 'La contraseña') });
@@ -194,13 +200,21 @@
       vai, m);
   }
 
-  function disegna() {
-    pulisci();
-    if (stato.modo === 'verifica') verifica(); else attiva();
+  function subito() {
+    const f = stato.fattori, modi = { passkey: f.passkey > 0 && usaPasskey, mail: f.mail && stato.posta && usaMail, totp: f.totp && usaTotp, password: f.password && usaPassword };
+    const quali = Object.keys(modi).filter((k) => modi[k] && !(k === 'passkey' && passkeyFuori));
+    let come = '';
+    try { come = localStorage.getItem('prova:come') || ''; } catch {}
+    return modi[quali.length === 1 ? quali[0] : quali.includes(come) ? come : ''];
+  }
+  function disegna(scegli) {
+    if (stato.modo !== 'verifica') { pulisci(); attiva(); return; }
+    const vai = !scegli && subito();
+    if (vai) vai(); else { pulisci(); verifica(); }
   }
 
   chiama('/api/ingresso/prova').then((s) => {
-    if (s.stato !== 'attesa') { location.href = s.vai || '/ingresso'; return; }
+    if (s.stato !== 'attesa') { arriva(s.vai || '/ingresso'); return; }
     stato = s;
     disegna();
   }).catch(() => { location.href = '/ingresso'; });

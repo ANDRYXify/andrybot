@@ -10,7 +10,7 @@ import http from 'node:http';
 import net from 'node:net';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -55,7 +55,8 @@ async function piattaforma() {
 // ── il sito finto: la beta, e una pagina che usa il codificatore vero ────
 const GETTONE = 'canale.id.' + crypto.randomBytes(24).toString('base64url'), CHIAVI = ['live_segreta_uno', 'live_segreta_due'];
 const storia = [];
-let porte = [], sfida = '';
+let porte = [], sfida = '', beta = false;
+const PANNELLO = '/?finestra=studio#studio';
 const PAGINA = '<!doctype html><meta charset="utf-8"><title>pannello</title><canvas width="640" height="360"></canvas>';
 const sito = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x'), json = (x, stato = 200) => { res.writeHead(stato, { 'content-type': 'application/json' }); res.end(JSON.stringify(x)); };
@@ -66,7 +67,11 @@ const sito = http.createServer((req, res) => {
     const b = corpo ? JSON.parse(corpo) : {};
     if (u.pathname === '/api/app/scambia') return b.codice === 'codice-buono' && crypto.createHash('sha256').update(b.verificatore).digest('base64url') === sfida ? json({ canale: 'canale', gettone: GETTONE }) : json({ codice: 'codice' }, 403);
     if (u.pathname === '/api/app/versione') return mio ? json({ versione: '' }) : json({ codice: 'gettone' }, 401);
-    if (u.pathname === '/app/entra') { if (!mio) return json({}, 401); res.writeHead(302, { location: '/#studio', 'set-cookie': 'sessione=si; HttpOnly' }); return res.end(); }
+    if (u.pathname === '/app/entra') { if (!mio) return json({}, 401); res.writeHead(302, { location: PANNELLO, 'set-cookie': 'sessione=si; HttpOnly; SameSite=Lax' }); return res.end(); }
+    // la pagina d'accesso: chi mette la password e' dentro, coi cookie, e va a casa
+    if (u.pathname === '/ingresso') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<!doctype html><meta charset="utf-8"><title>ingresso</title><button id="mail">Entra</button><a id="twitch" href="/entra">Twitch</a><script>document.getElementById("mail").onclick=async()=>{await fetch("/finto/password",{method:"POST"});location.href="/"}</script>'); }
+    if (u.pathname === '/finto/password') { res.writeHead(200, { 'content-type': 'application/json', 'set-cookie': 'sessione=si; HttpOnly; SameSite=Lax; Path=/' }); return res.end('{}'); }
+    if (u.pathname === '/api/app/autorizza') { if (!/sessione=si/.test(req.headers.cookie || '')) return json({ codice: 'sessione' }, 401); if (!beta) return json({ codice: 'iscrizione' }, 403); sfida = b.sfida; return json({ codice: 'codice-buono' }); }
     if (u.pathname === '/api/app/chiavi') return mio ? json({ destinazioni: porte.map((p, i) => ({ id: 'd' + i, nome: 'D' + i, url: `rtmp://127.0.0.1:${p}/live/${CHIAVI[i]}` })), chiuse: [] }) : json({}, 401);
     if (u.pathname === '/api/app/diretta') { if (mio) storia.push(b); return json({ ok: true }); }
     if (u.pathname.startsWith('/js/')) { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end(readFileSync(join(PUB, u.pathname))); }
@@ -84,19 +89,52 @@ let app = await apri(), codice = 1;
 try {
   await app.evaluate(({ shell }) => { globalThis.aperti = []; shell.openExternal = async (u) => { globalThis.aperti.push(u); }; });
   let f = await app.firstWindow();
-  await f.waitForSelector('button.primo');
-  assert.equal(await f.evaluate(() => typeof window.socialbotApp), 'undefined');
-  passo('senza canale chiede di collegarlo');
+  await f.waitForURL(SITO + '/ingresso', { timeout: 15_000 });
+  passo('senza canale apre la pagina d\'accesso, qui dentro');
 
-  await f.click('button.primo');
+  await f.click('#mail');
+  await f.waitForSelector('button.primo');
+  assert.match(await f.textContent('h1'), /beta/i);
+  assert.equal(await f.evaluate(() => typeof window.socialbotApp), 'undefined');
+  beta = true;
+  await f.click('button:not(.primo)');
+  await f.waitForSelector('#mail');
+  await f.click('#mail');
+  await f.waitForURL(SITO + PANNELLO, { timeout: 15_000 });
+  assert.deepEqual(await app.evaluate(() => globalThis.aperti), []);
+  passo('chi entra con mail e password è collegato senza passare dal browser; chi non è nella beta lo legge');
+
+  await f.evaluate(() => { location.href = '/auth/logout'; });
+  await f.waitForSelector('#twitch');
+  await f.click('#twitch');
   let via;
   for (let i = 0; i < 50 && !via; i++) { await dormi(100); via = (await app.evaluate(() => globalThis.aperti))[0]; }
+  assert.equal(new URL(via).searchParams.get('con'), 'twitch');
   const q = new URL(via).searchParams;
   sfida = q.get('sfida');
   assert.equal((await fetch(`http://127.0.0.1:${q.get('porta')}/?stato=storto&codice=x`)).status, 404);
   assert.equal((await fetch(`http://127.0.0.1:${q.get('porta')}/?${new URLSearchParams({ stato: q.get('stato'), codice: 'codice-buono' })}`)).status, 200);
-  await f.waitForURL(SITO + '/#studio', { timeout: 15_000 });
-  passo('il codice del browser la abbina, ed entra nel pannello');
+  await f.waitForURL(SITO + PANNELLO, { timeout: 15_000 });
+  passo('uscire cambia canale; con Twitch il codice del browser la abbina, ed entra nel pannello');
+
+  const cartella = mkdtempSync(join(tmpdir(), 'app-video-'));
+  await app.evaluate(({ app: a }, d) => a.setPath('videos', d), cartella);
+  const reg = await f.evaluate(async () => {
+    const A = window.socialbotApp, comandi = []; A.comando((x) => comandi.push(x)); window.comandi = comandi;
+    const giu = await A.registra('apri', '../fuori.exe'), su = await A.registra('apri', 'webm');
+    for (const n of [1, 2, 3]) await A.registra('pezzo', new Uint8Array(1000).fill(n));
+    return { giu, su, chiuso: await A.registra('chiudi'), dopo: await A.registra('pezzo', new Uint8Array(1)), misure: await A.misure(), tasti: await A.tasti({ mic: 'Ctrl+Shift+F9', trans: 'Ctrl+C', altro: 'F3' }) };
+  });
+  assert.equal(reg.giu.ok, false); assert.equal(reg.dopo.ok, false); assert.ok(reg.misure.libero > 0 && reg.misure.cpu >= 0, JSON.stringify(reg.misure));
+  assert.equal(statSync(join(cartella, 'SocialBot Studio', reg.su.nome)).size, 3000);
+  assert.deepEqual(readdirSync(join(cartella, 'SocialBot Studio')), [reg.su.nome]);
+  passo('la registrazione scrive solo nella sua cartella, col nome che decide l\'app');
+  assert.deepEqual(await app.evaluate(({ globalShortcut }) => [globalShortcut.isRegistered('Control+Shift+F9'), globalShortcut.isRegistered('Control+C'), globalShortcut.isRegistered('F3')]), [!reg.tasti.includes('mic'), false, false]);
+  await app.evaluate(({ Menu }) => { const v = Menu.getApplicationMenu().items.flatMap((x) => x.submenu?.items || []); v.find((x) => x.accelerator === 'CmdOrCtrl+,').click(); });
+  await dormi(200);
+  assert.deepEqual(await f.evaluate(() => window.comandi), ['impostazioni']);
+  rmSync(cartella, { recursive: true, force: true });
+  passo('i tasti globali sono solo quelli permessi, e il menu comanda la pagina');
 
   const pagina = () => f.evaluate(async () => {
     const A = window.socialbotApp, D = await import('/js/diretta-codifica.js');
@@ -150,7 +188,7 @@ try {
 
   await f.evaluate(() => { const a = document.createElement('a'); a.href = 'https://example.com/'; document.body.append(a); a.click(); });
   await dormi(500);
-  assert.equal(f.url(), SITO + '/#studio');
+  assert.equal(f.url(), SITO + PANNELLO);
   assert.ok((await app.evaluate(() => globalThis.aperti)).includes('https://example.com/'));
   passo('un altro sito si apre nel browser, non qui dentro');
 
@@ -158,7 +196,7 @@ try {
   app = await apri();
   f = await app.firstWindow();
   const sa = await app.evaluate(({ safeStorage }) => safeStorage.isEncryptionAvailable());
-  if (sa) { await f.waitForURL(SITO + '/#studio', { timeout: 15_000 }); passo('riaperta, il canale è ancora collegato'); } else { await f.waitForSelector('button.primo'); passo('senza un posto cifrato dal sistema non tiene il gettone'); }
+  if (sa) { await f.waitForURL(SITO + PANNELLO, { timeout: 15_000 }); passo('riaperta, il canale è ancora collegato'); } else { await f.waitForURL(SITO + '/ingresso', { timeout: 15_000 }); passo('senza un posto cifrato dal sistema non tiene il gettone'); }
   codice = 0;
   console.log('\nL\'app si apre, si abbina e va in onda. ✓');
 } catch (e) { console.error('\n  ✗', e); } finally {
