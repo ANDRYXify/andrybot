@@ -344,12 +344,20 @@ for (const [larg, alt, nome] of [[390, 844, 'telefono'], [1280, 900, 'computer']
     `${nome}: uscendo, la finestra elenca le carte e i campi cambiati`, JSON.stringify(finestra));
   await p.click('.mdl-chiedi [data-mdl="resta"]');
   await p.waitForFunction(() => !document.querySelector('.mdl-chiedi.dentro'), null, { timeout: 5000 });
-  await p.waitForFunction(() => { const r = document.activeElement?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }, null, { timeout: 4000 }).catch(() => null);
-  await p.waitForTimeout(300);
+  // Si legge ad arrivo avvenuto: il fuoco sul campo cambiato (non piu' sul tasto
+  // della finestra), in vista e fermo da qualche fotogramma. Se non ci arriva, scade.
+  await p.waitForFunction(() => {
+    const el = document.activeElement, r = el?.getBoundingClientRect();
+    const testa = document.querySelector('.barra-top')?.getBoundingClientRect().bottom || 0;
+    const arrivato = !!el?.classList.contains('da-salvare') && r.top >= testa - 1 && r.bottom <= innerHeight;
+    window.__fermoDa = arrivato && window.__fermoA === r.top ? window.__fermoDa + 1 : 0;
+    window.__fermoA = r?.top;
+    return window.__fermoDa >= 5;
+  }, null, { timeout: 5000 }).catch(() => null);
   const resto = await p.evaluate(() => {
     const el = document.activeElement, r = el?.getBoundingClientRect();
     const testa = document.querySelector('.barra-top')?.getBoundingClientRect().bottom || 0;
-    return { scheda: schedaAttiva, segnato: !!el?.classList.contains('da-salvare'), inVista: !!r && r.top >= testa - 1 && r.bottom <= innerHeight, campo: el?.id || el?.tagName };
+    return { scheda: schedaAttiva, segnato: !!el?.classList.contains('da-salvare'), inVista: !!r && r.top >= testa - 1 && r.bottom <= innerHeight, campo: el?.id || el?.tagName, alto: r && Math.round(r.top) };
   });
   dice(resto.scheda === 'personalita' && resto.segnato && resto.inVista,
     `${nome}: «Resta qui» porta al primo campo cambiato: in vista sotto la testata, segnato, col fuoco`, JSON.stringify(resto));
