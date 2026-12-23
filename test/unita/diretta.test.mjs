@@ -57,9 +57,25 @@ test('chi manda piu\' di quanto ha dichiarato viene fermato', () => {
   const t = creaTramite({ risorse: r, ora: () => adesso, ogniMs: 0 });
   const { turno } = t.avvia('mario', { destinazioni: DEST, ...CONF, kbps: 1000 });
   const grosso = scriviPacchi([{ tipo: 'video', chiave: true, us: 0, dati: new Uint8Array(400_000) }]);
-  for (let i = 0; i < 12; i++) { adesso += 1_000; t.pacchi('mario', i, grosso, turno); }
+  for (let i = 0; i < 20; i++) { adesso += 1_000; t.pacchi('mario', i, grosso, turno); }
   assert.equal(t.attiva('mario'), false);
   assert.equal(t.stato('mario').ultimaFine.motivo, 'troppo');
+});
+
+test('dopo un buco della linea il recupero dell\'arretrato non e\' un abuso: la diretta resta in onda', () => {
+  for (const buco of [4, 6, 8, 12]) {
+    let adesso = 1_000_000;
+    const t = creaTramite({ risorse: finto().r, ora: () => adesso, ogniMs: 0 });
+    const { turno } = t.avvia('mario', { destinazioni: DEST, ...CONF, kbps: 1000 });
+    let coda = [], n = 0;
+    for (let i = 0; i < 300; i++) {
+      adesso += 200;
+      coda.push({ tipo: 'video', chiave: i % 10 === 0, us: i * 200_000, dati: new Uint8Array(25_000) });
+      if (i >= 150 && i < 150 + buco * 5) continue;
+      t.pacchi('mario', n++, scriviPacchi(coda), turno); coda = [];
+    }
+    assert.equal(t.attiva('mario'), true, `rete ferma ${buco} s: ${t.stato('mario').ultimaFine?.motivo}`);
+  }
 });
 
 function finto() {

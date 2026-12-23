@@ -351,6 +351,25 @@ Quello che il modello qui sopra non diceva, deciso prima del codice.
   passo di 200 ms della spedizione e la rete, c'era già). La barra della salute
   mostra quanto margine è pieno adesso e le riserve con la loro causa.
 
+## Una piattaforma lenta è un problema suo
+
+«Funziona, ma si blocca la live ogni tre per due» (dicembre 2026). Due difetti,
+riprodotti prima di correggerli.
+
+- **Le destinazioni erano in fila.** Il `tee` di ffmpeg scrive a una
+  destinazione dopo l'altra: se la seconda smette di leggere, appena il tubo è
+  pieno si ferma tutto. Misurato con due ricevitori e 6 Mbps: congelata una,
+  l'altra andava a zero dopo cinque secondi e ripartiva solo con lei. Ora ognuna
+  ha la sua coda e il suo filo (`use_fifo`). A coda piena si scarta solo per lei.
+  Se cade si ricollega da sola ogni due secondi, da un fotogramma chiave; dopo
+  mezzo minuto senza risposta è caduta (`stati[].riprova` dice il mentre).
+- **Il recupero passava per abuso.** Il tetto dei byte guardava gli ultimi dieci
+  secondi: dopo sei secondi di linea ferma l'arretrato arrivava insieme, la media
+  superava il tetto e il server chiudeva la diretta (`troppo`). Ora il tetto conta
+  anche il tempo in cui non arrivava niente.
+
+Con una destinazione sola il primo difetto non c'entra.
+
 ## Partire senza sorprese, e le destinazioni in un gesto
 
 Chiesto così: «ancora non si riesce a streammare, e aggiungere piattaforme

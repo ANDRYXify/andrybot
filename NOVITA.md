@@ -52,6 +52,12 @@ comandi diversi da quelli della riga italiana.
 - I riquadri con i consigli e l'invito alla recensione si fanno vedere al massimo una volta al giorno, anche se non rispondi.
   en: The boxes with tips and the review invitation show up at most once a day, even if you do not answer.
   es: Los recuadros con consejos y la invitación a dejar una reseña aparecen como mucho una vez al día, aunque no respondas.
+- Studio: se trasmetti su più piattaforme e una si blocca, le altre vanno avanti senza accorgersene. Quella si ricollega da sola, e lo Studio te lo dice.
+  en: Studio: if you stream to several platforms and one stalls, the others carry on as if nothing happened. That one reconnects by itself, and the Studio tells you.
+  es: Estudio: si transmites a varias plataformas y una se atasca, las demás siguen como si nada. Esa se vuelve a conectar sola, y el Estudio te lo dice.
+- Dopo un intoppo della tua connessione la diretta dallo Studio riprende: prima, se durava più di cinque secondi, poteva chiudersi del tutto.
+  en: After a hiccup in your connection, the Studio stream picks up again: before, if it lasted more than five seconds, it could close altogether.
+  es: Tras un tropiezo de tu conexión, el directo desde el Estudio continúa: antes, si duraba más de cinco segundos, podía cerrarse del todo.
 
 ## 2026-12-22
 

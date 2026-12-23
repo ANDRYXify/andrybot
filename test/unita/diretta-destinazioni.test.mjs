@@ -135,9 +135,44 @@ test('da capo a fondo: una destinazione cade e lo stato lo dice, l\'altra riceve
   // piattaforme qualche secondo dopo: la caduta si vede quando ffmpeg ci prova
   for (const fine = Date.now() + 8_000; Date.now() < fine && t.stato('mario').stati[1].ok;) await new Promise((ok) => setTimeout(ok, 100));
   const st = t.stato('mario');
-  assert.deepEqual(st.stati, [{ id: 'buona', nome: 'Buona', ok: true, motivo: '' }, { id: 'morta', nome: 'Morta', ok: false, motivo: 'irraggiungibile' }]);
+  assert.deepEqual(st.stati, [{ id: 'buona', nome: 'Buona', ok: true, riprova: false, motivo: '' }, { id: 'morta', nome: 'Morta', ok: false, riprova: true, motivo: 'irraggiungibile' }]);
   assert.equal(st.live, true, 'le altre continuano');
   t.ferma('mario');
   await new Promise((ok) => ricevitore.on('exit', ok));
   assert.ok(statSync(uscita).size > 20_000, 'la buona ha ricevuto la diretta');
+});
+
+// Ogni fotogramma porta un riempitivo (NAL 12), cosi' i tubi della rete locale
+// si riempiono in un paio di secondi e non in mezzo minuto.
+const gonfio = (p) => {
+  const n = 90_000, testa = Buffer.alloc(5);
+  testa.writeUInt32BE(n + 1); testa[4] = 12;
+  return p.tipo === 'video' ? { ...p, dati: Buffer.concat([p.dati, testa, Buffer.alloc(n, 0xff)]) } : p;
+};
+test('da capo a fondo: una piattaforma che si pianta non ferma l\'altra', { skip: !FFMPEG && 'serve ffmpeg (SB_FFMPEG)', timeout: 60_000 }, async () => {
+  const m = materiale({ secondi: 9, gop: 60 });
+  const dir = mkdtempSync(join(tmpdir(), 'pianta-'));
+  const porte = [await portaLibera(), await portaLibera()], file = porte.map((_, i) => join(dir, `${i}.ts`));
+  const ric = porte.map((p, i) => ricevi(['-hide_banner', '-loglevel', 'error', '-listen', '1', '-f', 'flv', '-i', `rtmp://127.0.0.1:${p}/live/x`, '-c', 'copy', '-flush_packets', '1', '-f', 'mpegts', '-y', file[i]]));
+  await new Promise((ok) => setTimeout(ok, 800));
+  const t = tramite({ risorse: risorseCalme(), ffmpeg: FFMPEG, ogniMs: 50, sondaVod: async () => false });
+  const e = t.avvia('mario', { destinazioni: porte.map((p, i) => ({ id: `d${i}`, nome: `D${i}`, url: `rtmp://127.0.0.1:${p}/live/x` })), ...m.config, kbps: 12_000, margineMs: 1000 });
+  assert.equal(e.ok, true, JSON.stringify(e));
+  const tutti = [...m.video, ...m.audio].sort((a, b) => a.us - b.us).map(gonfio);
+  const peso = (i) => (existsSync(file[i]) ? statSync(file[i]).size : 0);
+  const inizio = Date.now(), pesi = [];
+  let n = 0, piantata = false;
+  for (let i = 0; i < tutti.length;) {
+    const fino = tutti[i].us + 100_000, lotto = [];
+    while (i < tutti.length && tutti[i].us < fino) lotto.push(tutti[i++]);
+    await new Promise((ok) => setTimeout(ok, Math.max(0, inizio + lotto[0].us / 1000 - Date.now())));
+    if (!piantata && peso(1) > 0) { ric[1].kill('SIGSTOP'); piantata = true; }
+    t.pacchi('mario', n++, scriviPacchi(lotto), e.turno);
+    pesi.push([Date.now() - inizio, peso(0)]);
+  }
+  assert.ok(piantata, 'la seconda riceveva, prima di piantarsi');
+  const aSette = pesi.find(([ms]) => ms >= 7_000)[1], allaFine = pesi.at(-1)[1];
+  t.ferma('mario');
+  for (const r of ric) r.kill('SIGKILL');
+  assert.ok(allaFine - aSette > 2_000_000, `la sana riceve ancora alla fine: ${allaFine - aSette} byte negli ultimi due secondi`);
 });

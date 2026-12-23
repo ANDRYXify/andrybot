@@ -26058,6 +26058,7 @@ async function avviaLive({ ripresa: riprendo = false } = {}) {
     }
     if (!partite.length) { try { STUDIO.audio && STUDIO.audio.ac.close(); } catch (e) {  } STUDIO.audio = null; studioTracceChiudi(false); if (STUDIO.tel?.aperta) renderStudioTel(); return; }
     STUDIO.live = true;
+    STUDIO.cadute = STUDIO.riprovo = null;
     _nonSpostare = true;
     const giaDa = partite.filter((p) => p.ripresa).map((p) => Number(STUDIO.dir?.sessioni?.[p.f]?.da)).filter((x) => x > 0);
     STUDIO.startedAt = giaDa.length ? Math.min(...giaDa) : Date.now();
@@ -26088,14 +26089,24 @@ async function studioControllaStato() {
     studioSaluteMisura(f, st);
     if (st.inRiserva?.video || st.inRiserva?.audio) giu = true;
     const stati = st.stati || st.destinazioni.map((nome) => ({ nome, ok: true }));
-    for (const x of stati.filter((y) => !y.ok)) {
+    for (const x of stati) {
+      const k = `${f}:${x.id || x.nome}`, prima = STUDIO.riprovo?.has(k);
+      if (!!x.riprova === !!prima) continue;
+      if (x.riprova) (STUDIO.riprovo ||= new Set()).add(k); else STUDIO.riprovo.delete(k);
+      if (!x.riprova && !x.ok) continue;
+      const msg = x.riprova
+        ? L(`${x.nome} non risponde: la ricollego da sola. Le altre continuano.`, `${x.nome} is not responding: it reconnects by itself. The others carry on.`, `${x.nome} no responde: se vuelve a conectar sola. Los demás siguen.`)
+        : L(`${x.nome} è tornata: riceve di nuovo la diretta.`, `${x.nome} is back: it is receiving the stream again.`, `${x.nome} ha vuelto: recibe de nuevo el directo.`);
+      studioLog(msg); toast(msg);
+    }
+    for (const x of stati.filter((y) => !y.ok && !y.riprova)) {
       const k = `${f}:${x.id || x.nome}`;
       if (STUDIO.cadute?.has(k)) continue;
       (STUDIO.cadute ||= new Set()).add(k);
       const msg = L(`${x.nome} non riceve la diretta: ${(DEST_CADUTA[x.motivo] || DEST_CADUTA.altro)()}. Le altre continuano.`, `${x.nome} is not receiving the stream: ${(DEST_CADUTA[x.motivo] || DEST_CADUTA.altro)()}. The others carry on.`, `${x.nome} no recibe el directo: ${(DEST_CADUTA[x.motivo] || DEST_CADUTA.altro)()}. Los demás siguen.`);
       studioLog(msg); toast(msg, 'errore');
     }
-    righe.push(`${stati.map((x) => `${x.ok ? '✓' : '✗'} ${x.nome}`).join(', ')}${Object.keys(STUDIO.dirette).length > 1 ? ` (${studioFormatoNome(f)})` : ''} · ${(st.kbpsVeri / 1000).toFixed(1)} Mbps`);
+    righe.push(`${stati.map((x) => `${x.ok ? '✓' : x.riprova ? '…' : '✗'} ${x.nome}`).join(', ')}${Object.keys(STUDIO.dirette).length > 1 ? ` (${studioFormatoNome(f)})` : ''} · ${(st.kbpsVeri / 1000).toFixed(1)} Mbps`);
   }
   if (!STUDIO.live) return;
   if (STUDIO.tel) { studioTelRete(ultimo); renderStudioTel(); }

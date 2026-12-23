@@ -89,6 +89,15 @@ const sondaDiSerie = (risorse, ffmpeg) => () => new Promise((ok) => {
 // e' AAC, si converte se e' Opus. Mai un codificatore video. Con la traccia
 // del VOD, ogni destinazione sceglie i suoi flussi: Twitch tutti, le altre il
 // video e il live.
+//
+// Ogni destinazione ha la sua coda e il suo filo (`use_fifo`): senza, il tee le
+// serve in fila, e una piattaforma che rallenta ferma anche le altre. A coda
+// piena si scarta solo per lei; se cade si ricollega da sola, da un fotogramma
+// chiave, e solo dopo mezzo minuto di tentativi e' caduta davvero.
+export const RIPROVE = 15;
+// Si sta riprovando finche' l'ultimo no e' piu' fresco di due tentativi.
+export const RIPROVA_MS = 5_000;
+const CODA_USCITA = `queue_size=2400:drop_pkts_on_overflow=1:attempt_recovery=1:recover_any_error=1:recovery_wait_time=2:max_recovery_attempts=${RIPROVE}:restart_with_keyframe=1`;
 export function argomenti(destinazioni, audioCodec, vod = false) {
   const scelta = (d) => (vod ? `:select=\\'${VOD_DESTINAZIONI.includes(d.id) ? 'v,a' : 'v,a:0'}\\'` : '');
   const tee = destinazioni.map((d) => `[f=flv:onfail=ignore:flvflags=no_duration_filesize${scelta(d)}]${d.url}`).join('|');
@@ -98,7 +107,7 @@ export function argomenti(destinazioni, audioCodec, vod = false) {
     '-map', '0:v:0', '-map', '0:a:0', ...(vod ? ['-map', '0:a:1'] : []),
     '-c:v', 'copy',
     ...(audioCodec === 'aac' ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '160k', '-ar', '48000']),
-    '-f', 'tee', tee,
+    '-f', 'tee', '-use_fifo', '1', '-fifo_options', CODA_USCITA, tee,
   ];
 }
 
@@ -109,6 +118,12 @@ export function argomenti(destinazioni, audioCodec, vod = false) {
 export function cadutaIn(riga) {
   const m = /Slave muxer #(\d+) failed: (.*?)(?:, continuing with \d+\/\d+ slaves)?\.?\s*$/.exec(String(riga || ''));
   return m ? { i: Number(m[1]), motivo: motivoCaduta(m[2]) } : null;
+}
+// Una che non risponde e a cui si sta riprovando: «Error opening <indirizzo>: …».
+export function inciampoIn(riga, destinazioni) {
+  const m = /\[fifo @ [^\]]+\] Error opening (\S+): (.*)$/.exec(String(riga || ''));
+  const i = m ? destinazioni.findIndex((d) => d.url === m[1]) : -1;
+  return i < 0 ? null : { i, motivo: motivoCaduta(m[2]) };
 }
 // Il motivo in parole: la piattaforma non risponde, ha chiuso (di solito la
 // chiave), la connessione sicura non va, il nome non esiste, ffmpeg non sa
@@ -445,7 +460,7 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
       coda: { video: [], audio: [] }, codaByte: 0, base: { video: 0, audio: 0 }, minimi: { video: [], audio: [] }, ultimaCura: null,
       inRiserva: { video: false, audio: false }, serveChiave: true, riserva: null, giroV: 0, giroA: 0, episodio: null,
       conti: { n: 0, ms: 0, ultima: null, cause: Object.fromEntries(CAUSE.map((c) => [c, { n: 0, ms: 0 }])) },
-      blocco: creaScrittore(), byte: 0, finestra: [], ultimoN: -1, assenzaMax: assenzaMaxMs, finita: false, errore: '', cadute: new Map(),
+      blocco: creaScrittore(), byte: 0, finestra: [], debito: 0, debitoA: ora(), ultimoN: -1, assenzaMax: assenzaMaxMs, finita: false, errore: '', cadute: new Map(), inciampi: new Map(),
     };
     sessioni.set(ch, s);
     finite.delete(ch);
@@ -457,7 +472,8 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
       const righe = (riga + d).split('\n');
       riga = righe.pop().slice(-2000);
       for (const r of righe) {
-        const c = cadutaIn(r);
+        const c = cadutaIn(r), inc = inciampoIn(r, dest);
+        if (inc) s.inciampi.set(inc.i, { motivo: inc.motivo, quando: ora() });
         if (c && dest[c.i] && !s.cadute.has(c.i)) { s.cadute.set(c.i, { motivo: c.motivo, quando: ora() }); log?.warn?.(`diretta #${ch}: ${dest[c.i].nome || dest[c.i].id} caduta (${c.motivo})`); }
       }
     });
@@ -505,8 +521,12 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
     s.byte += buf.length;
     s.finestra.push([adesso, buf.length]);
     while (s.finestra.length && adesso - s.finestra[0][0] > FINESTRA_BYTE_MS) s.finestra.shift();
-    const inFinestra = s.finestra.reduce((t, [, b]) => t + b, 0);
-    if (adesso - s.inizio > FINESTRA_BYTE_MS && inFinestra * 8 / FINESTRA_BYTE_MS > (s.kbps * 1.5 + 256)) { fine(s, 'troppo'); return { ok: false, motivo: 'troppo' }; }
+    // Il tetto conta anche il tempo in cui non arrivava niente: dopo un buco
+    // della linea il dispositivo recupera l'arretrato, e non e' un abuso.
+    const alMs = (s.kbps * 1.5 + 256) / 8;
+    s.debito = Math.max(0, s.debito - (adesso - s.debitoA) * alMs) + buf.length;
+    s.debitoA = adesso;
+    if (adesso - s.inizio > FINESTRA_BYTE_MS && s.debito > FINESTRA_BYTE_MS * alMs) { fine(s, 'troppo'); return { ok: false, motivo: 'troppo' }; }
     for (const p of lista) {
       // Il pacco del VOD e' il gemello dell'audio appena messo in coda (il
       // dispositivo li manda a coppie, stesso tempo): esce con lui, o non esce.
@@ -559,7 +579,10 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
     return {
       live: true, da: s.inizio, byte: s.byte, kbpsVeri: Math.round(inFinestra * 8 / FINESTRA_BYTE_MS), kbpsDichiarati: s.kbps,
       destinazioni: s.destinazioni.map((d) => d.nome || d.id), ids: s.destinazioni.map((d) => d.id), riserva: !!s.riserva, inRiserva: { ...s.inRiserva }, errore: s.errore, vod: !!s.vod,
-      stati: s.destinazioni.map((d, i) => ({ id: d.id, nome: d.nome || d.id, ok: !s.cadute.has(i), motivo: s.cadute.get(i)?.motivo || '' })),
+      stati: s.destinazioni.map((d, i) => {
+        const giu = s.cadute.get(i), inc = s.inciampi.get(i), riprova = !giu && !!inc && adesso - inc.quando < RIPROVA_MS;
+        return { id: d.id, nome: d.nome || d.id, ok: !giu && !riprova, riprova, motivo: giu?.motivo || (riprova ? inc.motivo : '') };
+      }),
       margine: s.margine, scorta: Math.round(Math.min(scorta, s.margine + 1000)),
       riserve: {
         n: s.conti.n, ms: Math.round(s.conti.ms + inCorso),
