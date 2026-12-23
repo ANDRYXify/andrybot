@@ -31,7 +31,7 @@ import { direttaDest, MAX_DESTINAZIONI, studioScene, studioDispositivi } from '.
 import { creaSalotto } from '../features/studio-dispositivi.js';
 import { montaDispositivi } from './rotte-dispositivi.js';
 import { linkPage, visitePagina, TEMPLATE_LINKPAGE, LIMITI_LINKPAGE, FONT_LINKPAGE, ICONE_LINKPAGE, TIPI_BLOCCO, TIPI_PAGINA_NEGOZIO, contiDonazioni, contiSatispay, registroDonazioni, registroColpi, pewBit, pewZaino, segnoInstagram, paginaDona, paginaNegozio, paginaPannello, cartePagina, accessi, recensioni as recensioniDb, campagneDb, sito } from '../db.js';
-import { puoRecensire, validaRecensione, statoDopo, invitoAperto, rimandaFino, vetrinaDi, TESTO_MAX } from '../features/recensioni.js';
+import { puoRecensire, validaRecensione, statoDopo, invitoAperto, rimandaFino, vetrinaDi, votoBasso, percheAperto, percheDopo, validaPerche, TESTO_MAX } from '../features/recensioni.js';
 import { funzioniCanale, concessioneDi } from '../features/accesso.js';
 import { canaleHa } from '../features/accesso.js';
 import * as cosaManca from '../features/cosa-manca.js';
@@ -3845,7 +3845,8 @@ ${abbonamenti.prezziPerAssistenti()}
       dirette: contaDirette(user.login), lavoroDiscord: dcGiri.ultimi(user.login, 1).length > 0,
     });
     const mia = recensioniDb.di(user.login);
-    return { ...giudizio, mia, invito: invitoAperto({ puo: giudizio.puo, mia, invito: suo?.settings?.recensioneInvito || {} }) };
+    return { ...giudizio, mia, invito: invitoAperto({ puo: giudizio.puo, mia, invito: suo?.settings?.recensioneInvito || {} }),
+      motivo: percheAperto({ puo: giudizio.puo, mia, chiesto: suo?.settings?.recensionePerche || {} }) };
   };
   app.get('/api/recensione', requireOwner, (req, res) => {
     const st = statoRecensione(req, currentUser(req));
@@ -3879,6 +3880,21 @@ ${abbonamenti.prezziPerAssistenti()}
     if (!['dopo', 'mai'].includes(azione)) return res.status(400).json({ ok: false });
     streamers.setSettings(login, { ...(suo.settings || {}), recensioneInvito: azione === 'mai' ? { mai: true } : { rimandaFino: rimandaFino() } });
     res.json({ ok: true });
+  }));
+  // Perche' un voto basso (features/recensioni.js). `azione` segna che si e'
+  // chiesto o che non si vuole piu'; senza, e' la risposta, e vuota la toglie.
+  app.post('/api/recensione/perche', requireOwner, wrap(async (req, res) => {
+    const login = currentUser(req).login, suo = streamers.get(login), azione = req.body?.azione;
+    if (!suo) return res.status(404).json({ errore: 'non la trovo' });
+    if (azione !== undefined) {
+      if (!['visto', 'mai'].includes(azione)) return res.status(400).json({ errore: 'azione non valida' });
+      streamers.setSettings(login, { ...(suo.settings || {}), recensionePerche: percheDopo(suo.settings?.recensionePerche, azione) });
+      return res.json({ ok: true });
+    }
+    const motivo = validaPerche(req.body || {});
+    if (motivo && !votoBasso(recensioniDb.di(login))) return res.status(409).json({ errore: 'Il motivo si chiede solo per un voto sotto le tre stelle.' });
+    recensioniDb.spiega(login, motivo);
+    res.json({ ok: true, mia: recensioniDb.di(login) });
   }));
   app.get('/api/admin/recensioni', requireAdmin, (req, res) => {
     res.set('Cache-Control', 'private, no-store');
@@ -4848,7 +4864,7 @@ ${abbonamenti.prezziPerAssistenti()}
       avvisiSpenti: isOwner(req) ? streamers.get(user.login)?.settings?.avvisiSpenti === true : undefined,
       // il riquadro che si presenta da solo, uno al giorno: gli altri stanno nella campanella
       avvisoOggi: isOwner(req) && Date.now() - (Number(streamers.get(user.login)?.settings?.avvisoVisto) || 0) < 20 * 3600_000,
-      recensione: { invito: statoRecensione(req, user).invito },
+      recensione: (({ invito, motivo, mia }) => ({ invito, motivo, stelle: mia?.stelle || 0 }))(statoRecensione(req, user)),
     });
   }));
 

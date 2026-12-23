@@ -38,9 +38,10 @@ export function puoRecensire({ streamer, proprietario, admin, dirette = 0, lavor
 
 // Il testo come si pubblica: niente caratteri di controllo, spazi normali, al
 // massimo TESTO_MAX caratteri, e niente link.
-export function pulisciTesto(v) {
-  const testo = String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '')
+const senzaControlli = (v) => String(v ?? '').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '')
     .split('\n').map((riga) => riga.replace(/[ \t]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+export function pulisciTesto(v) {
+  const testo = senzaControlli(v);
   if (testo.length > TESTO_MAX) return { ok: false, errore: 'lungo', testo: '' };
   if (linkDi(testo).length) return { ok: false, errore: 'link', testo: '' };
   return { ok: true, errore: '', testo };
@@ -77,6 +78,36 @@ export function invitoAperto({ puo, mia, invito = {}, ora = Date.now() }) {
 
 export function rimandaFino(ora = Date.now()) {
   return ora + RIMANDA_GIORNI * GIORNO;
+}
+
+// IL PERCHE' DI UN VOTO BASSO. Chi ha dato meno di tre stelle senza scrivere
+// niente si sente chiedere cosa non va: non mentre vota, ma dal giorno dopo, e
+// ogni volta piu' di rado. Dopo tre volte senza risposta si smette. La risposta
+// e' privata: non tocca il voto, ne' quello che si pubblica.
+export const STELLE_BASSE = 3;
+export const PERCHE_GIORNI = [1, 14, 45];
+export const PERCHE_COSE = ['guasto', 'difficile', 'manca', 'chat', 'lento', 'prezzo', 'altro'];
+export const PERCHE_MAX = 1000;
+
+export const votoBasso = (mia) => !!mia && mia.stelle < STELLE_BASSE;
+
+export function percheAperto({ puo, mia, chiesto = {}, ora = Date.now() }) {
+  if (!puo || !votoBasso(mia) || mia.testo || mia.motivo || chiesto.mai) return false;
+  const volte = chiesto.volte || 0;
+  if (volte >= PERCHE_GIORNI.length) return false;
+  return ora >= Math.max(mia.aggiornata || 0, chiesto.ultima || 0) + PERCHE_GIORNI[volte] * GIORNO;
+}
+
+export function percheDopo(chiesto = {}, azione, ora = Date.now()) {
+  if (azione === 'mai') return { ...chiesto, mai: true };
+  return { ...chiesto, volte: (chiesto.volte || 0) + 1, ultima: ora };
+}
+
+// null vuol dire che non c'e' niente da tenere: cosi' si toglie anche.
+export function validaPerche(corpo = {}, ora = Date.now()) {
+  const cose = PERCHE_COSE.filter((c) => Array.isArray(corpo.cose) && corpo.cose.includes(c));
+  const note = senzaControlli(corpo.note).slice(0, PERCHE_MAX);
+  return cose.length || note ? { cose, note, quando: ora } : null;
 }
 
 const NOME_PIATTAFORMA = { twitch: 'Twitch', kick: 'Kick', youtube: 'YouTube', discord: 'Discord' };

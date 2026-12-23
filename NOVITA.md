@@ -70,6 +70,9 @@ comandi diversi da quelli della riga italiana.
 - La campanella in alto ha lo stesso disegno degli altri tasti.
   en: The bell at the top now matches the other buttons.
   es: La campanita de arriba tiene el mismo dibujo que los demás botones.
+- Una recensione da una o due stelle senza parole ora ha un seguito: ogni tanto chiediamo cosa non va. Puoi ignorarlo, e la risposta la leggiamo solo noi.
+  en: A one or two star review with no words now has a follow-up: now and then we ask what is wrong. You can ignore it, and only we read the answer.
+  es: Una reseña de una o dos estrellas sin palabras ahora tiene continuación: de vez en cuando preguntamos qué falla. Puedes ignorarlo, y la respuesta solo la leemos nosotros.
 
 ## 2026-12-22
 

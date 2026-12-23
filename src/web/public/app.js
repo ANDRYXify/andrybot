@@ -639,6 +639,7 @@ function grazieRecensione(mia) {
 }
 
 function invitoRecensione() {
+  if (!DEMO && stato?.recensione?.motivo) { clearTimeout(_recensioneOrologio); _recensioneOrologio = setTimeout(mostraPercheRecensione, RECENSIONE_DOPO_MS); }
   if (DEMO || !stato?.recensione?.invito) return;
   clearTimeout(_recensioneOrologio);
   _recensioneOrologio = setTimeout(mostraInvitoRecensione, RECENSIONE_DOPO_MS);
@@ -691,6 +692,59 @@ function mostraInvitoRecensione() {
   }));
 }
 
+const PERCHE_COSE = () => ({
+  guasto: L('qualcosa non funziona', 'something doesn’t work', 'algo no funciona'),
+  difficile: L('è complicato da usare', 'it’s hard to use', 'es difícil de usar'),
+  manca: L('manca una cosa che mi serve', 'something I need is missing', 'falta algo que necesito'),
+  chat: L('non mi piace come parla in chat', 'I don’t like how it talks in chat', 'no me gusta cómo habla en el chat'),
+  lento: L('è lento', 'it’s slow', 'es lento'),
+  prezzo: L('il prezzo', 'the price', 'el precio'),
+  altro: L('altro', 'something else', 'otra cosa'),
+});
+
+function formPercheHtml(p, m) {
+  return `<fieldset class="perche-cose"><legend class="solo-lettori">${L('Cosa non va', 'What is wrong', 'Qué falla')}</legend>${Object.entries(PERCHE_COSE()).map(([k, t]) => `<label class="riga-check"><input type="checkbox" name="${p}-cosa" value="${k}"${m?.cose?.includes(k) ? ' checked' : ''}> ${t}</label>`).join('')}</fieldset>
+    <label class="campo" for="${p}-note">${L('Raccontaci, se ti va', 'Tell us more, if you like', 'Cuéntanos, si quieres')}</label>
+    <textarea id="${p}-note" class="campo-largo" rows="3" maxlength="1000">${esc(m?.note || '')}</textarea>
+    <p class="suggerimento">${L('Lo leggiamo solo noi. Il tuo voto resta com’è.', 'Only we read it. Your rating stays as it is.', 'Solo lo leemos nosotros. Tu voto se queda como está.')}</p>`;
+}
+
+const leggiPerche = (p) => ({ cose: [...document.querySelectorAll(`input[name="${p}-cosa"]:checked`)].map((x) => x.value), note: (document.getElementById(`${p}-note`)?.value || '').trim() });
+
+function mostraPercheRecensione() {
+  if (!stato?.recensione?.motivo) return;
+  if (occupatoPerInvito()) { _recensioneOrologio = setTimeout(mostraPercheRecensione, RECENSIONE_RIPROVA_MS); return; }
+  stato.recensione.motivo = false;
+  const segna = (azione) => api('/api/recensione/perche', { method: 'POST', body: { azione } }).catch(() => {  });
+  segna('visto');
+  const el = document.createElement('section');
+  el.className = 'rec-invito';
+  el.setAttribute('aria-labelledby', 'rec-per-tit');
+  el.innerHTML = `<h2 id="rec-per-tit">${stato.recensione.stelle === 1 ? L('Ci hai dato una stella. Cosa non va?', 'You gave us one star. What is wrong?', 'Nos diste una estrella. ¿Qué falla?') : L('Ci hai dato due stelle. Cosa non va?', 'You gave us two stars. What is wrong?', 'Nos diste dos estrellas. ¿Qué falla?')}</h2>
+    ${formPercheHtml('rec-per', null)}
+    <div class="rec-invito-azioni">
+      <button type="button" class="btn mini" data-per-manda disabled>${L('Manda', 'Send', 'Enviar')}</button>
+      <button type="button" class="btn secondario mini" data-per-no>${L('Non adesso', 'Not now', 'Ahora no')}</button>
+      <button type="button" class="btn testo mini" data-per-mai>${L('Non chiedermelo più', 'Do not ask me again', 'No me lo vuelvas a preguntar')}</button>
+    </div>`;
+  document.body.appendChild(el);
+  const via = () => { document.removeEventListener('keydown', esc_); el.classList.add('esce'); setTimeout(() => el.remove(), _duraUscita() + 20); };
+  const esc_ = (ev) => { if (ev.key === 'Escape' && el.contains(document.activeElement)) via(); };
+  document.addEventListener('keydown', esc_);
+  const manda = el.querySelector('[data-per-manda]');
+  el.addEventListener('input', () => { const d = leggiPerche('rec-per'); manda.disabled = !d.cose.length && !d.note; });
+  el.querySelector('[data-per-no]').addEventListener('click', via);
+  el.querySelector('[data-per-mai]').addEventListener('click', () => { segna('mai'); via(); });
+  manda.addEventListener('click', () => conErrore(async () => {
+    manda.disabled = true;
+    try {
+      await api('/api/recensione/perche', { method: 'POST', body: leggiPerche('rec-per') });
+      el.innerHTML = `<h2 id="rec-per-tit" role="status">${L('Grazie, ci serve per migliorare.', 'Thank you, this helps us improve.', 'Gracias, nos ayuda a mejorar.')}</h2>`;
+      setTimeout(via, 3500);
+    } finally { manda.disabled = false; }
+  }));
+}
+
 const PERCHE_RECENSIONE = {
   presto: () => L('Potrai lasciarla dopo la prima settimana con SocialBot.', 'You can leave one after your first week with SocialBot.', 'Podrás dejarla después de tu primera semana con SocialBot.'),
   uso: () => (stato?.piattaforma === 'discord'
@@ -734,8 +788,18 @@ async function caricaRecensione() {
       <p class="spazio-sopra riga-flessibile">
         ${r.puo ? `<button type="button" class="btn" id="btn-salva-recensione">${r.mia ? L('Aggiorna', 'Update', 'Actualizar') : L('Pubblica', 'Publish', 'Publicar')}</button>` : ''}
         ${r.mia ? `<button type="button" class="btn secondario" id="btn-togli-recensione">${L('Togli la recensione', 'Remove the review', 'Quitar la reseña')}</button>` : ''}
-      </p>`;
+      </p>
+      ${r.mia?.stelle < 3 ? `<details class="spazio-sopra"${r.mia.motivo ? ' open' : ''}><summary>${L('Ci dici cosa non va?', 'Will you tell us what is wrong?', '¿Nos dices qué falla?')}</summary>
+        ${formPercheHtml('rec-pac', r.mia.motivo)}
+        <p><button type="button" class="btn secondario" id="btn-perche">${r.mia.motivo ? L('Aggiorna il motivo', 'Update the reason', 'Actualizar el motivo') : L('Manda il motivo', 'Send the reason', 'Enviar el motivo')}</button></p></details>` : ''}`;
     if (r.puo) collegaVoto(box, 'rec-acc');
+    document.getElementById('btn-perche')?.addEventListener('click', () => conErrore(async () => {
+      const d = leggiPerche('rec-pac'), vuoto = !d.cose.length && !d.note;
+      if (vuoto && !r.mia.motivo) { toast(L('Scegli una voce o scrivi due righe.', 'Pick an item or write a couple of lines.', 'Elige una opción o escribe un par de líneas.'), 'errore'); return; }
+      await api('/api/recensione/perche', { method: 'POST', body: d });
+      toast(vuoto ? L('Motivo tolto.', 'Reason removed.', 'Motivo quitado.') : L('Grazie, ci serve per migliorare.', 'Thank you, this helps us improve.', 'Gracias, nos ayuda a mejorar.'));
+      caricaRecensione();
+    }));
     document.getElementById('btn-salva-recensione')?.addEventListener('click', () => conErrore(async () => {
       const d = leggiRecensione('rec-acc');
       if (!d.stelle) { toast(L('Scegli da una a cinque stelle.', 'Pick from one to five stars.', 'Elige de una a cinco estrellas.'), 'errore'); return; }
@@ -767,6 +831,7 @@ async function caricaRecensioniAdmin() {
         <div class="testo-voce">
           <span class="domanda"><span role="img" aria-label="${esc(stelleSu5(x.stelle))}">${'★'.repeat(x.stelle)}<span class="voto-vuoto">${'★'.repeat(5 - x.stelle)}</span></span> ${esc(x.display || x.login)} <span class="badge ${segno[x.stato] || ''}">${esc(nome[x.stato] || x.stato)}</span></span>
           ${x.testo ? `<span class="meta" lang="${esc(x.lingua)}">«${esc(x.testo)}»</span>` : `<span class="meta">${L('solo le stelle', 'stars only', 'solo las estrellas')}</span>`}
+          ${x.motivo ? `<p class="contatto-testo"><strong>${L('In privato:', 'In private:', 'En privado:')}</strong> ${esc([x.motivo.cose.map((c) => PERCHE_COSE()[c] || c).join(', '), x.motivo.note].filter(Boolean).join('\n'))}</p>` : ''}
           <span class="meta">@${esc(x.login)} · ${x.conNome ? L('col nome', 'with the name', 'con el nombre') : L('senza nome', 'without the name', 'sin el nombre')} · ${esc(dataIt(x.aggiornata))}</span>
         </div>
         <div class="azioni-voce">
@@ -1597,8 +1662,12 @@ function apiDemo(percorso, opzioni = {}) {
     _demoScritture.studioScene = opzioni.body?.doc || null; _demoScritture.studioVer = v + 1;
     return Promise.resolve({ ok: true, versione: v + 1 });
   }
+  if (via === '/api/recensione/perche') {
+    if (_demoScritture.recensione) _demoScritture.recensione.motivo = opzioni.body?.cose?.length || opzioni.body?.note ? opzioni.body : null;
+    return Promise.resolve({ ok: true, mia: _demoScritture.recensione || null });
+  }
   if (via === '/api/recensione') {
-    if (metodo === 'POST') _demoScritture.recensione = { ...opzioni.body, stato: opzioni.body?.testo ? 'attesa' : 'pubblicata' };
+    if (metodo === 'POST') _demoScritture.recensione = { motivo: _demoScritture.recensione?.motivo || null, ...opzioni.body, stato: opzioni.body?.testo ? 'attesa' : 'pubblicata' };
     if (metodo === 'DELETE') _demoScritture.recensione = null;
     return Promise.resolve({ ok: true, puo: true, perche: '', mia: _demoScritture.recensione || null, invito: false, max: 400 });
   }
@@ -3187,7 +3256,7 @@ function _piegaCarta(carta, aperta) {
 const CARTE_PER_BARRA = 4;
 function barraCarteHtml(id) {
   const sez = document.getElementById('scheda-' + id);
-  if (sez && sez.querySelectorAll(':scope > .carta').length < CARTE_PER_BARRA) return '';
+  if (sez && sez.querySelectorAll(':scope > .carta:not([hidden])').length < CARTE_PER_BARRA) return '';
   return `<div class="carte-ctrl">
     <button type="button" class="btn secondario mini" data-carte="apri">${L('Apri tutto', 'Expand all', 'Abrir todo')}</button>
     <button type="button" class="btn secondario mini" data-carte="chiudi">${L('Riduci tutto', 'Collapse all', 'Reducir todo')}</button>
@@ -23961,8 +24030,8 @@ function _regiaEsiti(esiti) {
   return [...new Set(righe)].join(' ');
 }
 
-function prealphaHtml(targa = '') {
-  return `<p class="spazio-sopra">${targa}<strong>${L('La diretta da SocialBot può non funzionare.', 'Streaming from SocialBot may not work.', 'El directo desde SocialBot puede no funcionar.')}</strong> ${L('È ancora in prova: può bloccarsi o cadere. Se la serata è importante, vai in diretta con OBS e lascia questa per provare.', 'It is still being tested: it can freeze or drop. If the night matters, stream with OBS and keep this for testing.', 'Todavía está en pruebas: puede congelarse o caerse. Si la noche es importante, emite con OBS y deja esto para probar.')}</p>
+function prealphaHtml() {
+  return `<p class="spazio-sopra"><strong>${L('La diretta da SocialBot può non funzionare.', 'Streaming from SocialBot may not work.', 'El directo desde SocialBot puede no funcionar.')}</strong> ${L('È ancora in prova: può bloccarsi o cadere. Se la serata è importante, vai in diretta con OBS e lascia questa per provare.', 'It is still being tested: it can freeze or drop. If the night matters, stream with OBS and keep this for testing.', 'Todavía está en pruebas: puede congelarse o caerse. Si la noche es importante, emite con OBS y deja esto para probar.')}</p>
     <details><summary>${L('Per aggiustarla teniamo un diario tecnico. Cosa c’è dentro?', 'To fix it we keep a technical log. What is in it?', 'Para arreglarla llevamos un diario técnico. ¿Qué contiene?')}</summary>
       <p>${L('Quando parte e quando finisce la diretta, la qualità scelta, quanti fotogrammi saltano, quando il segnale manca e per colpa di chi (linea, server, dispositivo), quale piattaforma si stacca e perché, il sistema, il browser e la scheda video.', 'When the stream starts and ends, the chosen quality, how many frames are skipped, when the signal goes missing and whose fault it is (line, server, device), which platform drops and why, your system, browser and graphics card.', 'Cuándo empieza y acaba el directo, la calidad elegida, cuántos fotogramas se pierden, cuándo falta la señal y por culpa de quién (línea, servidor, dispositivo), qué plataforma se cae y por qué, el sistema, el navegador y la tarjeta gráfica.')}</p>
       <p>${L('Mai video, audio, chat, titoli, chiavi di trasmissione o indirizzi di rete. Si cancella da solo dopo tre mesi, e sta nello scarico dei tuoi dati.', 'Never video, audio, chat, titles, stream keys or network addresses. It deletes itself after three months, and it is included when you download your data.', 'Nunca vídeo, audio, chat, títulos, claves de emisión ni direcciones de red. Se borra solo a los tres meses, y está en la descarga de tus datos.')}</p></details>`;
@@ -23986,11 +24055,11 @@ function pannelloStudio() {
   }
   return pannello('studio', `
     <div class="carta evidenziata" id="studio-permessi-banner" hidden></div>
-    <div class="carta" id="studio-prealpha">${prealphaHtml('<span class="badge giallo">Pre-alpha</span> ')}</div>
     <div class="carta studio-fuori" id="studio-fuori" hidden></div>
     <div class="carta studio-carta studio-largo" id="studio-carta" data-non-salva>
       <div class="studio-testa">
         <h2>${_hIco(ICO.onda)}${L('Studio Web', 'Web Studio', 'Estudio Web')}</h2>
+        <details class="studio-prealpha" id="studio-prealpha"><summary><span class="badge giallo">Pre-alpha</span> ${L('può bloccarsi', 'it can freeze', 'puede congelarse')}</summary>${prealphaHtml()}</details>
         <div class="studio-lavoro" id="studio-lavoro"></div>
         <span class="studio-salvato" id="studio-salvato" aria-live="polite"></span>
         ${STUDIO_FINESTRA ? `<button type="button" class="btn secondario mini studio-stacca" data-fin="torna" title="${esc(L('Lo Studio torna nella scheda del sito; in diretta passa senza interruzioni', 'The Studio goes back into the site tab; when live it moves with no break', 'El Estudio vuelve a la pestaña del sitio; en directo pasa sin cortes'))}">${_bIco(ICO.freccia)}${L('Rimettilo nel sito', 'Put it back in the site', 'Devolverlo al sitio')}</button>`

@@ -45,6 +45,24 @@ compare una carta in basso a destra, accanto ai tasti di ricerca e di regia:
 La stessa cosa sta nella scheda **Il tuo account**, nella carta «La tua
 recensione»: lì la scrivi, la cambi, la togli, e vedi se è pubblicata.
 
+## Il perché di un voto basso
+
+Chi ha dato una o due stelle senza scrivere niente si sente chiedere, ogni
+tanto, cosa non va: qualche voce da spuntare e due righe facoltative.
+
+- **Ogni tanto, non sempre.** Mai mentre vota: la prima volta dal giorno dopo,
+  poi dopo altri 14 giorni, poi dopo altri 45. Alla terza senza risposta si
+  smette (`PERCHE_GIORNI`). Conta le volte in cui la carta si è vista davvero.
+- **Si può ignorare.** «Non adesso», Esc o lasciarla lì vanno bene lo stesso;
+  «Non chiedermelo più» la spegne per sempre. Aspetta il suo momento come
+  l'invito, e non compare sopra un'altra cosa.
+- **È privato.** Sta nella colonna `motivo`, lo legge solo chi fa SocialBot
+  accanto alla recensione, e non entra nella vetrina né nei dati strutturati.
+- **Il voto non si tocca.** È già pubblicato quando si chiede, e la carta non
+  invita a cambiarlo: chiedere spiegazioni non è filtrare per voto.
+- Dalla scheda **Il tuo account** si scrive, si cambia o si toglie quando si
+  vuole. Se ne va con la recensione.
+
 ## Cosa si pubblica
 
 - **Le stelle da sole si pubblicano subito**: non c'è niente da controllare.

@@ -165,6 +165,7 @@ export default {
       'Nella pagina iniziale la fascia delle recensioni compare quando ce ne sono almeno 3 con testo. In testa c\'è la media di tutti i voti pubblicati, sotto scorrono le ultime 12 con testo.',
       'Messaggi che puoi incontrare: «Scegli da una a cinque stelle.», «Senza link, per favore.», «Al massimo 400 caratteri.».',
       'Quando puoi recensire e non l\'hai ancora fatto, dopo 45 secondi di pannello aperto compare anche una carta in basso a destra: «Come ti trovi con SocialBot?». È la stessa cosa in piccolo: scegli le stelle, scrivi se vuoi e premi «Pubblica». «Più tardi» la rimanda di 30 giorni, «Non chiedermelo più» la spegne. Non compare mai sopra una finestra aperta o sopra un avviso. Dopo averla spenta, la recensione la lasci sempre da qui.',
+      'Se hai dato <strong>una o due stelle</strong> senza scrivere niente, ogni tanto la stessa carta ti chiede cosa non va: la prima volta dal giorno dopo, poi sempre più di rado, tre volte in tutto. Puoi ignorarla, o spegnerla con «Non chiedermelo più». La risposta la leggiamo solo noi e il voto resta com\'è. La scrivi, la cambi o la togli anche da qui, in «Ci dici cosa non va?».',
     ] },
 
     { h3: 'Avvisi e cose da provare' },

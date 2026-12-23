@@ -65,6 +65,44 @@ test('l\'invito: a chi puo\', non ha recensito, non ha detto mai, non l\'ha rima
   assert.equal(R.invitoAperto({ puo: true, mia: null, invito: { rimandaFino: R.rimandaFino(ORA) }, ora: ORA + 31 * GIORNO }), true);
 });
 
+test('il perché di un voto basso: ogni tanto, sempre più di rado, e chi ignora viene lasciato in pace', () => {
+  const mia = { stelle: 2, testo: '', aggiornata: ORA };
+  const apre = (giorni, chiesto = {}, m = mia) => R.percheAperto({ puo: true, mia: m, chiesto, ora: ORA + giorni * GIORNO });
+  assert.equal(apre(0), false, 'mai mentre vota');
+  assert.equal(apre(1), true);
+  for (const m of [{ ...mia, stelle: 3 }, { ...mia, testo: 'si blocca' }, { ...mia, motivo: { cose: ['lento'] } }, null]) assert.equal(apre(30, {}, m), false, JSON.stringify(m));
+  assert.equal(R.percheAperto({ puo: false, mia, ora: ORA + 30 * GIORNO }), false);
+  // un pannello aperto tutti i giorni per un anno, da qualcuno che non risponde mai
+  let chiesto = {}; const volte = [];
+  for (let g = 0; g < 365; g++) if (apre(g, chiesto)) { volte.push(g); chiesto = R.percheDopo(chiesto, 'visto', ORA + g * GIORNO); }
+  assert.deepEqual(volte, [1, 15, 60]);
+  assert.equal(apre(300, R.percheDopo({ volte: 1, ultima: ORA }, 'mai')), false, '«non chiedermelo più» vale per sempre');
+  assert.deepEqual(R.validaPerche({ cose: ['lento', 'inventata'], note: ' ciao\u0007  a tutti ' }, 7), { cose: ['lento'], note: 'ciao a tutti', quando: 7 });
+  assert.equal(R.validaPerche({ cose: 'lento', note: ' ' }), null, 'vuoto vuol dire toglierlo');
+});
+
+test('il motivo resta in casa: non cambia il voto, non esce nella vetrina, se ne va con la recensione', async () => {
+  db.prepare("INSERT OR REPLACE INTO streamers (login, display, status, requested_at, approved_at) VALUES ('scontento','Scontento','approved',1,1)").run();
+  const base = { stelle: 1, testo: '', lingua: 'it', conNome: true, stato: 'pubblicata' };
+  recensioni.salva('scontento', base);
+  recensioni.spiega('scontento', { cose: ['lento'], note: 'segreto-mio', quando: 5 });
+  const dopo = recensioni.di('scontento');
+  assert.deepEqual([dopo.stelle, dopo.stato, dopo.motivo.note], [1, 'pubblicata', 'segreto-mio']);
+  assert.equal(recensioni.salva('scontento', { ...base, stelle: 2 }).motivo.note, 'segreto-mio', 'cambiare le stelle non lo perde');
+  const v = R.vetrinaDi([...recensioni.pubblicate(), voce('a', 5, 'uno'), voce('b', 4, 'due'), voce('c', 3, 'tre'), { ...voce('d', 1, 'quattro'), motivo: { cose: [], note: 'segreto-mio' } }]);
+  assert.ok(!JSON.stringify([v, datiRecensioni(v)]).includes('segreto-mio'));
+  const { esporta } = await import('../../src/features/esporta.js');
+  assert.match(JSON.stringify(esporta('scontento')), /segreto-mio/, 'chi scarica i suoi dati lo trova');
+  recensioni.togli('scontento');
+  assert.equal(recensioni.salva('scontento', base).motivo, null);
+  recensioni.togli('scontento');
+  assert.match(SERVER, /app\.post\('\/api\/recensione\/perche', requireOwner,/, 'risponde solo il proprietario del canale');
+  const carta = APP.slice(APP.indexOf('function mostraPercheRecensione'), APP.indexOf('const PERCHE_RECENSIONE'));
+  assert.match(carta, /if \(occupatoPerInvito\(\)\)/);
+  assert.match(carta, /data-per-no>[\s\S]*data-per-mai>/, 'si può ignorare, adesso o per sempre');
+  assert.doesNotMatch(carta, /premio|sconto|cambia(re)? (il )?voto|change your rating/i);
+});
+
 const voce = (login, stelle, testo, altro = {}) => ({ login, display: login.toUpperCase(), stelle, testo, lingua: 'it', conNome: true, stato: 'pubblicata', ...altro });
 
 test('la pagina iniziale: la media di tutte, la striscia solo con almeno tre testi', () => {

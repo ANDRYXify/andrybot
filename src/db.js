@@ -1462,6 +1462,7 @@ function aggiungiColonna(tabella, colonna, definizione) {
     if (!/duplicate column name/i.test(e?.message || '')) throw e;
   }
 }
+aggiungiColonna('recensioni', 'motivo', "TEXT NOT NULL DEFAULT ''");
 // La presa sul pubblico si e' aggiunta dopo il serbatoio: CREATE TABLE IF NOT
 // EXISTS non tocca una tabella che c'e' gia', e senza queste due righe un
 // database che aveva gia' visto le battute restava senza le colonne — con
@@ -3478,7 +3479,8 @@ export const dcGiri = {
 
 // Le recensioni. Qui si legge e si scrive e basta: cosa si puo' salvare e in
 // che stato lo decide features/recensioni.js.
-const _recensione = (r) => (r ? { login: r.login, stelle: r.stelle, testo: r.testo || '', lingua: r.lingua || 'it',
+const _motivo = (t) => { try { return t ? JSON.parse(t) : null; } catch { return null; } };
+const _recensione = (r) => (r ? { motivo: _motivo(r.motivo), login: r.login, stelle: r.stelle, testo: r.testo || '', lingua: r.lingua || 'it',
   conNome: !!r.con_nome, stato: r.stato, creata: r.creata || 0, aggiornata: r.aggiornata || 0, display: r.display || '' } : null);
 // Le cose del sito che non sono di nessun canale (il destinatario del
 // promemoria della licenza, le soglie gia' mandate): una riga per chiave nella
@@ -3555,6 +3557,10 @@ export const recensioni = {
   },
   togli(login) {
     return db.prepare('DELETE FROM recensioni WHERE login=?').run(String(login || '').toLowerCase()).changes > 0;
+  },
+  // Cosa non va, detto in privato da chi ha dato un voto basso.
+  spiega(login, motivo) {
+    return db.prepare('UPDATE recensioni SET motivo=? WHERE login=?').run(motivo ? JSON.stringify(motivo) : '', String(login || '').toLowerCase()).changes > 0;
   },
   modera(login, stato) {
     return db.prepare('UPDATE recensioni SET stato=? WHERE login=?').run(stato, String(login || '').toLowerCase()).changes > 0;

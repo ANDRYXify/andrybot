@@ -401,7 +401,7 @@ console.log('Tracce audio e VOD (1280×900):');
 {
   const { p, err } = await apri({ width: 1280, height: 900, telefono: false });
   await p.evaluate(async () => {
-    const n = 48000 * 2, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const n = 48000 * 60, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
     const scrivi = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
     scrivi(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); scrivi(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
     v.setUint32(24, 48000, true); v.setUint32(28, 96000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); scrivi(36, 'data'); v.setUint32(40, n * 2, true);
