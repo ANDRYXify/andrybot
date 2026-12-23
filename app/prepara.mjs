@@ -13,4 +13,5 @@ for (const f of ['risorse.js', 'features/diretta.js', 'features/diretta-mkv.js',
   cpSync(join(SRC, f), join(QUI, 'tramite', f));
 }
 for (const f of ['socialbot-mano-400.woff', 'socialbot-mano-800.woff']) cpSync(join(SRC, 'web/public/vendor/font', f), join(QUI, 'tramite', f));
+cpSync(join(SRC, 'web/public/icons/marchio.png'), join(QUI, 'tramite', 'marchio.png'));
 cpSync(join(SRC, 'web/public/icons/icon-512.png'), join(QUI, 'icona.png'));

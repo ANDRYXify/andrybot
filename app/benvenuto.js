@@ -9,7 +9,7 @@ document.documentElement.lang = lingua;
 const qui = document.getElementById('qui');
 const el = (tag, attr = {}, ...dentro) => { const e = Object.assign(document.createElement(tag), attr); e.append(...dentro); return e; };
 const tasto = (testo, cosa, dato, primo = false) => { const b = el('button', { type: 'button', textContent: testo, className: primo ? 'primo' : '' }); b.addEventListener('click', () => fai(cosa, dato)); return b; };
-const marchio = () => el('img', { className: 'marchio', src: 'icona.png', alt: 'SocialBot' });
+const marchio = () => el('img', { className: 'marchio', src: 'tramite/marchio.png', alt: 'SocialBot' });
 
 const ERRORI = {
   no: L('Hai risposto di no, e va bene. Se cambi idea, riprova da qui.', 'You said no, and that is fine. If you change your mind, try again from here.', 'Has dicho que no, y está bien. Si cambias de idea, inténtalo desde aquí.'),
