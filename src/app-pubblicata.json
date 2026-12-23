@@ -1,1 +1,1 @@
-{ "versione": "", "scarichi": {} }
+{ "versione": "0.1.0", "scarichi": { "windows": "https://github.com/ANDRYXify/andrybot/releases/download/app-v0.1.0/SocialBot-Studio-windows.exe", "macos": "https://github.com/ANDRYXify/andrybot/releases/download/app-v0.1.0/SocialBot-Studio-macos.dmg" } }

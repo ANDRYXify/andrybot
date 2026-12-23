@@ -64,9 +64,6 @@ comandi diversi da quelli della riga italiana.
 - Finita una diretta dallo Studio ti chiediamo com'è andata: un tocco, e due parole se qualcosa non andava.
   en: When a Studio stream ends we ask how it went: one tap, and a few words if something was off.
   es: Al acabar un directo desde el Estudio te preguntamos qué tal ha ido: un toque, y dos palabras si algo fallaba.
-- Aperte le iscrizioni alla beta dell'app per Windows e macOS, che manda il video dal tuo computer dritto alle piattaforme. Il modulo è nella scheda Studio; appena l'app è pronta la scarichi da lì.
-  en: Sign-ups are open for the Windows and macOS app beta, which sends video straight from your computer to the platforms. The form is in the Studio tab; you will download it there once ready.
-  es: Abiertas las inscripciones a la beta de la app para Windows y macOS, que envía el vídeo de tu ordenador directo a las plataformas. El formulario está en la pestaña Estudio; la descargarás ahí.
 - La campanella in alto ha lo stesso disegno degli altri tasti.
   en: The bell at the top now matches the other buttons.
   es: La campanita de arriba tiene el mismo dibujo que los demás botones.
@@ -76,6 +73,15 @@ comandi diversi da quelli della riga italiana.
 - «Cosa fa da solo» ora è la casa del bot, in cima alla sua scheda: una finestra per ogni permesso, accesa, socchiusa o chiusa. Vedi a colpo d'occhio cosa gli lasci fare, e ogni scelta si salva subito.
   en: “What it does on its own” is now the bot’s house, at the top of its tab: a window for each permission, lit, half-drawn or shut. You see at a glance what you let it do, and each choice saves at once.
   es: «Qué hace por su cuenta» ahora es la casa del bot, arriba en su pestaña: una ventana por permiso, encendida, entornada o cerrada. Ves de un vistazo qué le dejas hacer, y cada elección se guarda sola.
+- [importante] Lo Studio diventa un'app per Windows e macOS, in beta: il video va dal tuo computer dritto a Twitch, Kick e YouTube. Il modulo e lo scarico sono nella scheda Studio. [vai: studio]
+  en: The Studio becomes an app for Windows and macOS, in beta: video goes straight from your computer to Twitch, Kick and YouTube. The form and the download are in the Studio tab.
+  es: El Estudio se convierte en una app para Windows y macOS, en beta: el vídeo va de tu ordenador directo a Twitch, Kick y YouTube. El formulario y la descarga están en la pestaña Estudio.
+  > Lo Studio, sul tuo computer
+  > È lo stesso Studio in una finestra sua, senza passare dal nostro server: meno strada, meno cose che si bloccano. Ti iscrivi con un modulo, e dopo ogni diretta ci dici com'è andata. È una beta e può avere difetti.
+  en> The Studio, on your computer
+  en> The same Studio in its own window, without going through our server: a shorter path, fewer things that can freeze. You join with a form, and after each stream you tell us how it went. It is a beta and may have faults.
+  es> El Estudio, en tu ordenador
+  es> El mismo Estudio en su propia ventana, sin pasar por nuestro servidor: menos camino, menos cosas que se cuelgan. Te apuntas con un formulario y, tras cada directo, nos cuentas qué tal ha ido. Es una beta y puede tener fallos.
 
 ## 2026-12-22
 

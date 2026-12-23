@@ -1653,7 +1653,7 @@ function apiDemo(percorso, opzioni = {}) {
   if (via.startsWith('/api/app')) {
     if (via === '/api/app/iscrizione') _demoScritture.app = { ...opzioni.body, quando: Date.now() };
     if (via === '/api/app/esci') _demoScritture.app = null;
-    return Promise.resolve({ aperta: true, iscritto: _demoScritture.app || null, scarichi: [], dispositivi: [], daRaccontare: null });
+    return Promise.resolve({ aperta: true, iscritto: _demoScritture.app || null, scarichi: ['windows', 'macos'], dispositivi: [], daRaccontare: null });
   }
   if (via === '/api/studio-scene') {
     const v = _demoScritture.studioVer || 0;
@@ -26462,7 +26462,7 @@ function renderApp() {
   const pronti = i ? i.sistemi.filter((x) => a.scarichi.includes(x)) : [];
   const attesa = i ? i.sistemi.filter((x) => !a.scarichi.includes(x)) : [];
   box.innerHTML = `<p><span class="badge viola">Beta</span></p>
-    <h2>${_hIco(ICO.onda)}${L('SocialBot Studio per il computer', 'SocialBot Studio for your computer', 'SocialBot Studio para el ordenador')}</h2>
+    <h2 class="spazio-sopra">${_hIco(ICO.onda)}${L('SocialBot Studio per il computer', 'SocialBot Studio for your computer', 'SocialBot Studio para el ordenador')}</h2>
     ${manca ? `<div class="spazio-sopra" id="app-manca"><p><strong>${L(`Com’è andata la diretta di ${quandoDetto(manca.da)}?`, `How did the stream go (${quandoDetto(manca.da)})?`, `¿Qué tal fue el directo (${quandoDetto(manca.da)})?`)}</strong></p>${appVotiHtml()}</div>` : ''}
     ${APP_PC ? appQuiHtml() : ''}
     ${!i ? `<p>${L('Lo stesso Studio, in un’app da installare. Il video va dal tuo computer dritto a Twitch, Kick e YouTube, senza passare da noi: meno strada, meno cose che si bloccano.', 'The same Studio, as an app you install. Video goes straight from your computer to Twitch, Kick and YouTube without passing through us: shorter path, fewer things that can freeze.', 'El mismo Estudio, en una app para instalar. El vídeo va de tu ordenador directo a Twitch, Kick y YouTube, sin pasar por nosotros: menos camino, menos cosas que se congelan.')}</p>
@@ -26494,6 +26494,7 @@ function renderApp() {
   });
   box.addEventListener('change', (ev) => { if (ev.target.name === 'app-via') conErrore(async () => { await APP_PC.usaDiretto(ev.target.value === 'pc'); renderApp(); }); });
   box.addEventListener('click', (ev) => {
+    if (DEMO && ev.target.closest('a[href^="/app/scarica/"]')) { ev.preventDefault(); toast(L('Nella prova non si scarica: accedi per farlo davvero.', 'In the demo there is no download: log in to do it for real.', 'En la demo no se descarga: inicia sesión para hacerlo de verdad.')); return; }
     const t = ev.target.closest('[data-app],[data-app-togli],[data-app-voto]');
     if (!t) return;
     if (t.dataset.appVoto) return conErrore(() => appEsito(STUDIO.app.daRaccontare.id, t.dataset.appVoto));
