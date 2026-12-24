@@ -100,7 +100,7 @@ async function riprovaChiSei() {
       f.riserve > 0 && { id: 'riserva', testo: L('Con un codice di riserva', 'With a backup code', 'Con un código de reserva') },
     ].filter(Boolean);
     const titolo = L('Sei proprio tu?', 'Is it really you?', '¿Eres tú de verdad?');
-    if (!vie.length) { await chiediScelta({ titolo, testo: L('Qui non hai una prova da usare: apri socialbot.live nel browser e fallo da lì.', 'There is no check you can use here: open socialbot.live in the browser and do it there.', 'Aquí no tienes una prueba que usar: abre socialbot.live en el navegador y hazlo desde allí.'), azioni: [{ id: 'ok', testo: 'OK' }] }); return false; }
+    if (!vie.length) { await chiediScelta({ titolo, testo: L('Qui non hai una prova da usare: apri socialbot.live nel browser e fallo da lì.', 'There is no check you can use here: open socialbot.live in the browser and do it there.', 'Aquí no tienes una prueba que usar: abre socialbot.live en el navegador y hazlo desde allí.'), azioni: [{ id: 'ok', testo: L('Ho capito', 'Got it', 'Entendido') }] }); return false; }
     for (;;) {
       const via = await chiediScelta({ titolo, testo: L('Stai per cambiare come si entra nel tuo account. Conferma che sei tu: poi per un quarto d’ora non te lo chiedo più.', 'You are about to change how your account is accessed. Confirm it is you: then I will not ask again for fifteen minutes.', 'Vas a cambiar cómo se entra en tu cuenta. Confirma que eres tú: después no te lo pregunto durante un cuarto de hora.'),
         azioni: [...vie.map((v, i) => ({ ...v, tono: i ? 'secondario' : '' })), { id: 'no', testo: L('Lascia stare', 'Never mind', 'Déjalo'), tono: 'secondario' }] });
@@ -125,9 +125,13 @@ async function _riprovaCon(via, f) {
   }
   if (via === 'mail') await manda('mail/manda', { lingua: LINGUA });
   const ok = L('Conferma', 'Confirm', 'Confirmar');
-  const v = await chiediTesto(via === 'password' ? { titolo: L('La tua password', 'Your password', 'Tu contraseña'), ok, max: 128, tipo: 'password', completa: 'current-password' }
-    : { ok, max: 24, completa: via === 'riserva' ? 'off' : 'one-time-code', titolo: via === 'riserva' ? L('Un codice di riserva', 'A backup code', 'Un código de reserva') : L('Le 6 cifre', 'The 6 digits', 'Las 6 cifras'),
-      testo: via === 'mail' ? L(`Te le ho mandate a ${f.mail}.`, `I sent them to ${f.mail}.`, `Te las he mandado a ${f.mail}.`) : via === 'totp' ? L('Le trovi nell’app dei codici.', 'They are in your code app.', 'Están en la app de códigos.') : '' });
+  const cifre = L('Le 6 cifre', 'The 6 digits', 'Las 6 cifras');
+  const v = await chiediTesto({ ok, max: 24, completa: 'one-time-code', ...{
+    password: { titolo: L('La tua password', 'Your password', 'Tu contraseña'), max: 128, tipo: 'password', completa: 'current-password' },
+    mail: { titolo: cifre, testo: L(`Te le ho mandate a ${f.mail}.`, `I sent them to ${f.mail}.`, `Te las he mandado a ${f.mail}.`) },
+    totp: { titolo: cifre, testo: L('Le trovi nell’app dei codici.', 'They are in your code app.', 'Están en la app de códigos.') },
+    riserva: { titolo: L('Un codice di riserva', 'A backup code', 'Un código de reserva'), completa: 'off' },
+  }[via] });
   if (!v) return false;
   await manda(via === 'mail' ? 'mail/verifica' : via, via === 'password' ? { password: v } : { codice: v });
   return true;

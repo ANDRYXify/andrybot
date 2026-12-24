@@ -17,7 +17,7 @@ import { autoprova } from './_studio.mjs';
 const DIFETTI = [
   ['/app.js', "if (await riprovaChiSei()) return apiServer(percorso, opzioni);", "if (await riprovaChiSei()) return dati;", 'dopo la prova non rifà il salvataggio', /una volta sola/],
   ['/app.js', "      f.totp && { id: 'totp',", "      { id: 'totp',", 'offre una prova che la persona non ha', /solo le prove che ha/],
-  ['/app.js', "ok, max: 128, tipo: 'password',", "ok, max: 128,", 'la password si legge', /coperta/],
+  ['/app.js', "max: 128, tipo: 'password', completa", "max: 128, completa", 'la password si legge', /coperta/],
   ['/app.js', "      if (!via || via === 'no') return false;", "      if (!via || via === 'no') return true;", 'lasciar stare va avanti lo stesso', /Lascia stare/],
   ['/app.js', "            : L('Non torna. Riprova o scegli un’altra strada.'", "            : L('', '', '') || ((x) => x)('Ok'", 'sbagliando non dice niente', /sbagliata/],
 ];
