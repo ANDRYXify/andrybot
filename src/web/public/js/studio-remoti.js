@@ -9,7 +9,7 @@ export function qualitaSegnale({ rtt = 0, perdita = 0, fps = 0 } = {}) {
   return 'buona';
 }
 
-export function creaRegiaRemota({ trasporto, chiediIce, suCambio = () => {}, suMessaggio = () => {}, creaVideo = () => document.createElement('video'), Pc = globalThis.RTCPeerConnection }) {
+export function creaRegiaRemota({ trasporto, chiediIce, tunnel = null, soloSicuri = () => false, suCambio = () => {}, suMessaggio = () => {}, creaVideo = () => document.createElement('video'), Pc = globalThis.RTCPeerConnection }) {
   const remoti = new Map();
   let ice = null, iceQuando = 0;
 
@@ -17,7 +17,7 @@ export function creaRegiaRemota({ trasporto, chiediIce, suCambio = () => {}, suM
   const voce = (id) => {
     let v = remoti.get(id);
     if (!v) {
-      v = { id, nome: '', comanda: false, collegato: false, stato: 'scollegato', pc: null, sessione: '', dc: null, video: null, stream: null, coda: [], stats: {}, info: {}, ultimi: null };
+      v = { id, nome: '', comanda: false, collegato: false, stato: 'scollegato', pc: null, sessione: '', dc: null, video: null, stream: null, coda: [], stats: {}, info: {}, ultimi: null, fiducia: '', via: '', passkey: '', fila: Promise.resolve() };
       remoti.set(id, v);
     }
     return v;
@@ -64,6 +64,33 @@ export function creaRegiaRemota({ trasporto, chiediIce, suCambio = () => {}, suM
     return pc;
   }
 
+  async function tratta(v, tipo, dati) {
+    try {
+      if (tipo === 'offerta') {
+        const sdp = String(dati.sdp || ''), s = String(dati.s || '');
+        const g = tunnel ? await tunnel.guarda(v.id, { s, sdp, t: dati.t }) : { esito: 'senza' };
+        v.fiducia = g.esito; v.via = g.via || ''; v.passkey = g.passkey || '';
+        if (g.esito === 'no' || (g.esito !== 'si' && soloSicuri())) { chiudiPc(v); v.sessione = ''; v.stato = 'fermato'; trasporto.manda(v.id, 'risposta', { s, no: g.esito }); cambia(v); return; }
+        if (!v.pc || v.sessione !== dati.s) { chiudiPc(v); v.sessione = s; v.pc = await nuovoPc(v); v.stato = 'collego'; cambia(v); }
+        const pc = v.pc;
+        await pc.setRemoteDescription({ type: 'offer', sdp });
+        const r = await pc.createAnswer();
+        if (v.pc !== pc) return;
+        await pc.setLocalDescription(r);
+        const mia = pc.localDescription.sdp;
+        trasporto.manda(v.id, 'risposta', { s: v.sessione, sdp: mia, ...(g.chiave ? { t: await tunnel.segna(v.id, g.chiave, { s: v.sessione, offerta: sdp, sdp: mia }) } : {}) });
+        const coda = v.coda; v.coda = [];
+        for (const c of coda) { try { await pc.addIceCandidate(c); } catch (e) { void e; } }
+      } else if (tipo === 'ice') {
+        if (dati.s !== v.sessione || !dati.c) return;
+        if (!v.pc || !v.pc.remoteDescription) v.coda.push(dati.c);
+        else await v.pc.addIceCandidate(dati.c);
+      } else if (tipo === 'fine') {
+        if (dati.s === v.sessione) { chiudiPc(v); v.stato = 'attesa'; cambia(v); }
+      }
+    } catch (e) { void e; }
+  }
+
   return {
     remoti,
 
@@ -81,25 +108,16 @@ export function creaRegiaRemota({ trasporto, chiediIce, suCambio = () => {}, suM
     async segnale({ da, tipo, dati } = {}) {
       if (!da || !dati) return;
       const v = voce(String(da));
-      try {
-        if (tipo === 'offerta') {
-          if (!v.pc || v.sessione !== dati.s) { chiudiPc(v); v.sessione = String(dati.s || ''); v.pc = await nuovoPc(v); v.stato = 'collego'; cambia(v); }
-          const pc = v.pc;
-          await pc.setRemoteDescription({ type: 'offer', sdp: String(dati.sdp || '') });
-          const r = await pc.createAnswer();
-          if (v.pc !== pc) return;
-          await pc.setLocalDescription(r);
-          trasporto.manda(v.id, 'risposta', { s: v.sessione, sdp: pc.localDescription.sdp });
-          const coda = v.coda; v.coda = [];
-          for (const c of coda) { try { await pc.addIceCandidate(c); } catch (e) { void e; } }
-        } else if (tipo === 'ice') {
-          if (dati.s !== v.sessione || !dati.c) return;
-          if (!v.pc || !v.pc.remoteDescription) v.coda.push(dati.c);
-          else await v.pc.addIceCandidate(dati.c);
-        } else if (tipo === 'fine') {
-          if (dati.s === v.sessione) { chiudiPc(v); v.stato = 'attesa'; cambia(v); }
-        }
-      } catch (e) { void e; }
+      v.fila = v.fila.then(() => tratta(v, tipo, dati));
+      await v.fila;
+    },
+
+    ricomincia(quali = () => true) {
+      for (const v of remoti.values()) {
+        if (!v.collegato || !quali(v)) continue;
+        trasporto.manda(v.id, 'fine', { s: v.sessione });
+        chiudiPc(v); v.sessione = ''; v.stato = 'attesa'; cambia(v);
+      }
     },
 
     manda(id, m) {

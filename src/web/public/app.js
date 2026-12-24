@@ -24523,7 +24523,7 @@ const STUDIO = {
   qual: '720p30',
   dev: { cams: [], mics: [], camId: '', micId: '', facing: '', lente: { user: '', environment: '' } },
   cam: { zoom: 1, specchio: false, hw: null, facing: '', id: '', luce: null, luceV: 0, torcia: false, zoomInVolo: false, zoomDopo: false },
-  rem: { M: null, regia: null, flusso: null, id: '', elenco: [], presenza: null, invito: null, invitoT: 0, prot: null, zoom: {}, stato: 'spento', giro: 0, turn: false, liveDetto: null, visti: new Set(), tick: 0, renderT: 0 },
+  rem: { M: null, regia: null, flusso: null, id: '', elenco: [], presenza: null, invito: null, invitoT: 0, prot: null, zoom: {}, stato: 'spento', giro: 0, turn: false, T: null, tunnel: null, conferma: null, liveDetto: null, visti: new Set(), tick: 0, renderT: 0 },
   ov: { list: [], sel: '', key: '', base: '' },
   emote: {},
   chatFeed: [],
@@ -25300,13 +25300,16 @@ async function studioRemotiPrepara() {
 async function studioRemotiAvvia() {
   const R = STUDIO.rem;
   if (R.flusso) return;
-  if (!R.M) R.M = await import('/js/studio-remoti.js');
+  if (!R.M) [R.M, R.T] = await Promise.all([import('/js/studio-remoti.js'), import('/js/tunnel.js')]);
   if (R.flusso) return;
+  if (!R.tunnel) R.tunnel = R.T.tunnelRegia({ deposito: R.T.creaDeposito(), canale: stato.user.login });
   if (!R.id) R.id = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => (b % 36).toString(36)).join('');
   if (!R.regia) {
     R.regia = R.M.creaRegiaRemota({
       trasporto: { manda: (a, tipo, dati) => fetch('/api/studio/regia/segnale', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: R.id, a, tipo, dati }) }).catch(() => {}) },
       chiediIce: () => fetch('/api/studio/regia/ice', { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.json()),
+      tunnel: R.tunnel,
+      soloSicuri: () => !!STUDIO.doc?.scelte.soloSicuri,
       suCambio: studioRemotoCambiato,
       suMessaggio: studioRemotoMessaggio,
       creaVideo: () => { const el = document.createElement('video'); el.muted = true; el.playsInline = true; el.autoplay = true; el.addEventListener('resize', studioRidisegna); return el; },
@@ -25369,6 +25372,7 @@ function studioRemotoPresenza(d) {
 
 function studioRemotoCambiato(v) {
   const R = STUDIO.rem;
+  if (v?.fiducia === 'si' && R.conferma?.id === v.id) R.conferma = null;
   if (v && !v.tolto) {
     const audio = !!v.stream?.getAudioTracks().length;
     if (audio !== !!v._audio) { v._audio = audio; if (STUDIO.audio) collegaAudioRemoti(); renderStudioMixer(); }
@@ -25473,18 +25477,48 @@ function studioRemotoAggiungi(id) {
   studioAddFonte('remota', { nome: studioRemotoNome(id), dispositivo: id });
 }
 
+async function studioRemotiInvito(i) {
+  const R = STUDIO.rem, k = R.T.segretoNuovo();
+  await R.tunnel.aspetta(k);
+  R.invito = { ...i, url: `${i.url}#k=${k}` }; R.conferma = null;
+}
 async function studioRemotiInvita() {
   const R = STUDIO.rem;
   if (DEMO) { toast(L('In demo i dispositivi non si collegano: accedi per farlo davvero.', 'In demo devices do not connect: log in to do it for real.', 'En demo los dispositivos no se conectan: inicia sesión para hacerlo de verdad.')); return; }
   try {
-    R.invito = await apiServer('/api/studio/dispositivi/invito', { method: 'POST' });
+    if (R.stato !== 'regia' && !R.flusso) { R.stato = 'spento'; await studioRemotiAvvia(); }
+    await studioRemotiInvito(await apiServer('/api/studio/dispositivi/invito', { method: 'POST' }));
     clearInterval(R.invitoT);
     R.invitoT = setInterval(() => { if (!R.invito || Date.now() > R.invito.scade) { R.invito = null; clearInterval(R.invitoT); renderStudioRemoti(); if (STUDIO.tel?.foglio === 'dispositivi') renderStudioTelFoglio(); return; } studioRemotiScadenza(); }, 1000);
-    if (R.stato !== 'regia' && !R.flusso) { R.stato = 'spento'; studioRemotiAvvia(); }
     renderStudioRemoti();
     if (STUDIO.tel?.foglio === 'dispositivi') renderStudioTelFoglio();
   } catch (e) { toast(e.message, 'errore'); }
 }
+
+async function studioRemotoConferma(id) {
+  const R = STUDIO.rem;
+  if (R.conferma?.id === id) { R.conferma = null; studioRemotiDisegna(); return; }
+  const k = R.T.segretoNuovo();
+  await R.tunnel.aspetta(k, id);
+  R.conferma = { id, url: `${location.origin}/cam#k=${k}&d=${encodeURIComponent(id)}` };
+  studioRemotiDisegna();
+}
+async function studioRemotoPasskey(id) {
+  const R = STUDIO.rem, v = R.regia?.remoti.get(id); if (!v?.passkey) return;
+  let p = null;
+  try { p = await R.T.dallaPasskey({ ids: [v.passkey] }); } catch (e) { if (e?.name !== 'NotAllowedError') throw e; return; }
+  if (!p?.segreto) { toast(L('Questa passkey non sa creare la chiave del collegamento: usa il QR.', 'This passkey cannot create the connection key: use the QR.', 'Esta passkey no sabe crear la clave de la conexión: usa el QR.'), 'errore'); return; }
+  await R.tunnel.impara(p.id, p.segreto);
+  R.regia.ricomincia((x) => x.passkey === p.id);
+}
+function studioRemotiDisegna() { renderStudioRemoti(); if (STUDIO.tel?.foglio === 'dispositivi') renderStudioTelFoglio(); }
+function studioSoloSicuri(si) {
+  if (!STUDIO.doc) return;
+  STUDIO.doc.scelte.soloSicuri = si; studioSporco();
+  STUDIO.rem.regia?.ricomincia((v) => (si ? v.fiducia !== 'si' : v.stato === 'fermato'));
+  studioRemotiDisegna();
+}
+const studioPasskeyQui = () => !!window.PublicKeyCredential && !(APP_PC && _dispositivo.apple);
 
 async function studioRemotiVerificaInvito() {
   const R = STUDIO.rem, i = R.invito; if (!i) return;
@@ -25521,6 +25555,7 @@ function studioRemotoStato(x) {
     collego: ['sr-attesa', L('si collega…', 'connecting…', 'conectando…')],
     attesa: ['sr-attesa', L('in attesa del video', 'waiting for video', 'esperando el vídeo')],
     perso: ['sr-male', L('segnale perso', 'signal lost', 'señal perdida')],
+    fermato: ['sr-male', L('da confermare', 'to be confirmed', 'por confirmar')],
     scollegato: ['sr-fuori', L('non collegato', 'not connected', 'no conectado')],
   }[st] || ['sr-fuori', st];
 }
@@ -25539,6 +25574,27 @@ function htmlInvitoRemoti(piccolo) {
   </div>`;
 }
 
+function htmlFiducia(x, piccolo) {
+  const R = STUDIO.rem, v = x.v;
+  if (!v?.collegato || !v.fiducia) return '';
+  if (v.fiducia === 'si') return `<p class="sr-fiducia si">${_bIco(ICO.lucchetto)}${L('Confermato: la chiave ce l’avete solo voi due', 'Confirmed: only the two of you hold the key', 'Confirmado: la clave la tenéis solo vosotros dos')}</p>`;
+  const no = v.fiducia === 'no', cl = piccolo ? 'tel-chip' : 'btn secondario mini';
+  const dice = no
+    ? L('Non ha più la sua chiave, quindi l’ho fermato. Se è proprio il tuo telefono, confermalo di nuovo.', 'It no longer has its key, so I stopped it. If it really is your phone, confirm it again.', 'Ya no tiene su clave, así que lo he parado. Si de verdad es tu teléfono, confírmalo otra vez.')
+    : L('Cifrato, ma non confermato: è entrato senza inquadrare il QR.', 'Encrypted, but not confirmed: it came in without scanning the QR.', 'Cifrado, pero sin confirmar: entró sin escanear el QR.');
+  const pk = v.passkey && studioPasskeyQui() ? `<button type="button" class="${cl}" data-rem-passkey="${esc(x.id)}">${L('Conferma con la passkey', 'Confirm with the passkey', 'Confirma con la passkey')}</button>` : '';
+  const c = R.conferma?.id === x.id;
+  return `<div class="sr-fiducia${no ? ' no' : ''}"><p>${dice}</p>
+    <div class="sr-azioni">${pk}<button type="button" class="${cl}" data-rem-conferma="${esc(x.id)}" aria-expanded="${c}">${c ? L('Chiudi il QR', 'Close the QR', 'Cierra el QR') : L('Conferma col QR', 'Confirm with the QR', 'Confirma con el QR')}</button></div>
+    ${c ? `<div class="studio-remoti-qr" role="img" aria-label="${esc(L('QR per confermare questo telefono', 'QR to confirm this phone', 'QR para confirmar este teléfono'))}">${studioRemotiQr(R.conferma.url)}</div><p class="suggerimento">${L('Inquadralo con questo telefono: si ricollega da solo, già confermato.', 'Scan it with this phone: it reconnects by itself, already confirmed.', 'Escanéalo con este teléfono: se reconecta solo, ya confirmado.')}</p>` : ''}</div>`;
+}
+function htmlSoloSicuri(piccolo) {
+  const si = !!STUDIO.doc?.scelte.soloSicuri, testo = L('Solo dispositivi confermati', 'Confirmed devices only', 'Solo dispositivos confirmados');
+  const nota = L('Chi inquadra il QR è già confermato. Chi scrive il codice resta fermo finché non lo confermi tu.', 'Whoever scans the QR is already confirmed. Whoever types the code waits until you confirm them.', 'Quien escanea el QR ya está confirmado. Quien escribe el código espera hasta que lo confirmes.');
+  if (piccolo) return `<div class="tel-gruppo"><button type="button" class="tel-chip${si ? ' attivo' : ''}" data-rem-sicuri="1" aria-pressed="${si}">${testo}</button></div><p class="tel-nota">${nota}</p>`;
+  return `<label class="riga-check"><input type="checkbox" data-rem-sicuri="1"${si ? ' checked' : ''}> ${testo}</label><p class="suggerimento">${nota}</p>`;
+}
+
 function htmlVoceRemoto(x, piccolo) {
   const R = STUDIO.rem, v = x.v, [cl, testo] = studioRemotoStato(x), st = v?.stats || {}, info = v?.info || {};
   const prot = R.prot?.id === x.id, on = v?.stato === 'collegato';
@@ -25547,10 +25603,11 @@ function htmlVoceRemoto(x, piccolo) {
   const batt = info.batteria ? `<span class="sr-q">${L('batteria', 'battery', 'batería')} ${Math.round((info.batteria.livello || 0) * 100)}%${info.batteria.carica ? ' · ' + L('in carica', 'charging', 'cargando') : ''}</span>` : '';
   const qual = info.qual === '1080p30' ? '1080p30' : '720p30';
   const muto = info.muto ? `<span class="sr-q male">${L('microfono spento', 'mic off', 'micro apagado')}</span>` : '';
-  if (piccolo) return `<li class="studio-remoto"><div class="sr-testa"><span class="sr-stato ${cl}">${esc(testo)}</span><strong>${esc(x.nome)}</strong>${q}</div>
+  if (piccolo) return `<li class="studio-remoto"><div class="sr-testa"><span class="sr-stato ${cl}">${esc(testo)}</span><strong>${esc(x.nome)}</strong>${q}</div>${htmlFiducia(x, true)}
     <div class="tel-gruppo">${on ? `<button type="button" class="tel-chip${prot ? ' attivo' : ''}" ${prot ? 'data-rem-rilascia' : 'data-rem-prot'}="${esc(x.id)}">${prot ? L('Protagonista ✓', 'Main shot ✓', 'Protagonista ✓') : L('Fallo protagonista', 'Make it the main shot', 'Hazlo protagonista')}</button><button type="button" class="tel-chip" data-rem-aggiungi="${esc(x.id)}">${L('In questa scena', 'In this scene', 'En esta escena')}</button>` : ''}</div></li>`;
   return `<li class="studio-remoto">
     <div class="sr-testa"><span class="sr-stato ${cl}">${esc(testo)}</span><strong>${esc(x.nome)}</strong>${q}${batt}${muto}${prot ? `<span class="badge viola">${L('protagonista', 'main shot', 'protagonista')}</span>` : ''}</div>
+    ${htmlFiducia(x, false)}
     <div class="sr-azioni">
       ${on ? `<button type="button" class="btn mini" ${prot ? 'data-rem-rilascia' : 'data-rem-prot'}="${esc(x.id)}">${prot ? L('Torna alla scena di prima', 'Back to the previous scene', 'Vuelve a la escena anterior') : L('Fallo protagonista', 'Make it the main shot', 'Hazlo protagonista')}</button>
       <button type="button" class="btn secondario mini" data-rem-aggiungi="${esc(x.id)}">${L('Aggiungi a questa scena', 'Add to this scene', 'Añadir a esta escena')}</button>
@@ -25572,6 +25629,7 @@ function renderStudioRemoti() {
   el.innerHTML = `${st ? `<p class="suggerimento">${esc(st)}${['altrove', 'telefono'].includes(R.stato) ? ` <button type="button" class="btn secondario mini" data-rem-qui="1">${L('Fai la regia da qui', 'Run the control room from here', 'Lleva el control desde aquí')}</button>` : ''}</p>` : ''}
     ${htmlInvitoRemoti(false)}
     ${voci.length ? `<ul class="studio-lista studio-remoti-lista">${voci.map((x) => htmlVoceRemoto(x, false)).join('')}</ul>` : `<p class="suggerimento">${L('Nessun dispositivo ancora. Un telefono collegato diventa un’inquadratura in più, o il protagonista quando cambi stanza o esci: la regia resta qui.', 'No devices yet. A connected phone becomes an extra shot, or the main shot when you change room or go out: the control room stays here.', 'Ningún dispositivo todavía. Un teléfono conectado se convierte en un plano más, o en el protagonista cuando cambias de habitación o sales: el control se queda aquí.')}</p>`}
+    ${htmlSoloSicuri(false)}
     ${R.turn ? '' : `<p class="suggerimento">${L('Il video va dritto dal dispositivo al computer. Se le due reti non si parlano (capita con alcune reti mobili), collega il telefono alla stessa Wi-Fi del computer.', 'The video goes straight from the device to the computer. If the two networks cannot reach each other (it happens with some mobile networks), connect the phone to the computer’s Wi-Fi.', 'El vídeo va directo del dispositivo al ordenador. Si las dos redes no se hablan (pasa con algunas redes móviles), conecta el teléfono a la misma Wi-Fi del ordenador.')}</p>`}`;
   studioRemotiScadenza();
 }
@@ -28090,7 +28148,8 @@ function renderStudioTelFoglio() {
     el.innerHTML = `<div class="tel-foglio-testa"><h3>${L('Dispositivi', 'Devices', 'Dispositivos')}</h3>${chiudi}</div>
       <p class="tel-nota">${L('Un altro telefono collegato diventa un’inquadratura in più, o il protagonista: la regia resta qui.', 'Another connected phone becomes an extra shot, or the main shot: the control room stays here.', 'Otro teléfono conectado se convierte en un plano más, o en el protagonista: el control se queda aquí.')}</p>
       ${htmlInvitoRemoti(true)}
-      ${voci.length ? `<ul class="tel-check studio-remoti-lista">${voci.map((x) => htmlVoceRemoto(x, true)).join('')}</ul>` : ''}`;
+      ${voci.length ? `<ul class="tel-check studio-remoti-lista">${voci.map((x) => htmlVoceRemoto(x, true)).join('')}</ul>` : ''}
+      ${htmlSoloSicuri(true)}`;
     studioRemotiScadenza();
     return;
   }
@@ -28606,6 +28665,9 @@ async function onStudioClick(ev) {
   const tch = t.closest('[data-tel-chat]'); if (tch) { STUDIO.doc.scelte.telefono.chat = tch.dataset.telChat; studioSporco(); renderStudioTel(); return; }
   const tca = t.closest('[data-tel-cat]'); if (tca) { const T = studioTelStato(), i = document.getElementById('tel-titolo'); if (i) T.titolo = i.value; T.categoria = T.categoria === tca.dataset.telCat ? '' : tca.dataset.telCat; renderStudioTelFoglio(); return; }
   const len = t.closest('[data-tel-lente]'); if (len) return conErrore(() => studioScegliLente(len.dataset.telLente));
+  const rcf = t.closest('[data-rem-conferma]'); if (rcf) return conErrore(() => studioRemotoConferma(rcf.dataset.remConferma));
+  const rpk = t.closest('[data-rem-passkey]'); if (rpk) return conErrore(() => studioRemotoPasskey(rpk.dataset.remPasskey));
+  const rsi = t.closest('button[data-rem-sicuri]'); if (rsi) return studioSoloSicuri(rsi.getAttribute('aria-pressed') !== 'true');
   if (t.closest('[data-rem-invita]')) return conErrore(() => studioRemotiInvita());
   const rp = t.closest('[data-rem-prot]'); if (rp) return studioRemotoProtagonista(rp.dataset.remProt);
   const rr = t.closest('[data-rem-rilascia]'); if (rr) return studioRemotoRilascia(rr.dataset.remRilascia);
@@ -28626,6 +28688,7 @@ async function onStudioClick(ev) {
     const id = rt.dataset.remTogli;
     if (!await chiediSe({ titolo: L('Tolgo questo dispositivo?', 'Remove this device?', '¿Quito este dispositivo?'), testo: L('Si scollega subito e la sua chiave smette di valere: per tornare gli servirà un codice nuovo (al tuo telefono, entrato col tuo account, no).', 'It disconnects right away and its key stops working: it will need a new code to come back (your own phone, logged in with your account, will not).', 'Se desconecta enseguida y su clave deja de valer: para volver necesitará un código nuevo (tu teléfono, con tu cuenta, no).'), si: L('Toglilo', 'Remove it', 'Quítalo'), pericolo: true })) return;
     await apiServer('/api/studio/dispositivi/' + encodeURIComponent(id) + '/togli', { method: 'POST' });
+    await STUDIO.rem.tunnel?.scorda(id);
     if (STUDIO.rem.prot?.id === id) studioRemotoRilascia(id);
     STUDIO.rem.regia?.togli(id);
     studioRemotiElenco();
@@ -28873,6 +28936,7 @@ function onStudioInput(ev) {
   if (t.id === 'studio-qual-sel') { studioApplicaQualita(t.value); studioControllaSupporto(); return; }
   if (t.dataset.camZoom !== undefined) { studioCamZoom(Number(t.value), false); return; }
   if (t.id === 'studio-scena-audio') { const sc = studioSceneAttiva(); if (sc) { if (t.value === 'muta') sc.muta = true; else { sc.muta = false; sc.audio = STUDIO.M.AUDIO_SCENA.includes(t.value) ? t.value : 'computer'; } applicaMix(); studioSporco(); renderStudioMixer(); if (STUDIO.tel?.aperta) renderStudioTel(); } return; }
+  if (t.dataset.remSicuri !== undefined) return studioSoloSicuri(t.checked);
   if (t.dataset.remComanda !== undefined) { const id = t.dataset.remComanda; conErrore(async () => { await apiServer('/api/studio/dispositivi/' + encodeURIComponent(id), { method: 'POST', body: { comanda: t.checked } }); studioRemotiElenco(); }); return; }
   if (t.dataset.camLuce !== undefined) { studioCamLuce(t.value); return; }
   if (t.dataset.telMic !== undefined) { conErrore(() => studioCambiaMic(t.value)); return; }

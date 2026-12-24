@@ -1,6 +1,7 @@
 // © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
 // Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 import { creaCameraRemota, QUALITA_REMOTA } from '/js/studio-camera-remota.js';
+import { byte, creaDeposito, dallaPasskey, lettere, segretoBuono, tunnelTelefono } from '/js/tunnel.js';
 import { prossimoZoom, nomeCamera, orientamentoStorto } from '/js/studio-modello.js';
 
 const LINGUA = (() => { const q = new URLSearchParams(location.search).get('lang') || navigator.language || 'it'; const l = String(q).slice(0, 2).toLowerCase(); return ['it', 'en', 'es'].includes(l) ? l : 'en'; })();
@@ -20,6 +21,10 @@ const ico = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k] || ''}<
 
 const pezzi = location.pathname.split('/').filter(Boolean);
 const TOKEN = pezzi[0] === 'cam' && pezzi[1] ? decodeURIComponent(pezzi[1]) : '';
+const FIRMA = new URLSearchParams(location.hash.slice(1));
+const SEGRETO = segretoBuono(FIRMA.get('k')) ? FIRMA.get('k') : '';
+const PER = SEGRETO && !TOKEN ? String(FIRMA.get('d') || '') : '';
+const DEPOSITO = creaDeposito();
 const IO = new URLSearchParams(location.search).has('io');
 const MEMO = 'sb-cam';
 const TIENI_MS = 1500;
@@ -29,6 +34,7 @@ const S = {
   stream: null, facing: '', camId: '', muto: false, zoom: 1, hw: null, torcia: false, torciaAccesa: false, qual: '720p30',
   tally: { onda: false, anteprima: false, live: false, formato: 'o', protagonista: '' }, scene: [], inOnda: '',
   chat: [], chatAperta: false, zoomRegia: 1, flusso: null, camera: null, foglio: '', wake: null, cams: [],
+  tunnel: null, nuovo: null, sicuro: false,
   batteria: null, riprendi: null, avvisoT: 0, tieni: 0, storto: '', fermo: false, giro: '', pronto: false, segnali: false,
 };
 
@@ -86,7 +92,14 @@ async function prepara() {
   $('nome').value = m.canali[m.ultimo]?.nome || nomeDiSerie();
   const dopo = window.SB_VERSIONE?.tornata();
   if (dopo?.cam && m.canali[dopo.canale]) { S.riprendi = { canale: dopo.canale, ...m.canali[dopo.canale] }; entra(); return; }
+  if (PER) {
+    history.replaceState(null, '', '/cam');
+    const canale = Object.keys(m.canali).find((c) => m.canali[c].id === PER);
+    if (canale) { S.nuovo = { segreto: SEGRETO, via: 'qr' }; S.riprendi = { canale, ...m.canali[canale] }; entra(); return; }
+    dici(L('Questo QR conferma un altro telefono: aprilo da quello.', 'This QR confirms another phone: open it from that one.', 'Este QR confirma otro teléfono: ábrelo desde ese.'), true);
+  }
   if (TOKEN) {
+    if (SEGRETO) S.nuovo = { segreto: SEGRETO, via: 'qr' };
     try { const i = await api('/api/cam/invito/' + encodeURIComponent(TOKEN)); const c = $('canale'); if (c) c.textContent = i.canale; }
     catch (e) { dici(L('Questo invito è scaduto o è già stato usato: scrivi il codice che vedi sul computer, o chiedi un invito nuovo.', 'This invite has expired or was already used: type the code you see on the computer, or ask for a new invite.', 'Esta invitación ha caducado o ya se ha usado: escribe el código que ves en el ordenador, o pide una invitación nueva.'), true); mostraCodice(); }
     return;
@@ -97,7 +110,16 @@ async function prepara() {
       const io = await api('/api/cam/io');
       const mio = m.canali[io.canale];
       if (mio) { S.riprendi = { canale: io.canale, ...mio }; $('nome').value = mio.nome || $('nome').value; }
-    } catch (e) { dici(e.stato === 401 || e.stato === 403 || e.stato === 404 ? L('Per collegare il tuo telefono senza codice devi essere entrato col tuo account: entra, o usa il codice che vedi sul computer.', 'To connect your phone without a code you must be logged in with your account: log in, or use the code you see on the computer.', 'Para conectar tu teléfono sin código tienes que haber entrado con tu cuenta: entra, o usa el código que ves en el ordenador.') : e.message, true); }
+      $('riprendi').hidden = true;
+      $('collega').hidden = $('campo-nome').hidden = false;
+    } catch (e) { dici(e.stato === 401 || e.stato === 403 || e.stato === 404 ? L('Per collegare il tuo telefono senza codice devi essere entrato col tuo account: entra, o usa il codice che vedi sul computer.', 'To connect your phone without a code you must be logged in with your account: log in, or use the code you see on the computer.', 'Para conectar tu teléfono sin código tienes que haber entrado con tu cuenta: entra, o usa el código que ves en el ordenador.') : e.message, true);
+      if (e.stato === 401 && window.PublicKeyCredential) {
+        const r = $('riprendi');
+        r.hidden = false; r.className = 'cam-riprendi';
+        r.innerHTML = `<button type="button" class="azione" id="b-passkey">${L('Entra con la passkey', 'Log in with your passkey', 'Entra con tu passkey')}</button>`;
+        $('collega').hidden = $('campo-nome').hidden = true;
+      }
+    }
     return;
   }
   const ultimo = m.ultimo && m.canali[m.ultimo];
@@ -130,16 +152,39 @@ async function entra() {
     ricorda(d);
     if (TOKEN) history.replaceState(null, '', '/cam');
     dici('');
-    avvia(d);
+    await avvia(d);
   } catch (e) {
     if (S.riprendi && (e.stato === 401 || e.stato === 404)) { dimentica(S.riprendi.canale); dici(L('Questo dispositivo era stato scollegato: serve un codice nuovo.', 'This device had been disconnected: a new code is needed.', 'Este dispositivo se había desconectado: hace falta un código nuevo.'), true); mostraCodice(); }
     else dici(e.message, true);
   } finally { $('collega').disabled = false; }
 }
 
-function avvia(d) {
+async function conLaPasskey() {
+  const u = await api('/api/passkey/login/inizio', {});
+  const p = await dallaPasskey({ sfida: byte(u.challenge), opzioni: { rpId: u.rpId } });
+  const r = p.risposta;
+  await api('/api/passkey/login/fine', { id: p.id, authenticatorData: lettere(r.authenticatorData), clientDataJSON: lettere(r.clientDataJSON), signature: lettere(r.signature) });
+  if (p.segreto) S.nuovo = { segreto: p.segreto, via: 'passkey', passkey: p.id };
+  await prepara();
+  if (!$('collega').hidden) await entra();
+}
+
+async function confermaPasskey() {
+  const p = await dallaPasskey({ ids: (await api('/api/passkey')).map((x) => x.id) });
+  if (!p?.segreto) { avviso(NIENTE_PRF(), 8000, true); return; }
+  await S.tunnel.impara({ segreto: p.segreto, via: 'passkey', passkey: p.id });
+  S.camera.riparti();
+  avviso(L('Fatto: ora confermalo una volta anche sul computer, nel riquadro «Dispositivi».', 'Done: now confirm it once on the computer too, in the “Devices” panel.', 'Hecho: ahora confírmalo una vez también en el ordenador, en el panel «Dispositivos».'), 8000);
+  renderFoglio();
+}
+const NIENTE_PRF = () => L('Questa passkey non sa creare la chiave del collegamento. Conferma il telefono col QR che vedi sul computer.', 'This passkey cannot create the connection key. Confirm the phone with the QR shown on the computer.', 'Esta passkey no sabe crear la clave de la conexión. Confirma el teléfono con el QR del ordenador.');
+const senzaPasskey = (e) => (e?.name === 'NotAllowedError' ? L('Passkey annullata.', 'Passkey cancelled.', 'Passkey cancelada.') : e.message);
+
+async function avvia(d) {
   S.canale = d.canale; S.id = d.id; S.chiave = d.chiave; S.nome = d.nome || ''; S.comanda = !!d.comanda;
-  S.fermo = false; S.pronto = false; S.regia = false; S.giro = '';
+  S.fermo = false; S.pronto = false; S.regia = false; S.giro = ''; S.sicuro = false;
+  S.tunnel = tunnelTelefono({ deposito: DEPOSITO, canale: S.canale, id: S.id });
+  if (S.nuovo) { await S.tunnel.impara(S.nuovo); S.nuovo = null; }
   $('accendi').hidden = true;
   const m = memoria();
   S.facing = m.facing?.[S.canale] || (IO ? 'user' : 'environment');
@@ -148,7 +193,8 @@ function avvia(d) {
   S.camera = creaCameraRemota({
     trasporto: { manda: (tipo, dati) => api('/api/cam/segnale', { ...cred(), tipo, dati }, tipo === 'fine').catch(() => {}) },
     chiediIce: () => api('/api/cam/ice', cred()),
-    suStato: (st) => { const prima = S.rete; S.rete = st.rete; if (st.canale && st.rete === 'collegato') mandaInfo(); if (prima !== S.rete) render(); },
+    tunnel: S.tunnel,
+    suStato: (st) => { const prima = S.rete; S.rete = st.rete; S.sicuro = !!st.sicuro; if (prima !== S.rete) sicurezza(prima); if (st.canale && st.rete === 'collegato') mandaInfo(); if (prima !== S.rete) render(); },
     suMessaggio,
   });
   render();
@@ -156,6 +202,17 @@ function avvia(d) {
   accendi(false);
   tieniAcceso();
   leggiBatteria();
+}
+
+function sicurezza(prima) {
+  const b = $('accendi');
+  if (['sconosciuta', 'daconfermare'].includes(prima) && b.dataset.per) { b.hidden = true; delete b.dataset.per; $('avviso').hidden = true; }
+  if (S.rete === 'daconfermare') { b.dataset.per = '1'; b.hidden = true; avviso(L('Il computer vuole una conferma da questo telefono: apri «Dispositivi» sul computer e inquadra il QR.', 'The computer wants this phone confirmed: open “Devices” on the computer and scan the QR.', 'El ordenador quiere confirmar este teléfono: abre «Dispositivos» en el ordenador y escanea el QR.'), 0, true); return; }
+  if (S.rete !== 'sconosciuta') return;
+  avviso(L('Questo computer non ha la chiave di questo telefono, quindi non mando niente. Confermalo dal riquadro «Dispositivi» sul computer.', 'This computer does not have this phone\'s key, so I am not sending anything. Confirm it from the “Devices” panel on the computer.', 'Este ordenador no tiene la clave de este teléfono, así que no envío nada. Confírmalo en el panel «Dispositivos» del ordenador.'), 0, true);
+  b.hidden = false; b.dataset.per = '1';
+  b.textContent = L('Manda lo stesso, per questa volta', 'Send anyway, just this once', 'Enviar igualmente, solo esta vez');
+  b.onclick = () => { S.tunnel.lasciaStare(); S.camera.riparti(); };
 }
 
 function ascolta() {
@@ -410,8 +467,8 @@ function render() {
   else testo = L('Pronta', 'Ready', 'Lista');
   tally.textContent = testo; tally.className = 'cam-pill ' + cl;
   const rete = $('rete');
-  const rt = { perso: L('Rete persa, riprovo…', 'Network lost, retrying…', 'Red perdida, reintentando…'), bloccata: L('La rete non lascia passare il video: prova la stessa Wi-Fi del computer', 'The network does not let the video through: try the computer\'s Wi-Fi', 'La red no deja pasar el vídeo: prueba la misma Wi-Fi del ordenador'), errore: L('Collegamento non riuscito', 'Connection failed', 'Conexión fallida') };
-  rete.textContent = rt[S.rete] || ''; rete.className = 'cam-pill ' + (S.rete === 'bloccata' || S.rete === 'errore' ? 'bloccata' : (S.rete === 'perso' ? 'media' : ''));
+  const rt = { perso: L('Rete persa, riprovo…', 'Network lost, retrying…', 'Red perdida, reintentando…'), bloccata: L('La rete non lascia passare il video: prova la stessa Wi-Fi del computer', 'The network does not let the video through: try the computer\'s Wi-Fi', 'La red no deja pasar el vídeo: prueba la misma Wi-Fi del ordenador'), errore: L('Collegamento non riuscito', 'Connection failed', 'Conexión fallida'), sconosciuta: L('Computer non confermato', 'Computer not confirmed', 'Ordenador sin confirmar'), daconfermare: L('Da confermare', 'To be confirmed', 'Por confirmar') };
+  rete.textContent = rt[S.rete] || ''; rete.className = 'cam-pill ' + (['bloccata', 'errore', 'sconosciuta', 'daconfermare'].includes(S.rete) ? 'bloccata' : (S.rete === 'perso' ? 'media' : ''));
   $('b-altro').innerHTML = ico('altro'); $('b-altro').setAttribute('aria-label', L('Altro', 'More', 'Más'));
   const sonoProt = t.protagonista === S.id;
   const barra = [
@@ -449,6 +506,11 @@ function renderFoglio() {
     ${S.cams.length > 1 ? `<h4>${L('Obiettivo', 'Lens', 'Objetivo')}</h4>${S.cams.map((d, i) => `<button type="button" class="cam-chip${d.deviceId === S.camAttiva ? ' attivo' : ''}" data-lente="${esc(d.deviceId)}">${esc(nomeCamera(d.label, i, nomi))}</button>`).join('')}` : ''}
     <h4>Zoom</h4>${[1, 2, 3].filter((z) => z <= max + 1e-9).map((z) => `<button type="button" class="cam-chip${Math.abs((S.hw ? S.zoom : S.zoomRegia) - z) < 0.05 ? ' attivo' : ''}" data-zoom="${z}">${z}×</button>`).join('')}
     <p>${S.hw ? esc(L('È lo zoom della fotocamera: resta nitido.', 'It is the camera\'s own zoom: it stays sharp.', 'Es el zoom de la cámara: sigue nítido.')) : esc(L('Questa fotocamera non ha uno zoom suo: ingrandisce la regia, e oltre 2× si sgrana.', 'This camera has no zoom of its own: the control room enlarges, and beyond 2× it gets grainy.', 'Esta cámara no tiene zoom propio: amplía el control, y más allá de 2× se ve granulada.'))}</p>
+    <h4>${L('Sicurezza', 'Security', 'Seguridad')}</h4>
+    <p>${S.sicuro
+      ? L('Confermato: telefono e computer si riconoscono da soli, con una chiave che noi non abbiamo.', 'Confirmed: phone and computer recognise each other, with a key we do not have.', 'Confirmado: teléfono y ordenador se reconocen solos, con una clave que nosotros no tenemos.')
+      : L('Cifrato, ma non ancora confermato: per esserne certo inquadra il QR che trovi sul computer, in «Dispositivi».', 'Encrypted, but not confirmed yet: to be sure, scan the QR on the computer, in “Devices”.', 'Cifrado, pero aún sin confirmar: para estar seguro escanea el QR del ordenador, en «Dispositivos».')}</p>
+    ${IO && window.PublicKeyCredential && S.tunnel?.voce()?.via !== 'passkey' ? `<button type="button" class="cam-grande" data-cam="passkey">${L('Conferma con la passkey', 'Confirm with the passkey', 'Confirma con la passkey')}</button>` : ''}
     ${S.torcia ? `<button type="button" class="cam-grande${S.torciaAccesa ? ' attivo' : ''}" data-cam="torcia" aria-pressed="${S.torciaAccesa}">${L('Torcia', 'Torch', 'Linterna')}</button>` : ''}
     ${S.comanda && S.live ? `<button type="button" class="cam-grande pericolo" data-cam="ferma">${L('Tieni premuto per chiudere la diretta', 'Hold to end the stream', 'Mantén pulsado para cerrar el directo')}</button>` : ''}
     <button type="button" class="cam-grande" data-cam="esci">${L('Stacca questa fotocamera', 'Disconnect this camera', 'Desconecta esta cámara')}</button>
@@ -480,6 +542,7 @@ document.addEventListener('visibilitychange', () => {
 document.addEventListener('click', (ev) => {
   const t = ev.target;
   if (t.closest('#collega')) { entra(); return; }
+  if (t.closest('#b-passkey')) { dici(''); conLaPasskey().catch((e) => dici(senzaPasskey(e), true)); return; }
   const sc = t.closest('[data-scena]'); if (sc) { S.camera?.manda({ t: 'cmd', cmd: 'scena', id: sc.dataset.scena }); try { navigator.vibrate?.(15); } catch (e) { void e; } return; }
   const len = t.closest('[data-lente]'); if (len) { cambiaCamera({ camId: len.dataset.lente }); return; }
   const z = t.closest('[data-zoom]'); if (z) { zoom(Number(z.dataset.zoom)); return; }
@@ -493,6 +556,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'altro') { S.foglio = S.foglio === 'altro' ? '' : 'altro'; popolaCams(); renderFoglio(); }
   else if (a === 'chiudi-foglio') { S.foglio = ''; renderFoglio(); }
   else if (a === 'torcia') torcia();
+  else if (a === 'passkey') confermaPasskey().catch((e) => avviso(senzaPasskey(e), 5000, true));
   else if (a === 'esci') { ferma(); S.foglio = ''; renderFoglio(); ricollegabile(L('Fotocamera staccata: la regia non la vede più.', 'Camera disconnected: the control room no longer sees it.', 'Cámara desconectada: el control ya no la ve.'), false); }
   else if (a === 'dimentica') { api('/api/cam/esci', cred()).catch(() => {}).finally(() => tolto()); }
 });

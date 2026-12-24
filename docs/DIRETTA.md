@@ -1474,6 +1474,33 @@ e la regia lo dice. Quando torna, e in onda c'è ancora la scena di ripiego,
 dopo 2 secondi di segnale buono si torna a lui da soli. Se intanto lo
 streamer ha scelto un'altra scena, vale la sua scelta.
 
+**Un tunnel che sappiamo solo noi due** (`js/tunnel.js`). Il video è cifrato da
+sempre, ma i due si scambiano i certificati attraverso il nostro server: chi
+stesse lì in mezzo potrebbe darne uno suo a ognuno. Perciò il saluto si firma,
+con una chiave che il server non vede mai:
+- **dal QR.** Il segreto nasce nel browser della regia e sta nel link dopo il
+  cancelletto, la parte che un browser non manda a nessuno. Vale per un telefono
+  solo e per un quarto d'ora;
+- **dalla passkey.** Il telefono dello streamer su `/cam?io` entra con la passkey,
+  e lo stesso tocco crea la chiave (estensione PRF, con un sale suo: non è la
+  chiave della bolla). Il computer la chiede una volta, poi ogni dispositivo con
+  quella passkey entra già confermato. Dentro l'app per Mac le passkey non vanno:
+  lì c'è il QR.
+
+Il telefono firma la sua offerta; la regia risponde firmando insieme la risposta e
+l'offerta. Confermato una volta, non si torna indietro: un saluto senza firma, o con
+una sbagliata, la regia lo ferma e il telefono non manda niente. Le chiavi stanno
+nel browser, usabili ma non leggibili (`extractable: false`), e un dispositivo tolto
+perde la sua. Chi entra col codice di sei cifre resta «non confermato»: si vede, si
+conferma col QR della sua riga, e con «Solo dispositivi confermati» aspetta. Un
+computer nuovo il telefono non lo conosce: lo si conferma, o «Manda lo stesso» per
+quella volta.
+
+Da cosa protegge: da chi sta in mezzo, cioè i segnali, il ponte, l'archivio del
+server. Da cosa no: da un sito che servisse codice cambiato apposta. Prove:
+`test/unita/tunnel.test.mjs`, e `scripts/verifica-studio-tunnel.mjs`, dove il server
+ci prova davvero.
+
 **La tenuta, corretta per costruzione.** Il video va da pari a pari; il
 server passa solo i segnali per trovarsi. Da qui gli invarianti:
 - un buco dei segnali (il server che si riavvia, un proxy, il telefono che
