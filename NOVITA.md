@@ -106,15 +106,18 @@ comandi diversi da quelli della riga italiana.
 - [Studio] In «Dispositivi» si vede chi è confermato, e puoi far entrare solo quelli.
   en: [Studio] “Devices” shows who is confirmed, and you can let in only those.
   es: [Studio] En «Dispositivos» se ve quién está confirmado, y puedes dejar entrar solo a esos.
+- [Studio] La chat ora si legge sul telefono che fa da camera, sopra la tua inquadratura: scegli la grandezza delle scritte, e dal computer chi la vede.
+  en: [Studio] Chat now shows on the phone you use as a camera, on top of your own shot: pick the text size, and choose from the computer who sees it.
+  es: [Studio] El chat ahora se lee en el teléfono que hace de cámara, sobre tu plano: eliges el tamaño del texto y, desde el ordenador, quién lo ve.
 - [importante] Un telefono fuori casa si collega allo Studio anche quando le due reti non si parlano: il video passa cifrato dal ponte di SocialBot. [vai: studio]
   > La seconda camera anche da fuori casa
-  > Apri il link sul telefono, senza app e senza VPN. Se può il video va dritto al computer, se no passa dal ponte, che non può vederlo: lo Studio ti dice che strada fa, e la spunta per escluderlo è tua.
+  > Apri il link sul telefono, senza app e senza VPN. Se può il video va dritto al computer, se no passa dal ponte, che non può vederlo. Di serie è spento: lo accendi tu, solo se usi il telefono fuori casa.
   en: A phone away from home joins the Studio even when the two networks cannot reach each other: the video goes encrypted through SocialBot's bridge.
   en> A second camera, away from home too
-  en> Open the link on the phone, no app and no VPN. If it can, the video goes straight to the computer; if not, it goes through the bridge, which cannot see it: the Studio tells you which way it goes, and you can turn the bridge off.
+  en> Open the link on the phone, no app and no VPN. If it can, the video goes straight to the computer; if not, it goes through the bridge, which cannot see it. It is off by default: you turn it on, only if you use the phone away from home.
   es: Un teléfono fuera de casa se conecta al Estudio aunque las dos redes no se comuniquen: el vídeo pasa cifrado por el puente de SocialBot.
   es> La segunda cámara, también fuera de casa
-  es> Abre el enlace en el teléfono, sin app ni VPN. Si puede, el vídeo va directo al ordenador; si no, pasa por el puente, que no puede verlo: el Estudio te dice qué camino sigue, y puedes quitar el puente.
+  es> Abre el enlace en el teléfono, sin app ni VPN. Si puede, el vídeo va directo al ordenador; si no, pasa por el puente, que no puede verlo. De serie está apagado: lo enciendes tú, solo si usas el teléfono fuera de casa.
 - [importante] [vai: personalizza] Otto temi interi per il pannello: pulito, liquid glass, regia, notte fonda, lavagna, sala giochi, terminale e massimo contrasto. Un tocco, poi ritocchi quello che vuoi.
   > Otto temi pronti, dal pulito al liquid glass
   > Il disegno a mano non è per tutti: adesso scegli tu che faccia ha SocialBot, di giorno e di notte.

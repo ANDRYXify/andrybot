@@ -1577,6 +1577,17 @@ server passa solo i segnali per trovarsi. Da qui gli invarianti:
   collegamento rimasto appeso); il telefono a ogni apertura chiede un
   biglietto nuovo, monouso, perché la sua chiave non stia in un indirizzo.
 
+**Cosa si vede sul telefono.** La propria fotocamera, dal vivo e senza ritardo,
+perché è presa lì e non fa il giro dal computer. Sopra, la chat: il tasto «Chat»
+la apre e la chiude, in «Altro» si sceglie la grandezza delle scritte, e il
+telefono se lo ricorda. La vede ogni dispositivo, anche chi non fa regia; dal
+computer si toglie a chi si vuole («Vede la chat», `scelte.senzaChat`). Aprendola
+arrivano le ultime venti righe; chiusa, o col telefono in un'altra app, non si
+manda niente. Passa dal canale cifrato fra i due, non dal server, e un messaggio
+tolto dai moderatori sparisce anche lì. L'immagine finita della regia non torna
+sul telefono: fra andata, composizione e ritorno arriverebbe troppo in ritardo
+per inquadrarsi.
+
 **Quanti.** Ricordati fino a 8 per canale, collegati insieme fino a 4; il
 nono prende il posto di quello visto meno di recente e non collegato. Il
 computer decodifica un video per dispositivo: quattro 720p a 30 fotogrammi
@@ -1617,6 +1628,11 @@ autenticato passi, se no no. Il portinaio (`creaPortinaio`, in
 la regia con la sua sessione, il telefono con la sua chiave. In lista c'è un
 segno dell'indirizzo, mai l'indirizzo, e vale per il canale di chi l'ha portato.
 
+- **Di serie è spento.** Serve solo a chi usa il telefono come camera fuori dalla
+  rete di casa: finché lo streamer non lo accende («Uso il telefono come camera
+  anche fuori casa») il server non mette in lista nessuno e non firma permessi.
+  La scelta sta nello Studio e la fa rispettare il salotto, non la pagina.
+  Spento, chi era dentro esce subito; chiuso lo Studio, niente permessi nuovi.
 - Se in lista non c'è nessuno, il ponte non ascolta nemmeno.
 - Se c'è qualcuno, a tutti gli altri non risponde: in UDP niente, nemmeno un no;
   in TCP il collegamento cade appena nato, prima di leggere un byte. Chi fa una
@@ -1656,8 +1672,12 @@ Per il resto il ponte è chiuso per costruzione:
 Nello Studio, accanto al segnale di ogni dispositivo, si legge la strada che fa
 il video: «stessa rete», «dritto», «dal ponte». Il pannello prova il ponte dalla
 rete dello streamer, perché dal server non si vedrebbe un firewall che lo
-chiude, e dice se risponde. La spunta «Da fuori casa, passa dal ponte se serve»
-lo toglie di mezzo: tolta quella, il video va solo dritto. Coi dati del telefono
+chiude, e dice se risponde. La spunta «Uso il telefono come camera anche
+fuori casa» lo accende. Chi se la dimentica non resta a piedi: se dopo 12 secondi
+il video non ha trovato la strada, la riga del dispositivo chiede se è fuori casa
+e lo accende con un tocco. Dal telefono c'è «Sono fuori casa»: con un dispositivo
+che può fare regia il ponte si accende da solo, con gli altri il computer lo dice
+e decide lo streamer. Coi dati del telefono
 un 720p consuma circa 1,1 GB l'ora, un 1080p circa 2, dritto o dal ponte che sia.
 
 Quello che resta fuori: le reti che lasciano passare solo la 443. Lì il ponte

@@ -97,7 +97,7 @@ test('la rete vista da fuori la dice il dispositivo, ma solo da autenticato, e t
   const dove = cartella('daFuori'), da = ponteDaUsare({ ponteCartella: dove, baseUrl: CASA }), carte = new Map();
   const S = creaSalotto({ turn: da, archivio: { elenco: () => [...carte.values()], trova: (l, id) => carte.get(id), salva: (l, r) => carte.set(r.id, r), togli: (l, id) => carte.delete(id), visto() {}, aggiorna() {} } });
   const { id } = S.entra({ login: 'dora', nome: 'x' }), cand = (ip, tipo) => ({ tipo: 'ice', dati: { s: '1', c: { candidate: `candidate:1 1 udp 5 ${ip} 5000 typ ${tipo} raddr 10.0.0.2 rport 1` } } });
-  S.apriRegia('dora', { id: 'r', scrivi() {} });
+  S.apriRegia('dora', { id: 'r', scrivi() {}, fuori: true });
   assert.equal(S.dalDispositivo('dora', id, cand('198.51.100.1', 'srflx')).ok, false);
   assert.throws(() => elenco(dove), 'chi non è collegato non apre niente');
   S.apriDispositivo('dora', id, () => {});
@@ -105,6 +105,30 @@ test('la rete vista da fuori la dice il dispositivo, ma solo da autenticato, e t
   assert.equal(quanti(dove, 0), 1);
   S.togli('dora', id);
   assert.equal(quanti(dove, 0), 0);
+});
+
+test('finché lo streamer non lo accende, il ponte non fa entrare nessuno e non dà permessi', () => {
+  const dove = cartella('scelta'), da = ponteDaUsare({ ponteCartella: dove, baseUrl: CASA }), carte = new Map();
+  const S = creaSalotto({ turn: da, archivio: { elenco: () => [...carte.values()], trova: (l, id) => carte.get(id), salva: (l, r) => carte.set(r.id, r), togli: (l, id) => carte.delete(id), visto() {}, aggiorna() {} } });
+  const { id } = S.entra({ login: 'dora', nome: 'x' }), srflx = { tipo: 'ice', dati: { s: '1', c: { candidate: 'candidate:1 1 udp 5 198.51.100.1 5000 typ srflx raddr 10.0.0.2 rport 1' } } };
+  const quantiOra = () => { try { return quanti(dove, 0); } catch { return 0; } };
+  S.apriRegia('dora', { id: 'r', scrivi() {} }); S.daQui('dora', 'regia', '203.0.113.7');
+  S.apriDispositivo('dora', id, () => {}); S.daQui('dora', id, '203.0.113.8'); S.dalDispositivo('dora', id, srflx); S.ancoraQui('dora', id);
+  assert.equal(quantiOra(), 0, 'spento: la porta resta chiusa');
+  const spento = S.ice('dora');
+  assert.deepEqual([spento.turn, spento.ponte, spento.iceServers.length], [false, true, 1], 'il telefono sa che si può accendere, e basta');
+  S.statoRegia('dora', 'r', { live: true });
+  assert.equal(quantiOra(), 0, 'andare in diretta non lo accende');
+  S.statoRegia('dora', 'r', { live: true, fuori: true });
+  assert.equal(quantiOra(), 2, 'acceso, entra chi era già collegato');
+  assert.equal(S.ice('dora').iceServers.length, 2);
+  assert.equal(S.ice('altri').iceServers.length, 1, 'e vale solo per il suo canale');
+  S.statoRegia('dora', 'r', { live: true, fuori: false });
+  assert.equal(quantiOra(), 0, 'spento di nuovo, escono subito tutti');
+  S.apriRegia('dora', { id: 'r', scrivi() {}, fuori: true });
+  assert.equal(quantiOra(), 1, 'dopo un buco della regia i dispositivi rientrano');
+  S.chiudiRegia('dora', 'r');
+  assert.equal(S.ice('dora').turn, false, 'a Studio chiuso non si danno permessi');
 });
 
 test('la porta è aperta solo finché c\'è qualcuno, e con la lista rovinata si chiude', async () => {
@@ -132,7 +156,7 @@ test('la strada del video si legge dalla coppia scelta', () => {
 });
 
 test('la spunta del ponte è accesa di serie e si ricorda spenta', () => {
-  assert.equal(normalizza({}).scelte.ponte, true);
-  assert.equal(normalizza({ scelte: { ponte: false } }).scelte.ponte, false);
-  assert.equal(normalizza({ scelte: { ponte: 'no' } }).scelte.ponte, true);
+  assert.equal(normalizza({}).scelte.ponte, false);
+  assert.equal(normalizza({ scelte: { ponte: true } }).scelte.ponte, true);
+  assert.equal(normalizza({ scelte: { ponte: 'si' } }).scelte.ponte, false);
 });

@@ -116,6 +116,7 @@ export function creaCameraRemota({ trasporto, chiediIce, tunnel = null, suStato 
   return {
     segnale({ tipo, dati } = {}) { fila = fila.then(() => tratta(tipo, dati)); return fila; },
     riparti() { fermo = false; collega(); },
+    daFuori() { trasporto.manda('fuori', {}); },
     regiaPresente(c, g = '') {
       clearTimeout(tGrazia);
       if (!c) {

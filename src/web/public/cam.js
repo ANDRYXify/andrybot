@@ -33,7 +33,7 @@ const S = {
   canale: '', id: '', chiave: '', nome: '', comanda: false, regia: false, rete: 'attesa', live: false,
   stream: null, facing: '', camId: '', muto: false, zoom: 1, hw: null, torcia: false, torciaAccesa: false, qual: '720p30',
   tally: { onda: false, anteprima: false, live: false, formato: 'o', protagonista: '' }, scene: [], inOnda: '',
-  chat: [], chatAperta: false, zoomRegia: 1, flusso: null, camera: null, foglio: '', wake: null, cams: [],
+  chat: [], vede: false, ponte: false, gusti: { chat: true, testo: 'm' }, zoomRegia: 1, flusso: null, camera: null, foglio: '', wake: null, cams: [],
   tunnel: null, nuovo: null, sicuro: false,
   batteria: null, riprendi: null, avvisoT: 0, tieni: 0, storto: '', fermo: false, giro: '', pronto: false, segnali: false,
 };
@@ -44,6 +44,17 @@ function memoria() {
 }
 function scriviMemoria(m) { try { localStorage.setItem(MEMO, JSON.stringify(m)); } catch (e) { void e; } }
 function ricorda(d) { const m = memoria(); m.canali[d.canale] = { id: d.id, chiave: d.chiave, nome: d.nome }; m.ultimo = d.canale; scriviMemoria(m); }
+function leggiGusti() {
+  const v = memoria().gusti || {};
+  if (['p', 'm', 'g'].includes(v.testo)) S.gusti.testo = v.testo;
+  if (typeof v.chat === 'boolean') S.gusti.chat = v.chat;
+}
+function gusti(cosa) {
+  Object.assign(S.gusti, cosa);
+  scriviMemoria({ ...memoria(), gusti: S.gusti });
+  if (cosa.chat === false) S.chat = [];
+  mandaInfo(); render(); renderChat();
+}
 function dimentica(canale) { const m = memoria(); delete m.canali[canale]; if (m.ultimo === canale) m.ultimo = Object.keys(m.canali)[0] || ''; scriviMemoria(m); }
 
 async function api(percorso, corpo, tieni) {
@@ -68,11 +79,11 @@ function testi() {
   $('titolo').textContent = IO ? L('Il tuo telefono nella tua regia', 'Your phone in your control room', 'Tu teléfono en tu control') : L('Questo telefono come fotocamera', 'This phone as a camera', 'Este teléfono como cámara');
   $('intro').innerHTML = IO
     ? L('Diventa una fotocamera della regia aperta sul computer. Da qui mandi video e voce, cambi scena e leggi la chat; la diretta la fa il computer.', 'It becomes a camera of the control room open on the computer. From here you send video and voice, switch scenes and read the chat; the computer runs the stream.', 'Se convierte en una cámara del control abierto en el ordenador. Desde aquí mandas vídeo y voz, cambias de escena y lees el chat; el directo lo hace el ordenador.')
-    : L('Diventa un\'inquadratura della diretta di <strong id="canale">questo canale</strong>. La regia resta al computer: da qui mandi il video e la voce, e vedi quando sei in onda.', 'It becomes a shot in the stream of <strong id="canale">this channel</strong>. The control room stays on the computer: from here you send video and voice, and see when you are on air.', 'Se convierte en un plano del directo de <strong id="canale">este canal</strong>. El control se queda en el ordenador: desde aquí mandas el vídeo y la voz, y ves cuándo estás en el aire.');
+    : L('Diventa un\'inquadratura della diretta di <strong id="canale">questo canale</strong>. La regia resta al computer: da qui mandi il video e la voce, leggi la chat e vedi quando sei in onda.', 'It becomes a shot in the stream of <strong id="canale">this channel</strong>. The control room stays on the computer: from here you send video and voice, and see when you are on air.', 'Se convierte en un plano del directo de <strong id="canale">este canal</strong>. El control se queda en el ordenador: desde aquí mandas el vídeo y la voz, y ves cuándo estás en el aire.');
   $('t-codice').textContent = L('Il codice che vedi sul computer', 'The code you see on the computer', 'El código que ves en el ordenador');
   $('t-nome').textContent = L('Come si chiama questo dispositivo', 'What this device is called', 'Cómo se llama este dispositivo');
   $('collega').textContent = L('Collega', 'Connect', 'Conectar');
-  $('t-privacy').textContent = L('Il video va dritto al computer della regia, cifrato: noi passiamo solo il saluto fra i due. Qui non si registra niente.', 'The video goes straight to the control room computer, encrypted: we only pass the handshake between the two. Nothing is recorded here.', 'El vídeo va directo al ordenador del control, cifrado: nosotros solo pasamos el saludo entre los dos. Aquí no se graba nada.');
+  $('t-privacy').textContent = L('Il video va al computer della regia cifrato da un capo all’altro: noi non possiamo vederlo. Qui non si registra niente.', 'The video goes to the control room computer encrypted end to end: we cannot see it. Nothing is recorded here.', 'El vídeo va al ordenador del control cifrado de extremo a extremo: nosotros no podemos verlo. Aquí no se graba nada.');
   $('a-privacy').textContent = L('Privacy e sicurezza', 'Privacy and security', 'Privacidad y seguridad');
   document.title = L('Fotocamera della regia', 'Control room camera', 'Cámara del control') + ' | SocialBot';
 }
@@ -186,13 +197,14 @@ async function avvia(d) {
   S.tunnel = tunnelTelefono({ deposito: DEPOSITO, canale: S.canale, id: S.id });
   if (S.nuovo) { await S.tunnel.impara(S.nuovo); S.nuovo = null; }
   $('accendi').hidden = true;
+  leggiGusti();
   const m = memoria();
   S.facing = m.facing?.[S.canale] || (IO ? 'user' : 'environment');
   $('entra').hidden = true; $('cam').hidden = false;
   document.body.classList.remove('centrata'); document.body.classList.add('in-cam');
   S.camera = creaCameraRemota({
     trasporto: { manda: (tipo, dati) => api('/api/cam/segnale', { ...cred(), tipo, dati }, tipo === 'fine').catch(() => {}) },
-    chiediIce: () => api('/api/cam/ice', cred()),
+    chiediIce: async () => { const r = await api('/api/cam/ice', cred()); S.ponte = !!r.ponte && !r.turn; return r; },
     tunnel: S.tunnel,
     suStato: (st) => { const prima = S.rete; S.rete = st.rete; S.sicuro = !!st.sicuro; if (prima !== S.rete) sicurezza(prima); if (st.canale && st.rete === 'collegato') mandaInfo(); if (prima !== S.rete) render(); },
     suMessaggio,
@@ -415,13 +427,14 @@ function microfono() {
 
 function mandaInfo() {
   const v = $('anteprima');
-  S.camera?.manda({ t: 'info', nome: S.nome, muto: S.muto, batteria: S.batteria, qual: S.qual, cam: { facing: S.facing, hw: !!S.hw, torcia: S.torcia, w: v?.videoWidth || 0, h: v?.videoHeight || 0, zoom: S.hw ? S.zoom : S.zoomRegia }, microfono: !!S.stream?.getAudioTracks().length });
+  S.camera?.manda({ t: 'info', chat: S.gusti.chat && !document.hidden, nome: S.nome, muto: S.muto, batteria: S.batteria, qual: S.qual, cam: { facing: S.facing, hw: !!S.hw, torcia: S.torcia, w: v?.videoWidth || 0, h: v?.videoHeight || 0, zoom: S.hw ? S.zoom : S.zoomRegia }, microfono: !!S.stream?.getAudioTracks().length });
 }
 
 function suMessaggio(m) {
   if (m.t === 'tally') {
     const prima = S.tally.onda;
     S.tally = { onda: !!m.onda, anteprima: !!m.anteprima, live: !!m.live, formato: m.formato === 'v' ? 'v' : (m.formato === 'ov' ? 'ov' : 'o'), protagonista: String(m.protagonista || '') };
+    if (S.vede !== (m.chat === true)) { S.vede = !S.vede; if (!S.vede) S.chat = []; renderChat(); }
     S.live = S.tally.live;
     if (S.tally.onda && !prima) { try { navigator.vibrate?.([60, 40, 60]); } catch (e) { void e; } }
     guardaForma(); render();
@@ -429,6 +442,7 @@ function suMessaggio(m) {
     S.scene = Array.isArray(m.lista) ? m.lista.slice(0, 30).map((s) => ({ id: String(s.id), nome: String(s.nome || ''), muta: !!s.muta })) : [];
     S.inOnda = String(m.inOnda || ''); render();
   } else if (m.t === 'chat') {
+    if (m.daCapo) S.chat = [];
     if (m.tolta) S.chat = S.chat.filter((r) => !window.SB_FLUSSO.tolta(m.tolta, r));
     for (const r of Array.isArray(m.righe) ? m.righe : []) S.chat.push({ user: String(r.user || ''), testo: String(r.testo || '').slice(0, 300), da: r.da, mid: r.mid, chi: r.chi, uid: r.uid });
     S.chat = S.chat.slice(-30); renderChat();
@@ -476,9 +490,9 @@ function render() {
     `<button type="button" class="cam-tasto" data-cam="gira">${ico('gira')}<span>${L('Gira', 'Flip', 'Girar')}</span></button>`,
     `<button type="button" class="cam-tondo" data-cam="zoom" aria-label="${esc(L('Zoom: tocca per cambiarlo', 'Zoom: tap to change it', 'Zoom: toca para cambiarlo'))}">${zoomTesto(S.hw ? S.zoom : S.zoomRegia)}</button>`,
   ];
-  if (S.comanda) {
-    barra.push(`<button type="button" class="cam-tasto protagonista${sonoProt ? ' si' : ''}" data-cam="protagonista" aria-pressed="${sonoProt}">${ico('stella')}<span>${sonoProt ? L('Protagonista', 'Main shot', 'Protagonista') : L('Prendi la scena', 'Take the shot', 'Toma la escena')}</span></button>`);
-    barra.push(`<button type="button" class="cam-tasto" data-cam="chat" aria-pressed="${S.chatAperta}">${ico('chat')}<span>Chat</span></button>`);
+  if (S.comanda) barra.push(`<button type="button" class="cam-tasto protagonista${sonoProt ? ' si' : ''}" data-cam="protagonista" aria-pressed="${sonoProt}">${ico('stella')}<span>${sonoProt ? L('Protagonista', 'Main shot', 'Protagonista') : L('Prendi la scena', 'Take the shot', 'Toma la escena')}</span></button>`);
+  if (S.vede) {
+    barra.push(`<button type="button" class="cam-tasto" data-cam="chat" aria-pressed="${S.gusti.chat}">${ico('chat')}<span>Chat</span></button>`);
   }
   const b = $('barra'); const html = barra.join('');
   if (b._html !== html) { b._html = html; b.innerHTML = html; }
@@ -486,13 +500,22 @@ function render() {
   sc.hidden = !S.comanda || !S.scene.length || !S.regia;
   const htmlSc = S.scene.map((s) => `<button type="button" class="cam-scena${s.id === S.inOnda ? ' attiva' : ''}" data-scena="${esc(s.id)}" aria-pressed="${s.id === S.inOnda}">${esc(s.nome)}</button>`).join('');
   if (sc._html !== htmlSc) { sc._html = htmlSc; sc.innerHTML = htmlSc; }
-  $('chat').hidden = !S.comanda || !S.chatAperta;
+  $('chat').hidden = !S.vede || !S.gusti.chat;
+  cam.classList.toggle('chat-p', S.gusti.testo === 'p'); cam.classList.toggle('chat-g', S.gusti.testo === 'g');
+  const fu = $('fuori'); fu.hidden = !(S.rete === 'bloccata' && S.ponte && S.regia);
+  fu.textContent = L('Sono fuori casa: passa dal ponte', 'I am away from home: use the bridge', 'Estoy fuera de casa: usa el puente');
   renderFoglio();
 }
 
 function renderChat() {
   const c = $('chat'); if (!c) return;
+  if (!S.chat.length) { c.innerHTML = `<p>${L('La chat compare qui.', 'The chat shows up here.', 'El chat aparece aquí.')}</p>`; return; }
   c.innerHTML = S.chat.map((r) => `<p>${r.user ? `<b>${esc(r.user)}:</b> ` : ''}${esc(r.testo)}</p>`).join('');
+}
+
+function htmlChat() {
+  const chip = (v, testo) => `<button type="button" class="cam-chip${S.gusti.testo === v ? ' attivo' : ''}" data-testo="${v}" aria-pressed="${S.gusti.testo === v}">${testo}</button>`;
+  return `<h4>${L('Scritte della chat', 'Chat text', 'Texto del chat')}</h4>${chip('p', L('Piccole', 'Small', 'Pequeño'))}${chip('m', L('Medie', 'Medium', 'Mediano'))}${chip('g', L('Grandi', 'Large', 'Grande'))}`;
 }
 
 function renderFoglio() {
@@ -506,6 +529,7 @@ function renderFoglio() {
     ${S.cams.length > 1 ? `<h4>${L('Obiettivo', 'Lens', 'Objetivo')}</h4>${S.cams.map((d, i) => `<button type="button" class="cam-chip${d.deviceId === S.camAttiva ? ' attivo' : ''}" data-lente="${esc(d.deviceId)}">${esc(nomeCamera(d.label, i, nomi))}</button>`).join('')}` : ''}
     <h4>Zoom</h4>${[1, 2, 3].filter((z) => z <= max + 1e-9).map((z) => `<button type="button" class="cam-chip${Math.abs((S.hw ? S.zoom : S.zoomRegia) - z) < 0.05 ? ' attivo' : ''}" data-zoom="${z}">${z}×</button>`).join('')}
     <p>${S.hw ? esc(L('È lo zoom della fotocamera: resta nitido.', 'It is the camera\'s own zoom: it stays sharp.', 'Es el zoom de la cámara: sigue nítido.')) : esc(L('Questa fotocamera non ha uno zoom suo: ingrandisce la regia, e oltre 2× si sgrana.', 'This camera has no zoom of its own: the control room enlarges, and beyond 2× it gets grainy.', 'Esta cámara no tiene zoom propio: amplía el control, y más allá de 2× se ve granulada.'))}</p>
+    ${S.vede && S.gusti.chat ? htmlChat() : ''}
     <h4>${L('Sicurezza', 'Security', 'Seguridad')}</h4>
     <p>${S.sicuro
       ? L('Confermato: telefono e computer si riconoscono da soli, con una chiave che noi non abbiamo.', 'Confirmed: phone and computer recognise each other, with a key we do not have.', 'Confirmado: teléfono y ordenador se reconocen solos, con una clave que nosotros no tenemos.')
@@ -534,7 +558,9 @@ async function leggiBatteria() {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden || S.fermo || !S.id) return;
+  if (S.fermo || !S.id) return;
+  mandaInfo();
+  if (document.hidden) return;
   tieniAcceso();
   riprendiCamera();
 });
@@ -546,13 +572,15 @@ document.addEventListener('click', (ev) => {
   const sc = t.closest('[data-scena]'); if (sc) { S.camera?.manda({ t: 'cmd', cmd: 'scena', id: sc.dataset.scena }); try { navigator.vibrate?.(15); } catch (e) { void e; } return; }
   const len = t.closest('[data-lente]'); if (len) { cambiaCamera({ camId: len.dataset.lente }); return; }
   const z = t.closest('[data-zoom]'); if (z) { zoom(Number(z.dataset.zoom)); return; }
+  const te = t.closest('[data-testo]'); if (te) { gusti({ testo: te.dataset.testo }); return; }
   const b = t.closest('[data-cam]'); if (!b) return;
   const a = b.dataset.cam;
   if (a === 'mic') microfono();
   else if (a === 'gira') cambiaCamera({ facing: S.facing === 'user' ? 'environment' : 'user' });
   else if (a === 'zoom') zoom(prossimoZoom(S.hw ? S.zoom : S.zoomRegia, S.hw ? S.hw.max / S.hw.min : 3));
   else if (a === 'protagonista') { S.camera?.manda({ t: 'cmd', cmd: S.tally.protagonista === S.id ? 'rilascia' : 'protagonista' }); }
-  else if (a === 'chat') { S.chatAperta = !S.chatAperta; render(); renderChat(); }
+  else if (a === 'chat') gusti({ chat: !S.gusti.chat });
+  else if (a === 'fuori') { S.camera.daFuori(); avviso(L('Chiedo al computer di passare dal ponte…', 'Asking the computer to use the bridge…', 'Pido al ordenador que use el puente…'), 6000); }
   else if (a === 'altro') { S.foglio = S.foglio === 'altro' ? '' : 'altro'; popolaCams(); renderFoglio(); }
   else if (a === 'chiudi-foglio') { S.foglio = ''; renderFoglio(); }
   else if (a === 'torcia') torcia();

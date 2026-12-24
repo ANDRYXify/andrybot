@@ -29,6 +29,8 @@ const rotti = autoprova([
   [REMOTI, 'filter((s) => ponte() || !delPonte(s))', 'filter(() => true)', 'tolta la spunta, il telefono torna dal ponte', /✗ tolta la spunta/, 2],
   [REMOTI, "(ponte() || (v.stats.via && v.stats.via !== 'ponte'))", 'true', 'tolta la spunta, il video in corso continua a passarci', /✗ tolta la spunta/, 3],
   [REMOTI, "if (!v.pc || (v.stato === 'collegato'", "if (!v.pc || v.stato !== 'collegato' || (v.stato === 'collegato'", 'rimessa la spunta, chi aspetta non viene richiamato', /✗ rimessa la spunta/, 4],
+  ['/cam.js', "else if (a === 'fuori') { S.camera.daFuori();", "else if (a === 'fuori') {", 'dal telefono il ponte non si accende', /✗ .*«Sono fuori casa»/, 5],
+  ['/app.js', 'STUDIO.doc?.scelte.ponte === true', 'STUDIO.doc?.scelte.ponte !== false', 'il ponte e\' acceso senza che nessuno l\'abbia chiesto', /✗ di serie/, 6],
 ]);
 
 const segreto = 'parola-di-prova-del-ponte-lunga-abbastanza', cartella = mkdtempSync(join(tmpdir(), 'ponte-'));
@@ -65,10 +67,12 @@ const { base, errori, contesto, pagina, apriRegia } = banco, { ok, rossi } = pro
 try {
   ok('finche\' non entra nessuno la porta e\' chiusa', !ponte.aperto() && await estraneo('127.0.0.1') === '0/0 chiuso');
   const regia = await apriRegia(await contesto({ sessione: true, w: 1280, h: 900 }));
+  const telefoni = [], spunta = '#studio-remoti input[data-rem-ponte]';
   async function telefono(nome, prima) {
     const url = await regia.evaluate(async () => (await (await fetch('/api/studio/dispositivi/invito', { method: 'POST' })).json()).url);
     const t = await pagina(await contesto({ telefono: true }), nome);
     if (prima) await t.addInitScript(prima);
+    telefoni.push(t);
     await t.goto(`${url}?lang=it`, { waitUntil: 'domcontentloaded' });
     await t.fill('#nome', nome); await t.click('#collega');
     await regia.waitForFunction((n) => STUDIO.rem.elenco.some((x) => x.nome === n), nome, { timeout: 15000 });
@@ -78,8 +82,17 @@ try {
   const detto = () => regia.evaluate(() => { const p = document.querySelector('#studio-remoti [data-rem-ponte-detto]'); return `${p?.dataset.remPonteDetto}|${p?.textContent}`; });
 
   console.log('Due telefoni da un\'altra rete:');
-  const uno = await telefono('Telefono fuori casa');
-  ok('il video del primo arriva passando dal ponte', await collegatoAllaRegia(regia, uno));
+  const uno = await telefono('Telefono fuori casa'), unoTel = telefoni.at(-1);
+  await regia.waitForTimeout(1500);
+  ok('di serie il ponte e\' spento: Studio e telefono collegati, e la porta resta chiusa', !ponte.aperto() && await estraneo('127.0.0.1') === '0/0 chiuso' && !(await regia.isChecked(spunta)) && !(await collegatoAllaRegia(regia, uno, 500)));
+  await regia.evaluate((i) => { document.querySelector(`#studio-remoti [data-rem-comanda="${i}"]`).click(); }, uno);
+  const offerto = await aspetta(unoTel, () => !document.getElementById('fuori').hidden, null, 30000);
+  const consiglio = await regia.evaluate(() => { renderStudioRemoti(); return !!document.querySelector('#studio-remoti [data-rem-ponte-si]'); });
+  ok('quando il video non trova la strada, il computer lo dice e chiede se e\' fuori casa', consiglio);
+  if (offerto) await unoTel.evaluate(() => document.getElementById('fuori').click());
+  const arrivato = offerto && await collegatoAllaRegia(regia, uno);
+  ok('toccato «Sono fuori casa» sul telefono, il video arriva passando dal ponte', arrivato, `offerto ${offerto}`);
+  if (!arrivato) { await regia.evaluate(() => studioPonteMetti(true)); await collegatoAllaRegia(regia, uno); }
   const due = await telefono('Telefono in ufficio', () => { window.SENZA_UDP = true; });
   ok('e quello del secondo anche dove l\'UDP e\' chiuso', await collegatoAllaRegia(regia, due));
   const prima = [await fotogrammi(regia, uno), await fotogrammi(regia, due)];
@@ -94,12 +107,12 @@ try {
   ok('sul ponte ci sono solo i nostri: un canale, tre dispositivi', ponte.stato().canali === 1, JSON.stringify(ponte.stato()));
 
   console.log('La scelta e\' dello streamer:');
-  const spunta = '#studio-remoti input[data-rem-ponte]';
+  ok('la scelta resta nello Studio', await regia.evaluate(() => STUDIO.M.normalizza(JSON.parse(JSON.stringify(STUDIO.doc))).scelte.ponte === true));
   await regia.evaluate((s) => { document.querySelector(s).click(); }, spunta);
   const via = await aspetta(regia, () => [...STUDIO.rem.regia.remoti.values()].every((v) => v.stato !== 'collegato'), null, 5000);
   const tornati = via && await aspetta(regia, () => [...STUDIO.rem.regia.remoti.values()].some((v) => v.stato === 'collegato'), null, 6000);
-  ok('tolta la spunta, dal ponte non passa piu\' niente, e la regia dice cosa serve', via && !tornati && /^\|.*stessa Wi-Fi/.test(await detto()), `usciti ${via}, tornati ${tornati}, ${await detto()}`);
-  ok('e la scelta resta nello Studio', await regia.evaluate(() => STUDIO.doc.scelte.ponte === false && STUDIO.M.normalizza(JSON.parse(JSON.stringify(STUDIO.doc))).scelte.ponte === false));
+  ok('tolta la spunta, dal ponte non passa piu\' niente, e la regia dice cosa serve', via && !tornati && /^\|.*Accendilo prima di uscire/.test(await detto()), `usciti ${via}, tornati ${tornati}, ${await detto()}`);
+  ok('e la porta torna chiusa a tutti', await (async () => { for (let i = 0; i < 40 && ponte.aperto(); i++) await regia.waitForTimeout(100); return !ponte.aperto() && await estraneo('127.0.0.1') === '0/0 chiuso'; })());
   await regia.evaluate((s) => { document.querySelector(s).click(); }, spunta);
   ok('rimessa la spunta, i telefoni tornano da soli in pochi secondi', await collegatoAllaRegia(regia, uno, 10000) && await collegatoAllaRegia(regia, due, 10000));
 

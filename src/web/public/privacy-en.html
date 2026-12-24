@@ -213,7 +213,7 @@
           computer acting as a camera for their control room. Video and voice go straight from the device to the control
           room computer, encrypted end to end: we only pass the messages the two use to find each other (they contain the
           network addresses of both devices), without keeping them. When the two networks cannot reach each other, and
-          unless the streamer has turned it off, video and voice go through a bridge of ours and stay encrypted: the
+          only if the streamer has turned on use away from home (it is off by default), video and voice go through a bridge of ours and stay encrypted: the
           bridge cannot see or hear them, is not told whose channel they belong to, records nothing, and holds the network
           addresses in memory only while the connection lasts. It answers only people who are signed in: to recognise
           them we give it a fingerprint of the network address, which expires two minutes after the device disconnects.

@@ -66,7 +66,7 @@ export function creaRegiaRemota({ trasporto, chiediIce, tunnel = null, soloSicur
       if ((c === 'failed' || c === 'closed') && !v.collegato) { chiudiPc(v); v.stato = 'scollegato'; v.persoDa = v.persoDa || performance.now(); cambia(v); return; }
       v.stato = c === 'connected' ? 'collegato' : (c === 'failed' || c === 'disconnected' ? 'perso' : (c === 'closed' ? 'scollegato' : 'collego'));
       if (v.stato === 'perso' && !v.persoDa) v.persoDa = performance.now();
-      if (v.stato === 'collegato') v.persoDa = 0;
+      if (v.stato === 'collegato') v.persoDa = v.lentoDa = 0;
       cambia(v);
     };
     return pc;
@@ -79,7 +79,7 @@ export function creaRegiaRemota({ trasporto, chiediIce, tunnel = null, soloSicur
         const g = tunnel ? await tunnel.guarda(v.id, { s, sdp, t: dati.t }) : { esito: 'senza' };
         v.fiducia = g.esito; v.via = g.via || ''; v.passkey = g.passkey || '';
         if (g.esito === 'no' || (g.esito !== 'si' && soloSicuri())) { chiudiPc(v); v.sessione = ''; v.stato = 'fermato'; trasporto.manda(v.id, 'risposta', { s, no: g.esito }); cambia(v); return; }
-        if (!v.pc || v.sessione !== dati.s) { chiudiPc(v); v.sessione = s; v.pc = await nuovoPc(v); v.stato = 'collego'; cambia(v); }
+        if (!v.pc || v.sessione !== dati.s) { chiudiPc(v); v.sessione = s; v.pc = await nuovoPc(v); v.stato = 'collego'; v.lentoDa = v.lentoDa || performance.now(); cambia(v); }
         const pc = v.pc;
         await pc.setRemoteDescription({ type: 'offer', sdp });
         const r = await pc.createAnswer();
@@ -116,6 +116,7 @@ export function creaRegiaRemota({ trasporto, chiediIce, tunnel = null, soloSicur
     async segnale({ da, tipo, dati } = {}) {
       if (!da || !dati) return;
       const v = voce(String(da));
+      if (tipo === 'fuori') { suMessaggio(v, { t: 'fuori' }); return; }
       v.fila = v.fila.then(() => tratta(v, tipo, dati));
       await v.fila;
     },
@@ -179,6 +180,7 @@ export function creaRegiaRemota({ trasporto, chiediIce, tunnel = null, soloSicur
     },
 
     cambiaPonte() {
+      ice = null;
       for (const v of remoti.values()) {
         if (!v.pc || (v.stato === 'collegato' && (ponte() || (v.stats.via && v.stats.via !== 'ponte')))) continue;
         trasporto.manda(v.id, 'fine', { s: v.sessione });

@@ -159,7 +159,7 @@ export function montaDispositivi(app, { salotto, cancelliRegia, loginDi, studioP
     const login = loginDi(req), id = String(req.query.r || '');
     if (!/^[a-z0-9]{8,24}$/.test(id)) return res.status(400).json({ errore: 'regia senza nome' });
     const { scrivi, allaFine } = flussoSse(req, res, () => salotto.ancoraQui(login, 'regia'));
-    const r = salotto.apriRegia(login, { id, scrivi, live: req.query.live === '1' });
+    const r = salotto.apriRegia(login, { id, scrivi, live: req.query.live === '1', fuori: req.query.fuori === '1' });
     if (!r.ok) { scrivi('occupata', {}); return; }
     salotto.daQui(login, 'regia', req.ip);
     scrivi('pronto', { turn: turnAcceso });
@@ -172,7 +172,7 @@ export function montaDispositivi(app, { salotto, cancelliRegia, loginDi, studioP
     res.json({ ok: true });
   });
   app.post('/api/studio/regia/stato', ...cancelliRegia, (req, res) => {
-    res.json({ ok: salotto.statoRegia(loginDi(req), String(req.body?.r || ''), { live: req.body?.live === true }) });
+    res.json({ ok: salotto.statoRegia(loginDi(req), String(req.body?.r || ''), { live: req.body?.live === true, fuori: req.body?.fuori }) });
   });
   app.get('/api/studio/regia/ice', ...cancelliRegia, async (req, res) => {
     res.set('Cache-Control', 'private, no-store');

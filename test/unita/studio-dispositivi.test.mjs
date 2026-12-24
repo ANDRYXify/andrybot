@@ -191,7 +191,7 @@ test('il ponte TURN usa credenziali a tempo, mai la parola fissa', () => {
   assert.equal(credenzialiTurn({ url: 'http://x', segreto: 's' }, 'a', 0), null);
   assert.equal(credenzialiTurn(null, 'a', 0), null);
   const { s } = banco();
-  assert.deepEqual(s.ice('andrea'), { iceServers: [{ urls: [...STUN_PUBBLICI] }], turn: false });
+  assert.deepEqual(s.ice('andrea'), { iceServers: [{ urls: [...STUN_PUBBLICI] }], turn: false, ponte: false });
 });
 
 test('cancellare l\'account dimentica tutto: inviti, biglietti, collegamenti', () => {

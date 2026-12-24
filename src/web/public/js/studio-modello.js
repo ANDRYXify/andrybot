@@ -250,7 +250,8 @@ function scelte(c) {
     formati,
     transizione: { tipo: TRANSIZIONI.includes(tr.tipo) ? tr.tipo : 'dissolvenza', ms: Math.round(num(tr.ms, 100, 3000, 300)) },
     modalitaStudio: o.modalitaStudio === true,
-    ponte: o.ponte !== false,
+    ponte: o.ponte === true,
+    senzaChat: [...new Set(Array.isArray(o.senzaChat) ? o.senzaChat.map(String).filter((x) => /^[a-z0-9]{10}$/.test(x)) : [])].slice(0, 8),
     lavoro: o.lavoro === 'v' && formati.v ? 'v' : (formati.o ? 'o' : 'v'),
     dest: Array.isArray(o.dest) ? [...new Set(o.dest.map(String).filter((k) => /^[a-z0-9]{1,24}$/.test(k)))].slice(0, 20) : ['twitch', 'kick'],
     destFormato: Object.fromEntries(Object.entries(o.destFormato && typeof o.destFormato === 'object' ? o.destFormato : {})
