@@ -124,8 +124,9 @@ try {
   console.log('La regia sul computer e l\'invito:');
   const ctxR = await contesto({ sessione: true, w: 1280, h: 900 });
   const regia = await apriRegia(ctxR);
-  const dock = await regia.evaluate(() => { const d = document.querySelector('.studio-dock-remoti'); const r = d?.getBoundingClientRect(); return { c: !!d, w: r?.width || 0, largo: document.documentElement.scrollWidth - document.documentElement.clientWidth, voce: !!document.querySelector('#studio-docks [data-add="remota"]') }; });
-  ok('lo Studio ha il pannello «Dispositivi» e la voce in «Aggiungi»', dock.c && dock.w > 150 && dock.voce, JSON.stringify(dock));
+  // Il pannello di serie sta via: lo porta in vista chi aggiunge un telefono.
+  const dock = await regia.evaluate(async () => { const v = document.querySelector('.studio-dock[data-dock="fonti"] [data-add="remota"]'); v?.click(); await new Promise((ok) => setTimeout(ok, 400)); const d = document.querySelector('.studio-dock-remoti'); const r = d?.getBoundingClientRect(); return { c: !!d, w: r?.width || 0, largo: document.documentElement.scrollWidth - document.documentElement.clientWidth, voce: !!v }; });
+  ok('da «Aggiungi» un altro dispositivo apre il pannello «Dispositivi»', dock.c && dock.w > 150 && dock.voce, JSON.stringify(dock));
   ok('la pagina non scorre di lato', dock.largo <= 0, `${dock.largo}px`);
   const inv = await regia.evaluate(async () => {
     const r = await fetch('/api/studio/dispositivi/invito', { method: 'POST' });

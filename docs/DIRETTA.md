@@ -994,7 +994,7 @@ processore da fermo e il 7,6% anche su un'altra scheda; con una fonte video il
 - fuori diretta si disegna solo il formato che si guarda, e la tela ha la
   misura dello schermo; la risoluzione piena torna al via, perché è lei che va
   al codificatore;
-- la tela scorsa fuori dallo schermo non si disegna;
+- la tela fuori dallo schermo non si disegna;
 - nello Studio e in diretta lo sfondo animato del sito si ferma.
 
 Dopo: 0% da fermo, 0,5% su un'altra scheda, circa la metà con una fonte video.

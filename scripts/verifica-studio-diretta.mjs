@@ -74,12 +74,12 @@ const DIFETTI = {
     ['  if (Math.abs(dx) > 60 && Math.abs(dy)', '  if (Math.abs(dx) > 6000 && Math.abs(dy)', 'scorrendo si cambia scena', 1, /scorrendo il dito/],
     ['  if (STUDIO.live || T.conto != null) { history.pushState', '  if (false) { history.pushState', 'indietro non chiude la diretta', 1, /in diretta «indietro»/],
     ['    document.body.appendChild(nuovo); el = nuovo;', '    el = nuovo;', 'la regia copre lo schermo', 3, /a tutto schermo e sopra a tutto/],
-    ["      sel.dispatchEvent(new Event('input', { bubbles: true }));\n      sel.dispatchEvent(new Event('change', { bubbles: true }));", "      sel.dispatchEvent(new Event('change', { bubbles: true }));", 'il menu\' rivestito annuncia la scelta', 4, /scegliendo un altro overlay/],
+    ["      sel.dispatchEvent(new Event('input', { bubbles: true }));\n      sel.dispatchEvent(new Event('change', { bubbles: true }));", "      sel.dispatchEvent(new Event('change', { bubbles: true }));", 'il menu\' rivestito annuncia la scelta', 4, /menu' rivestito del sito annuncia/],
     ['  if (!d.scelte.overlay) d.scelte.overlay = studioOverlayDi(null);', '  if (!d.scelte.overlay) d.scelte.overlay = id;', 'la scelta di una scena non tocca le altre', 5, /le altre tengono il loro/],
     ['  if (STUDIO.doc && STUDIO.ov.list.length && !STUDIO.ov.list.some((o) => o.id === STUDIO.doc.scelte.overlay)) STUDIO.doc.scelte.overlay = STUDIO.ov.list[0].id;', '', 'la scelta di una scena non tocca le altre (bis)', 5, /le altre tengono il loro/],
     ["const studioServeDisegnare = () => STUDIO.live || !!STUDIO.reg || !!STUDIO.avvio || (!FIN.ceduto && (!!STUDIO.tel?.aperta || schedaAttiva === 'studio'));", 'const studioServeDisegnare = () => true;', 'fuori dalla scheda non si disegna', 4, /fuori dalla scheda Studio/],
     ["      STUDIO.palcoNascosto = !(p?._inVista || (a && !a.closest('[hidden]') && a._inVista));", '      STUDIO.palcoNascosto = false;', 'fuori dalla scheda non si disegna (bis)', 4, /fuori dalla scheda Studio/],
-    ["      STUDIO.palcoNascosto = !(p?._inVista || (a && !a.closest('[hidden]') && a._inVista));", '      STUDIO.palcoNascosto = false;', 'la tela fuori schermo non si disegna', 6, /scorsa fuori dallo schermo/],
+    ["      STUDIO.palcoNascosto = !(p?._inVista || (a && !a.closest('[hidden]') && a._inVista));", '      STUDIO.palcoNascosto = false;', 'la tela fuori schermo non si disegna', 6, /tela fuori dallo schermo/],
     ['  if (libero && !STUDIO.ridisegna && !viva && !STUDIO.eraViva) {', '  if (false) {', 'a riposo non si disegna', 4, /a riposo/],
     ["  const fps = STUDIO.live || STUDIO.avvio || STUDIO.reg ? (STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30']).fps : 30;", "  const fps = 1000;", 'fuori diretta al massimo 30 disegni', 4, /30 volte al secondo/],
     ['  const v = { width: { ideal: ww }, height: { ideal: hh }, frameRate:', '  const v = { width: { ideal: hh }, height: { ideal: ww }, frameRate:', 'la fotocamera si chiede in orizzontale', 7, /si chiede in orizzontale/],
@@ -117,10 +117,14 @@ const DIFETTI = {
     ['  if (m) return `${', '  if (false) return `${', 'i nomi di Android si leggono', 7, /coi nomi del telefono/],
     ['  for (const c of doc?.scelte?.audio?.canali || []) if (c.file?.impronta) out.add(c.file.impronta);\n', '', 'i file delle tracce non si cancellano', 1, /resta fra quelli usati/],
   ],
+  '/studio-obs.css': [
+    ['min(var(--z-giu), 100% - 200px) /', 'calc(100% - 60px) /', 'i pannelli lasciano spazio alla tela', 9, /tela intera, «Vai live»/],
+  ],
+  '/app-guscio.css': [
+    ['body.app-sezioni.studio-obs .contenuto { height: calc(100dvh', 'body.app-sezioni.studio-obs .contenuto { height: calc(140dvh', 'la regia sta tutta nello schermo', 8, /resta a portata/],
+  ],
   '/style.css': [
-    ['  .studio-regia { grid-template-columns: minmax(0, 1fr) minmax(250px, 300px); }', '  .studio-regia { grid-template-columns: minmax(0, 1fr); }', 'la regia sta accanto alla tela', 9, /tela intera, «Vai live»/],
-    ['  .studio-regia-col { position: sticky;', '  .studio-regia-col { position: static;', '«Vai live» resta a portata scorrendo', 9, /resta a portata/],
-    ['.studio-regia:has(.studio-tele.doppio) { grid-template-columns: minmax(0, 1fr); }', '.studio-regia:has(.studio-tele.doppio) { }', 'in modalita\' studio la regia scende sotto le due tele', 1, /tutta la larghezza/],
+    ['.studio-tele.doppio { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }', '.studio-tele.doppio { }', 'in modalita\' studio le due tele stanno affiancate', 1, /tutta la larghezza/],
     ['.studio-mobile .studio-regia-main { display: contents; }', '.studio-mobile .studio-regia-main { display: block; }', 'sul telefono i comandi stanno subito sotto la tela', 9, /dall'alto: la tela/],
     ['.studio-mobile #studio-docks > .studio-dock:not(.studio-controlli)', '.studio-mobile .studio-docks > .studio-dock:not(.studio-controlli)', 'sul telefono Proprieta\' e Chat restano', 1, /proprieta' si vedono anche sul telefono/],
     ['.tel-riga { display: grid; gap: 6px; margin-top: 12px; }', '.tel-riga { display: grid; gap: 6px; margin-top: 70px; }', 'il foglio Fotocamera non si scorre', 7, /sta tutto in una schermata/],
@@ -204,6 +208,8 @@ const disegnati = (p, quale, testo = false) => p.evaluate(([q, testo]) => {
 const clic = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);
 const fotogrammi = (p) => p.waitForTimeout(180);
 const TENUTA = 1750;
+// Il sito s'accorge della finestra chiusa coi suoi tempi: si aspetta il cartello, non l'orologio.
+const senzaRegia = (p) => p.waitForFunction(() => /si è chiuso|durante la diretta/.test(document.getElementById('studio-fuori')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
 // Riporta la regia aperta e senza pannelli: un difetto di prima non deve
 // trascinare con se' le misure dopo.
 const assicura = (p) => p.evaluate(() => { if (!STUDIO.tel.aperta) studioTelApri(); STUDIO.tel.foglio = ''; STUDIO.tel.conto = null; renderStudioTel(); });
@@ -213,7 +219,8 @@ console.log('Studio della diretta sul computer (1280×900):');
 {
   const { p, err } = await apri({ width: 1280, height: 900, telefono: false });
   const g = await p.evaluate(() => ({
-    pannelli: [...document.querySelectorAll('#studio-regia-col > .studio-dock, #studio-docks > .studio-dock')].filter((d) => d.getBoundingClientRect().width > 150).length,
+    // Sul sito c'e' la regia dell'app: i pannelli stanno dove li mette lei, i cinque di OBS sotto la tela.
+    pannelli: ['scene', 'fonti', 'mixer', 'trans', 'ctrl'].filter((d) => document.querySelector(`.studio-dock[data-dock="${d}"]`)?.getBoundingClientRect().width > 100).length,
     largo: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     barra: document.getElementById('studio-mobile-barra').children.length,
     prog: document.querySelectorAll('#studio-palco-prog canvas').length,
@@ -227,7 +234,7 @@ console.log('Studio della diretta sul computer (1280×900):');
   // Modalita' studio: si compone in anteprima, il programma non cambia.
   await clic(p, '#studio-modalita');
   await clic(p, '[data-scena-azione="nuova"]');
-  await clic(p, '#studio-docks [data-add="testo"]');
+  await clic(p, '.studio-dock[data-dock="fonti"] [data-add="testo"]');
   await fotogrammi(p);
   const m = await p.evaluate(() => ({ due: !document.getElementById('studio-box-ant').hidden && document.getElementById('studio-tele').classList.contains('doppio'),
     ant: STUDIO.doc.anteprima, onda: STUDIO.doc.inOnda, scene: STUDIO.doc.scene.length, inAnt: !!STUDIO.ui.closest('#studio-palco-ant') }));
@@ -236,10 +243,10 @@ console.log('Studio della diretta sul computer (1280×900):');
   ok('si modifica l\'anteprima, non il programma', m.inAnt);
   const larghe = await p.evaluate(() => {
     const w = (id) => Math.round(document.getElementById(id).getBoundingClientRect().width);
-    const tele = document.getElementById('studio-tele').getBoundingClientRect(), col = document.getElementById('studio-regia-col').getBoundingClientRect();
-    return { ant: w('studio-palco-ant'), prog: w('studio-palco-prog'), tele: Math.round(tele.width), sotto: col.top >= tele.bottom };
+    const tele = document.getElementById('studio-tele').getBoundingClientRect(), r = (id) => document.getElementById(id).getBoundingClientRect();
+    return { ant: w('studio-palco-ant'), prog: w('studio-palco-prog'), tele: Math.round(tele.width), affianco: r('studio-palco-ant').right <= r('studio-palco-prog').left, sotto: document.querySelector('.studio-dock[data-dock="scene"]').getBoundingClientRect().top >= r('studio-palco-prog').bottom };
   });
-  ok('in modalita\' studio le due tele hanno tutta la larghezza, e la regia scende sotto', larghe.sotto && Math.min(larghe.ant, larghe.prog) >= larghe.tele * 0.4, JSON.stringify(larghe));
+  ok('in modalita\' studio le due tele stanno affiancate per tutta la larghezza, coi pannelli sotto', larghe.sotto && larghe.affianco && Math.min(larghe.ant, larghe.prog) >= larghe.tele * 0.4, JSON.stringify(larghe));
   const ant1 = await disegnati(p, 'ante', true), prog1 = await disegnati(p, 'o', true);
   ok('il testo aggiunto si vede in anteprima e non va in onda', ant1 > 50 && prog1 === 0, `anteprima ${ant1}, programma ${prog1}`);
 
@@ -324,15 +331,11 @@ console.log('Studio della diretta sul computer (1280×900):');
   await clic(p, '[data-scena-azione="nuova"]');
   const nuova = await p.evaluate(() => { const s = studioScena(STUDIO.doc.inOnda); const f = s.fonti.find((x) => x.tipo === 'overlay'); return { ha: !!f, nome: f?.nome, id: f ? studioOverlayDi(f) : '' }; });
   ok('una scena nuova nasce con l\'overlay, cosi\' gli alert non spariscono cambiando scena', nuova.ha && nuova.id && nuova.nome !== 'overlay', JSON.stringify(nuova));
-  // Si sceglie dal menu' come lo usa una persona: sul computer e' il menu'
-  // rivestito del sito, che deve annunciare la scelta come un menu' vero.
   const altroId = await p.evaluate(() => STUDIO.ov.list.find((o) => o.id !== studioOverlayInOnda()).id);
   await p.evaluate((id) => {
-    const sel = document.getElementById('studio-ov-sel'), g = sel.closest('.tendina');
-    if (!g) { sel.value = id; sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); return; }
-    g.querySelector('.tendina-btn').click();
-    const i = [...sel.options].findIndex((o) => o.value === id);
-    document.querySelectorAll('.tendina-voce')[i]?.click();
+    const sel = document.getElementById('studio-ov-sel');
+    sel.value = id;
+    for (const e of ['input', 'change']) sel.dispatchEvent(new Event(e, { bubbles: true }));
   }, altroId);
   await p.waitForTimeout(150);
   const scelta = await p.evaluate((altro) => {
@@ -356,11 +359,28 @@ console.log('Studio della diretta sul computer (1280×900):');
     await new Promise((ok) => setTimeout(ok, 300)); __disegni = 0; await new Promise((ok) => setTimeout(ok, 1000)); return __disegni;
   });
   ok('con qualcosa che si muove si disegna, ma fuori diretta non piu\' di 30 volte al secondo', vivo >= 15 && vivo <= 32, `${vivo} disegni in un secondo`);
-  await p.evaluate(() => { studioRidisegna(); window.scrollTo(0, document.documentElement.scrollHeight); });
+  // La regia non scorre: fuori vista ce la si porta a mano.
+  await p.evaluate(() => { studioRidisegna(); document.getElementById('studio-palco-prog').style.translate = '0 -3000px'; });
   await p.waitForTimeout(400);
   const via = await p.evaluate(async () => { __disegni = 0; await new Promise((ok) => setTimeout(ok, 1000)); return { disegni: __disegni, y: Math.round(document.getElementById('studio-palco-prog').getBoundingClientRect().bottom) }; });
-  ok('con la tela scorsa fuori dallo schermo non si disegna, e tornando si riprende', via.disegni === 0 && via.y < 0 && await p.evaluate(async () => { document.getElementById('studio-palco-prog').scrollIntoView({ block: 'center' }); await new Promise((ok) => setTimeout(ok, 500)); __disegni = 0; await new Promise((ok) => setTimeout(ok, 500)); return __disegni > 3; }), JSON.stringify(via));
+  ok('con la tela fuori dallo schermo non si disegna, e tornando si riprende', via.disegni === 0 && via.y < 0 && await p.evaluate(async () => { document.getElementById('studio-palco-prog').style.translate = ''; await new Promise((ok) => setTimeout(ok, 500)); __disegni = 0; await new Promise((ok) => setTimeout(ok, 500)); return __disegni > 3; }), JSON.stringify(via));
   await p.evaluate(() => window.SB_APP.vai('stato'));
+  // Nello Studio i menu' sono quelli del sistema; nel resto del sito sono
+  // rivestiti, e devono annunciare la scelta come un menu' vero.
+  const menu = await p.evaluate(() => {
+    const sel = document.createElement('select'), sentiti = [];
+    sel.innerHTML = '<option value="a">A</option><option value="b">B</option>';
+    document.querySelector('.pannello-scheda:not([hidden])').append(sel);
+    for (const e of ['input', 'change']) sel.addEventListener(e, () => sentiti.push(e));
+    if (!sel.closest('.tendina')) vestiTendina(sel);
+    const g = sel.closest('.tendina');
+    g.querySelector('.tendina-btn').click();
+    document.querySelectorAll('.tendina-voce')[1]?.click();
+    const esito = { valore: sel.value, sentiti: sentiti.join() };
+    g.remove();
+    return esito;
+  });
+  ok('il menu\' rivestito del sito annuncia la scelta come un menu\' vero', menu.valore === 'b' && menu.sentiti === 'input,change', JSON.stringify(menu));
   await p.waitForTimeout(300);
   const fuori = await p.evaluate(async () => { __disegni = 0; await new Promise((ok) => setTimeout(ok, 1000)); return { disegni: __disegni, raf: STUDIO.raf }; });
   ok('fuori dalla scheda Studio il disegno si ferma (fuori diretta)', fuori.disegni === 0 && !fuori.raf, JSON.stringify(fuori));
@@ -388,8 +408,8 @@ console.log('Studio della diretta a portata (1366×768):');
   ok('niente bottoni volanti sopra la colonna di regia', !m.volanti.length, m.volanti.join());
   await p.evaluate(() => window.scrollTo(0, 900));
   await p.waitForTimeout(300);
-  const fermo = await p.evaluate(() => { const b = document.getElementById('studio-live').getBoundingClientRect(); return { su: Math.round(b.top), giu: Math.round(b.bottom), vista: innerHeight }; });
-  ok('scorrendo fra le fonti, «Vai live» resta a portata', fermo.su >= 0 && fermo.giu <= fermo.vista, JSON.stringify(fermo));
+  const fermo = await p.evaluate(() => { const b = document.getElementById('studio-live').getBoundingClientRect(); return { y: Math.round(scrollY), su: Math.round(b.top), giu: Math.round(b.bottom), vista: innerHeight }; });
+  ok('la regia non scorre, e «Vai live» resta a portata', fermo.y === 0 && fermo.su >= 0 && fermo.giu <= fermo.vista, JSON.stringify(fermo));
   ok('nessun errore di pagina a portata', !err.length, err.join(' | '));
   await p.close();
 }
@@ -500,14 +520,14 @@ console.log('Lo Studio in una finestra a parte (1366×900):');
 
   await ripristina();
   w = await stacca();
-  await w.close({ runBeforeUnload: false }); await p.waitForTimeout(500);
+  await w.close({ runBeforeUnload: false }); await senzaRegia(p);
   const chiusoFermo = await sito();
   ok('chiusa la finestra fuori diretta, il sito dice che lo Studio si e\' chiuso e lo riapre a richiesta', chiusoFermo.cartello && /si è chiuso/.test(chiusoFermo.testo) && !chiusoFermo.pillola, JSON.stringify(chiusoFermo));
   await ripristina();
   w = await stacca();
   await w.evaluate(() => { STUDIO.live = true; STUDIO.startedAt = Date.now(); studioFinestraAnnuncia(); });
   await p.waitForTimeout(300);
-  await w.close({ runBeforeUnload: false }); await p.waitForTimeout(500);
+  await w.close({ runBeforeUnload: false }); await senzaRegia(p);
   const chiusoLive = await sito();
   ok('chiusa la finestra in diretta, il sito dice che la regia manca, con «Riprendi la diretta qui»', chiusoLive.cartello && /durante la diretta/.test(chiusoLive.testo) && /senza regia/i.test(chiusoLive.pillola), JSON.stringify(chiusoLive));
   await ripristina();
