@@ -20,7 +20,16 @@
     try { document.body.classList.toggle('nav-indiretta', !!v); } catch (e) {}
     if (!v) liberaCursore();
   }
+  var M = window.SB_MANO, polso = null;
+  function davanti() { try { return document.hasFocus() && document.visibilityState === 'visible'; } catch (e) { return true; } }
+  function primoPad() {
+    var gps = [];
+    try { gps = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { gps = []; }
+    for (var i = 0; i < gps.length; i++) if (gps[i]) return gps[i];
+    return null;
+  }
   function avvistaPad() {
+    if (M && M.ora() !== 'pad') M.usa('pad');
     if (!padVivo) { padVivo = true; try { document.body.classList.add('pad-vivo'); } catch (e) {} aggiornaLegenda(); }
     guida(true);
   }
@@ -30,10 +39,17 @@
   }
   function inputPad(gp) {
     if (!gp) return false;
-    var ax = gp.axes || [], bt = gp.buttons || [], i;
-    for (i = 0; i < ax.length; i++) if (Math.abs(ax[i] || 0) > 0.25) return true;
-    for (i = 0; i < bt.length; i++) if (bt[i] && bt[i].pressed) return true;
-    return false;
+    if (!polso) polso = M.creaPolso();
+    return polso(gp, Date.now());
+  }
+  var rafAttesa = 0;
+  function aspettaPad() {
+    rafAttesa = 0;
+    if (attivo) return;
+    var gp = primoPad();
+    if (!gp) { polso = null; return; }
+    if (davanti() && M.padPuo() && inputPad(gp)) { attiva(); avvistaPad(); return; }
+    rafAttesa = requestAnimationFrame(aspettaPad);
   }
   var padGuida = false;
   function guida(v) {
@@ -399,6 +415,9 @@
     if (cv && cv.classList.contains('aperto')) { try { window.SB_CERCA && window.SB_CERCA.chiudi ? window.SB_CERCA.chiudi() : null; } catch (e) {} var esc2 = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }); document.dispatchEvent(esc2); return; }
     var pl = document.getElementById('plancia-overlay');
     if (pl && !pl.hidden) return;
+    var pop = document.querySelector('[popover]:popover-open'), dia = document.querySelector('dialog[open], .bv-velo, .obs-menu');
+    if (pop) { pop.hidePopover(); return; }
+    if (dia) { (corrente && corrente.isConnected ? corrente : document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); if (dia.open) dia.close(); return; }
     try { window.SB_PLANCIA && window.SB_PLANCIA.apri(); } catch (e) {}
   }
   function azionaY() { try { window.SB_CERCA && window.SB_CERCA.apri(); } catch (e) {} setTimeout(function () { var e = lista(); if (e.length) metti(e[0]); }, 120); }
@@ -413,7 +432,7 @@
       if (n === i) return;
       a.vai(tutte[n]);
       voce('commuta');
-      setTimeout(function () { corrente = null; var e = lista(); if (e.length) metti(e[0]); }, 260);
+      setTimeout(function () { corrente = null; var e = lista(), s = document.querySelector('.pannello-scheda.visibile'); if (e.length) metti(e.filter(function (x) { return s && s.contains(x); })[0] || e[0]); }, 260);
     } catch (e) {}
   }
 
@@ -424,10 +443,7 @@
     var oraPad = (window.performance && performance.now) ? performance.now() : Date.now();
     dtPad = ultimoPad ? Math.min(0.05, (oraPad - ultimoPad) / 1000) : 0.016;
     ultimoPad = oraPad;
-    var gps = [];
-    try { gps = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { gps = []; }
-    var gp = null;
-    for (var i = 0; i < gps.length; i++) if (gps[i]) { gp = gps[i]; break; }
+    var gp = davanti() && (M.padPuo() || modoOn()) ? primoPad() : null;
     if (inputPad(gp)) avvistaPad();
     var plAperta = (function () { var p = document.getElementById('plancia-overlay'); return p && !p.hidden; })();
     if (plAperta) modoPuntatore = false;
@@ -500,7 +516,8 @@
     rafPad = requestAnimationFrame(pad);
   }
   function avviaPad() { if (!rafPad) rafPad = requestAnimationFrame(pad); }
-  window.addEventListener('gamepadconnected', function () { if (attivo) avviaPad(); });
+  window.addEventListener('gamepadconnected', function () { if (attivo) avviaPad(); else if (!rafAttesa) aspettaPad(); });
+  window.addEventListener('sb-mano', function (e) { if (e.detail.ora !== 'pad') spegniPad(); });
 
   document.addEventListener('pointerdown', function (e) {
     if (!attivo) return;
@@ -515,7 +532,7 @@
       navIndiretta(true); aggiornaAnello();
     }
   }, true);
-  window.addEventListener('gamepaddisconnected', function () { spegniPad(); });
+  window.addEventListener('gamepaddisconnected', function () { polso = null; spegniPad(); });
 
   (function tracciaModalita() {
     function punta(v) { try { document.body.classList.toggle('puntatore', !!v); } catch (e) {} }
@@ -545,7 +562,8 @@
 
   function avvia() {
     if (!A()) { window.addEventListener('sb-app-pronta', avvia, { once: true }); return; }
-    if (modoOn()) attiva();
+    if (modoOn() || M.scelta() === 'pad') attiva();
+    if (primoPad() && !attivo) aspettaPad();
     window.addEventListener('storage', function (e) { if (e.key === K_MODO) { modoOn() ? attiva() : disattiva(); } });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia);

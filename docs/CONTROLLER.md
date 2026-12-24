@@ -298,3 +298,35 @@ il primo passo è immediato, il secondo arriva dopo **430 ms**, poi si ripete og
 `t_cercapad.mjs` verifica che una pressione sposti esattamente di un risultato,
 che la pagina sotto **non** si muova mentre cerchi, e che B e A facciano quello
 che dicono.
+
+## Dita, mouse o controller
+
+Un punto solo sa con cosa la persona sta usando il pannello: `mano.js`. Scrive
+`data-mano` (`dito`, `mouse`, `pad`) sulla pagina e manda l'evento `sb-mano`. Da lì
+dipende tutto il resto.
+
+| | barra di icone | tasti | in più |
+|---|---|---|---|
+| dito | nomi sempre, si scorre | da dito (44 px) | niente scorciatoie scritte |
+| mouse | raccolta, nomi se ci stanno | fitti | nome al passaggio |
+| pad | nomi, il resto in «Altro» | da dito | legenda, fuoco in vista |
+
+Le regole:
+
+- **Si guarda l'uso, non il dispositivo.** Un iPad col mouse è un mouse finché non si
+  tocca lo schermo.
+- **Niente si sposta mentre si preme.** Il dito conta quando si è alzato e il clic è
+  arrivato. Il mouse conta quando si muove per davvero, coi tasti su.
+- **I CSS non cambiano.** `mano.js` riscrive le condizioni `pointer` e `hover` delle
+  regole già caricate: chi scrive `@media (pointer: coarse)` non deve fare altro. Se
+  la mano è quella di casa, i fogli restano com'erano.
+- **Il controller conta solo con la finestra davanti**, e solo se si preme o si muove
+  qualcosa. Chi gioca col pannello su un altro schermo non clicca niente, e un
+  volante o un grilletto che a riposo segna −1 non si prende la pagina.
+- Il controller si accende da solo. La Plancia si apre col suo tasto o con ☰: non più
+  con A.
+- **Si fissa** in Personalizzazione («Con cosa lo usi»). La scelta sta nel browser,
+  perché è del dispositivo e non della persona. Fissata su altro, il controller è
+  spento.
+
+Lo provano `scripts/verifica-mano.mjs` e `test/unita/mano.test.mjs`.

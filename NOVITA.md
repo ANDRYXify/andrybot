@@ -205,6 +205,15 @@ comandi diversi da quelli della riga italiana.
 - Guide, manuali e novità hanno la stessa barra della pagina iniziale: passando da una all'altra non cambi più sito.
   en: On the English home, Guides and Manuals led to a page that did not exist. Now the bar only shows what is there, and it is the same on every page.
   es: En la página en español, Guías y Manuales llevaban a una página que no existía. Ahora la barra solo muestra lo que hay, y es igual en todas partes.
+- Il pannello capisce se usi le dita, il mouse o il controller e si adatta: menù, tasti e nomi cambiano da soli. Se lo preferisci fisso, scegli «Con cosa lo usi». [vai: personalizza]
+  en: The panel notices if you use your fingers, a mouse or a controller and adapts: menu, buttons and labels change by themselves. To lock it, pick “What you use it with”.
+  es: El panel nota si usas los dedos, el ratón o el mando y se adapta: menú, botones y nombres cambian solos. Para dejarlo fijo, elige «Con qué lo usas».
+- Il telefono girato e il tablet hanno anche loro la barra di icone di lato.
+  en: Phones held sideways and tablets now get the icon bar on the side too.
+  es: El móvil en horizontal y la tableta también tienen la barra de iconos al lado.
+- Se giochi col pannello aperto su un altro schermo, il controller non clicca più niente lì.
+  en: If you play with the panel open on another screen, your controller no longer clicks anything there.
+  es: Si juegas con el panel abierto en otra pantalla, el mando ya no pulsa nada allí.
 
 ## 2026-12-23
 

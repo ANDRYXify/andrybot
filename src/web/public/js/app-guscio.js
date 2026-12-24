@@ -4,7 +4,7 @@ import { creaMenu } from './studio-menu.js';
 
 const SEGNO = { inizio: 'stato', bot: 'personalita', pubblico: 'moduli', gioca: 'giochi', diretta: 'regia', scena: 'alert', difesa: 'scudo', numeri: 'statistiche', vetrina: 'pagina', community: 'telegram', strumenti: 'qr', account: 'account', admin: 'admin' };
 const IN_FONDO = ['admin', 'account'];
-const ICONA = 38;
+const ICONA = 38, DITO = 44, NOMI = 48;
 
 export function contaPassi(passi, da, a) {
   if (!da || !a || da === a) return passi;
@@ -60,23 +60,24 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
     voci = [studio, ...e.mie, ...e.su, ...e.fondo];
     const conStudio = azioni.puoStudio(), conto = sito && e.fondo.find((v) => v.id === 'account');
     const fuoco = barra.contains(doc.activeElement) ? doc.activeElement.dataset.ga : '';
-    const campana = doc.getElementById('campana');
+    const campana = doc.getElementById('campana'), dove = barra.querySelector('.ga-mezzo')?.scrollTop || 0;
     barra.innerHTML = `<div class="ga-capo">${conStudio ? bottone(studio, 0) : ''}</div><div class="ga-mezzo">${[...e.mie, ...e.su].map((v, i) => (i && i === e.mie.length ? '<hr>' : '') + bottone(v, i + 1)).join('')}${servizio('altro', L('Altro', 'More', 'Más'), ico('altri'))}</div>`
       + `<div class="ga-fondo">${servizio('cerca', L('Cerca', 'Search', 'Buscar'), ico('lente'), azioni.tasto('K'))}<span id="app-campana"></span>${e.fondo.filter((v) => v !== conto).map((v) => bottone(v, voci.indexOf(v))).join('')}${sito ? chiSono() : ''}</div>`;
     if (sito) io.querySelector('.ga-conto').innerHTML = (conto?.schede || []).map((id) => `<button type="button" class="drawer-voce" data-ga-scheda="${esc(id)}">${icona(id)}<span>${esc(azioni.nomeVoce(id))}</span></button>`).join('');
     barra.setAttribute('aria-label', L('Sezioni', 'Sections', 'Secciones'));
     if (campana) doc.getElementById('app-campana').append(campana); else azioni.campana();
-    misura(); segna();
+    misura(); barra.querySelector('.ga-mezzo').scrollTop = dove; segna();
     if (fuoco) barra.querySelector(`[data-ga="${fuoco}"]`)?.focus();
   }
 
   function misura() {
     const mezzo = barra.querySelector('.ga-mezzo'); if (!mezzo) return;
     const tutte = [...mezzo.querySelectorAll('.ga-voce')], altro = tutte.pop(), righe = mezzo.querySelectorAll('hr').length * 9;
-    const servizi = barra.querySelectorAll('.ga-capo .ga-voce, .ga-fondo .ga-voce').length, campana = barra.querySelector('.campana') ? ICONA : 0;
+    const mano = azioni.mano(), scorre = mano === 'dito', icona = mano === 'mouse' ? ICONA : DITO, intera = corpo.classList.contains('menu-fitto') ? (mano === 'mouse' ? 42 : DITO) : NOMI;
+    const servizi = barra.querySelectorAll('.ga-capo .ga-voce, .ga-fondo .ga-voce').length, campana = barra.querySelector('.campana') ? icona : 0;
     const posto = (alta) => quanteEntrano(barra.clientHeight - righe - servizi * alta - campana - 28, tutte.length, alta);
-    const nomi = !gusti.icone && posto(corpo.classList.contains('menu-fitto') ? 42 : 48) === tutte.length, n = nomi ? tutte.length : posto(ICONA);
-    corpo.classList.toggle('ga-icone', !nomi);
+    const nomi = !gusti.icone && (mano !== 'mouse' || posto(intera) === tutte.length), n = scorre ? tutte.length : posto(nomi ? intera : icona);
+    corpo.classList.toggle('ga-icone', !nomi); corpo.classList.toggle('ga-scorre', scorre);
     tutte.forEach((b, i) => { b.hidden = i >= n; });
     altro.hidden = n >= tutte.length;
   }
@@ -89,7 +90,8 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
       b.classList.toggle('on', si);
       if (si) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }
-    const altro = barra.querySelector('[data-ga="altro"]');
+    const altro = barra.querySelector('[data-ga="altro"]'), mezzo = barra.querySelector('.ga-mezzo'), scelta = mezzo?.querySelector('.on:not([hidden])');
+    if (scelta) mezzo.scrollTop = Math.min(Math.max(mezzo.scrollTop, scelta.offsetTop + scelta.offsetHeight + 20 - mezzo.clientHeight), scelta.offsetTop - 4);
     altro?.classList.toggle('on', !!barra.querySelector('.ga-mezzo .ga-voce.on[hidden]'));
     testa.setAttribute('aria-label', g?.intero || '');
     testa.innerHTML = (sito ? '<button type="button" class="ga-marchio" data-ga-scheda="stato" aria-label="SocialBot"><img src="/icons/logo-barra.png?v=10" alt="" width="64" height="24"></button>' : '') + (!g ? (sito && v === 'studio' ? `<b class="ga-titolo">${esc(azioni.nomeVoce(v))}</b>` : '') : `<div class="ga-schede">${g.schede.map((id) => `<button type="button" class="ga-scheda${id === v ? ' on' : ''}${azioni.bloccata(id) ? ' bloccata' : ''}" data-ga-scheda="${esc(id)}"${id === v ? ' aria-current="page"' : ''}>${esc(azioni.nomeVoce(id))}${azioni.nuovo(id) ? '<i class="ga-punto"></i>' : ''}</button>`).join('')}</div>
@@ -164,7 +166,7 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
     ev.preventDefault(); menuDi(v, null, { x: ev.clientX, y: ev.clientY });
   }
   function mostraNome(ev) {
-    const b = ev.target.closest?.('.ga-barra .ga-voce, .ga-barra .campana'); if (!b) { nome.hidden = true; return; }
+    const b = ev.pointerType === 'touch' ? null : ev.target.closest?.('.ga-barra .ga-voce, .ga-barra .campana'); if (!b) { nome.hidden = true; return; }
     const r = b.getBoundingClientRect(), t = b.dataset.nome || b.title;
     if (!corpo.classList.contains('ga-icone') && !b.dataset.tasto && !b.classList.contains('campana')) { nome.hidden = true; return; }
     nome.innerHTML = esc(t) + (b.dataset.tasto ? `<kbd>${esc(b.dataset.tasto)}</kbd>` : '');

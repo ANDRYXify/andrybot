@@ -96,6 +96,9 @@ body[data-mini^="su"] .ga-mini { bottom: auto; top: calc(var(--top-h) + 14px); }
 .ga-mini.presa * { pointer-events: none; }
 body.menu-destra .ga-nome { transform: translate(-100%, -50%); }
 body.menu-fitto .ga-voce { height: 42px; }
+@media (pointer: coarse) { body.ga-icone .ga-voce, body.menu-fitto .ga-voce, body.app-sezioni .ga-barra .campana { height: 44px; } }
+.ga-mezzo { position: relative; }
+body.ga-scorre .ga-mezzo { padding-bottom: 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
 
 body.app-sezioni .sv-barra { bottom: calc(var(--stato-h) + 12px); }
 body.app-sezioni.con-salva { padding-bottom: calc(var(--stato-h) + 84px); }
@@ -128,6 +131,7 @@ body.con-nav .ga-io .drawer-utente { display: contents; }
 
 body.sito-app:not(.app-sobria, .in-studio) { --rail: 86px; --top-h: 46px; }
 body.sito-app.ga-icone:not(.app-sobria, .in-studio) { --rail: 58px; }
+body.sito-app.ga-scorre:not(.in-studio) { --top-h: 50px; }
 body.sito-app:not(.app-sobria, .in-studio) .ga { font-size: 15px; }
 body.sito-app:not(.app-sobria, .in-studio) .ga-voce > span { font-size: 14px; }
 body.sito-app:not(.app-sobria, .in-studio) .ga-voce svg { stroke-width: 2.1; }
@@ -142,3 +146,9 @@ body.sito-app:not(.app-sobria, .in-studio) .ga-testa { border-bottom: 3px solid 
 body.sito-app:not(.app-sobria, .in-studio) .ga-scheda { font-size: 16px; }
 body.sito-app:not(.app-sobria, .in-studio) .ga-scheda.on::after { inset: auto 8px 4px; height: 3px; border-radius: 2px; }
 body.sito-app:not(.app-sobria, .in-studio) .ga-io { border: 3px solid var(--contorno); border-radius: var(--ang-mano); background: var(--bg); box-shadow: 4px 5px 0 var(--contorno); }
+
+body.app-sezioni.pad-vivo #pil-legenda { left: calc(var(--rail) + 12px); right: 12px; bottom: calc(var(--stato-h) + 10px); width: fit-content; max-width: calc(100% - var(--rail) - 24px); margin: 0 auto; padding: 8px 16px; border: var(--contorno-sp) solid var(--contorno); border-radius: var(--ang-mano); background: var(--surface); }
+body.app-sezioni.menu-destra.pad-vivo #pil-legenda { left: 12px; right: calc(var(--rail) + 12px); }
+body.app-sezioni.pad-vivo.in-studio #pil-legenda { display: none; }
+body.app-sezioni.pad-vivo:not(.in-studio) .contenuto { padding-bottom: 96px; }
+body.app-sezioni.pad-vivo #toast-box { bottom: calc(var(--stato-h) + 66px); }

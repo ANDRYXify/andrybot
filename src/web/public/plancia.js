@@ -278,15 +278,12 @@
     if (!(a > soglia)) return 0;
     return (v < 0 ? -1 : 1) * (a - soglia) / (1 - soglia);
   }
-  function pilotaVivo() {
-    try { return !!(window.SB_PILOTA && window.SB_PILOTA.stato && window.SB_PILOTA.stato()); } catch (e) { return false; }
-  }
   function pad() {
     var gps = [];
     try { gps = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { gps = []; }
     var gp = null, any = false;
     for (var i = 0; i < gps.length; i++) { if (gps[i]) { gp = gps[i]; any = true; break; } }
-    if (gp) {
+    if (gp && document.hasFocus()) {
       var ax = gp.axes || [], bt = gp.buttons || [], now = Date.now();
       var std = gp.mapping === 'standard';
       var dx = zonaMorta(ax[0] || 0, 0.35), dy = zonaMorta(ax[1] || 0, 0.35);
@@ -300,7 +297,6 @@
         if (bBtn && !padStato.b) { padStato.b = true; chiudi(); }
       } else {
         padStato.x = 0; padStato.y = 0;
-        if (aBtn && !padStato.a && !pilotaVivo()) { padStato.a = true; if (!modoOn()) setModo(true); apri(); }
       }
       if (!aBtn) padStato.a = false;
       if (!bBtn) padStato.b = false;

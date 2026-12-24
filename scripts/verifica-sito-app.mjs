@@ -16,10 +16,11 @@ const DIFETTI = [
   ['/js/app-guscio.js', '    if (campana) alto.insertBefore', '    if (0) alto.insertBefore', 'tornando all’elenco la campanella sparisce', /l’elenco torna/],
   ['/js/app-guscio.js', "const conStudio = azioni.puoStudio()", 'const conStudio = true', 'lo Studio compare anche a chi non può', /senza il permesso/],
   ['/style.css', 'padding: 0 .8rem; border: 0; background: none; color: var(--testo-2); font: inherit; white-space: nowrap; }', 'padding: 0 .8rem; border: 0; background: none; color: var(--testo-2); font: inherit; white-space: nowrap; display: none; }', 'sul telefono non si passa da una scheda all’altra', /si passa alle altre schede/],
-  ['/app.js', "if ((STUDIO_FINESTRA || guscioAcceso()) && !STUDIO.mobile) await studioRegia();", 'if (STUDIO_FINESTRA && !STUDIO.mobile) await studioRegia();', 'lo Studio torna una carta nella pagina', /lo Studio è la regia/, 2],
+  ['/app.js', "if ((STUDIO_FINESTRA || (guscioAcceso() && studioVero())) && !STUDIO.mobile) await studioRegia();", 'if (STUDIO_FINESTRA && !STUDIO.mobile) await studioRegia();', 'lo Studio torna una carta nella pagina', /lo Studio è la regia/, 2],
   ['/js/app-guscio.js', '    if (!sito) {\n', '    {\n', 'il sito si prende le scorciatoie del browser', /scorciatoie/, 2],
   ['/app.js', "&& (menuMio().forma === 'barra' || studioVero())", "&& menuMio().forma === 'barra'", 'con l’elenco lo Studio resta spoglio', /con l’elenco lo Studio/, 3],
   ['/app.js', "id === 'studio' && stato?.studio?.attivo !== false", "id === 'studio'", 'chi non è nella prova trova lo Studio spoglio', /non è nella prova/, 4],
+  ['/app.js', 'const sitoLargo = () => !STUDIO_FINESTRA && document', 'const sitoLargo = () => !STUDIO_FINESTRA && !studioTelefono() && document', 'sul telefono girato resta il menù di prima', /largo quanto un computer/, 4],
   ['/vetrina.css', '.vt-mappa { position: fixed; inset: auto 0 0;', '.vt-mappa {', 'sulla home da telefono la barra in basso non c’è', /pagina iniziale, telefono/, 4],
   ['/vetrina.css', 'position: fixed; inset: 0 0 auto; z-index: 60; height: 58px;', 'height: 58px;', 'la barra della home scappa scorrendo', /pagina iniziale, computer/, 4],
   ['/app.js', '    guscioSito();\n    if (ev.matches)', '    if (ev.matches)', 'stringendo la finestra resta la barra', /finestra stretta/, 3],
@@ -160,6 +161,20 @@ async function telefono() {
   await scatta(p, 'telefono');
   if (m.schede.includes('monete')) { await p.click('.pt-gruppo [data-scheda="monete"]'); ok('e ci si arriva con un tocco', await finche(p, () => schedaAttiva === 'monete' && document.getElementById('bt-sezione').textContent === 'Monete')); }
   await p.context().close();
+
+  const GIRATO = 'su uno schermo da toccare largo quanto un computer c’è la barra di icone, con voci da dito';
+  for (const [nome, w, h] of [['telefono girato', 1106, 440], ['tablet', 1180, 760]]) {
+    const g = await apri({ w, h, tel: true }); await finche(g, () => document.body.classList.contains('app-sezioni'));
+    const v = await visti(g), t = await g.evaluate(() => {
+      const b = document.getElementById('app-barra').getBoundingClientRect(), voci = [...document.querySelectorAll('#app-barra :is(.ga-voce, .campana)')].filter((x) => x.getClientRects().length), ferme = voci.filter((x) => !x.closest('.ga-mezzo'));
+      return { basse: voci.filter((x) => x.offsetHeight < 44).length, fuori: ferme.filter((x) => x.getBoundingClientRect().bottom > innerHeight + 1).length, quante: voci.length, lato: document.documentElement.scrollWidth - innerWidth, largo: b.width };
+    });
+    ok(`${GIRATO} (${nome})`, v.barra && v.schede && !v.alto && !v.sotto && !v.elenco && t.quante > 5 && !t.basse && !t.fuori && t.lato <= 0, JSON.stringify([v, t]));
+    await scatta(g, nome.replace(' ', '-'));
+    await vai(g, 'studio'); await g.waitForTimeout(500);
+    ok(`e lo Studio resta quello del telefono, senza la regia da computer (${nome})`, await g.evaluate(() => !STUDIO.regia && !document.body.classList.contains('studio-obs') && !document.body.classList.contains('in-studio')));
+    await scatta(g, nome.replace(' ', '-') + '-studio'); await g.context().close();
+  }
 }
 
 async function casa() {

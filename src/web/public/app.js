@@ -5079,7 +5079,9 @@ const senzaPermesso = (box, area, livello = 2) => {
   if (box) box.innerHTML = `<p class="vuoto">${L('Questa parte la vedi se te la apre chi ha il canale.', 'You can see this part if the channel owner opens it for you.', 'Ves esta parte si te la abre quien tiene el canal.')}</p>`;
   return true;
 };
-const studioVero = (id = schedaAttiva) => id === 'studio' && stato?.studio?.attivo !== false;
+const studioInProva = (id = schedaAttiva) => id === 'studio' && stato?.studio?.attivo !== false;
+const studioVero = (id = schedaAttiva) => studioInProva(id) && (STUDIO_FINESTRA || !studioTelefono());
+const studioSegna = (id = schedaAttiva) => document.body.classList.toggle('in-studio', guscioAcceso() ? studioVero(id) : studioInProva(id));
 
 function schedaValida(id) {
   if (!id || !schedaPermessa(id)) return false;
@@ -5985,10 +5987,27 @@ function rinfrescaPuntino(id) {
   if (!ha && gn) gn.remove();
 }
 
+const manoNome = (k) => ({ dito: L('Dita', 'Fingers', 'Dedos'), mouse: L('Mouse e tastiera', 'Mouse and keyboard', 'Ratón y teclado'), pad: L('Controller', 'Controller', 'Mando') })[k];
+const manoAdesso = () => L(`Adesso: ${manoNome(SB_MANO.ora()).toLowerCase()}. Vale solo su questo dispositivo.`, `Right now: ${manoNome(SB_MANO.ora()).toLowerCase()}. Only on this device.`, `Ahora: ${manoNome(SB_MANO.ora()).toLowerCase()}. Solo en este dispositivo.`);
+window.addEventListener('sb-mano', (ev) => {
+  GUSCIO?.disegna();
+  const riga = document.getElementById('menu-mano-ora'); if (riga) riga.textContent = manoAdesso();
+  const { ora, da } = ev.detail; if (da !== 'uso' || !stato?.user) return;
+  let detti = []; try { detti = JSON.parse(localStorage.getItem('sb-mano-detto')) || []; } catch (e) {  }
+  if (detti.includes(ora)) return;
+  try { localStorage.setItem('sb-mano-detto', JSON.stringify([...detti, ora])); } catch (e) {  }
+  toast({
+    dito: L('Usi le dita: tasti più grandi e menù che si scorre. Se lo preferisci fisso, è in Personalizzazione.', 'You’re using your fingers: bigger buttons and a menu you can scroll. To lock it, go to Personalization.', 'Usas los dedos: botones más grandes y menú que se desliza. Para dejarlo fijo, ve a Personalización.'),
+    mouse: L('Usi il mouse: il menù si raccoglie. Se lo preferisci fisso, è in Personalizzazione.', 'You’re using the mouse: the menu gets more compact. To lock it, go to Personalization.', 'Usas el ratón: el menú se recoge. Para dejarlo fijo, ve a Personalización.'),
+    pad: L('Usi il controller: A sceglie, LB e RB cambiano pagina. Se non lo vuoi, è in Personalizzazione.', 'You’re using a controller: A selects, LB and RB change page. To turn it off, go to Personalization.', 'Usas el mando: A elige, LB y RB cambian de página. Para quitarlo, ve a Personalización.'),
+  }[ora]);
+});
+
 function stretto() {
   try { return !!(window.matchMedia && window.matchMedia('(max-width: 720px)').matches); } catch { return false; }
 }
 function tocco() {
+  if (window.SB_MANO?.ora) return SB_MANO.ora() === 'dito';
   try { return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches); } catch { return false; }
 }
 
@@ -6187,6 +6206,9 @@ function disegnaMenuMisura() {
     <div class="mm-campi">
       <div><label class="campo" for="menu-forma">${L('Il menù sul computer', 'The menu on a computer', 'El menú en el ordenador')}</label>
         <select id="menu-forma">${op('barra', m.forma, L('Barra di icone, come nell’app', 'Icon bar, like in the app', 'Barra de iconos, como en la app'))}${op('elenco', m.forma, L('Elenco con tutte le voci', 'List with every entry', 'Lista con todas las entradas'))}</select></div>
+      <div><label class="campo" for="menu-mano">${L('Con cosa lo usi', 'What you use it with', 'Con qué lo usas')}</label>
+        <select id="menu-mano">${op('auto', SB_MANO.scelta(), L('Automatico: segue quello che tocchi', 'Automatic: follows what you use', 'Automático: sigue lo que usas'))}${['dito', 'mouse', 'pad'].map((k) => op(k, SB_MANO.scelta(), manoNome(k))).join('')}</select>
+        <p class="suggerimento" id="menu-mano-ora">${esc(manoAdesso())}</p></div>
       <div><label class="campo" for="menu-modo">${L('I gruppi', 'Groups', 'Los grupos')}</label>
         <select id="menu-modo">${op('uno', m.modo, L('Uno aperto alla volta', 'One open at a time', 'Uno abierto cada vez'))}${op('ricorda', m.modo, L('Restano come li lascio', 'They stay as I leave them', 'Se quedan como los dejo'))}${op('tutti', m.modo, L('Tutti aperti', 'All open', 'Todos abiertos'))}</select></div>
       <div><label class="campo" for="menu-righe">${L('Le righe', 'Rows', 'Las filas')}</label>
@@ -6240,6 +6262,7 @@ function menuMisuraCambio(ev) {
   if (!t?.closest?.('#menu-misura')) return;
   if (t.id === 'menu-nome-mie') { menuCambia((s) => { s.nomeMie = t.value; }); return; }
   if (t.id === 'menu-modo') { menuCambia((s) => { s.modo = t.value; }); return; }
+  if (t.id === 'menu-mano') { SB_MANO.scegli(t.value); return; }
   if (t.id === 'menu-forma') { menuCambia((s) => { s.forma = t.value; }); return; }
   if (t.id === 'menu-righe') { menuCambia((s) => { s.righe = t.value; }); return; }
   if (t.id === 'menu-apre') { menuCambia((s) => { s.apre = t.value; }); return; }
@@ -21483,7 +21506,7 @@ const _TENDINE = new WeakMap();
 
 function vestiTendina(sel) {
   if (!sel || _TENDINE.has(sel) || !sel.parentNode || (STUDIO_FINESTRA && !APP_SEZIONI) || (guscioAcceso() && sel.closest('#scheda-studio'))) return;
-  try { if (matchMedia('(pointer: coarse)').matches) return; } catch (e) { }
+  if (tocco()) return;
   const guscio = document.createElement('span');
   guscio.className = 'tendina';
   const bottone = document.createElement('button');
@@ -27862,7 +27885,7 @@ async function studioLuce() {
 }
 async function caricaStudio() {
   caricaApp();
-  if (schedaAttiva === 'studio') { document.body.classList.add('in-studio'); GUSCIO?.veste('studio'); }
+  if (schedaAttiva === 'studio') { studioSegna(); GUSCIO?.veste('studio'); }
   if (!studioSonoRegia()) {
     const occupato = FIN.ceduto || await studioFinestraAltrove();
     if (!STUDIO_FINESTRA && !FIN.prendi && occupato) { renderStudioFuori(); return; }
@@ -27877,7 +27900,7 @@ async function caricaStudio() {
   if (!STUDIO.TA) { STUDIO.TA = await import('/js/studio-tasti.js'); studioTastiRileggi(); }
   if (!STUDIO.RE) STUDIO.RE = await import('/js/studio-registra.js');
   studioAggiornaMobile();
-  if ((STUDIO_FINESTRA || guscioAcceso()) && !STUDIO.mobile) await studioRegia();
+  if ((STUDIO_FINESTRA || (guscioAcceso() && studioVero())) && !STUDIO.mobile) await studioRegia();
   if (!STUDIO.doc) { await studioCaricaScene(); studioMixRileggi(); }
   if (!STUDIO.cap.camEl) studioCamRileggi();
   studioRemotiPrepara();
@@ -29872,12 +29895,12 @@ const guscioAcceso = () => APP_SEZIONI || document.body.classList.contains('app-
 const guscioGusto = () => { let v = ''; try { v = localStorage.getItem(APP_SEZIONI ? 'andrybot-app-aspetto' : 'andrybot-sito-aspetto') || ''; } catch (e) {  } return v || (APP_SEZIONI ? 'sobrio' : 'sito'); };
 const guscioGustoTieni = (v) => { try { localStorage.setItem(APP_SEZIONI ? 'andrybot-app-aspetto' : 'andrybot-sito-aspetto', v); } catch (e) {  } guscioVeste(); };
 function guscioVeste() { document.body.classList.toggle('app-sobria', guscioAcceso() && guscioGusto() !== 'sito'); aspettoLuogo(); }
-const sitoLargo = () => !STUDIO_FINESTRA && !studioTelefono() && document.body.classList.contains('con-nav')
+const sitoLargo = () => !STUDIO_FINESTRA && document.body.classList.contains('con-nav')
   && (window.matchMedia(MENU_DI_LATO).matches || (schedaAttiva === 'studio' && !!STUDIO.regia));
 async function guscioCarica() {
   [{ creaGuscio: _creaGuscio }] = await Promise.all([import('/js/app-guscio.js'), stileDi('/studio-obs.css'), stileDi('/app-guscio.css')]);
 }
-const guscioPrepara = () => (stato?.user && !STUDIO_FINESTRA && !studioTelefono() && window.matchMedia(MENU_DI_LATO).matches ? guscioCarica().catch(() => {}) : null);
+const guscioPrepara = () => (stato?.user && !STUDIO_FINESTRA && window.matchMedia(MENU_DI_LATO).matches ? guscioCarica().catch(() => {}) : null);
 function guscioSito() {
   if (STUDIO_FINESTRA) return;
   const largo = sitoLargo();
@@ -29889,8 +29912,8 @@ function guscioSito() {
   const prima = guscioAcceso();
   GUSCIO.accendi(largo && (menuMio().forma === 'barra' || studioVero()));
   if (prima === guscioAcceso()) return;
-  guscioVeste(); GUSCIO.veste(schedaAttiva); applicaSchermo({ subito: true }); aggiornaTestataPagina();
-  if (guscioAcceso() && schedaAttiva === 'studio' && STUDIO.doc && studioSonoRegia() && !STUDIO.mobile) conErrore(async () => { await studioRegia(); renderStudioTutto(); });
+  studioSegna(); guscioVeste(); GUSCIO.veste(schedaAttiva); applicaSchermo({ subito: true }); aggiornaTestataPagina();
+  if (guscioAcceso() && (APP_SEZIONI ? schedaAttiva === 'studio' : studioVero()) && STUDIO.doc && studioSonoRegia() && !STUDIO.mobile) conErrore(async () => { await studioRegia(); renderStudioTutto(); });
 }
 async function guscioAvvia() {
   if (!APP_SEZIONI || GUSCIO) return GUSCIO;
@@ -29908,7 +29931,7 @@ async function guscioAvvia() {
 
 function guscioMonta() {
   GUSCIO = _creaGuscio({ sito: !APP_SEZIONI, L, esc, chi: studioChi, ico: (k) => _bIco(ICO[k]), icona: (id) => ICONA[id] || '', azioni: {
-    mela: _dispositivo.apple, tasto: (k) => scorciatoia('mod', k), menu: menuMio, nomeGruppo: tGruppo, nomeVoce: voceDelMenu, voceDi: voceMenuDi, nuovo: nuovoDi, bloccata: schedaNonUsabile, puoStudio: () => schedaPermessa('studio'), inRegia: studioVero, nome: () => stato?.identitaDisplay || stato?.user?.display || stato?.user?.login || '?',
+    mela: _dispositivo.apple, mano: () => window.SB_MANO?.ora?.() || 'mouse', tasto: (k) => scorciatoia('mod', k), menu: menuMio, nomeGruppo: tGruppo, nomeVoce: voceDelMenu, voceDi: voceMenuDi, nuovo: nuovoDi, bloccata: schedaNonUsabile, puoStudio: () => schedaPermessa('studio'), inRegia: studioVero, nome: () => stato?.identitaDisplay || stato?.user?.display || stato?.user?.login || '?',
     vai: vaiAScheda, mia: menuGiraMia, stella: aggiornaStellaMia, sistema: apriMenuMisura, campana: disegnaCampana, cerca: () => window.SB_CERCA?.apri(), larga: (id) => SCHEDE_LARGHE.has(id), studio: studioAzione,
     scene: () => (STUDIO.doc?.scene || []).map((s) => ({ id: s.id, nome: s.nome, inOnda: s.id === STUDIO.doc.inOnda })), scena: (id) => studioVaiInOnda(id), programma: () => STUDIO.tele[STUDIO.lavoro],
     dati: () => ({ altrove: !!studioAltroveVivo()?.live, live: STUDIO.live ? studioDurata(Date.now() - STUDIO.startedAt) : '', rec: STUDIO.reg ? studioDurata(Date.now() - STUDIO.reg.da) : '', mic: STUDIO.cap.micStream && !STUDIO.mix.mic.mute ? 'si' : 'no', scena: studioScena(STUDIO.doc?.inOnda)?.nome || '' }),
@@ -49583,7 +49606,7 @@ function vaiAScheda(id) {
   schedaAttiva = id;
   disegnaFermi();
   GUSCIO?.cambia(id);
-  document.body.classList.toggle('in-studio', studioVero(id)); aspettoLuogo();
+  studioSegna(id); aspettoLuogo();
   renderStudioPillola();
   chiudiMenuMobile();
 
