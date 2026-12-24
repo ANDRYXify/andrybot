@@ -105,7 +105,7 @@ function espandi6(x) {
   return tutti.map((g) => parseInt(g, 16));
 }
 
-const NOMI_INTERNI = /(^|\.)(localhost|local|internal|lan|home|intranet|corp|localdomain)$/;
+export const NOMI_INTERNI = /(^|\.)(localhost|local|internal|lan|home|intranet|corp|localdomain)$/;
 // Il controllo di un indirizzo: { ok, ip } (l'indirizzo controllato, per
 // collegarsi proprio li') o { ok: false, motivo: 'forma'|'interno'|'nome'|'privato' }.
 export async function controllaIndirizzo(url, { risolvi = (h) => dnsP.lookup(h, { all: true, verbatim: true }) } = {}) {

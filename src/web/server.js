@@ -106,6 +106,7 @@ import { normWalkon } from '../features/walkon.js';
 import * as walkonFile from '../features/walkon-file.js';
 import { montaWalkon } from './rotte-walkon.js';
 import { montaIngresso } from './rotte-ingresso.js';
+import { salvabile, ripristinabile } from './chi-decide.js';
 import { montaAiutoAccesso } from './rotte-aiuto-accesso.js';
 import { montaContatti } from './rotte-contatti.js';
 import { montaApp } from './rotte-app.js';
@@ -1288,6 +1289,8 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
   // è il PROPRIETARIO del canale (non un moderatore delegato)? Serve per le
   // azioni riservate: permessi Twitch, lista moderatori, disconnessione.
   const isOwner = (req) => { const u = currentUser(req); return !!u && u.role !== 'moderatore'; };
+  // la prova recente per cambiare come si entra (docs/ACCESSO-SICURO.md)
+  const fresca = (req, res, next) => (ingresso.provaFresca(req) ? next() : res.status(403).json({ errore: 'conferma prima che sei tu', codice: 'riprova' }));
   function requireOwner(req, res, next) {
     if (!currentUser(req)) return res.status(401).json({ errore: 'non autenticato' });
     if (!isOwner(req)) return res.status(403).json({ errore: 'solo il proprietario del canale può farlo' });
@@ -2371,15 +2374,18 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
     if (!url) return notFound(res);
     try {
       let usato = url;
-      let r = await fetch(url).catch(() => null);
+      const prendi = (u) => fetch(u, { signal: AbortSignal.timeout(8000) }).catch(() => null);
+      let r = await prendi(url);
       // URL in cache scaduto (404)? Riprendiamo quello fresco da Twitch e riproviamo una volta.
       if (!r || !r.ok) {
         const fresh = await avatarDi(login, { aggiorna: true });
-        if (fresh && fresh !== url) { usato = fresh; r = await fetch(fresh).catch(() => null); }
+        if (fresh && fresh !== url) { usato = fresh; r = await prendi(fresh); }
       }
       if (!r || !r.ok) return notFound(res);
+      // si ripete solo un'immagine vera: un altro tipo, servito da qui, sarebbe una pagina nostra
+      const tipo = String(r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (!/^image\/(png|jpeg|webp|gif|avif)$/.test(tipo)) return notFound(res);
       const buf = Buffer.from(await r.arrayBuffer());
-      const tipo = r.headers.get('content-type') || 'image/png';
       if (_avatarCache.size > 300) { const primo = _avatarCache.keys().next().value; if (primo !== undefined) _avatarCache.delete(primo); }
       _avatarCache.set(login, { buf, tipo, ts: Date.now(), url: usato });
       res.set('Content-Type', tipo); res.set('Cache-Control', 'public, max-age=3600');
@@ -8335,6 +8341,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     if (!s) return res.status(404).json({ errore: 'streamer sconosciuto' });
 
     const b = req.body || {};
+    if (!salvabile(b, { proprietario: isOwner(req), come: req.comeImpostazioni })) return res.status(403).json({ errore: 'le donazioni le cambia solo chi ha il canale', codice: 'proprietario' });
     const out = { ...s.settings };
 
     if (b.tono !== undefined) {
@@ -8972,7 +8979,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     const s = streamers.get(user.login);
     const voce = storiaImp.elenco(user.login).find((v) => v.id === String(req.body?.id || ''));
     if (!s || !voce) return res.status(404).json({ errore: 'Questo salvataggio non è più in storia.' });
-    const nuove = storiaImp.comeEra(s.settings || {}, voce);
+    const nuove = ripristinabile(storiaImp.comeEra(s.settings || {}, voce), s.settings || {}, { proprietario: isOwner(req) });
     storiaImp.annota(user.login, s.settings || {}, nuove, { chi: identitaDi(user), come: 'ripristinato' });
     streamers.setSettings(user.login, nuove);
     try { effects.emit(user.login, { tipo: 'tema' }); } catch { /* l'overlay si aggiorna alla prossima */ }
@@ -9909,6 +9916,9 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     const file = String(req.params.file || '');
     if (!eLoginNostro(login)) return notFound(res);
     if (!/^ico_[a-f0-9]{12}\.(png|jpg|webp|gif|svg)$/.test(file)) return notFound(res);
+    // Un SVG aperto da solo e' una pagina, e potrebbe avere dentro del codice: qui
+    // vale solo come immagine. Da quando si convertono in PNG non ne entrano di nuovi.
+    if (file.endsWith('.svg')) res.set({ 'Content-Security-Policy': "sandbox; default-src 'none'; style-src 'unsafe-inline'", 'Content-Disposition': 'attachment' });
     res.sendFile(join(effectsRoot, login, file), { maxAge: '1h' }, (err) => {
       if (err && !res.headersSent) notFound(res);
     });
@@ -13565,7 +13575,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   // (la sua identità Twitch), non del canale. Al login ridà accesso a tutti i
   // contesti a cui la persona ha diritto. Login (inizio/fine) è pubblico.
 
-  app.post('/api/passkey/registra/inizio', requireLogin, wrap(async (req, res) => {
+  app.post('/api/passkey/registra/inizio', requireLogin, fresca, wrap(async (req, res) => {
     const user = currentUser(req);
     const ident = identitaDi(user);
     const identDisp = user.identitaDisplay || user.modDisplay || user.display || ident;
@@ -13583,7 +13593,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     });
   }));
 
-  app.post('/api/passkey/registra/fine', requireLogin, wrap(async (req, res) => {
+  app.post('/api/passkey/registra/fine', requireLogin, fresca, wrap(async (req, res) => {
     const ident = identitaDi(currentUser(req));
     const challenge = req.session.pkReg; delete req.session.pkReg;
     if (!challenge) return res.status(400).json({ errore: 'sessione scaduta, riprova' });
@@ -13599,7 +13609,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     res.json(passkeys.byLogin(identitaDi(currentUser(req))).map((p) => ({ id: p.id, nome: p.nome, created_at: p.created_at, last_used: p.last_used })));
   }));
 
-  app.delete('/api/passkey/:id', requireLogin, wrap(async (req, res) => {
+  app.delete('/api/passkey/:id', requireLogin, fresca, wrap(async (req, res) => {
     const ident = identitaDi(currentUser(req));
     const id = parseInt(req.params.id, 10) || 0;
     // l'ultimo secondo fattore non si toglie (docs/ACCESSO-SICURO.md): prima se ne aggiunge un altro

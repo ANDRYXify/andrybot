@@ -11,76 +11,36 @@
 //
 // Sicurezza. L'indirizzo lo scrive l'utente, quindi il server diventerebbe un
 // "fetcher" di URL arbitrari: senza guardia si potrebbe farlo bussare a indirizzi
-// interni (SSRF). Percio prima di ogni richiesta si risolve il nome e si
-// rifiutano gli indirizzi privati, e si rifiutano i redirect verso host diversi.
+// interni (SSRF). Percio passa dalla porta unica, porta-fuori.js.
 
 import dns from 'node:dns/promises';
-import net from 'node:net';
 import { makeLog } from '../logger.js';
+import { apri, indirizzoLetto } from './porta-fuori.js';
+import { ipPubblico } from './diretta-destinazioni.js';
 
 const log = makeLog('feed');
 const TIMEOUT_MS = 12000;
 const MAX_BYTE = 2_000_000;
 const UA = 'SocialBot/1.0 (+https://socialbot.live)';
 
-function privato(ip) {
-  if (net.isIPv4(ip)) {
-    const p = ip.split('.').map(Number);
-    if (p[0] === 10 || p[0] === 127 || p[0] === 0) return true;
-    if (p[0] === 169 && p[1] === 254) return true;              // link-local / metadati cloud
-    if (p[0] === 172 && p[1] >= 16 && p[1] <= 31) return true;
-    if (p[0] === 192 && p[1] === 168) return true;
-    if (p[0] === 100 && p[1] >= 64 && p[1] <= 127) return true; // CGNAT
-    return false;
-  }
-  const s = String(ip).toLowerCase();
-  if (s === '::1' || s === '::') return true;
-  if (s.startsWith('fc') || s.startsWith('fd')) return true;    // ULA
-  if (s.startsWith('fe80')) return true;                        // link-local
-  if (s.startsWith('::ffff:')) return privato(s.slice(7));
-  return false;
-}
-
+// Il controllo mentre si scrive l'indirizzo: dice subito cosa non va. Quello che
+// conta e' dentro la connessione, in porta-fuori.js.
 export async function indirizzoAmmesso(url) {
-  let u;
-  try { u = new URL(String(url || '').trim()); } catch { return { ok: false, errore: 'indirizzo non valido' }; }
-  if (u.protocol !== 'http:' && u.protocol !== 'https:') return { ok: false, errore: 'servono http o https' };
-  if (!u.hostname) return { ok: false, errore: 'manca il nome del sito' };
-  if (/^localhost$/i.test(u.hostname) || u.hostname.endsWith('.local') || u.hostname.endsWith('.internal')) {
-    return { ok: false, errore: 'indirizzo interno non ammesso' };
-  }
   try {
-    const ind = await dns.lookup(u.hostname, { all: true });
-    if (!ind.length) return { ok: false, errore: 'nome non risolto' };
-    if (ind.some((a) => privato(a.address))) return { ok: false, errore: 'indirizzo interno non ammesso' };
-  } catch { return { ok: false, errore: 'nome non risolto' }; }
-  return { ok: true, url: u.toString() };
+    const u = indirizzoLetto(url);
+    const trovati = await dns.lookup(u.hostname.replace(/^\[|\]$/g, ''), { all: true }).catch(() => []);
+    if (!trovati.length) return { ok: false, errore: 'nome non risolto' };
+    if (!trovati.every((x) => ipPubblico(x.address))) return { ok: false, errore: 'indirizzo interno non ammesso' };
+    return { ok: true, url: u.toString() };
+  } catch (e) { return { ok: false, errore: e.message }; }
 }
 
 async function scarica(url) {
-  const via = await indirizzoAmmesso(url);
-  if (!via.ok) return { ok: false, errore: via.errore };
-  const ac = new AbortController();
-  const to = setTimeout(() => ac.abort(), TIMEOUT_MS);
   try {
-    const r = await fetch(via.url, {
-      signal: ac.signal,
-      redirect: 'manual',
-      headers: { 'User-Agent': UA, Accept: 'application/rss+xml, application/atom+xml, application/json, text/xml, */*' },
-    });
-    if (r.status >= 300 && r.status < 400) {
-      const dove = r.headers.get('location') || '';
-      const seg = await indirizzoAmmesso(new URL(dove, via.url).toString());
-      if (!seg.ok) return { ok: false, errore: 'reindirizzamento non ammesso' };
-      const r2 = await fetch(seg.url, { signal: ac.signal, redirect: 'manual', headers: { 'User-Agent': UA } });
-      if (!r2.ok) return { ok: false, errore: `il sito risponde ${r2.status}` };
-      return { ok: true, testo: (await r2.text()).slice(0, MAX_BYTE) };
-    }
-    if (!r.ok) return { ok: false, errore: `il sito risponde ${r.status}` };
-    return { ok: true, testo: (await r.text()).slice(0, MAX_BYTE) };
-  } catch (e) {
-    return { ok: false, errore: e?.name === 'AbortError' ? 'il sito non risponde (troppo lento)' : (e?.message || 'errore di rete') };
-  } finally { clearTimeout(to); }
+    const r = await apri(url, { tempo: TIMEOUT_MS, max: MAX_BYTE, rimandi: 1,
+      intestazioni: { 'User-Agent': UA, Accept: 'application/rss+xml, application/atom+xml, application/json, text/xml, */*' } });
+    return r.stato < 300 ? { ok: true, testo: r.testo } : { ok: false, errore: `il sito risponde ${r.stato}` };
+  } catch (e) { return { ok: false, errore: e?.message || 'errore di rete' }; }
 }
 
 const ent = (s) => String(s || '')

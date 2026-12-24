@@ -163,6 +163,15 @@ comandi diversi da quelli della riga italiana.
 - Lo scudo riconosce anche chi offre visualizzazioni e follower parlando come una persona, senza un sito scritto storto. Vale su Twitch e su Kick. [vai: scudo]
   en: The shield now spots people offering views and followers in plain, everyday words, with no oddly spelled website. It works on Twitch and Kick.
   es: El escudo reconoce también a quien ofrece visualizaciones y seguidores hablando como una persona, sin una web mal escrita. Vale en Twitch y en Kick.
+- Un moderatore non può più cambiare dove arrivano le donazioni. Lo decide solo chi ha il canale.
+  en: Moderators can no longer change where donations go. Only the channel owner decides that.
+  es: Un moderador ya no puede cambiar adónde van las donaciones. Eso solo lo decide quien tiene el canal.
+- Per aggiungere o togliere una passkey, la password o la mail ora ti chiediamo di confermare che sei tu. Così un pannello lasciato aperto non basta per portarti via l'account. [vai: account]
+  en: To add or remove a passkey, your password or your email, we now ask you to confirm it is you. A panel left open is no longer enough to take your account.
+  es: Para añadir o quitar una passkey, la contraseña o el correo ahora te pedimos confirmar que eres tú. Un panel abierto ya no basta para quitarte la cuenta.
+- I feed, le citazioni da un link e i webhook passano da un controllo unico e più severo. Per te non cambia niente.
+  en: Feeds, quotes from a link and webhooks now go through one stricter check. Nothing changes for you.
+  es: Los feeds, las citas desde un enlace y los webhooks pasan por un control único y más estricto. Para ti no cambia nada.
 
 ## 2026-12-23
 

@@ -80,8 +80,57 @@ async function apiServer(percorso, opzioni = {}) {
   let dati = null;
   try { dati = await res.json(); } catch {  }
   if (res.status === 401 && typeof dati?.vai === 'string' && /^\/(ingresso|seconda-prova)$/.test(dati.vai) && !_nonSpostare) { location.href = dati.vai; }
+  if (res.status === 403 && dati?.codice === 'riprova' && !_riprovando) {
+    if (await riprovaChiSei()) return apiServer(percorso, opzioni);
+    throw Object.assign(new Error(L('Non ho cambiato niente: prima conferma che sei tu.', 'Nothing changed: confirm it is you first.', 'No he cambiado nada: primero confirma que eres tú.')), { dati });
+  }
   if (!res.ok) { const e = new Error(dati?.errore || `errore ${res.status}`); e.dati = dati; throw e; }
   return dati;
+}
+let _riprovando = false;
+async function riprovaChiSei() {
+  _riprovando = true;
+  try {
+    const { fattori: f, posta } = await api('/api/ingresso/riprova');
+    const vie = [
+      f.passkey && window.PublicKeyCredential && !(APP_PC && _dispositivo.apple) && { id: 'passkey', testo: L('Con la passkey', 'With the passkey', 'Con la passkey') },
+      f.totp && { id: 'totp', testo: L('Con l’app dei codici', 'With the code app', 'Con la app de códigos') },
+      f.mail && posta && { id: 'mail', testo: L('Con un codice per mail', 'With an email code', 'Con un código por correo') },
+      f.password && { id: 'password', testo: L('Con la password', 'With the password', 'Con la contraseña') },
+      f.riserve > 0 && { id: 'riserva', testo: L('Con un codice di riserva', 'With a backup code', 'Con un código de reserva') },
+    ].filter(Boolean);
+    const titolo = L('Sei proprio tu?', 'Is it really you?', '¿Eres tú de verdad?');
+    if (!vie.length) { await chiediScelta({ titolo, testo: L('Qui non hai una prova da usare: apri socialbot.live nel browser e fallo da lì.', 'There is no check you can use here: open socialbot.live in the browser and do it there.', 'Aquí no tienes una prueba que usar: abre socialbot.live en el navegador y hazlo desde allí.'), azioni: [{ id: 'ok', testo: 'OK' }] }); return false; }
+    for (;;) {
+      const via = await chiediScelta({ titolo, testo: L('Stai per cambiare come si entra nel tuo account. Conferma che sei tu: poi per un quarto d’ora non te lo chiedo più.', 'You are about to change how your account is accessed. Confirm it is you: then I will not ask again for fifteen minutes.', 'Vas a cambiar cómo se entra en tu cuenta. Confirma que eres tú: después no te lo pregunto durante un cuarto de hora.'),
+        azioni: [...vie.map((v, i) => ({ ...v, tono: i ? 'secondario' : '' })), { id: 'no', testo: L('Lascia stare', 'Never mind', 'Déjalo'), tono: 'secondario' }] });
+      if (!via || via === 'no') return false;
+      try { if (await _riprovaCon(via, f)) return true; } catch (e) {
+        const c = e?.dati?.codice;
+        toast(c === 'troppe' ? L('Troppi tentativi. Aspetta qualche minuto.', 'Too many tries. Wait a few minutes.', 'Demasiados intentos. Espera unos minutos.')
+          : c === 'invio' ? L('La mail non è partita. Prova un’altra strada.', 'The email did not go out. Try another way.', 'El correo no ha salido. Prueba otra forma.')
+            : L('Non torna. Riprova o scegli un’altra strada.', 'That does not match. Try again or pick another way.', 'No coincide. Vuelve a intentarlo o elige otra forma.'), 'errore');
+      }
+    }
+  } finally { _riprovando = false; }
+}
+async function _riprovaCon(via, f) {
+  const manda = (dove, body = {}) => api('/api/ingresso/prova/' + dove, { method: 'POST', body });
+  if (via === 'passkey') {
+    const o = await manda('passkey/inizio');
+    const c = await navigator.credentials.get({ publicKey: { challenge: b64urlToBuf(o.challenge), rpId: o.rpId, userVerification: o.userVerification, timeout: o.timeout,
+      allowCredentials: o.allowCredentials.map((x) => ({ id: b64urlToBuf(x.id), type: 'public-key' })) } });
+    await manda('passkey/fine', { id: c.id, authenticatorData: bufToB64url(c.response.authenticatorData), clientDataJSON: bufToB64url(c.response.clientDataJSON), signature: bufToB64url(c.response.signature) });
+    return true;
+  }
+  if (via === 'mail') await manda('mail/manda', { lingua: LINGUA });
+  const ok = L('Conferma', 'Confirm', 'Confirmar');
+  const v = await chiediTesto(via === 'password' ? { titolo: L('La tua password', 'Your password', 'Tu contraseña'), ok, max: 128, tipo: 'password', completa: 'current-password' }
+    : { ok, max: 24, completa: via === 'riserva' ? 'off' : 'one-time-code', titolo: via === 'riserva' ? L('Un codice di riserva', 'A backup code', 'Un código de reserva') : L('Le 6 cifre', 'The 6 digits', 'Las 6 cifras'),
+      testo: via === 'mail' ? L(`Te le ho mandate a ${f.mail}.`, `I sent them to ${f.mail}.`, `Te las he mandado a ${f.mail}.`) : via === 'totp' ? L('Le trovi nell’app dei codici.', 'They are in your code app.', 'Están en la app de códigos.') : '' });
+  if (!v) return false;
+  await manda(via === 'mail' ? 'mail/verifica' : via, via === 'password' ? { password: v } : { codice: v });
+  return true;
 }
 
 const _WM_FIRMA = 'ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live';
@@ -3786,7 +3835,7 @@ function chiediScelta({ titolo = '', testo = '', elenco = [], azioni = [], fuoco
   });
 }
 
-function chiediTesto({ titolo = '', testo = '', valore = '', ok = 'OK', scelte = null, max = 40, pericolo = false } = {}) {
+function chiediTesto({ titolo = '', testo = '', valore = '', ok = 'OK', scelte = null, max = 40, pericolo = false, tipo = 'text', completa = 'off' } = {}) {
   return new Promise((risolvi) => {
     const el = document.createElement('div');
     el.className = 'bv-velo mdl-chiedi';
@@ -3795,7 +3844,7 @@ function chiediTesto({ titolo = '', testo = '', valore = '', ok = 'OK', scelte =
     el.innerHTML = `<div class="bv-carta mdl-carta" role="dialog" aria-modal="true">
       <h2>${esc(titolo)}</h2>
       ${testo ? `<p class="bv-intro">${esc(testo)}</p>` : ''}
-      <input type="text" class="campo-largo mdl-campo" value="${esc(valore)}" maxlength="${Number(max) || 40}" autocomplete="off">
+      <input type="${tipo}" class="campo-largo mdl-campo" value="${esc(valore)}" maxlength="${Number(max) || 40}" autocomplete="${completa}" aria-label="${esc(titolo)}">
       ${bloccoScelte}
       <div class="bv-azioni">
         <button type="button" class="btn grande${pericolo ? ' pericolo' : ''}" data-mdl="ok">${esc(ok)}</button>
@@ -12980,7 +13029,7 @@ function pannelloStato() {
   const bannerMod = proprietario ? '' : `
     <div class="carta evidenziata">
       <h2>${_hIco(ICO.utenti)}${L('Stai gestendo il canale di', 'You’re managing the channel of', 'Estás gestionando el canal de')} @${esc(stato.gestisce?.streamer || login)}</h2>
-      <p>${L('Sei entrato come', 'You’re signed in as a', 'Has entrado como')} <strong class="primo-piano">${L('moderatore', 'moderator', 'moderador')}</strong>: ${L('puoi occuparti di comandi, moduli, effetti, giochi, notifiche, regole e memoria. Le cose da proprietario — permessi Twitch e l\'elenco dei moderatori — restano a chi possiede il canale.', 'you can handle commands, modules, effects, games, notifications, rules and memory. Owner-only things — Twitch permissions and the moderator list — stay with the channel owner.', 'puedes ocuparte de comandos, módulos, efectos, juegos, notificaciones, reglas y memoria. Lo de propietario — permisos de Twitch y la lista de moderadores — es del dueño del canal.')}</p>
+      <p>${L('Sei entrato come', 'You’re signed in as a', 'Has entrado como')} <strong class="primo-piano">${L('moderatore', 'moderator', 'moderador')}</strong>: ${L('puoi occuparti di comandi, moduli, effetti, giochi, notifiche, regole e memoria. Le cose da proprietario — permessi Twitch, donazioni ed elenco dei moderatori — restano a chi possiede il canale.', 'you can handle commands, modules, effects, games, notifications, rules and memory. Owner-only things — Twitch permissions, donations and the moderator list — stay with the channel owner.', 'puedes ocuparte de comandos, módulos, efectos, juegos, notificaciones, reglas y memoria. Lo de propietario — permisos de Twitch, donaciones y la lista de moderadores — es del dueño del canal.')}</p>
     </div>`;
 
   const cardPermessi = (!proprietario || !suTwitch || stato.permessiOk) ? '' : `
@@ -33055,6 +33104,8 @@ function pannelloPaginaLink() {
 }
 
 function pannelloDonazioni() {
+  if (stato?.ruolo === 'moderatore') return pannello('donazioni', `<div class="carta"><h2>${_hIco(ICO.cuore)}${L('Donazioni', 'Donations', 'Donaciones')}</h2>
+      <p>${L('Dove arrivano le donazioni lo decide solo chi ha il canale.', 'Only the channel owner decides where donations go.', 'Solo quien tiene el canal decide adónde van las donaciones.')}</p></div>`);
   return pannello('donazioni', `
     <div class="carta" id="dona-conto-carta">
       <h2>${_hIco(ICO.cuore)}${L('Donazioni', 'Donations', 'Donaciones')}</h2>
@@ -42987,7 +43038,7 @@ function caricaDatiScheda(id) {
   if (id === 'dcentra') { collegaChiEntra(); caricaDcServer(); }
   if (id === 'dcfiltro') { collegaFiltro(); caricaDcServer(); }
   if (id === 'pagina') { caricaPaginaLink(false, 'link'); collegaVetrinaLive(); collegaIaPagine(); }
-  if (id === 'donazioni') { riempiDonazioni(); caricaStatoDonazioni(true); caricaPaginaLink(false, 'dona'); }
+  if (id === 'donazioni' && stato?.ruolo !== 'moderatore') { riempiDonazioni(); caricaStatoDonazioni(true); caricaPaginaLink(false, 'dona'); }
   if (id === 'grafiche') initGrafiche();
   if (id === 'settimana') caricaSettimana();
   modSincronizza();

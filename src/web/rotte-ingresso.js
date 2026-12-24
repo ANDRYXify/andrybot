@@ -248,9 +248,17 @@ export function montaIngresso(app, d) {
   };
   const sbagliato = (res) => no(res, 'sbagliato');
 
+  // Chi e' gia' dentro ridà la prova per le cose delicate (`fresca`, qui sotto).
+  // Che per entrare abbia gia' usato quella strada non conta: conta che sia lui adesso.
+  const chiProva = (req) => inSecondaProva(req) || currentUser(req);
+  app.get('/api/ingresso/riprova', requireLogin, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ fattori: ingresso.fattoriDi(chiDi(currentUser(req))), posta: !!posta.attiva() });
+  });
+
   // con la passkey che c'e' gia'
   app.post('/api/ingresso/prova/passkey/inizio', wrap(async (req, res) => {
-    const u = inSecondaProva(req);
+    const u = chiProva(req);
     if (!u) return no(res, 'sessione', 401);
     const challenge = webauthn.randomChallenge();
     req.session.pkProva = challenge;
@@ -258,7 +266,7 @@ export function montaIngresso(app, d) {
       allowCredentials: passkeys.byLogin(chiDi(u)).map((p) => ({ id: p.cred_id, type: 'public-key' })) });
   }));
   app.post('/api/ingresso/prova/passkey/fine', wrap(async (req, res) => {
-    const u = inSecondaProva(req);
+    const u = chiProva(req);
     if (!u) return no(res, 'sessione', 401);
     const challenge = req.session.pkProva; delete req.session.pkProva;
     if (!challenge) return no(res, 'scaduta');
@@ -274,26 +282,26 @@ export function montaIngresso(app, d) {
 
   // con il codice per mail, all'indirizzo che c'e' gia'
   app.post('/api/ingresso/prova/mail/manda', wrap(async (req, res) => {
-    const u = inSecondaProva(req);
+    const u = chiProva(req);
     if (!u) return no(res, 'sessione', 401);
     const login = chiDi(u);
     const m = store.fattore(login, 'mail');
-    if (!m || !posta.attiva() || entratoConMail(req)) return no(res, 'mail');
+    if (!m || !posta.attiva() || (inSecondaProva(req) && entratoConMail(req))) return no(res, 'mail');
     if (!tettoMail(login)) return troppe(res);
     try { await ingresso.mandaCodice(login, m.segreto, 'prova', lingua(req.body?.lingua)); }
     catch (e) { log?.warn?.('codice per mail non partito:', e?.passo || 'errore'); return no(res, 'invio', 502); }
     res.json({ ok: true });
   }));
   app.post('/api/ingresso/prova/mail/verifica', wrap(async (req, res) => {
-    const u = inSecondaProva(req);
+    const u = chiProva(req);
     if (!u) return no(res, 'sessione', 401);
     const login = chiDi(u);
-    if (entratoConMail(req)) return no(res, 'mail');
+    if (inSecondaProva(req) && entratoConMail(req)) return no(res, 'mail');
     if (!ingresso.usaCodiceMail(login, 'prova', req.body?.codice)) return sbagliato(res);
     return fatto(req, res, login, 'mail');
   }));
   app.post('/api/ingresso/prova/totp', wrap(async (req, res) => {
-    const u = inSecondaProva(req);
+    const u = chiProva(req);
     if (!u) return no(res, 'sessione', 401);
     const login = chiDi(u);
     if (!tetto('totp|' + login, 10, 600_000, ora())) return troppe(res);
@@ -301,16 +309,16 @@ export function montaIngresso(app, d) {
     return fatto(req, res, login, 'totp');
   }));
   app.post('/api/ingresso/prova/password', wrap(async (req, res) => {
-    const u = inSecondaProva(req);
+    const u = chiProva(req);
     if (!u) return no(res, 'sessione', 401);
     const login = chiDi(u);
-    if (primaDi(req) === 'password') return no(res, 'password');
+    if (inSecondaProva(req) && primaDi(req) === 'password') return no(res, 'password');
     if (!tetto('parola|' + login, 10, 3_600_000, ora())) return troppe(res);
     if (!(await ingresso.usaPassword(login, req.body?.password))) return sbagliato(res);
     return fatto(req, res, login, 'password');
   }));
   app.post('/api/ingresso/prova/riserva', wrap(async (req, res) => {
-    const u = inSecondaProva(req);
+    const u = chiProva(req);
     if (!u) return no(res, 'sessione', 401);
     const login = chiDi(u);
     if (!tetto('riserva|' + login, 10, 600_000, ora())) return troppe(res);
@@ -387,6 +395,7 @@ export function montaIngresso(app, d) {
 
   // ── LA CARTA DEL PANNELLO: «Accesso e sicurezza», della persona ──────────
   const mio = (req) => chiDi(currentUser(req));
+  const fresca = (req, res, next) => (ingresso.provaFresca(req) ? next() : no(res, 'riprova', 403));
   // Il nome pubblico di una sessione: un'impronta corta, mai il sid (che apre la sessione).
   const idSessione = (sid) => crypto.createHash('sha256').update('sessione|' + String(sid)).digest('base64url').slice(0, 12);
   const vista = (req) => {
@@ -403,7 +412,7 @@ export function montaIngresso(app, d) {
     res.set('Cache-Control', 'no-store');
     res.json(vista(req));
   }));
-  app.post('/api/sicurezza/totp/inizio', requireLogin, wrap(async (req, res) => {
+  app.post('/api/sicurezza/totp/inizio', requireLogin, fresca, wrap(async (req, res) => {
     const u = currentUser(req);
     const segreto = ingresso.preparaTotp(mio(req));
     res.set('Cache-Control', 'no-store');
@@ -416,7 +425,7 @@ export function montaIngresso(app, d) {
     store.annota(login, 'fattore', { nota: 'totp' }, ora());
     res.json({ ok: true, ...vista(req) });
   }));
-  app.post('/api/sicurezza/mail/manda', requireLogin, wrap(async (req, res) => {
+  app.post('/api/sicurezza/mail/manda', requireLogin, fresca, wrap(async (req, res) => {
     const login = mio(req);
     const mail = normMail(req.body?.mail);
     if (!posta.attiva()) return no(res, 'mail');
@@ -437,7 +446,7 @@ export function montaIngresso(app, d) {
     store.aggiornaPersona(login, { proposta_mail: ora() });
     res.json({ ok: true, ...vista(req) });
   }));
-  app.delete('/api/sicurezza/fattore/:tipo', requireLogin, wrap(async (req, res) => {
+  app.delete('/api/sicurezza/fattore/:tipo', requireLogin, fresca, wrap(async (req, res) => {
     const login = mio(req);
     const tipo = String(req.params.tipo || '');
     if (!['totp', 'mail', 'password'].includes(tipo)) return no(res, 'tipo');
@@ -448,7 +457,7 @@ export function montaIngresso(app, d) {
   }));
   // La password: per chiunque abbia la mail confermata, che e' il nome con cui
   // si presenta alla porta. Si salva solo il suo calco.
-  app.post('/api/sicurezza/password', requireLogin, wrap(async (req, res) => {
+  app.post('/api/sicurezza/password', requireLogin, fresca, wrap(async (req, res) => {
     const login = mio(req);
     if (!store.fattore(login, 'mail')) return no(res, 'prima-mail');
     if (!lunghezzaOk(req.body?.nuova)) return no(res, 'misura');
@@ -456,7 +465,7 @@ export function montaIngresso(app, d) {
     store.annota(login, 'fattore', { nota: 'password' }, ora());
     res.json({ ok: true, ...vista(req) });
   }));
-  app.post('/api/sicurezza/riserve', requireLogin, wrap(async (req, res) => {
+  app.post('/api/sicurezza/riserve', requireLogin, fresca, wrap(async (req, res) => {
     const login = mio(req);
     const codici = ingresso.nuoveRiserve(login);
     store.annota(login, 'fattore', { nota: 'riserve' }, ora());

@@ -50,6 +50,7 @@ const GUARDIANI = [
   'chiDiSessione',   // i dati di uno spettatore (rotte-miei-dati.js): chi e' lo dice solo la sessione messa dal ritorno di Twitch o Kick, per mezz'ora
   'contoInAttesa',   // il primo ingresso (rotte-ingresso.js): solo il conto nato con la mail che questa sessione ha appena confermato o aperto, in attesa d'approvazione
   'inSecondaProva',  // la seconda prova (rotte-ingresso.js): solo chi e' entrato da una porta e non l'ha ancora data, letto dalla riga sul server
+  'chiProva',        // la stessa, o chi e' gia' dentro e ridà la prova per una cosa delicata
 ];
 
 // I guardiani che PRETENDONO la sessione. Tutti gli altri parlano anche a chi

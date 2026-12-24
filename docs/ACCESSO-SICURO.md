@@ -102,6 +102,15 @@ vale una volta; senza, un telefono perso chiude fuori.
   con te»), saltabile.
 - Vale per chi entra nel pannello: streamer e moderatori delegati.
 
+**Cambiare come si entra.** Aggiungere, cambiare o togliere passkey, mail, app
+dei codici, password e codici di riserva chiede una prova degli ultimi quindici
+minuti (`provaFresca`, `ingresso_sessioni.prova_ts`). Senza, chi trova un
+pannello aperto potrebbe metterci una passkey sua e tenersi l'account anche dopo
+«Chiudi le altre sessioni». Il server risponde 403 `riprova`, il pannello apre
+«Sei proprio tu?» con le prove che la persona ha, e poi rifà quello che stava
+facendo. Il gettone dell'app apre la sessione ma non vale come prova; le
+sessioni di prima di questa regola nemmeno.
+
 ### 5. Riservatezza
 
 Le impronte della sessione e i segnali del browser servono alla sicurezza e

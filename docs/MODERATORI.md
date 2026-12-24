@@ -99,3 +99,11 @@ inviti in attesa si leggano in un posto solo, che quel posto li **attivi**
 davvero, e che ogni punto in cui una persona entra passi di lì. Si prova a
 romperlo con `--selftest`, che rompe una cosa per volta — sempre una rottura che
 qualcuno potrebbe fare davvero — e pretende che il cancello diventi rosso.
+
+## Cosa un moderatore non decide
+
+Dove arrivano i soldi. Le impostazioni si salvano da una porta sola, aperta anche
+ai moderatori: le donazioni (pagina, Ko-fi, soglie) lì dentro le cambia solo chi
+ha il canale. Vale anche caricando un file (si prende il resto) e tornando a un
+salvataggio di prima (le donazioni restano quelle di adesso). La regola sta in
+`src/web/chi-decide.js`: una voce nuova che tocca i soldi si aggiunge lì.

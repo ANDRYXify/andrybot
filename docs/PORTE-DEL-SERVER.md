@@ -316,3 +316,17 @@ file che resta sul disco sono risorse, e le risorse finiscono per tutti.
   della pagina link. Il limite al singolo file c'era; quello alla somma no, e
   un disco pieno è un sintomo che arriva a chi non ha fatto niente. Il pannello
   dice quanto se ne usa, e il rifiuto dice cosa fare.
+
+## Le porte verso fuori
+
+Feed, citazioni da un link e webhook dei moduli aprono indirizzi scritti da uno
+streamer, dal nostro server, che accanto ha altri servizi. Passano tutti da
+`src/features/porta-fuori.js`, e uno nuovo deve passare da lì:
+
+- l'indirizzo si giudica **dentro la connessione**, non prima: guardare il nome e
+  poi collegarsi lascia il tempo di cambiarlo;
+- basta un indirizzo interno fra le risposte per dire di no;
+- ogni rimando si giudica da capo, e sono contati;
+- peso e tempo hanno un tetto, e il peso è quello **dopo** aver scompattato.
+
+Si prova con `test/unita/porta-fuori.test.mjs`.

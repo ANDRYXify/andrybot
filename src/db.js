@@ -1681,6 +1681,8 @@ aggiungiColonna('donazioni', 'media_tipo', "TEXT NOT NULL DEFAULT ''");
 aggiungiColonna('donazioni', 'media_durata', 'INTEGER NOT NULL DEFAULT 0');
 aggiungiColonna('donazioni', 'media_stato', "TEXT NOT NULL DEFAULT ''");
 aggiungiColonna('donazioni', 'media_at', 'INTEGER NOT NULL DEFAULT 0');
+// quando la persona ha dato l'ultima prova di essere lei (docs/ACCESSO-SICURO.md, «Cambiare come si entra»)
+aggiungiColonna('ingresso_sessioni', 'prova_ts', 'INTEGER NOT NULL DEFAULT 0');
 
 // Migrazione dominio dei LINK PROFILO: chi ha dati vecchi (moduli/conoscenza)
 // aveva "andryxify.it/u/<canale>" scritto nei testi; lo portiamo al dominio
@@ -4223,9 +4225,9 @@ export const ingressoDb = {
   // La conferma consuma l'iscrizione: una volta sola, lo dice il DELETE.
   chiudiIscrizione(id) { return db.prepare('DELETE FROM ingresso_iscrizioni WHERE id=?').run(String(id)).changes === 1; },
 
-  apriSessione({ sid, login, motore, sistema, rete, via, prova = 0, ora = now(), scade }) {
-    db.prepare(`INSERT INTO ingresso_sessioni (sid, login, motore, sistema, rete, via, prova, creata, vista, scade)
-      VALUES (?,?,?,?,?,?,?,?,?,?)`).run(sid, _l(login), motore, sistema, rete, String(via || '').slice(0, 20), prova ? 1 : 0, ora, ora, scade);
+  apriSessione({ sid, login, motore, sistema, rete, via, prova = 0, provaTs = 0, ora = now(), scade }) {
+    db.prepare(`INSERT INTO ingresso_sessioni (sid, login, motore, sistema, rete, via, prova, prova_ts, creata, vista, scade)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(sid, _l(login), motore, sistema, rete, String(via || '').slice(0, 20), prova ? 1 : 0, provaTs, ora, ora, scade);
   },
   sessione(sid) { return sid ? db.prepare('SELECT * FROM ingresso_sessioni WHERE sid=?').get(String(sid)) || null : null; },
   // vale solo se c'e', e' aperta e non e' scaduta: la domanda si fa nello schema
@@ -4233,7 +4235,7 @@ export const ingressoDb = {
     return sid ? db.prepare('SELECT * FROM ingresso_sessioni WHERE sid=? AND chiusa=0 AND scade > ?').get(String(sid), ora) || null : null;
   },
   vista(sid, rete, ora = now()) { db.prepare('UPDATE ingresso_sessioni SET rete=?, vista=? WHERE sid=? AND chiusa=0').run(rete, ora, String(sid)); },
-  provata(sid) { return db.prepare('UPDATE ingresso_sessioni SET prova=1 WHERE sid=? AND chiusa=0').run(String(sid)).changes === 1; },
+  provata(sid, ts = now()) { return db.prepare('UPDATE ingresso_sessioni SET prova=1, prova_ts=MAX(prova_ts, ?) WHERE sid=? AND chiusa=0').run(ts, String(sid)).changes === 1; },
   // Chiusa, la riga perde famiglia e rete: resta solo di chi, quando e perche'.
   chiudi(sid, motivo, ora = now()) {
     return db.prepare(`UPDATE ingresso_sessioni SET chiusa=?, motivo=?, motore='', sistema='', rete='' WHERE sid=? AND chiusa=0`)

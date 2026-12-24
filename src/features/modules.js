@@ -11,10 +11,6 @@
 //
 // Le variabili nei testi ($user, $uptime, $count(...), ...) sono sostituite
 // con un semplice replace: NIENTE eval, niente template engine.
-import dns from 'node:dns';
-import net from 'node:net';
-import http from 'node:http';
-import https from 'node:https';
 import { modules as modulesDb, counters, memory, streamers, clips, quotes, watchtime, points, commands as comandiDb } from '../db.js';
 import * as arriviRegola from './arrivi-regola.js';
 import { avviaVoce } from './giro-giochi.js';
@@ -33,6 +29,7 @@ import * as prossime from './prossime.js';
 import * as formati from './preferenze.js';
 import { preferenzeDi } from './preferenze.js';
 import { nomeMoneta } from './moneta.js';
+import { apri } from './porta-fuori.js';
 
 // Le parole che alcune variabili pescano: nella lingua della chat del canale,
 // come tutto quello che il bot scrive (docs/PREFERENZE.md).
@@ -1814,113 +1811,11 @@ export class ModulesEngine {
 
   // ============================================================ WEBHOOK (guardia SSRF)
 
-  // POST verso un URL esterno con DIFESA anti-SSRF: mai verso l'interno della
-  // rete. Accetta solo http/https, rifiuta IP privati/loopback/link-local sia
-  // se scritti direttamente sia dopo la risoluzione DNS del nome. Niente
-  // redirect (eviterebbero la guardia), timeout 5s, risposta letta max ~10KB.
-  //
-  // ANTI-REBINDING: NON risolviamo il nome "prima" e poi ci colleghiamo (quella
-  // finestra permette il DNS-rebinding: pubblico al controllo, privato alla
-  // connessione). Usiamo un `lookup` personalizzato che valida e restituisce a
-  // net.connect SOLO indirizzi pubblici: l'IP validato è ESATTAMENTE quello a
-  // cui ci si lega, quindi non c'è alcuna finestra sfruttabile.
+  // Dalla porta unica (porta-fuori.js): mai verso l'interno della rete, nessun
+  // rimando, cinque secondi, si leggono al massimo 10 KB.
   async fetchWebhook(url, payload) {
-    let u;
-    try { u = new URL(String(url)); } catch { throw new Error('URL webhook non valido'); }
-    if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('protocollo webhook non ammesso');
-    // IP-letterale: controllalo subito (nessuna risoluzione DNS in gioco).
-    if (net.isIP(u.hostname) && this._ipPrivato(u.hostname)) throw new Error('webhook verso IP privato: bloccato');
-
-    const corpo = Buffer.from(JSON.stringify(payload || {}), 'utf8');
-    const mod = u.protocol === 'https:' ? https : http;
-    const opzioni = {
-      method: 'POST',
-      hostname: u.hostname,
-      port: u.port || (u.protocol === 'https:' ? 443 : 80),
-      path: (u.pathname || '/') + (u.search || ''),
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': corpo.length,
-        'User-Agent': 'SocialBot-Webhook/1.0',
-        'Accept': 'application/json',
-      },
-      // guardia al momento della connessione: chiude la finestra di rebinding.
-      lookup: (h, o, cb) => this._lookupSicuro(h, o, cb),
-      timeout: WEBHOOK_TIMEOUT_MS,
-    };
-
-    return await new Promise((resolve, reject) => {
-      let fatto = false;
-      const finisci = (v) => { if (!fatto) { fatto = true; resolve(v); } };
-      const fallisci = (e) => { if (!fatto) { fatto = true; reject(e); } };
-      const req = mod.request(opzioni, (res) => {
-        // Redirect NEGATO: potrebbe puntare all'interno aggirando la guardia.
-        if (res.statusCode >= 300 && res.statusCode < 400) { res.destroy(); return fallisci(new Error('redirect webhook non consentito')); }
-        const chunks = [];
-        let size = 0;
-        res.on('data', (c) => {
-          if (size >= WEBHOOK_MAX_BYTES) return;      // già pieno: ignora il resto
-          chunks.push(c); size += c.length;
-          if (size >= WEBHOOK_MAX_BYTES) res.destroy(); // troppo grande: tronca e chiudi
-        });
-        const concludi = () => {
-          const testo = Buffer.concat(chunks).slice(0, WEBHOOK_MAX_BYTES).toString('utf8');
-          try { finisci(JSON.parse(testo)); } catch { finisci(null); }
-        };
-        res.on('end', concludi);
-        res.on('close', concludi);          // scatta anche dopo destroy() per troncatura
-        res.on('error', () => finisci(null));
-      });
-      req.on('timeout', () => req.destroy(new Error('timeout webhook')));
-      req.on('error', (e) => fallisci(e));
-      req.write(corpo);
-      req.end();
-    });
-  }
-
-  // `lookup` in stile dns.lookup usato da net.connect per il webhook: risolve il
-  // nome e SCARTA ogni indirizzo privato/loopback/riservato, passando avanti solo
-  // IP pubblici. Essendo lo stesso lookup che la connessione userà davvero, non
-  // esiste finestra di DNS-rebinding tra "controllo" e "connessione".
-  _lookupSicuro(hostname, options, callback) {
-    const cb = typeof options === 'function' ? options : callback;
-    const opts = (options && typeof options === 'object') ? options : {};
-    dns.lookup(hostname, { ...opts, all: true }, (err, indirizzi) => {
-      if (err) return cb(err);
-      const buoni = (indirizzi || []).filter((a) => a && !this._ipPrivato(a.address));
-      if (!buoni.length) return cb(new Error('host webhook risolve a IP privato: bloccato'));
-      if (opts.all) return cb(null, buoni);
-      return cb(null, buoni[0].address, buoni[0].family);
-    });
-  }
-
-  // true se l'IP appartiene a un range privato/loopback/link-local/riservato.
-  _ipPrivato(ip) {
-    const v = String(ip || '');
-    const tipo = net.isIP(v);
-    if (tipo === 4) {
-      const p = v.split('.').map(Number);
-      if (p.length !== 4 || p.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return true;
-      const [a, b] = p;
-      if (a === 0) return true;                          // 0.0.0.0/8
-      if (a === 127) return true;                        // loopback 127/8
-      if (a === 10) return true;                         // privato 10/8
-      if (a === 172 && b >= 16 && b <= 31) return true;  // privato 172.16/12
-      if (a === 192 && b === 168) return true;           // privato 192.168/16
-      if (a === 169 && b === 254) return true;           // link-local 169.254/16
-      if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64/10
-      if (a >= 224) return true;                         // multicast/riservati
-      return false;
-    }
-    if (tipo === 6) {
-      const s = v.toLowerCase();
-      if (s === '::1' || s === '::') return true;        // loopback / unspecified
-      if (s.startsWith('fe80')) return true;             // link-local
-      if (s.startsWith('fc') || s.startsWith('fd')) return true; // fc00::/7 (ULA)
-      const m = s.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/); // IPv4-mapped
-      if (m) return this._ipPrivato(m[1]);
-      return false;
-    }
-    return true;   // non è un IP valido: per prudenza rifiuta
+    const r = await apri(url, { metodo: 'POST', corpo: JSON.stringify(payload || {}), rimandi: 0, tempo: WEBHOOK_TIMEOUT_MS, max: WEBHOOK_MAX_BYTES,
+      intestazioni: { 'Content-Type': 'application/json', 'User-Agent': 'SocialBot-Webhook/1.0', Accept: 'application/json' } });
+    try { return JSON.parse(r.testo); } catch { return null; }
   }
 }

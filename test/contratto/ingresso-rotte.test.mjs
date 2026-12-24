@@ -24,7 +24,7 @@ const usaEGetta = cartellaUsaEGetta('andrybot-ingresso-rotte-');
 const { default: express } = await import('express');
 const { default: cookieSession } = await import('cookie-session');
 const { db, ingressoDb } = await import('../../src/db.js');
-const { creaIngresso, azzeraTetti, PRIMA_MS } = await import('../../src/features/ingresso.js');
+const { creaIngresso, azzeraTetti, PRIMA_MS, PROVA_FRESCA_MS } = await import('../../src/features/ingresso.js');
 const { legaLeSessioni, montaIngresso, utenteAperto } = await import('../../src/web/rotte-ingresso.js');
 const T = await import('../../src/features/ingresso-totp.js');
 const P = await import('../../src/features/ingresso-prova.js');
@@ -393,4 +393,39 @@ test('una sessione si chiude da sola, per il suo id, e solo fra le proprie', asy
   assert.equal(r.dati.sessioni.length, 1);
   assert.equal((await altro.chiama('/finto/pannello')).stato, 401, 'chiusa davvero');
   assert.equal((await b.chiama('/finto/pannello')).stato, 200, 'e questa resta');
+});
+
+// CAMBIARE COME SI ENTRA chiede una prova di adesso: un pannello lasciato aperto non basta.
+test('dopo un quarto d\'ora, per cambiare come si entra si ridà la prova', async () => {
+  azzeraTetti();
+  const { b, segreto } = await dentroConApp('rita');
+  const delicate = [['/api/sicurezza/password', { nuova: 'una frase nuova lunga' }], ['/api/sicurezza/totp/inizio', {}], ['/api/sicurezza/mail/manda', { mail: 'rita@esempio.it' }], ['/api/sicurezza/riserve', {}]];
+  adesso += PROVA_FRESCA_MS + 1000;
+  for (const [via, corpo] of delicate) {
+    const r = await b.chiama(via, { metodo: 'POST', corpo });
+    assert.deepEqual([r.stato, r.dati.codice], [403, 'riprova'], via);
+  }
+  assert.equal((await b.chiama('/api/sicurezza/fattore/totp', { metodo: 'DELETE' })).stato, 403);
+  assert.equal((await b.chiama('/finto/pannello')).stato, 200, 'il resto del pannello non chiede niente');
+  assert.equal((await b.chiama('/api/sicurezza')).dati.fattori.password, false, 'e niente e\' cambiato');
+
+  assert.equal((await b.chiama('/api/ingresso/riprova')).dati.fattori.totp, true, 'il pannello sa cosa proporre');
+  assert.notEqual((await b.chiama('/api/ingresso/prova/totp', { metodo: 'POST', corpo: { codice: '000000' } })).stato, 200);
+  assert.equal((await b.chiama('/api/sicurezza/password', { metodo: 'POST', corpo: delicate[0][1] })).stato, 403, 'una prova sbagliata non apre');
+  const ok = await b.chiama('/api/ingresso/prova/totp', { metodo: 'POST', corpo: { codice: T.codiceAlPasso(segreto, T.passoDi(adesso)) } });
+  assert.equal(ok.stato, 200, ok.testo);
+  assert.equal((await b.chiama('/api/sicurezza/riserve', { metodo: 'POST', corpo: {} })).stato, 200, 'con quella giusta si\'');
+  assert.equal((await browser().chiama('/api/ingresso/riprova')).stato, 401, 'da fuori non si chiede niente');
+});
+
+test('la sessione aperta col gettone dell\'app non basta per cambiare come si entra; la passkey si\'', async () => {
+  azzeraTetti();
+  await dentroConApp('sara');
+  const dalla = (via) => { const righe = db.prepare('SELECT sid FROM ingresso_sessioni WHERE login=? AND via=? AND chiusa=0').all('sara', via); return { session: { sid: righe.at(-1)?.sid } }; };
+  const req = (sid) => ({ session: { sid, user: { login: 'sara', identita: 'sara' } }, headers: { 'user-agent': UA_CHROME }, ip: '93.41.207.12' });
+  const a = req(); ingresso.lega(a, { via: 'app', prova: true });
+  assert.equal(ingresso.provaFresca(a), false);
+  const p = req(); ingresso.lega(p, { via: 'passkey', prova: true });
+  assert.equal(ingresso.provaFresca(p), true);
+  assert.equal(ingresso.provaFresca(dalla('app')), false);
 });

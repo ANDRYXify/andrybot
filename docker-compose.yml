@@ -34,6 +34,9 @@ services:
   bot:
     <<: *comune
     build: .
+    # Poteri del sistema che il bot non usa mai: niente pacchetti grezzi in rete,
+    # niente dispositivi, niente cambio di radice o di permessi ai programmi.
+    cap_drop: [NET_RAW, MKNOD, SYS_CHROOT, AUDIT_WRITE, SETFCAP, SETPCAP]
     env_file: .env
     volumes:
       # Database e memoria del bot: bind sul disco del server. Sopravvive a
@@ -189,9 +192,11 @@ services:
   caddy:
     <<: *comune
     image: caddy:2
-    # Serve solo per leggere EDGE_KEY (la chiave del nostro edge) e passarla al
-    # bot col Caddyfile. Se non usi l'edge, resta vuota e non fa niente.
-    env_file: .env
+    # EDGE_KEY (la chiave del nostro edge) e nient'altro: il Caddyfile legge solo
+    # quella, e chi sta sulla strada non deve avere in tasca le chiavi di casa.
+    # Se non usi l'edge resta vuota e non fa niente.
+    environment:
+      - EDGE_KEY=${EDGE_KEY:-}
     ports:
       - "80:80"        # HTTP (redirect a HTTPS + sfida Let's Encrypt)
       - "443:443"      # HTTPS

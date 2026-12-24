@@ -12,6 +12,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Le prove leggono il codice e basta: il gettone di GitHub non puo' scrivere.
+permissions:
+  contents: read
+
 jobs:
   prove:
     runs-on: ubuntu-latest

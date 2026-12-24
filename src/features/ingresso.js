@@ -113,6 +113,8 @@ const VIE = [
 ];
 export const viaDi = (percorso) => (VIE.find(([re]) => re.test(String(percorso || ''))) || [null, 'altro'])[1];
 
+export const PROVA_FRESCA_MS = 15 * 60_000;
+
 export function creaIngresso({ store, identitaDi, passkeyQuante = () => 0, posta = null, ora = () => Date.now(), log = null }) {
   const durataMs = (login) => {
     const g = Number(store.persona(login).durata);
@@ -130,11 +132,14 @@ export function creaIngresso({ store, identitaDi, passkeyQuante = () => 0, posta
     if (motivo === 'anomalia') s.avviso = 'anomalia';
   }
 
+  // Il gettone dell'app apre la sessione ma non prova chi ha davanti il computer.
+  const provaDi = (via) => (via === 'app' ? 0 : ora());
+
   function nuova(req, login, { via = 'altro', prova = false } = {}) {
     const imp = improntaReq(req);
     const sid = crypto.randomBytes(16).toString('base64url');
     const t = ora();
-    store.apriSessione({ sid, login, ...imp, via, prova, ora: t, scade: t + durataMs(login) });
+    store.apriSessione({ sid, login, ...imp, via, prova, provaTs: prova ? provaDi(via) : 0, ora: t, scade: t + durataMs(login) });
     store.annota(login, 'ingresso', { ...imp, nota: via }, t);
     req.session.sid = sid;
     req.session.user.legato = sid;
@@ -154,7 +159,7 @@ export function creaIngresso({ store, identitaDi, passkeyQuante = () => 0, posta
     const viva = store.sessioneViva(s.sid, ora());
     if (viva && viva.login === login) {
       u.legato = viva.sid;
-      if (prova && !viva.prova) { store.provata(viva.sid); store.annota(login, 'prova', { ...improntaReq(req), nota: via || 'passkey' }, ora()); }
+      if (prova && (!viva.prova || provaDi(via))) { store.provata(viva.sid, provaDi(via)); if (!viva.prova) store.annota(login, 'prova', { ...improntaReq(req), nota: via || 'passkey' }, ora()); }
       return viva.sid;
     }
     if (viva) store.chiudi(viva.sid, 'cambio', ora());
@@ -231,9 +236,16 @@ export function creaIngresso({ store, identitaDi, passkeyQuante = () => 0, posta
     const sid = req.session?.sid;
     const riga = store.sessioneViva(sid, ora());
     if (!riga || riga.login !== String(login).toLowerCase()) return false;
-    store.provata(sid);
+    store.provata(sid, ora());
     store.annota(login, 'prova', { motore: riga.motore, sistema: riga.sistema, rete: riga.rete, nota: come }, ora());
     return true;
+  }
+
+  // CAMBIARE COME SI ENTRA chiede una prova di adesso: un pannello lasciato aperto
+  // non deve bastare a mettere un'altra password o un'altra passkey.
+  function provaFresca(req) {
+    const riga = store.sessioneViva(req.session?.sid, ora());
+    return !!riga?.prova && ora() - riga.prova_ts < PROVA_FRESCA_MS;
   }
 
   // Il codice per mail: uno nuovo brucia quello di prima.
@@ -317,7 +329,7 @@ export function creaIngresso({ store, identitaDi, passkeyQuante = () => 0, posta
     return quantiFattori(resta) > 0;
   }
 
-  return { leggi, lega, esci, fuori, fattoriDi, haFattore, quantiFattori, provata, mandaCodice, usaCodiceMail, nuoveRiserve, usaRiserva,
+  return { leggi, lega, esci, fuori, fattoriDi, haFattore, quantiFattori, provata, provaFresca, mandaCodice, usaCodiceMail, nuoveRiserve, usaRiserva,
     preparaTotp, usaTotp, confermaTotp, preparaMail, confermaMail, chiPerMail, puoTogliere, improntaReq, durataMs,
     fattoriUsabili, mettiPassword, mettiCalco, usaPassword };
 }

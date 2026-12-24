@@ -66,7 +66,8 @@ export default {
       'Una passkey ti fa rientrare con l\'impronta, il volto o il PIN del dispositivo, senza ripassare dal sito ogni volta. La chiave resta sul tuo dispositivo.',
       'Premi «Crea una passkey» e conferma con il dispositivo entro un minuto. Come nome prende il sistema del dispositivo, per esempio macOS o Android.',
       'La passkey è <strong>tua come persona</strong>, non del canale: ti riporta al tuo canale e a tutti i canali che moderi.',
-      'In «Le tue passkey» vedi quando ognuna è stata creata e usata l\'ultima volta. «Rimuovi» la toglie subito, senza chiedere conferma.',
+      'In «Le tue passkey» vedi quando ognuna è stata creata e usata l\'ultima volta. «Rimuovi» la toglie subito.',
+      'Prima di creare o togliere una passkey, e di cambiare password, mail o codici, può uscire «Sei proprio tu?»: confermi con una delle prove che hai già, e per un quarto d\'ora non te lo chiede più.',
       'L\'app installata si apre su «Sblocca con la passkey». Se su quel dispositivo non hai una passkey, premi «Entra in un altro modo»: entri con Twitch, Kick, la mail o gli altri modi senza uscire dall\'app, e se non hai ancora una seconda prova la scegli subito dopo.',
     ] },
     { tabella: [
@@ -80,7 +81,7 @@ export default {
     { h3: 'Moderatori' },
     { p: [
       'Solo il proprietario vede questa carta. Qui fai entrare nel pannello chi ti aiuta a gestire il canale.',
-      'Un moderatore si occupa di comandi, moduli, effetti, giochi, notifiche, regole e memoria. Non vede e non tocca le cose da proprietario: i permessi Twitch, questo elenco, i codici delle mail, la recensione, gli avvisi, i tuoi dati e i pagamenti.',
+      'Un moderatore si occupa di comandi, moduli, effetti, giochi, notifiche, regole e memoria. Non vede e non tocca le cose da proprietario: i permessi Twitch, questo elenco, le donazioni, i codici delle mail, la recensione, gli avvisi, i tuoi dati e i pagamenti.',
       'Quanti moderatori puoi avere dipende dal piano: nessuno con l\'Essenziale, uno con il Base, fino a 10 con l\'extra «Squadra», fino a 20 con il piano Community.',
       'Se il piano non li comprende, in cima alla carta leggi «Avere dei moderatori sul pannello non è nel tuo piano.». Quando i pagamenti dal pannello sono aperti accanto c\'è il tasto «Sblocca con «Base»», altrimenti il collegamento «Vedi i piani». Con un posto solo e i pagamenti aperti, la carta dice «Il tuo piano ha un posto. Con «Squadra» arrivi a dieci.» e propone «Aggiungi «Squadra»».',
       'I posti li occupano i moderatori attivi e gli inviti in attesa, anche quelli scaduti, finché non li annulli. Le richieste non occupano posti finché non le accetti.',
