@@ -11,7 +11,7 @@
 //
 // La difesa e' una misura, non un'altezza scritta a occhio: la barra dice la
 // sua altezza (`--alto-salva`, app.js) e l'avviso sale sopra di lei finche' c'e'
-// (anime.css, `body.con-salva .cookie-banner`). Qui, al telefono con la barra in
+// (`con-salva .cookie-banner`, in anime.css e in app-guscio.css). Qui, al telefono con la barra in
 // basso, col menu a scomparsa e col menu di lato, si pretende che:
 //  · i due rettangoli non si tocchino;
 //  · l'avviso resti tutto dentro lo schermo.
@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { apriSito, chromiumQui } from './_sito.mjs';
 
 const RAD = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CSS = path.join(RAD, 'src/web/public/anime.css');
+const CSS = ['anime.css', 'app-guscio.css'].map((f) => path.join(RAD, 'src/web/public', f));
 const SELFTEST = process.argv.includes('--selftest');
 
 // Prima si guarda se il browser c'e', e solo dopo si rompe qualcosa: sul
@@ -42,14 +42,14 @@ catch {
   process.exit(0);
 }
 
-const originale = fs.readFileSync(CSS, 'utf8');
+const originali = CSS.map((f) => fs.readFileSync(f, 'utf8'));
 if (SELFTEST) {
-  const senza = originale.split('\n').filter((r) => !r.includes('con-salva .cookie-banner')).join('\n');
-  if (senza === originale) { console.log('  ✗ non trovo la difesa da togliere'); process.exit(1); }
+  const senza = originali.map((t) => t.split('\n').filter((r) => !r.includes('con-salva .cookie-banner')).join('\n'));
+  if (senza.some((t, i) => t === originali[i])) { console.log('  ✗ non trovo la difesa da togliere'); process.exit(1); }
   console.log('  tolgo: l\'avviso che sale sopra la barra\n');
-  fs.writeFileSync(CSS, senza);
+  senza.forEach((t, i) => fs.writeFileSync(CSS[i], t));
 }
-const ripristina = () => { if (SELFTEST) fs.writeFileSync(CSS, originale); };
+const ripristina = () => { if (SELFTEST) originali.forEach((t, i) => fs.writeFileSync(CSS[i], t)); };
 process.on('exit', ripristina);
 
 const { porta: PORTA, chiudi: chiudiSito } = await apriSito();

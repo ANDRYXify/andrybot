@@ -167,7 +167,7 @@ body.vetrina em {
 .vt-prova { display: flex; align-items: center; justify-content: center; gap: .8rem 1.1rem; margin-top: 1.5rem; }
 .vt-prova p { margin: 0; max-width: 46ch; text-wrap: pretty; font-size: .92rem; line-height: 1.45; color: var(--testo-2); }
 .vt-sez-dc { padding-top: 0; }
-.vt-sotto { margin: 1rem auto 0; max-width: 60ch; text-align: center; text-wrap: balance; font-size: .92rem; color: var(--testo-2); }
+.vt-sotto { margin: 1rem auto 0; max-width: 60ch; text-align: center; text-wrap: balance; font-size: .92rem; color: color-mix(in srgb, var(--testo-2) 75%, var(--testo)); }
 .vt-sotto a, .vt-prova p a { color: var(--testo); font-weight: 600; }
 .vt-sotto b { color: var(--testo); font-weight: 600; }
 

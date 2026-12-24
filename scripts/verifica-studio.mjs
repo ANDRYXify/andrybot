@@ -305,7 +305,23 @@ const MODELLO_SPAZIO = `(() => {
   };
 })()`;
 const menuDiLato = () => p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.area-principale')).marginLeft) || 0);
-await p.setViewportSize({ width: 1440, height: 950 });
+// Con la barra di icone (docs/MENU.md) la larghezza si divide allo stesso modo.
+const misureSpazio = async () => {
+  const s = [];
+  for (const [w, h] of [[1440, 950], [1280, 800], [1920, 1080]]) {
+    await p.setViewportSize({ width: w, height: h });
+    await p.waitForTimeout(250);
+    s.push(await p.evaluate(MODELLO_SPAZIO));
+  }
+  await p.setViewportSize({ width: 1440, height: 950 });
+  await p.waitForTimeout(250);
+  return s;
+};
+const spaziBarra = await misureSpazio();
+// «Tutto schermo» c'e' per chi tiene l'elenco: la barra di icone e' gia' stretta.
+const barraSenzaTasto = await p.evaluate(() => document.body.classList.contains('app-sezioni') && !document.getElementById('pt-schermo').getClientRects().length);
+await p.evaluate(() => menuCambia((s) => { s.forma = 'elenco'; }));
+await p.waitForFunction(() => !document.body.classList.contains('app-sezioni') && document.getElementById('pt-schermo')?.getClientRects().length, null, { timeout: 5000 });
 await p.waitForTimeout(250);
 // Premendo «Tutto schermo» il menu di lato si disfa all'indietro e solo dopo
 // lascia il posto alla pagina; ripremendo torna e si ridisegna. Si misura a
@@ -344,14 +360,7 @@ const premi = async (a) => {
 const schermo = { prima: await menuDiLato() };
 schermo.entra = await premi(true);
 schermo.premuto = await menuDiLato();
-const spazi = [];
-for (const [w, h] of [[1440, 950], [1280, 800], [1920, 1080]]) {
-  await p.setViewportSize({ width: w, height: h });
-  await p.waitForTimeout(250);
-  spazi.push(await p.evaluate(MODELLO_SPAZIO));
-}
-await p.setViewportSize({ width: 1440, height: 950 });
-await p.waitForTimeout(250);
+const spazi = await misureSpazio();
 schermo.esce = await premi(false);
 schermo.ripremuto = await menuDiLato();
 await premi(true);
@@ -412,8 +421,9 @@ const bordoGiusto = bordo.pagina >= 20 && !bordo.primaDellaSosta.aperto
   && bordo.comparso.aperto && bordo.comparso.visibile === 'visible' && bordo.comparso.sinistra < 20 && bordo.comparso.tele > 0
   && bordo.esce.disfa > 0 && bordo.esce.chiuso > bordo.esce.disfa
   && !bordo.uscito.aperto && bordo.uscito.visibile === 'hidden';
-const spazioStorto = spazi.filter((s) => s.menuDiLato > 0 || Math.abs(s.liv[0] - s.liv[1]) > 1.5
-  || Math.abs(s.insp[0] - s.insp[1]) > 1.5 || Math.abs(s.tela[0] - s.tela[1]) > 1.5);
+const misuraStorta = (s) => Math.abs(s.liv[0] - s.liv[1]) > 1.5
+  || Math.abs(s.insp[0] - s.insp[1]) > 1.5 || Math.abs(s.tela[0] - s.tela[1]) > 1.5;
+const spazioStorto = spazi.filter((s) => s.menuDiLato > 0 || misuraStorta(s)), barraStorta = spaziBarra.filter(misuraStorta);
 
 const dopoScelta = await p.evaluate(() => {
   deseleziona();
@@ -884,6 +894,7 @@ verde = dice(bordoGiusto, `a tutto schermo il menu compare dal bordo dopo una so
 verde = dice(schermoGiusto, `il menu sta di lato finché non premi «Tutto schermo», e ripremendo torna (${schermo.prima} → ${schermo.premuto} → ${schermo.ripremuto} px)`, JSON.stringify(schermo)) && verde;
 verde = dice(schermoDisegnato, `entrando il menu si disfa prima di lasciare il lato (${schermo.entra.disfa} → ${schermo.entra.cambia} ms), uscendo si ridisegna`, JSON.stringify(schermo)) && verde;
 verde = dice(schermoNavigato, `cambiando scheda fa lo stesso: verso una scheda stretta il menu aperto si ridisegna di lato (${schermo.aStretta.ridisegna} ms), tornando si disfa prima di sparire (${schermo.aLarga.disfa} → ${schermo.aLarga.cambia} ms)`, JSON.stringify({ aStretta: schermo.aStretta, aLarga: schermo.aLarga })) && verde;
+verde = dice(barraSenzaTasto && barraStorta.length === 0, `con la barra di icone la tela prende tutto quello che può: a ${spaziBarra.map((s) => s.schermo + ' ' + s.tela[0] + ' px').join(', ')}`, JSON.stringify(barraStorta)) && verde;
 verde = dice(spazioStorto.length === 0, `a tutto schermo la larghezza è della tela: a ${spazi.map((s) => s.schermo + ' ' + s.tela[0] + ' px').join(', ')}`, JSON.stringify(spazioStorto)) && verde;
 verde = dice(dopoScelta.visti === 0 && dopoScelta.sel === 0 && dopoScelta.chiuso,
   'e lasciandolo non resta niente acceso', JSON.stringify(dopoScelta)) && verde;

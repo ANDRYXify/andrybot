@@ -97,7 +97,9 @@ async function giro(rottura, dice) {
     const banner = await pg.$eval('#demo-barra', (b) => ({ testo: b.innerText, cta: b.querySelector('a.btn')?.getAttribute('href'), nome: b.getAttribute('aria-label') }));
     chiedi(/Demo di SocialBot/.test(banner.testo) && banner.nome === 'Demo di SocialBot', 'la demo aperta dalla pagina italiana parla italiano, anche col browser in inglese');
     chiedi(banner.cta === '/#comincia', `il tasto del banner porta alla registrazione (${banner.cta})`);
-    await pg.click('.lingua-sel [data-lingua="en"]');
+    // la lingua sta sotto «Tu», in fondo alla barra (docs/MENU.md)
+    await pg.click('[popovertarget="app-io"]');
+    await pg.click('#app-io .lingua-sel [data-lingua="en"]');
     await pg.waitForTimeout(200);
     const en = await pg.evaluate(() => ({ banner: document.getElementById('demo-barra')?.innerText || '', lente: document.getElementById('cerca-lancia')?.getAttribute('aria-label'), cta: document.querySelector('#demo-barra a.btn')?.getAttribute('href') }));
     chiedi(/SocialBot demo/.test(en.banner) && /Sign up free/.test(en.banner) && en.cta === '/en#comincia', 'cambiando lingua nella demo il banner cambia con lei');

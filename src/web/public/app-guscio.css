@@ -104,6 +104,7 @@ body[data-mini^="giu"] .sv-barra { max-width: min(760px, calc(100vw - 570px)); }
 body.app-sezioni #toast-box, body.app-sezioni .striscia-notifiche { bottom: calc(var(--stato-h) + 14px); right: 14px; }
 body[data-mini="giu-dx"] #toast-box, body[data-mini="giu-dx"] .striscia-notifiche { bottom: calc(var(--stato-h) + 212px); }
 body.app-sezioni .cookie-banner, body.app-sezioni .aiuto-banner { bottom: calc(var(--stato-h) + 12px); }
+body.app-sezioni.con-salva .cookie-banner { bottom: calc(var(--stato-h) + 12px + var(--alto-salva, 64px) + 10px); }
 body[data-mini^="giu"]:not(.in-studio) .contenuto { padding-bottom: 220px; }
 body.app-sezioni dialog.ntf-finestra { margin: auto auto calc(var(--stato-h) + 8px) calc(var(--rail) + 8px); max-height: calc(100dvh - var(--stato-h) - 24px); }
 body.app-sezioni.menu-destra dialog.ntf-finestra { margin: auto calc(var(--rail) + 8px) calc(var(--stato-h) + 8px) auto; }

@@ -23,7 +23,7 @@ const DIFETTI = [
   ['/app-guscio.css', 'body.app-sezioni .sv-barra { bottom: calc(var(--stato-h) + 12px); }', '', 'la barra che salva copre quella di stato', /barra che salva/],
   ['/app.js', "ev.preventDefault(); window.open(u.href, '_blank', 'noopener');", '', "una pagina del sito prende il posto dell'app", /altre pagine/],
   ['/app.js', 'if (!APP_SEZIONI || GUSCIO) return GUSCIO;', 'if (GUSCIO) return GUSCIO;', 'la barra dell\'app compare anche nella finestra staccata', /finestra staccata/, 2],
-  ['/js/app-guscio.js', "corpo.classList.toggle('studio-obs', id === 'studio');", "corpo.classList.toggle('studio-obs', true);", 'le altre schede restano vestite da Studio', /ogni scheda si apre/, 2],
+  ['/js/app-guscio.js', "corpo.classList.toggle('studio-obs', azioni.inRegia(id));", "corpo.classList.toggle('studio-obs', true);", 'le altre schede restano vestite da Studio', /ogni scheda si apre/, 2],
   ['/app.js', '  GUSCIO?.cambia(id);\n', '', 'la barra si accorge della scheda solo dopo', /nello stesso istante/, 3],
 ];
 const rotti = autoprova(DIFETTI);

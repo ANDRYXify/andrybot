@@ -65,7 +65,8 @@ const tinta = (s) => {
   const v = (String(s).match(/[\d.]+/g) || []).map(Number);
   if (v.length < 3) return null;
   if (v.length >= 4 && v[3] < 0.5) return null;
-  return v.slice(0, 3);
+  // color-mix() si legge come `color(srgb 0.69 0.63 0.67)`, da zero a uno
+  return v.slice(0, 3).map((x) => (/^color\(srgb /.test(s) ? Math.round(x * 255) : x));
 };
 
 // I comandi che DEVONO leggersi, e la soglia: 4.5 per il testo normale, 3 per
@@ -84,6 +85,19 @@ const SOLO = (process.argv.find((a) => a.startsWith('--solo=')) || '').slice('--
 const temi = (pezzo, quali) => (!SOLO || SOLO === pezzo ? quali : []);
 const guai = [];
 let misurati = 0;
+// La foto si fa a cose ferme. Una carta appena ridisegnata e' trasparente finche'
+// non si accorge di essere sullo schermo (`.carta.rivela`): fotografata in quel
+// momento, al posto del titolo c'e' solo il fondo della pagina. Si aspetta lo
+// stato, non un tempo; se dopo tre secondi e' ancora vuota, la misura lo dice.
+const aRiposo = (el) => el.evaluate(async (n) => {
+  const fine = performance.now() + 3000, giro = () => new Promise((r) => requestAnimationFrame(r));
+  const mossa = () => {
+    for (let e = n; e; e = e.parentElement) if (getComputedStyle(e).opacity === '0') return true;
+    return document.getAnimations().some((a) => a.playState === 'running' && a.effect?.target?.contains?.(n) && Number.isFinite(a.effect.getComputedTiming().endTime));
+  };
+  while (mossa() && performance.now() < fine) await giro();
+  await giro(); await giro();
+});
 // Il giro delle misure su una pagina gia' aperta: ogni scritta, ferma e col
 // mouse sopra, contro i pixel che le stanno dietro.
 async function misura(p, tema, prove) {
@@ -94,6 +108,7 @@ async function misura(p, tema, prove) {
     if (!el) { guai.push(`${tema} ${sel}: non c'e'`); continue; }
     for (const sopra of [false, true]) {
       if (sopra) { await el.hover(); await p.waitForTimeout(450); }
+      await aRiposo(el);
       // Una scritta CONTORNATA (come il marchio: riempimento colorato dentro un
       // contorno d'inchiostro) si legge grazie al CONTORNO, non al riempimento.
       // Misurare il riempimento contro il suo stesso contorno risponde a una
