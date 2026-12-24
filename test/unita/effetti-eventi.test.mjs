@@ -72,7 +72,7 @@ function imposta(voci, { alerts = { attivo: false }, donazioni = {}, altro = {} 
 const ev = (type, data = {}) => motore.onEvent({ channel: CH, type, data: { user_name: 'Anna', ...data } });
 // Gli aggiornamenti dei widget (ultimo follower, ultimo sub), degli obiettivi
 // e del conto alla rovescia viaggiano sulla stessa strada: qui non contano.
-const DI_STATO = new Set(['widget', 'goal', 'timer', 'treno']);
+const DI_STATO = new Set(['widget', 'goal', 'timer', 'treno', 'attivita']);
 const visti = () => fx.mandati.filter((p) => !DI_STATO.has(p.tipo));
 const nomi = () => visti().map((p) => p.disegno?.nome || p.comando || p.tipo);
 
