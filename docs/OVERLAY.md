@@ -1476,6 +1476,12 @@ Il modello, in tre righe:
    (il player si ridisegna a ogni lettura di Spotify, il video non deve
    ricominciare), e con «riduci animazioni» lo lascia fermo al primo fotogramma.
 
+## La chat a schermo e chi modera
+
+Un messaggio tolto dalla chat sparisce dall'overlay nello stesso momento, e chi è
+nuovo aspetta tre secondi prima di comparire (`attesa`, `attesaSec`). Il perché e
+la regola stanno in docs/SCUDO.md, «Tolto dalla chat, tolto dagli schermi».
+
 ## Due chat nello stesso overlay: unite, divise, o una sola
 
 Chi trasmette su due piattaforme ha due chat che finiscono nello stesso riquadro.

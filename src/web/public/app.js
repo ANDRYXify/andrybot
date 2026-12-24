@@ -62,6 +62,7 @@ async function api(percorso, opzioni = {}) {
 }
 let _nonSpostare = false;
 const APP_PC = window.socialbotApp || null;
+const IN_PROVA = DEMO && !APP_PC;
 async function viaDiretta(percorso, opzioni = {}) {
   if (!APP_PC?.diretto() || !/^\/api\/diretta\/(avvio|pacchi|riserva|stato|fine)\b/.test(percorso)) return fetch(percorso, opzioni);
   const { stato: status, dati } = await APP_PC.diretta(percorso, opzioni.body ?? null);
@@ -315,6 +316,8 @@ function impostazioni() {
         xy: (c.xy && typeof c.xy === 'object') ? c.xy : null,
         max: typeof c.max === 'number' ? c.max : 8,
         fadeSec: typeof c.fadeSec === 'number' ? c.fadeSec : 0,
+        attesa: ['nuovi', 'tutti', 'no'].includes(c.attesa) ? c.attesa : 'nuovi',
+        attesaSec: Number(c.attesaSec) > 0 ? Number(c.attesaSec) : 3,
         stile: { dim: 'media', sfondo: '#0f0f14', opacita: 78, testo: '#f2f2f5', username: 'twitch', bordoRaggio: 10, ombra: true, font: 'sistema', larghezza: 30, animazione: 'slide', grassettoUser: true,
           ...(c.stile && typeof c.stile === 'object' ? c.stile : (c.dim ? { dim: c.dim } : {})) },
       };
@@ -421,7 +424,7 @@ async function caricaStato() {
 
 let _aggiornataInDiretta = false;
 function _pannelloInUso() {
-  if (STUDIO.live || STUDIO.avvio || STUDIO.reg) return true;
+  if (STUDIO.live || STUDIO.avvio || STUDIO.reg || STUDIO.regia?.staccati?.()) return true;
   for (const v of STUDIO.rem?.regia?.remoti?.values() || []) if (v.collegato || v.stato === 'collegato') return true;
   if (STUDIO.cap.camStream || STUDIO.cap.micStream || STUDIO.cap.scrStream) return true;
   if (_scrittureInViaggio > 0 || _ciSonoModifiche()) return true;
@@ -1382,7 +1385,7 @@ const _demoQrCambiato = () => { const e = new Error('Lo stile del QR è cambiato
 function _demoLive() {
   const l = _demoScritture.storiaLive;
   const pronta = !!l?.attiva;
-  return { attiva: pronta, pronta, daRifare: pronta && (l.firmaQr !== _demoFirmaQr() || l.rev !== _demoRev()), ultima: pronta ? { ts: Date.now() - 86_400_000, ok: true, errore: '' } : null };
+  return { attiva: pronta, pronta, ogni: _demoScritture.storiaOgni ?? 1, daRifare: pronta && (l.firmaQr !== _demoFirmaQr() || l.rev !== _demoRev()), ultima: pronta ? { ts: Date.now() - 86_400_000, ok: true, errore: '' } : null };
 }
 
 function _demoAuto(via, corpo) {
@@ -1780,6 +1783,7 @@ function apiDemo(percorso, opzioni = {}) {
   }
   if (via === '/api/streamer/grafiche/storia-live') {
     const b = opzioni.body || {};
+    if (b.ogni !== undefined) { _demoScritture.storiaOgni = b.ogni; return Promise.resolve({ ok: true, live: _demoLive() }); }
     if (b.attiva && b.firmaQr && b.firmaQr !== _demoFirmaQr()) return Promise.reject(_demoQrCambiato());
     _demoScritture.storiaLive = b.attiva ? { attiva: true, firmaQr: String(b.firmaQr || ''), rev: Number(b.rev) || 0 } : null;
     return Promise.resolve({ ok: true, live: _demoLive() });
@@ -3219,7 +3223,7 @@ function rendiCartePieghevoli(scope, scheda) {
     carta.classList.add('pieghevole');
     const k = _chiaveCarta(scheda || schedaAttiva, h2.textContent);
     carta.dataset.ck = k;
-    if (_cartaChiusa(k)) carta.classList.add('chiusa');
+    if (_cartaChiusa(k) && !carta.matches('.banco-vero')) carta.classList.add('chiusa');
     h2.setAttribute('aria-expanded', carta.classList.contains('chiusa') ? 'false' : 'true');
   }
 }
@@ -3649,7 +3653,7 @@ const _dispositivo = (() => {
 })();
 
 function scorciatoia(...pezzi) {
-  const nomi = { mod: ['⌘', 'Ctrl'], alt: ['⌥', 'Alt'], maiusc: ['⇧', L('Maiusc', 'Shift', 'Mayús')], invio: [L('Invio', 'Return', 'Intro'), L('Invio', 'Enter', 'Intro')] };
+  const nomi = { mod: ['⌘', 'Ctrl'], alt: ['⌥', 'Alt'], canc: ['⌫', L('Canc', 'Del', 'Supr')], maiusc: ['⇧', L('Maiusc', 'Shift', 'Mayús')], invio: [L('Invio', 'Return', 'Intro'), L('Invio', 'Enter', 'Intro')] };
   const p = pezzi.map((x) => (nomi[x] ? nomi[x][_dispositivo.apple ? 0 : 1] : x));
   return _dispositivo.apple ? p.join('') : p.join('+');
 }
@@ -5508,7 +5512,7 @@ const GUIDE = {
   dcfiltro: { serve: ['Decidere cosa sul tuo server non si scrive: le tue parole, le liste che Discord tiene aggiornate da sé, lo spam e le raffiche di menzioni. Lo ferma Discord prima che il messaggio esista, non un bot che lo legge dopo.', 'Decide what does not get written on your server: your own words, the lists Discord keeps updated by itself, spam and mention raids. Discord stops it before the message exists, not a bot reading it afterwards.', 'Decidir qué no se escribe en tu servidor: tus palabras, las listas que Discord mantiene solo, el spam y las ráfagas de menciones. Lo para Discord antes de que el mensaje exista, no un bot que lo lee después.'],
     come: [['Le tue liste stanno in «Parole da non scrivere», una per ogni cosa che vuoi fermare. Si scrive anche a pezzi: «insult*» prende tutto quello che comincia così.', 'Your own lists live in «Words that do not get written», one per thing you want stopped. Partial words work too: «insult*» catches everything starting like that.', 'Tus listas están en «Palabras que no se escriben», una por cada cosa que quieras parar. También a trozos: «insult*» coge todo lo que empiece así.', '#dcf-parole'], ['Le liste già pronte le aggiorna Discord in tutte le lingue: tu scegli quali accendere.', 'The ready-made lists are updated by Discord in every language: you choose which to switch on.', 'Las listas ya hechas las actualiza Discord en todos los idiomas: tú eliges cuáles encender.', '#dcf-liste'], ['Per ogni regola decidi cosa succede quando scatta, e chi e dove non tocca: passano i ruoli che spunti in «Questi ruoli passano». Con le regole di base ci sono già quelli dello staff della traccia.', 'For each rule you decide what happens when it fires, and who and where it leaves alone: the roles you tick in «These roles get through» get through. With the basic rules the track’s staff roles are already there.', 'Para cada regla decides qué pasa cuando salta, y a quién y dónde no toca: pasan los roles que marques en «Estos roles pasan». Con las reglas básicas ya están los del staff de la plantilla.', '#dcf-menzioni'], ['«Fammi vedere cosa faresti» e poi «Costruisci»: il filtro parte insieme ai canali, in un giro solo.', '«Show me what you would do» and then «Build it»: the filter goes out together with the channels, in one go.', '«Enséñame qué harías» y luego «Constrúyelo»: el filtro sale junto con los canales, de una sola vez.', '#dcf-vedi']] },
   studio: { serve: ['Andare in diretta dal sito, senza OBS, con uno studio fatto come OBS: scene, fonti, mixer, transizioni, anteprima e programma. In orizzontale, in verticale o in tutti e due insieme. È una pre-alpha, può bloccarsi: il video lo fa il tuo dispositivo, il server lo passa a Twitch, Kick, YouTube o a un server tuo.', 'Going live from the site, without OBS, with a studio built like OBS: scenes, sources, mixer, transitions, preview and program. Horizontal, vertical or both at once. It is a pre-alpha, it can freeze: your device makes the video, the server passes it on to Twitch, Kick, YouTube or your own server.', 'Emitir en directo desde el sitio, sin OBS, con un estudio hecho como OBS: escenas, fuentes, mezclador, transiciones, vista previa y programa. En horizontal, en vertical o en los dos a la vez. Es una pre-alpha, puede congelarse: tu dispositivo hace el vídeo, el servidor lo pasa a Twitch, Kick, YouTube o a un servidor tuyo.'],
-    come: [['Premi «Voglio provarlo» ed entri subito. Serve un browser aggiornato: Chrome o Edge su computer, Chrome su Android.', 'Press «I want to try it» and you are in right away. It needs an up-to-date browser: Chrome or Edge on a computer, Chrome on Android.', 'Pulsa «Quiero probarlo» y entras enseguida. Necesita un navegador actualizado: Chrome o Edge en el ordenador, Chrome en Android.', '#studio-beta-riga'], ['Componi le scene come in OBS: a sinistra le scene, accanto le fonti (webcam, schermo, immagini e GIF, video, testo, overlay). Ogni scena sceglie quale dei tuoi overlay usare, dal pannello Fonti. Trascina e ridimensiona sulla tela; le frecce spostano di un punto, con Maiuscole di dieci.', 'Build your scenes as in OBS: scenes on the left, sources next to them (webcam, screen, images and GIFs, video, text, overlay). Every scene picks which of your overlays to use, from the Sources dock. Drag and resize on the canvas; the arrow keys move by one point, with Shift by ten.', 'Compón las escenas como en OBS: a la izquierda las escenas, al lado las fuentes (webcam, pantalla, imágenes y GIF, vídeo, texto, overlay). Cada escena elige cuál de tus overlays usar, desde el panel Fuentes. Arrastra y cambia el tamaño en el lienzo; las flechas mueven un punto, con Mayúsculas diez.', ''], ['«Modalità studio» apre anteprima e programma affiancati: prepari la scena dopo senza che il pubblico la veda, e «Transizione» la manda in onda con un taglio o una dissolvenza.', '«Studio mode» opens preview and program side by side: you prepare the next scene without the audience seeing it, and «Transition» puts it on air with a cut or a fade.', '«Modo estudio» abre vista previa y programa lado a lado: preparas la escena siguiente sin que el público la vea, y «Transición» la pone en el aire con un corte o un fundido.', ''], ['In «Impostazioni» scegli i formati: orizzontale, verticale o tutti e due. Con tutti e due partono due dirette vere, e ogni fonte ha una posizione per formato. Poi scegli dove va la diretta: Twitch e Kick sono già pronti se li hai collegati, YouTube, TikTok o un server tuo si aggiungono con la chiave di trasmissione, che resta cifrata.', 'In «Settings» pick the formats: horizontal, vertical or both. With both, two real streams start, and every source has a position per format. Then choose where the stream goes: Twitch and Kick are ready if you connected them, YouTube, TikTok or your own server are added with the stream key, which stays encrypted.', 'En «Ajustes» eliges los formatos: horizontal, vertical o los dos. Con los dos salen dos directos de verdad, y cada fuente tiene una posición por formato. Luego eliges adónde va el directo: Twitch y Kick ya están listos si los conectaste, YouTube, TikTok o un servidor tuyo se añaden con la clave de emisión, que queda cifrada.', ''], ['Sul telefono si apre la regia, a schermo intero e fatta per il pollice: scegli cosa fai (in giro, in camera, mani al lavoro, musica) e prepara scene, fotocamera e audio. Scorri il dito sulla tela per cambiare scena, due tocchi girano la fotocamera, e la diretta si chiude tenendo premuto.', 'On a phone the controls open full screen, built for the thumb: choose what you do (out and about, on camera, hands at work, music) and it sets up scenes, camera and audio. Swipe on the canvas to switch scenes, double tap flips the camera, and you end the stream by holding the button.', 'En el teléfono se abre el control a pantalla completa, hecho para el pulgar: eliges qué haces (de paseo, en cámara, manos a la obra, música) y prepara escenas, cámara y audio. Desliza el dedo sobre el lienzo para cambiar de escena, dos toques giran la cámara, y el directo se cierra manteniendo pulsado.', ''], ['In diretta dal telefono la chat si legge grande, e una voce può leggertela in cuffia; gli alert fanno vibrare. «Blocca i tocchi» evita i tocchi in tasca. Se cambi app va in onda la scritta di riserva, e al ritorno fotocamera e microfono ripartono da soli.', 'Streaming from the phone the chat reads big, and a voice can read it to you in your headphones; alerts make it vibrate. «Lock touches» avoids pocket taps. If you switch apps your fallback text goes on air, and when you are back camera and microphone restart by themselves.', 'En directo desde el teléfono el chat se lee grande, y una voz puede leértelo en los auriculares; las alertas hacen vibrar. «Bloquear toques» evita toques en el bolsillo. Si cambias de app sale tu texto de reserva, y al volver cámara y micrófono arrancan solos.', ''], ['La fotocamera: il tasto «1×» sulla tela ingrandisce a tocchi, con due dita fai lo zoom e sposti l’inquadratura, e il tasto della fotocamera apre il suo foglio: gira, specchia, scegli l’obiettivo, lo zoom e come sta l’immagine (Automatica, Riempi, Intera). Sul computer lo stesso è nelle Proprietà della fonte.', 'The camera: the «1×» button on the canvas zooms in steps, with two fingers you zoom and move the framing, and the camera button opens its sheet: flip, mirror, pick the lens, the zoom and how the picture sits (Automatic, Fill, Whole). On a computer the same is in the source’s Properties.', 'La cámara: el botón «1×» sobre el lienzo amplía a toques, con dos dedos haces zoom y mueves el encuadre, y el botón de la cámara abre su hoja: girar, espejo, elegir el objetivo, el zoom y cómo queda la imagen (Automático, Llenar, Entera). En el ordenador lo mismo está en las Propiedades de la fuente.', ''], ['Le scene si salvano da sole sul tuo account, cifrate. Immagini, GIF e video restano sul dispositivo: su un altro computer al loro posto c’è un riquadro col nome del file, e lo ricarichi una volta per tutte le scene che lo usano.', 'Scenes save by themselves to your account, encrypted. Images, GIFs and videos stay on the device: on another computer a box with the file name stands in their place, and you load it once for every scene that uses it.', 'Las escenas se guardan solas en tu cuenta, cifradas. Imágenes, GIF y vídeos se quedan en el dispositivo: en otro ordenador en su lugar hay un recuadro con el nombre del archivo, y lo vuelves a cargar una vez para todas las escenas que lo usan.', ''], ['Scrivi la frase della tua immagine di riserva e quanti minuti aspettare: se la rete rallenta resta la tua voce su quell’immagine, se cade va in onda lei, e se non torni la diretta si chiude da sola.', 'Write the line for your backup image and how many minutes to wait: if the network slows down your voice stays over that image, if it drops the image goes on air, and if you do not come back the stream ends by itself.', 'Escribe la frase de tu imagen de reserva y cuántos minutos esperar: si la red va lenta queda tu voz sobre esa imagen, si cae sale ella, y si no vuelves el directo se cierra solo.', ''], ['Con OSify acceso, i suoi canali audio (gioco, voce, musica) compaiono da soli: «Usa i canali di OSify» li mette ognuno al suo posto nel mixer.', 'With OSify running, its audio channels (game, voice, music) show up by themselves: «Use the OSify channels» puts each one in its place in the mixer.', 'Con OSify encendido, sus canales de audio (juego, voz, música) aparecen solos: «Usar los canales de OSify» pone cada uno en su sitio en el mezclador.', '']] },
+    come: [['Premi «Voglio provarlo» ed entri subito. Serve un browser aggiornato: Chrome o Edge su computer, Chrome su Android.', 'Press «I want to try it» and you are in right away. It needs an up-to-date browser: Chrome or Edge on a computer, Chrome on Android.', 'Pulsa «Quiero probarlo» y entras enseguida. Necesita un navegador actualizado: Chrome o Edge en el ordenador, Chrome en Android.', '#studio-beta-riga'], ['Componi le scene come in OBS: a sinistra le scene, accanto le fonti (webcam, schermo, immagini e GIF, video, testo, overlay). Ogni scena sceglie quale dei tuoi overlay usare, dal pannello Fonti. Trascina e ridimensiona sulla tela; le frecce spostano di un punto, con Maiuscole di dieci. Il tasto destro apre il menu di ogni cosa, e se sbagli annulli.', 'Build your scenes as in OBS: scenes on the left, sources next to them (webcam, screen, images and GIFs, video, text, overlay). Every scene picks which of your overlays to use, from the Sources dock. Drag and resize on the canvas; the arrow keys move by one point, with Shift by ten. Right-click opens the menu of anything, and mistakes can be undone.', 'Compón las escenas como en OBS: a la izquierda las escenas, al lado las fuentes (webcam, pantalla, imágenes y GIF, vídeo, texto, overlay). Cada escena elige cuál de tus overlays usar, desde el panel Fuentes. Arrastra y cambia el tamaño en el lienzo; las flechas mueven un punto, con Mayúsculas diez. El botón derecho abre el menú de cada cosa, y si te equivocas lo deshaces.', ''], ['«Modalità studio» apre anteprima e programma affiancati: prepari la scena dopo senza che il pubblico la veda, e «Transizione» la manda in onda con un taglio o una dissolvenza.', '«Studio mode» opens preview and program side by side: you prepare the next scene without the audience seeing it, and «Transition» puts it on air with a cut or a fade.', '«Modo estudio» abre vista previa y programa lado a lado: preparas la escena siguiente sin que el público la vea, y «Transición» la pone en el aire con un corte o un fundido.', ''], ['In «Impostazioni» scegli i formati: orizzontale, verticale o tutti e due. Con tutti e due partono due dirette vere, e ogni fonte ha una posizione per formato. Poi scegli dove va la diretta: Twitch e Kick sono già pronti se li hai collegati, YouTube, TikTok o un server tuo si aggiungono con la chiave di trasmissione, che resta cifrata.', 'In «Settings» pick the formats: horizontal, vertical or both. With both, two real streams start, and every source has a position per format. Then choose where the stream goes: Twitch and Kick are ready if you connected them, YouTube, TikTok or your own server are added with the stream key, which stays encrypted.', 'En «Ajustes» eliges los formatos: horizontal, vertical o los dos. Con los dos salen dos directos de verdad, y cada fuente tiene una posición por formato. Luego eliges adónde va el directo: Twitch y Kick ya están listos si los conectaste, YouTube, TikTok o un servidor tuyo se añaden con la clave de emisión, que queda cifrada.', ''], ['Sul telefono si apre la regia, a schermo intero e fatta per il pollice: scegli cosa fai (in giro, in camera, mani al lavoro, musica) e prepara scene, fotocamera e audio. Scorri il dito sulla tela per cambiare scena, due tocchi girano la fotocamera, e la diretta si chiude tenendo premuto.', 'On a phone the controls open full screen, built for the thumb: choose what you do (out and about, on camera, hands at work, music) and it sets up scenes, camera and audio. Swipe on the canvas to switch scenes, double tap flips the camera, and you end the stream by holding the button.', 'En el teléfono se abre el control a pantalla completa, hecho para el pulgar: eliges qué haces (de paseo, en cámara, manos a la obra, música) y prepara escenas, cámara y audio. Desliza el dedo sobre el lienzo para cambiar de escena, dos toques giran la cámara, y el directo se cierra manteniendo pulsado.', ''], ['In diretta dal telefono la chat si legge grande, e una voce può leggertela in cuffia; gli alert fanno vibrare. «Blocca i tocchi» evita i tocchi in tasca. Se cambi app va in onda la scritta di riserva, e al ritorno fotocamera e microfono ripartono da soli.', 'Streaming from the phone the chat reads big, and a voice can read it to you in your headphones; alerts make it vibrate. «Lock touches» avoids pocket taps. If you switch apps your fallback text goes on air, and when you are back camera and microphone restart by themselves.', 'En directo desde el teléfono el chat se lee grande, y una voz puede leértelo en los auriculares; las alertas hacen vibrar. «Bloquear toques» evita toques en el bolsillo. Si cambias de app sale tu texto de reserva, y al volver cámara y micrófono arrancan solos.', ''], ['La fotocamera: il tasto «1×» sulla tela ingrandisce a tocchi, con due dita fai lo zoom e sposti l’inquadratura, e il tasto della fotocamera apre il suo foglio: gira, specchia, scegli l’obiettivo, lo zoom e come sta l’immagine (Automatica, Riempi, Intera). Sul computer lo stesso è nelle Proprietà della fonte.', 'The camera: the «1×» button on the canvas zooms in steps, with two fingers you zoom and move the framing, and the camera button opens its sheet: flip, mirror, pick the lens, the zoom and how the picture sits (Automatic, Fill, Whole). On a computer the same is in the source’s Properties.', 'La cámara: el botón «1×» sobre el lienzo amplía a toques, con dos dedos haces zoom y mueves el encuadre, y el botón de la cámara abre su hoja: girar, espejo, elegir el objetivo, el zoom y cómo queda la imagen (Automático, Llenar, Entera). En el ordenador lo mismo está en las Propiedades de la fuente.', ''], ['Le scene si salvano da sole sul tuo account, cifrate. Immagini, GIF e video restano sul dispositivo: su un altro computer al loro posto c’è un riquadro col nome del file. Lo trascini lì, o lo scegli, e torna in tutte le scene che lo usano.', 'Scenes save by themselves to your account, encrypted. Images, GIFs and videos stay on the device: on another computer a box with the file name stands in their place. Drop the file there, or pick it, and it is back in every scene that uses it.', 'Las escenas se guardan solas en tu cuenta, cifradas. Imágenes, GIF y vídeos se quedan en el dispositivo: en otro ordenador en su lugar hay un recuadro con el nombre del archivo. Lo arrastras allí, o lo eliges, y vuelve en todas las escenas que lo usan.', ''], ['Scrivi la frase della tua immagine di riserva e quanti minuti aspettare: se la rete rallenta resta la tua voce su quell’immagine, se cade va in onda lei, e se non torni la diretta si chiude da sola.', 'Write the line for your backup image and how many minutes to wait: if the network slows down your voice stays over that image, if it drops the image goes on air, and if you do not come back the stream ends by itself.', 'Escribe la frase de tu imagen de reserva y cuántos minutos esperar: si la red va lenta queda tu voz sobre esa imagen, si cae sale ella, y si no vuelves el directo se cierra solo.', ''], ['Nel mixer «Aggiungi audio» prende un file, un ingresso o, nell’app, una sola applicazione come Spotify. Scegli se va solo in live o anche nel VOD: poi lo cambi dal menu del canale, insieme a registrazione e cuffia.', 'In the mixer «Add audio» takes a file, an input or, in the app, a single application such as Spotify. Choose whether it goes to the live only or to the VOD too: later you change it from the channel menu, along with recording and headphones.', 'En el mezclador «Añadir audio» coge un archivo, una entrada o, en la app, una sola aplicación como Spotify. Elige si va solo en directo o también en el VOD: luego lo cambias en el menú del canal, junto con grabación y auriculares.', ''], ['Con OSify acceso, i suoi canali audio (gioco, voce, musica) compaiono da soli: «Usa i canali di OSify» li mette ognuno al suo posto nel mixer.', 'With OSify running, its audio channels (game, voice, music) show up by themselves: «Use the OSify channels» puts each one in its place in the mixer.', 'Con OSify encendido, sus canales de audio (juego, voz, música) aparecen solos: «Usar los canales de OSify» pone cada uno en su sitio en el mezclador.', '']] },
   alert: { serve: ['Comporre quello che si vede sulla diretta — alert, chat a schermo, obiettivi, contatori — e prendere il link da mettere in OBS.', 'Compose what shows on your stream — alerts, on-screen chat, goals, counters — and get the link to put in OBS.', 'Componer lo que se ve en el directo — alertas, chat en pantalla, objetivos, contadores — y coger el enlace para poner en OBS.'],
     come: [['Nei «Livelli», a sinistra, c\'è tutto quello che può comparire: l\'occhio lo toglie da questo overlay.', 'In «Layers», on the left, there is everything that can show up: the eye takes it out of this overlay.', 'En «Capas», a la izquierda, está todo lo que puede aparecer: el ojo lo quita de este overlay.', '#ovl-livelli'], ['Sulla tela trascini ogni cosa dove la vuoi: si aggancia da sola ai bordi e agli altri, le frecce la spostano al pixel.', 'On the canvas you drag everything where you want it: it snaps to the edges and to the others, the arrows move it pixel by pixel.', 'En el lienzo arrastras cada cosa donde la quieras: se ajusta sola a los bordes y a las demás, las flechas la mueven píxel a píxel.', '#ovl-preview'], ['Clicca un elemento sulla tela: a destra si apre «Proprietà», e lì si veste — colori, carattere, forma, dimensione, rotazione.', 'Click an element on the canvas: «Properties» opens on the right, and there it gets dressed — colors, font, shape, size, rotation.', 'Haz clic en un elemento del lienzo: a la derecha se abre «Propiedades», y ahí se viste — colores, fuente, forma, tamaño, rotación.', '#ovl-tela'], ['Copia il link qui sopra e mettilo in OBS come sorgente Browser, 1920×1080. Ogni overlay ha il suo.', 'Copy the link above and put it in OBS as a Browser source, 1920×1080. Each overlay has its own.', 'Copia el enlace de arriba y ponlo en OBS como fuente Navegador, 1920×1080. Cada overlay tiene el suyo.', '#inp-overlay-url'], ['Per le sere diverse dalle altre c\'è l\'occasione: un\'aggiunta sopra l\'overlay che hai già. La accendi e compare, la spegni e torna tutto com\'era.', 'For the nights that are not like the others there is the occasion: an add-on over the overlay you already have. Turn it on and it shows up, turn it off and everything is back as it was.', 'Para las noches que no son como las demás está la ocasión: un añadido sobre el overlay que ya tienes. La enciendes y aparece, la apagas y todo vuelve como estaba.', '#ovl-occ-quale']] },
   colpi: { serve: ['Lasciare che gli spettatori colpiscano la diretta: scelgono un tuo effetto, toccano il punto del quadro e, pagato, l\'effetto compare lì col loro nome. Senza estensioni Twitch: basta un link.', 'Let viewers hit your stream: they pick one of your effects, tap the spot on the frame and, once paid, the effect appears there with their name. No Twitch extensions: just a link.', 'Dejar que los espectadores golpeen el directo: eligen uno de tus efectos, tocan el punto del cuadro y, pagado, el efecto aparece ahí con su nombre. Sin extensiones de Twitch: basta un enlace.'],
@@ -8743,6 +8747,7 @@ let _grIgLive = null;
 function _grIgLiveHtml(live) {
   if (!live) return '';
   const quando = (ts) => new Date(Number(ts) || 0).toLocaleString(localePannello(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const alle = (ts) => new Date(Number(ts) || 0).toLocaleTimeString(localePannello(), { hour: '2-digit', minute: '2-digit' });
   let esito = '';
   if (live.attiva && !live.pronta) {
     esito = problemaHtml({
@@ -8754,15 +8759,20 @@ function _grIgLiveHtml(live) {
   } else if (live.ultima && !live.ultima.ok) {
     esito = problemaHtml({
       titolo: L('L’ultima storia automatica non è partita', 'The last automatic story did not go out', 'La última historia automática no ha salido'),
-      testo: `${esc(quando(live.ultima.ts))}: ${esc(live.ultima.errore || '')}`,
+      testo: `${esc(quando(live.ultima.ts))}: ${esc(live.ultima.errore || '')}${live.riprova ? `. ${L(`Se sei ancora in diretta ci riprovo alle ${alle(live.riprova)}.`, `If you are still live I will try again at ${alle(live.riprova)}.`, `Si sigues en directo lo intento otra vez a las ${alle(live.riprova)}.`)}` : ''}`,
       tasto: `<button type="button" class="btn secondario mini" data-vai="notifiche">${L('Vai a Instagram', 'Go to Instagram', 'Ir a Instagram')}</button>`,
     });
+  } else if (live.attiva && live.aspetta) {
+    esito = `<p class="suggerimento">${L(`L’ultima è partita alle ${alle(live.ultima?.ts)}: la prossima può uscire dalle ${alle(live.aspetta)}, se sei ancora in diretta.`, `The last one went out at ${alle(live.ultima?.ts)}: the next one can go out from ${alle(live.aspetta)}, if you are still live.`, `La última salió a las ${alle(live.ultima?.ts)}: la próxima puede salir desde las ${alle(live.aspetta)}, si sigues en directo.`)}</p>`;
   } else if (live.ultima?.ok) {
     esito = `<p class="suggerimento">${L('L’ultima è partita il', 'The last one went out on', 'La última salió el')} ${esc(quando(live.ultima.ts))}.</p>`;
   }
   const guarda = live.attiva && live.pronta && !DEMO ? ` <a href="/api/streamer/grafiche/storia-live.jpg" target="_blank" rel="noopener">${L('Guarda cosa partirà', 'See what will go out', 'Mira lo que saldrá')}</a>` : '';
+  const ogni = [[0, L('una a ogni diretta', 'one for every stream', 'una en cada directo')], [1, L('almeno un’ora', 'at least an hour', 'al menos una hora')], [3, L('almeno 3 ore', 'at least 3 hours', 'al menos 3 horas')], [12, L('almeno 12 ore', 'at least 12 hours', 'al menos 12 horas')]]
+    .map(([ore, t]) => `<option value="${ore}"${ore === live.ogni ? ' selected' : ''}>${esc(t)}</option>`).join('');
   return `<label class="riga-check gr-ig-auto"><input type="checkbox" id="gr-ig-live"${live.attiva ? ' checked' : ''}> ${L('Quando vai in diretta, la storia «Live ora» parte da sola', 'When you go live, the «Live now» story goes out by itself', 'Cuando sales en directo, la historia «En directo» sale sola')}</label>
-    <p class="suggerimento">${L('Vale su ogni piattaforma da cui vai in diretta. Parte la tua grafica «Live ora» in verticale, come l’hai salvata, col QR del tuo stile: si rifà da sola quando salvi le Grafiche o lo stile del QR. Il gioco scritto resta quello: se cambia ogni volta, lascialo vuoto. Al massimo una per diretta.', 'It works on every platform you go live from. Your «Live now» graphic goes out, vertical, as you saved it, with the QR in your style: it redoes itself when you save Graphics or the QR style. The game you wrote stays the same: if it changes every time, leave it empty. At most one per stream.', 'Vale en cada plataforma desde la que sales en directo. Sale tu gráfica «En directo» en vertical, como la guardaste, con el QR de tu estilo: se rehace sola cuando guardas Gráficas o el estilo del QR. El juego escrito se queda igual: si cambia cada vez, déjalo vacío. Como mucho una por directo.')}${guarda}</p>
+    <p class="suggerimento">${L('Vale per le dirette di Twitch e di Kick. Parte la tua grafica «Live ora» in verticale, come l’hai salvata, col QR del tuo stile: si rifà da sola quando salvi le Grafiche o lo stile del QR. Il gioco scritto resta quello: se cambia ogni volta, lascialo vuoto. Ne esce una per diretta, e se Instagram non risponde ci riprovo finché sei in onda.', 'It works for Twitch and Kick streams. Your «Live now» graphic goes out, vertical, as you saved it, with the QR in your style: it redoes itself when you save Graphics or the QR style. The game you wrote stays the same: if it changes every time, leave it empty. One goes out per stream, and if Instagram does not answer I keep trying while you are live.', 'Vale para los directos de Twitch y de Kick. Sale tu gráfica «En directo» en vertical, como la guardaste, con el QR de tu estilo: se rehace sola cuando guardas Gráficas o el estilo del QR. El juego escrito se queda igual: si cambia cada vez, déjalo vacío. Sale una por directo, y si Instagram no responde lo sigo intentando mientras estás en directo.')}${guarda}</p>
+    ${live.attiva ? `<label class="gr-auto-quanto">${L('Fra una storia e l’altra', 'Between one story and the next', 'Entre una historia y la siguiente')} <select id="gr-ig-ogni">${ogni}</select></label>` : ''}
     ${esito}`;
 }
 
@@ -9164,6 +9174,14 @@ function initGrafiche() {
     });
   });
   document.getElementById('gr-auto')?.addEventListener('change', (ev) => {
+    if (ev.target.id === 'gr-ig-ogni') {
+      conErrore(async () => {
+        await api('/api/streamer/grafiche/storia-live', { method: 'POST', body: { ogni: Number(ev.target.value) } });
+        await caricaAuto();
+        toast(L('Salvato ✓', 'Saved ✓', 'Guardado ✓'));
+      });
+      return;
+    }
     const x = ev.target.closest('#gr-ig-live');
     if (!x) return;
     const accendi = x.checked;
@@ -17506,7 +17524,10 @@ function pannelloAlert() {
         ${cSel('co-pos', L('Posizione', 'Position', 'Posición'), POS4_OPTS(), co.posizione)}
         <div><label class="campo" for="co-max">${L('Messaggi visibili', 'Visible messages', 'Mensajes visibles')}</label><input type="number" id="co-max" min="1" max="20" value="${Number(co.max) || 8}"></div>
         <div><label class="campo" for="co-fade">${L('Spariscono dopo (s, 0=restano)', 'Disappear after (s, 0=stay)', 'Desaparecen tras (s, 0=quedan)')}</label><input type="number" id="co-fade" min="0" max="120" value="${Number(co.fadeSec) || 0}"></div>
+        ${cSel('co-attesa', L('Chi aspetta prima di comparire', 'Who waits before showing up', 'Quién espera antes de aparecer'), [['nuovi', L('Chi è nuovo', 'New people', 'Quien es nuevo')], ['tutti', L('Tutti', 'Everyone', 'Todos')], ['no', L('Nessuno', 'Nobody', 'Nadie')]], co.attesa)}
+        <div><label class="campo" for="co-attesa-sec">${L('Per quanti secondi', 'For how many seconds', 'Durante cuántos segundos')}</label><input type="number" id="co-attesa-sec" min="1" max="15" value="${Number(co.attesaSec) || 3}"></div>
       </div>
+      <p class="suggerimento">${L('Un messaggio tolto dalla chat sparisce anche da qui, ma quello che è passato nel video il pubblico l’ha già visto. Con qualche secondo di attesa lo scudo e i tuoi mod arrivano prima. È nuovo chi ha scritto qui per la prima volta da meno di un giorno.', 'A message removed from chat disappears from here too, but your audience has already seen whatever went through the video. With a few seconds’ wait the shield and your mods get there first. New means they first wrote here less than a day ago.', 'Un mensaje quitado del chat también desaparece de aquí, pero lo que ya pasó en el vídeo el público lo ha visto. Con unos segundos de espera el escudo y tus mods llegan antes. Es nuevo quien escribió aquí por primera vez hace menos de un día.')}</p>
       <div id="co-da-box" class="spazio-sopra" hidden></div>
       <div class="asp-blocco" data-asp="chat">
       <h4 class="spazio-sopra">${L('Aspetto', 'Appearance', 'Aspecto')}</h4>
@@ -17792,7 +17813,8 @@ function _raccogliAlerts() {
 function _raccogliChat() {
   return { attivo: !!_g('co-attivo')?.checked, posizione: _v('co-pos') || 'basso-sinistra',
     xy: (impostazioni().chatOverlay && impostazioni().chatOverlay.xy) || null,
-    max: Number(_v('co-max')) || 8, fadeSec: Number(_v('co-fade')) || 0, stile: _leggiChatStile() };
+    max: Number(_v('co-max')) || 8, fadeSec: Number(_v('co-fade')) || 0,
+    attesa: _v('co-attesa') || 'nuovi', attesaSec: Number(_v('co-attesa-sec')) || 3, stile: _leggiChatStile() };
 }
 function _raccogliWidget() { return { ultimoFollower: _leggiWidget('wf'), ultimoSub: _leggiWidget('ws') }; }
 
@@ -21153,6 +21175,7 @@ function _riempiConfig(d) {
   api('/api/streamer/effetti').then((r) => popolaMediaSuoniAlert(r.effetti || [], a)).catch(() => {  });
   const ch = d.chatOverlay || {}, cst = ch.stile || {};
   _imposta('co-attivo', ch.attivo); _imposta('co-pos', ch.posizione); _imposta('co-max', ch.max); _imposta('co-fade', ch.fadeSec);
+  _imposta('co-attesa', ch.attesa); _imposta('co-attesa-sec', ch.attesaSec);
   _imposta('co-st-dim', cst.dim); _imposta('co-st-font', cst.font); _imposta('co-st-gfont', cst.googleFont); _imposta('co-st-anim', cst.animazione); _imposta('co-st-larg', cst.larghezza);
   _imposta('co-st-bg', cst.sfondo); _imposta('co-st-op', cst.opacita); _imposta('co-st-fg', cst.testo); _imposta('co-st-radius', cst.bordoRaggio);
   _imposta('co-st-forma', cst.forma); _imposta('co-st-materia', cst.materia); _imposta('co-st-cornice', cst.cornice);
@@ -21719,6 +21742,7 @@ async function caricaNotifiche() {
   if (!d?.ok) return;
   if (nov?.primo) { segnaNovita(nov); CAMPANA.nov = null; } else CAMPANA.nov = nov?.ok ? nov : null;
   CAMPANA.d = d;
+  if (d.inOnda) bollaApriDaSola();
   disegnaCampana();
   clearTimeout(CAMPANA.foglietto);
   CAMPANA.foglietto = setTimeout(strisciaNotifiche, 2500);
@@ -21940,7 +21964,7 @@ function strisciaNotifiche() {
   s.addEventListener('focusin', () => clearTimeout(conto)); s.addEventListener('focusout', parti);
   parti();
 }
-const _forseNotifiche = (attesa) => { if (document.visibilityState === 'visible' && CAMPANA.d && Date.now() - CAMPANA.letto > attesa && !document.getElementById('finestra-notifiche')) caricaNotifiche(); };
+const _forseNotifiche = (attesa) => { if ((document.visibilityState === 'visible' || bollaQui()) && CAMPANA.d && Date.now() - CAMPANA.letto > attesa && !document.getElementById('finestra-notifiche')) caricaNotifiche(); };
 setInterval(() => _forseNotifiche(CAMPANA_OGNI - 1000), CAMPANA_OGNI);
 document.addEventListener('visibilitychange', () => _forseNotifiche(60_000));
 
@@ -22499,9 +22523,9 @@ function disegnaPasso(p, k, n) {
   if (p.tipo === 'azione') {
     corpo = `<select class="campo" data-cons-pcampo="${k}:id">${_cons.azioni.map((a) => `<option value="${esc(a.id)}"${a.id === p.id ? ' selected' : ''}>${esc(a.titolo)}</option>`).join('')}</select>`;
     const a = _cons.azioni.find((x) => x.id === p.id);
-    if (a && a.testo) corpo += `<input class="campo" data-cons-pcampo="${k}:testo" maxlength="200" value="${esc(p.testo || '')}" placeholder="${L('cosa deve dire', 'what it says', 'qué dice')}">`;
+    if (a && a.testo) corpo += `<input type="text" class="campo" data-cons-pcampo="${k}:testo" maxlength="200" value="${esc(p.testo || '')}" placeholder="${L('cosa deve dire', 'what it says', 'qué dice')}">`;
   } else if (p.tipo === 'chat') {
-    corpo = `<input class="campo" data-cons-pcampo="${k}:testo" maxlength="400" value="${esc(p.testo || '')}" placeholder="${L('la frase da dire', 'the line to say', 'la frase a decir')}">`;
+    corpo = `<input type="text" class="campo" data-cons-pcampo="${k}:testo" maxlength="400" value="${esc(p.testo || '')}" placeholder="${L('la frase da dire', 'the line to say', 'la frase a decir')}">`;
   } else if (p.tipo === 'media') {
     corpo = p.file
       ? `<span class="cons-media-c">${_bIco(ICO[p.genere === 'audio' ? 'altoparlante' : p.genere === 'video' ? 'video' : 'immagine'] || ICO.effetti)}
@@ -22519,7 +22543,7 @@ function disegnaPasso(p, k, n) {
     corpo = daRegia(_cons.fonti, k, 'fonte', p.fonte, L('nessuna fonte: collega la regia qui sotto', 'no sources: connect the program below', 'sin fuentes: conecta el programa abajo'))
       + `<select class="campo" data-cons-pcampo="${k}:come">${[['inverti', L('inverti', 'toggle', 'invierte')], ['muta', L('muta', 'mute', 'silencia')], ['smuta', L('smuta', 'unmute', 'quita silencio')]].map(([v2, t2]) => `<option value="${v2}"${p.come === v2 ? ' selected' : ''}>${esc(t2)}</option>`).join('')}</select>`;
   } else if (p.tipo === 'comando') {
-    corpo = `<input class="campo" data-cons-pcampo="${k}:comando" maxlength="40" value="${esc(p.comando || '')}" placeholder="${L('nome del comando, senza !', 'command name, without !', 'nombre del comando, sin !')}">`;
+    corpo = `<input type="text" class="campo" data-cons-pcampo="${k}:comando" maxlength="40" value="${esc(p.comando || '')}" placeholder="${L('nome del comando, senza !', 'command name, without !', 'nombre del comando, sin !')}">`;
   } else if (p.tipo === 'attesa') {
     corpo = `<input class="campo" type="number" min="0.1" max="30" step="0.1" data-cons-pcampo="${k}:ms" value="${Math.round((p.ms || 0) / 100) / 10}">
       <span class="tenue">${L('secondi', 'seconds', 'segundos')}</span>`;
@@ -22552,7 +22576,7 @@ function disegnaSchedaTasto() {
 
     <div class="cons-campi">
       <label>${L('Nome sul tasto', 'Key name', 'Nombre en la tecla')}
-        <input class="campo" id="cons-c-nome" maxlength="24" value="${esc(t.nome || '')}" placeholder="${esc(a?.titolo || '')}"></label>
+        <input type="text" class="campo" id="cons-c-nome" maxlength="24" value="${esc(t.nome || '')}" placeholder="${esc(a?.titolo || '')}"></label>
       <label>${L('Sposta nella pagina', 'Move to page', 'Mover a la página')}
         <select class="campo" id="cons-c-pagina">${pagine.map((p, k) => `<option value="${k}"${k === _cons.pagina ? ' selected' : ''}>${esc(p.nome || `#${k + 1}`)}</option>`).join('')}</select></label>
     </div>
@@ -22579,7 +22603,7 @@ function disegnaSchedaTasto() {
     <label class="cons-libera">${L('Oppure un\'immagine tua (PNG, JPG, WEBP, GIF o SVG, fino a 2 MB). Ha un indirizzo pubblico, così la stessa faccia la metti anche sul tasto della tastiera fisica.', 'Or an image of your own (PNG, JPG, WEBP, GIF or SVG, up to 2 MB). It gets a public address, so the same face goes on your physical key pad too.', 'O una imagen tuya (PNG, JPG, WEBP, GIF o SVG, hasta 2 MB). Tiene una dirección pública, así la misma cara va también en la tecla de tu teclado físico.')}
       <input type="file" class="campo" id="cons-c-file" accept="image/*"></label>
     <label class="cons-libera corta">${L('Oppure un carattere tuo', 'Or a character of your own', 'O un carácter tuyo')}
-      <input class="campo" id="cons-c-icona" maxlength="4" value="${esc(ICO[t.icona] ? '' : (t.icona || ''))}" placeholder="${L('vuoto = quella scelta sopra', 'empty = the one picked above', 'vacío = la elegida arriba')}"></label>
+      <input type="text" class="campo" id="cons-c-icona" maxlength="4" value="${esc(ICO[t.icona] ? '' : (t.icona || ''))}" placeholder="${L('vuoto = quella scelta sopra', 'empty = the one picked above', 'vacío = la elegida arriba')}"></label>
 
     <div class="cons-sez">${L('Colore', 'Color', 'Color')}</div>
     <div class="cons-colori">
@@ -24095,7 +24119,7 @@ function _regiaEsiti(esiti) {
 function prealphaHtml() {
   return `<p class="spazio-sopra"><strong>${L('La diretta da SocialBot può non funzionare.', 'Streaming from SocialBot may not work.', 'El directo desde SocialBot puede no funcionar.')}</strong> ${L('È ancora in prova: può bloccarsi o cadere. Se la serata è importante, vai in diretta con OBS e lascia questa per provare.', 'It is still being tested: it can freeze or drop. If the night matters, stream with OBS and keep this for testing.', 'Todavía está en pruebas: puede congelarse o caerse. Si la noche es importante, emite con OBS y deja esto para probar.')}</p>
     <details><summary>${L('Per aggiustarla teniamo un diario tecnico. Cosa c’è dentro?', 'To fix it we keep a technical log. What is in it?', 'Para arreglarla llevamos un diario técnico. ¿Qué contiene?')}</summary>
-      <p>${L('Quando parte e quando finisce la diretta, la qualità scelta, quanti fotogrammi saltano, quando il segnale manca e per colpa di chi (linea, server, dispositivo), quale piattaforma si stacca e perché, il sistema, il browser e la scheda video.', 'When the stream starts and ends, the chosen quality, how many frames are skipped, when the signal goes missing and whose fault it is (line, server, device), which platform drops and why, your system, browser and graphics card.', 'Cuándo empieza y acaba el directo, la calidad elegida, cuántos fotogramas se pierden, cuándo falta la señal y por culpa de quién (línea, servidor, dispositivo), qué plataforma se cae y por qué, el sistema, el navegador y la tarjeta gráfica.')}</p>
+      <p>${L('Quando parte e quando finisce la diretta, la qualità scelta, quanti fotogrammi saltano o arrivano tardi, quanto pesa l’overlay, quando il segnale manca e per colpa di chi (linea, server, dispositivo), quale piattaforma si stacca e perché, il sistema, il browser e la scheda video.', 'When the stream starts and ends, the chosen quality, how many frames are skipped or late, how heavy the overlay is, when the signal goes missing and whose fault it is (line, server, device), which platform drops and why, your system, browser and graphics card.', 'Cuándo empieza y acaba el directo, la calidad elegida, cuántos fotogramas se pierden o llegan tarde, cuánto pesa el overlay, cuándo falta la señal y por culpa de quién (línea, servidor, dispositivo), qué plataforma se cae y por qué, el sistema, el navegador y la tarjeta gráfica.')}</p>
       <p>${L('Mai video, audio, chat, titoli, chiavi di trasmissione o indirizzi di rete. Si cancella da solo dopo tre mesi, e sta nello scarico dei tuoi dati.', 'Never video, audio, chat, titles, stream keys or network addresses. It deletes itself after three months, and it is included when you download your data.', 'Nunca vídeo, audio, chat, títulos, claves de emisión ni direcciones de red. Se borra solo a los tres meses, y está en la descarga de tus datos.')}</p></details>`;
 }
 
@@ -24226,6 +24250,18 @@ function pannelloStudio() {
           <select id="studio-mic-sel" class="campo-largo"></select>
           <label class="campo spazio-sopra" for="studio-qual-sel">${L('Qualità della diretta', 'Stream quality', 'Calidad del directo')}</label>
           <select id="studio-qual-sel" class="campo-largo"></select>
+          <details class="spazio-sopra"><summary>${L('Codifica', 'Encoding', 'Codificación')}</summary>
+            <label class="campo spazio-sopra" for="studio-cod-chi">${L('Chi comprime il video', 'What compresses the video', 'Quién comprime el vídeo')}</label>
+            <select id="studio-cod-chi" class="campo-largo"><option value="auto">${L('Automatico: provo e tengo il migliore', 'Automatic: I test and keep the best', 'Automático: pruebo y me quedo con el mejor')}</option><option value="scheda">${L('Scheda video', 'Graphics card', 'Tarjeta gráfica')}</option><option value="processore">${L('Processore', 'Processor', 'Procesador')}</option></select>
+            <label class="campo spazio-sopra" for="studio-cod-modo">${L('Priorità', 'Priority', 'Prioridad')}</label>
+            <select id="studio-cod-modo" class="campo-largo"><option value="auto">${L('Quella adatta a questo computer', 'What suits this computer', 'La adecuada para este ordenador')}</option><option value="qualita">${L('Immagine più pulita', 'Cleaner picture', 'Imagen más limpia')}</option><option value="prontezza">${L('Meno ritardo', 'Less delay', 'Menos retraso')}</option></select>
+            <label class="campo spazio-sopra" for="studio-cod-kbps">${L('Bitrate (kbps)', 'Bitrate (kbps)', 'Bitrate (kbps)')}</label>
+            <input type="number" id="studio-cod-kbps" class="campo-largo" min="500" max="12000" step="100" inputmode="numeric">
+            <p class="suggerimento">${L('Vuoto: quello consigliato per la qualità scelta. Twitch consiglia di non superare 6000, Kick 8000.', 'Empty: the recommended one for the chosen quality. Twitch recommends up to 6000, Kick up to 8000.', 'Vacío: el recomendado para la calidad elegida. Twitch recomienda no pasar de 6000 y Kick de 8000.')}</p>
+            ${STUDIO_OV_PARTE ? `<label class="campo spazio-sopra" for="studio-cod-overlay">${L('Chi disegna l’overlay', 'What draws the overlay', 'Quién dibuja el overlay')}</label>
+            <select id="studio-cod-overlay" class="campo-largo"><option value="parte">${L('La scheda video, a parte (consigliato)', 'The graphics card, on its own (recommended)', 'La tarjeta gráfica, aparte (recomendado)')}</option><option value="pagina">${L('La pagina dello Studio', 'The Studio page', 'La página del Studio')}</option></select>
+            <p class="suggerimento">${L('A parte non toglie tempo al video. Se in diretta l’overlay si vede male, prova con la pagina: puoi cambiare anche mentre sei in onda.', 'On its own it takes no time from the video. If the overlay looks wrong on stream, try the page: you can switch while live too.', 'Aparte no le quita tiempo al vídeo. Si en directo el overlay se ve mal, prueba con la página: puedes cambiarlo también en el aire.')}</p>` : ''}
+          </details>
           <button type="button" class="btn secondario mini spazio-sopra" data-io="aggiorna">${_bIco(ICO.aggiorna)}${L('Aggiorna dispositivi', 'Refresh devices', 'Actualizar dispositivos')}</button>
         </section>
 
@@ -24260,7 +24296,7 @@ function pannelloStudio() {
             <button type="button" class="btn secondario mini spazio-sopra" id="studio-dest-salva">${L('Salva la destinazione', 'Save the destination', 'Guardar el destino')}</button>
           </details>
           <label class="campo spazio-sopra" for="studio-riserva-testo">${L('Scritta se la rete cade', 'Text if the network drops', 'Texto si la red se cae')}</label>
-          <input id="studio-riserva-testo" class="campo-largo" maxlength="40" value="${esc(L('Torno subito', 'Be right back', 'Vuelvo enseguida'))}">
+          <input type="text" id="studio-riserva-testo" class="campo-largo" maxlength="40" value="${esc(L('Torno subito', 'Be right back', 'Vuelvo enseguida'))}">
           <label class="campo spazio-sopra" for="studio-assenza">${L('Chiudi la diretta se non torno entro', 'End the stream if I am not back within', 'Cierra el directo si no vuelvo en')}</label>
           <select id="studio-assenza" class="campo-largo">
             <option value="5">5 ${L('minuti', 'minutes', 'minutos')}</option>
@@ -24368,7 +24404,7 @@ function pannelloStudio() {
         <button type="button" class="tel-sblocca">${_bIco(ICO.lucchetto)}<span>${L('Tieni premuto per sbloccare', 'Hold to unlock', 'Mantén pulsado para desbloquear')}</span></button>
       </div>
     </div>
-    <input type="file" id="studio-file" accept="image/*,video/*" hidden>
+    <input type="file" id="studio-file" accept="image/*,video/*" multiple hidden>
     <input type="file" id="studio-file-audio" accept="audio/*" hidden>
     ${cartaAppHtml()}`);
 }
@@ -24380,6 +24416,23 @@ const STUDIO_QUAL = {
   '1440p30': { w: 2560, h: 1440, fps: 30, vbps: 9000000 },
   '1440p60': { w: 2560, h: 1440, fps: 60, vbps: 12000000 },
 };
+const studioCodSalvata = () => { try { return JSON.parse(localStorage.getItem('andrybot-studio-codifica:' + studioChi())) || {}; } catch (e) { return {}; } };
+function studioCod() {
+  const c = studioCodSalvata(), k = Math.round(Number(c.kbps) || 0);
+  return { chi: ['scheda', 'processore'].includes(c.chi) ? c.chi : 'auto', modo: ['qualita', 'prontezza'].includes(c.modo) ? c.modo : 'auto', kbps: k ? Math.max(500, Math.min(12000, k)) : 0, overlay: c.overlay === 'pagina' ? 'pagina' : 'parte' };
+}
+const STUDIO_OV_PARTE = !!APP_PC?.sa?.includes('overlay');
+const studioKbps = () => studioCod().kbps || Math.round((STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30']).vbps / 1000);
+function studioChiediCodifica(f, insieme) {
+  const q = STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30'], { chi, modo } = studioCod();
+  return { larghezza: f === 'v' ? q.h : q.w, altezza: f === 'v' ? q.w : q.h, fps: q.fps, kbps: studioKbps(), chi, modo, insieme };
+}
+function studioMostraCodifica() {
+  const c = studioCod();
+  for (const [id, v] of [['studio-cod-chi', c.chi], ['studio-cod-modo', c.modo], ['studio-cod-kbps', c.kbps || '']]) { const e = document.getElementById(id); if (e) { e.value = v; e.disabled = !!STUDIO.live; } }
+  const k = document.getElementById('studio-cod-kbps'); if (k) k.placeholder = String(Math.round((STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30']).vbps / 1000));
+  const o = document.getElementById('studio-cod-overlay'); if (o) o.value = c.overlay;
+}
 
 const STUDIO = {
   cap: { camStream: null, camEl: null, scrStream: null, scrEl: null, micStream: null },
@@ -24390,9 +24443,9 @@ const STUDIO = {
   raf: 0, trans: null,
   salvo: { timer: 0, inCorso: false, ancora: false, stato: '' },
   audio: null, live: false, startedAt: 0, timer: 0, dirette: {}, sveglia: null,
-  OV: null, ovMotori: new Map(),
+  OV: null, OVF: null, ovPonte: null, ovMotori: new Map(),
   sse: null,
-  mix: { master: { vol: 100, mute: false }, mic: { vol: 100, mute: false }, desk: { vol: 100, mute: false }, media: { vol: 100, mute: false }, sfx: { vol: 100, mute: false } },
+  mix: { master: { vol: 100, mute: false }, cuffia: { vol: 100, mute: false }, mic: { vol: 100, mute: false }, desk: { vol: 100, mute: false }, media: { vol: 100, mute: false }, sfx: { vol: 100, mute: false } },
   tracce: new Map(),
   vuRaf: 0,
   drag: null, addTipo: null, ricollega: null, _wired: false,
@@ -24407,6 +24460,7 @@ const STUDIO = {
 };
 
 const STUDIO_FINESTRA = new URLSearchParams(location.search).get('finestra') === 'studio';
+const studioGesto = async (titolo) => !!APP_PC || navigator.userActivation?.isActive !== false || chiediSe({ titolo, si: L('Scegli', 'Choose', 'Elegir') });
 if (STUDIO_FINESTRA) document.body.dataset.dgNo = '';
 const FIN_NOME = 'sb-studio', FIN_VIVA_MS = 6000;
 const FIN = { id: window.crypto?.randomUUID?.() || String(performance.now()).replace('.', '') + String(Math.random()).slice(2), bc: null, altrove: null, ceduto: false, chiusaLive: false, prendi: false, subentra: false, attese: new Map(), giro: 0, orologio: 0 };
@@ -24438,7 +24492,7 @@ function studioTela(f) {
     c.className = 'studio-tela';
     c.dataset.f = f;
     STUDIO.tele[f] = c;
-    STUDIO.cx[f] = c.getContext('2d');
+    STUDIO.cx[f] = c.getContext('2d', { alpha: false });
   }
   return STUDIO.tele[f];
 }
@@ -24588,6 +24642,7 @@ function studioVaiInOnda(id) {
   if (STUDIO.trans) studioFineTransizione();
   const tr = d.scelte.transizione;
   STUDIO.trans = { da: d.inOnda, a: id, inizio: performance.now(), ms: tr.tipo === 'taglio' ? 0 : tr.ms };
+  studioVideoSegui();
   studioRidisegna();
   if (tr.tipo === 'taglio') studioFineTransizione();
 }
@@ -24652,7 +24707,7 @@ function studioVuoto(scena, fk) {
 
 function studioVuotoMostra(el, tel) {
   if (!el || !STUDIO.doc) return;
-  const d = STUDIO.doc, k = STUDIO.trans ? '' : studioVuoto(studioScena(d.inOnda), STUDIO.lavoro);
+  const d = STUDIO.doc, vuoto = STUDIO.trans ? '' : studioVuoto(studioScena(d.inOnda), STUDIO.lavoro), k = vuoto !== 'vuota' && !tel && STUDIO.ui?.parentElement === el.parentElement ? '' : vuoto;
   const chiave = k + '|' + LINGUA;
   if (el.dataset.k === chiave) return;
   el.dataset.k = chiave; el.hidden = !k;
@@ -24699,7 +24754,7 @@ function suonaStudioSfx(url, volume) {
     const el = new Audio(url); el.crossOrigin = 'anonymous';
     if (volume != null) el.volume = Math.max(0, Math.min(1, Number(volume) / 100));
     const A = STUDIO.audio;
-    if (A) { try { const s = A.ac.createMediaElementSource(el); s.connect(A.gSfx); s.connect(A.ac.destination); } catch (e) {  } }
+    if (A) { try { const s = A.ac.createMediaElementSource(el); s.connect(A.gSfx); } catch (e) {  } }
     el.play().catch(() => {});
   } catch (e) {  }
 }
@@ -24708,7 +24763,7 @@ function studioSuonaPreset(nome, volume) {
   try {
     const P = window.SUONI_PRESET; if (!P || !nome) return;
     const A = STUDIO.audio;
-    const destino = A ? { ac: A.ac, nodi: [A.gSfx, A.ac.destination] } : null;
+    const destino = A ? { ac: A.ac, nodi: [A.gSfx] } : null;
     P.suona(nome, volume != null ? volume : 100, destino);
   } catch (e) {  }
 }
@@ -24718,6 +24773,7 @@ function studioChatPanelPush(d) {
   const box = document.getElementById('studio-chat'); if (!box) return;
   const attaccato = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
   const riga = document.createElement('div'); riga.className = 'studio-chat-riga';
+  Object.assign(riga.dataset, { da: d.piattaforma || 'twitch', mid: d.mid || '', chi: d.chi || '', uid: d.uid || '' });
   if (_chatDaCollegate().length > 1) riga.insertAdjacentHTML('afterbegin', _segnoDaHtml(String(d.piattaforma || 'twitch')));
   if (d.badge7tv) { const b = document.createElement('img'); b.className = 'studio-chat-badge'; b.src = d.badge7tv; b.alt = ''; riga.appendChild(b); }
   if (d.corona) riga.insertAdjacentHTML('beforeend', _coronaHtml());
@@ -24735,12 +24791,44 @@ function studioChatPanelPush(d) {
   studioTelLeggiChat(d);
 }
 
+function studioToltiNascosti(v) {
+  const k = 'andrybot-studio-tolti:' + studioChi();
+  try {
+    if (v !== undefined) { if (v) localStorage.setItem(k, 'nascondi'); else localStorage.removeItem(k); }
+    return localStorage.getItem(k) === 'nascondi';
+  } catch (e) { return false; }
+}
+
+function studioToltoDetto(t) {
+  if (t.cosa === 'ban') return L('bannato', 'banned', 'baneado');
+  if (t.cosa !== 'timeout' || !(t.durata > 1)) return L('tolto', 'removed', 'quitado');
+  const q = t.durata < 60 ? t.durata + ' s' : t.durata < 5400 ? Math.round(t.durata / 60) + ' min' : Math.round(t.durata / 3600) + ' h';
+  return L(`in pausa ${q}`, `timed out ${q}`, `en pausa ${q}`);
+}
+
+function studioChatTolta(t) {
+  const tocca = (r) => window.SB_FLUSSO.tolta(t, r), via = t.cosa === 'vuota' || studioToltiNascosti();
+  for (const riga of document.getElementById('studio-chat')?.querySelectorAll('.studio-chat-riga') || []) {
+    if (!tocca(riga.dataset)) continue;
+    if (via) { riga.remove(); continue; }
+    riga.classList.add('tolta');
+    let segno = riga.querySelector('.studio-chat-tolto');
+    if (!segno) { segno = document.createElement('span'); segno.className = 'badge studio-chat-tolto'; riga.append(' ', segno); }
+    segno.textContent = studioToltoDetto(t);
+  }
+  for (const riga of document.querySelectorAll('#tel-chat .studio-chat-riga, #tel-chat-piena .studio-chat-riga')) if (tocca(riga.dataset)) riga.remove();
+  studioTelVoceTolta(tocca);
+  const R = STUDIO.rem;
+  if (R.regia) for (const v of R.regia.remoti.values()) if (v.comanda && v.dc?.readyState === 'open') R.regia.manda(v.id, { t: 'chat', tolta: t });
+}
+
 function studioSSE(sseUrl) {
   if (STUDIO.sse) STUDIO.sse.chiudi();
   STUDIO.sse = window.SB_FLUSSO.apri(sseUrl, { suMessaggio: (ev) => {
     let d; try { d = JSON.parse(ev.data); } catch { return; }
     if (d.tipo === 'alert') studioTelAlert(String(d.testo || ''));
     else if (d.tipo === 'chat_raw') studioChatPanelPush(d);
+    else if (d.tipo === 'chat_tolta') studioChatTolta(d);
   } });
 }
 
@@ -24953,16 +25041,58 @@ function studioVincoliAudio() {
   return a;
 }
 
-async function studioCapWebcam() {
-  if (DEMO) { toast(L('In demo la webcam non parte — accedi per farlo davvero.', 'In demo the webcam won’t start — log in to do it for real.', 'En demo la webcam no arranca — inicia sesión para hacerlo de verdad.')); return false; }
+const _accesoChiave = () => 'andrybot-studio-acceso:' + studioChi();
+const studioAcceso = () => { try { return JSON.parse(localStorage.getItem(_accesoChiave())) || {}; } catch (e) { return {}; } };
+function studioAccesoSegna(x) { if (APP_PC) try { localStorage.setItem(_accesoChiave(), JSON.stringify({ ...studioAcceso(), ...x })); } catch (e) {  } }
+function studioSeSiStacca(stream, dico) {
+  for (const t of stream.getTracks()) t.addEventListener('ended', () => { if (!studioTelefono() && !STUDIO.mobile) dico(stream); });
+  return stream;
+}
+const studioCamSegui = (s) => studioSeSiStacca(s, (quale) => {
+  const C = STUDIO.cap; if (C.camStream !== quale) return;
+  C.camEl.srcObject = null; C.camEl = C.camStream = null; C.camPersa = true;
+  toast(L('La fotocamera si è staccata: appena torna la riprendo.', 'The camera was unplugged: I will pick it up again when it is back.', 'La cámara se ha desconectado: en cuanto vuelva la recupero.'), 'errore');
+  renderStudioTutto(); studioRipesca();
+});
+const studioMicSegui = (s) => studioSeSiStacca(s, (quale) => {
+  const C = STUDIO.cap, A = STUDIO.audio; if (C.micStream !== quale) return;
+  C.micStream = null; C.micPerso = true;
+  try { A?.micNode?.disconnect(); } catch (e) {  }
+  if (A) A.micNode = null;
+  toast(STUDIO.live ? L('Il microfono si è staccato: non ti sentono. Appena torna lo riprendo.', 'The microphone was unplugged: they cannot hear you. I will pick it up again when it is back.', 'El micrófono se ha desconectado: no te oyen. En cuanto vuelva lo recupero.') : L('Il microfono si è staccato: appena torna lo riprendo.', 'The microphone was unplugged: I will pick it up again when it is back.', 'El micrófono se ha desconectado: en cuanto vuelva lo recupero.'), 'errore');
+  renderStudioTutto(); studioRipesca();
+});
+async function studioRipesca() {
+  const C = STUDIO.cap, dev = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+  const ce = (tipo, id) => dev.some((d) => d.kind === tipo && (!id || d.deviceId === id));
+  if (!STUDIO.doc) return;
+  if (C.camPersa && !C.camEl && ce('videoinput', STUDIO.dev.camId)) { C.camPersa = false; if (await studioCapWebcam(true)) renderStudioTutto(); else C.camPersa = true; }
+  if (C.micPerso && !C.micStream && ce('audioinput', STUDIO.dev.micId)) { C.micPerso = false; if (await studioCapMic(true)) renderStudioTutto(); else C.micPerso = true; }
+  let nuove = 0;
+  for (const c of studioAudioScelte().canali) if (c.tipo === 'ingresso' && STUDIO.tracce.get(c.id)?.perche === 'staccato' && ce('audioinput', c.dispositivo)) { try { if ((await studioTracciaApri(c)).stream) nuove++; } catch (e) {  } }
+  if (nuove) { collegaTracce(); renderStudioMixer(); }
+}
+async function studioRiaccendi() {
+  if (!APP_PC?.schermo || STUDIO.mobile || !STUDIO.doc) return;
+  const r = studioAcceso(), tipi = new Set(STUDIO.doc.scene.flatMap((s) => s.fonti.map((f) => f.tipo)));
+  if (r.no) return;
+  if (r.cam && tipi.has('webcam') && !STUDIO.cap.camEl) await studioCapWebcam(true);
+  if (r.mic && !STUDIO.cap.micStream) await studioCapMic(true);
+  if (r.scr && tipi.has('schermo') && !STUDIO.cap.scrEl) await studioCapSchermo(r.scr);
+  await studioTracceApri();
+  studioAudioSveglia(); collegaTracce(); renderStudioTutto(); studioAppRitrova();
+}
+
+async function studioCapWebcam(zitto) {
+  if (IN_PROVA) { toast(L('In demo la webcam non parte — accedi per farlo davvero.', 'In demo the webcam won’t start — log in to do it for real.', 'En demo la webcam no arranca — inicia sesión para hacerlo de verdad.')); return false; }
   if (STUDIO.cap.camEl) return true;
   try {
-    STUDIO.cap.camStream = await studioApriVideo(true);
+    STUDIO.cap.camStream = studioCamSegui(await studioApriVideo(true));
     const v = document.createElement('video'); v.srcObject = STUDIO.cap.camStream; v.muted = true; v.playsInline = true;
     v.addEventListener('resize', studioCamForma);
     await v.play().catch(() => {});
-    STUDIO.cap.camEl = v; studioCamDopo(); avviaLoopStudio(); studioPopolaDispositivi(); return true;
-  } catch (e) { toast(L('Webcam non disponibile: ', 'Webcam not available: ', 'Webcam no disponible: ') + e.message, 'errore'); return false; }
+    STUDIO.cap.camEl = v; STUDIO.cap.camPersa = false; studioAccesoSegna({ cam: true }); studioCamDopo(); avviaLoopStudio(); studioPopolaDispositivi(); return true;
+  } catch (e) { if (!zitto) toast(L('Webcam non disponibile: ', 'Webcam not available: ', 'Webcam no disponible: ') + e.message, 'errore'); return false; }
 }
 
 async function studioCambiaCamera(camId) {
@@ -24972,7 +25102,7 @@ async function studioCambiaCamera(camId) {
   const vecchioStream = STUDIO.cap.camStream;
   try {
     const nuovo = await studioApriVideo(!camId);
-    STUDIO.cap.camStream = nuovo;
+    STUDIO.cap.camStream = studioCamSegui(nuovo);
     STUDIO.cap.camEl.srcObject = nuovo;
     await STUDIO.cap.camEl.play().catch(() => {});
     try { vecchioStream && vecchioStream.getTracks().forEach((t) => t.stop()); } catch (e) {  }
@@ -25124,7 +25254,7 @@ function studioRemotiTally(forza) {
 
 function studioRemotiChat(d) {
   const R = STUDIO.rem; if (!R.regia) return;
-  for (const v of R.regia.remoti.values()) if (v.comanda && v.dc?.readyState === 'open') R.regia.manda(v.id, { t: 'chat', righe: [{ user: String(d?.user || ''), testo: String(d?.testo || '').slice(0, 300) }] });
+  for (const v of R.regia.remoti.values()) if (v.comanda && v.dc?.readyState === 'open') R.regia.manda(v.id, { t: 'chat', righe: [{ user: String(d?.user || ''), testo: String(d?.testo || '').slice(0, 300), da: d?.piattaforma || 'twitch', mid: d?.mid || '', chi: d?.chi || '', uid: d?.uid || '' }] });
 }
 
 function studioRemotiGiro() {
@@ -25292,30 +25422,51 @@ function renderStudioRemoti() {
   studioRemotiScadenza();
 }
 
-async function studioCapSchermo() {
-  if (DEMO) { toast(L('In demo la condivisione non parte', 'In demo sharing won’t start', 'En demo la compartición no arranca')); return false; }
+function studioVincoliSchermo() {
+  const q = STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30'];
+  return { frameRate: { ideal: q.fps, max: q.fps }, width: { max: Math.max(2560, q.w) }, height: { max: Math.max(1440, q.h) } };
+}
+async function studioCapSchermo(quale) {
+  if (IN_PROVA) { toast(L('In demo la condivisione non parte', 'In demo sharing won’t start', 'En demo la compartición no arranca')); return false; }
+  if (!quale && !(await studioGesto(L('Che cosa vuoi mostrare?', 'What do you want to show?', '¿Qué quieres mostrar?')))) return false;
+  const C = STUDIO.cap;
   try {
-    const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: true });
-    STUDIO.cap.scrStream = s;
-    const v = document.createElement('video'); v.srcObject = new MediaStream(s.getVideoTracks()); v.muted = true; v.playsInline = true; await v.play().catch(() => {});
-    STUDIO.cap.scrEl = v;
-    s.getVideoTracks()[0].addEventListener('ended', () => {
-      STUDIO.cap.scrEl = null; STUDIO.cap.scrStream = null;
-      renderStudioTutto();
+    const s = await studioInFila(async () => {
+      if (quale && !(await APP_PC.schermo('riapri', quale)).ok) return null;
+      return navigator.mediaDevices.getDisplayMedia({ video: studioVincoliSchermo(), audio: { ...STUDIO.M.AUDIO.musica, restrictOwnAudio: true }, systemAudio: 'include' });
     });
-    if (STUDIO.live) collegaAudioCatture();
+    if (!s) { C.scrPerso = quale; studioAppRitrova(); return false; }
+    const [tv] = s.getVideoTracks(), v = document.createElement('video'); v.srcObject = new MediaStream([tv]); v.muted = true; v.playsInline = true; await v.play().catch(() => {});
+    studioSchermoVia();
+    C.scrStream = s; C.scrEl = v; C.scrPerso = null;
+    C.scrQuale = APP_PC?.schermo ? await APP_PC.schermo('ultimo').catch(() => null) : null;
+    C.scrTutto = C.scrQuale ? !!C.scrQuale.tutto : tv.getSettings().displaySurface === 'monitor';
+    studioAccesoSegna({ scr: C.scrQuale });
+    tv.addEventListener('ended', () => {
+      if (C.scrStream !== s) return;
+      C.scrPerso = C.scrQuale; studioSchermoVia(); renderStudioTutto(); studioAppRitrova();
+    });
+    studioAudioSveglia(); collegaAudioCatture(); applicaMix();
     avviaLoopStudio(); return true;
   } catch (e) { if (e.name !== 'NotAllowedError') toast(L('Condivisione non riuscita: ', 'Sharing failed: ', 'Compartición fallida: ') + e.message, 'errore'); return false; }
 }
+function studioSchermoVia() {
+  const C = STUDIO.cap, A = STUDIO.audio;
+  C.scrStream?.getTracks().forEach((t) => t.stop());
+  try { A?.deskNode?.disconnect(); } catch (e) {  }
+  if (A) A.deskNode = null;
+  C.scrStream = C.scrEl = null;
+}
 
-async function studioCapMic() {
-  if (DEMO) { toast(L('In demo il microfono non parte', 'In demo the microphone won’t start', 'En demo el micrófono no arranca')); return false; }
+async function studioCapMic(zitto) {
+  if (IN_PROVA) { toast(L('In demo il microfono non parte', 'In demo the microphone won’t start', 'En demo el micrófono no arranca')); return false; }
   if (STUDIO.cap.micStream) return true;
   try {
-    STUDIO.cap.micStream = await navigator.mediaDevices.getUserMedia({ audio: studioVincoliAudio(), video: false });
-    if (STUDIO.live) collegaAudioCatture();
-    renderStudioMixer(); studioPopolaDispositivi(); toast(L('Microfono attivo', 'Microphone active', 'Micrófono activo')); return true;
-  } catch (e) { toast(L('Microfono non disponibile: ', 'Microphone not available: ', 'Micrófono no disponible: ') + e.message, 'errore'); return false; }
+    STUDIO.cap.micStream = studioMicSegui(await navigator.mediaDevices.getUserMedia({ audio: studioVincoliAudio(), video: false }));
+    STUDIO.cap.micPerso = false; studioAccesoSegna({ mic: true });
+    studioAudioSveglia(); collegaAudioCatture(); applicaMix();
+    renderStudioMixer(); studioPopolaDispositivi(); if (!zitto) toast(L('Microfono attivo', 'Microphone active', 'Micrófono activo')); return true;
+  } catch (e) { if (!zitto) toast(L('Microfono non disponibile: ', 'Microphone not available: ', 'Micrófono no disponible: ') + e.message, 'errore'); return false; }
 }
 
 async function studioCambiaMic(micId) {
@@ -25327,7 +25478,7 @@ async function studioCambiaMic(micId) {
     const nuovo = await navigator.mediaDevices.getUserMedia({ audio: studioVincoliAudio(), video: false });
     const A = STUDIO.audio;
     try { A && A.micNode && A.micNode.disconnect(); } catch (e) {  }
-    STUDIO.cap.micStream = nuovo;
+    STUDIO.cap.micStream = studioMicSegui(nuovo);
     try { vecchio.getTracks().forEach((t) => t.stop()); } catch (e) {  }
     if (A) { A.micNode = null; collegaAudioCatture(); applicaMix(); }
     studioPopolaDispositivi();
@@ -25341,11 +25492,12 @@ async function studioCambiaMic(micId) {
 async function studioPopolaDispositivi() {
   try {
     if (!navigator.mediaDevices?.enumerateDevices) return;
-    if (!STUDIO.dev.ascolta && navigator.mediaDevices.addEventListener) { STUDIO.dev.ascolta = true; navigator.mediaDevices.addEventListener('devicechange', () => studioPopolaDispositivi()); }
+    if (!STUDIO.dev.ascolta && navigator.mediaDevices.addEventListener) { STUDIO.dev.ascolta = true; navigator.mediaDevices.addEventListener('devicechange', () => { studioPopolaDispositivi(); studioRipesca(); if (STUDIO.audio?.senza) studioCuffiaEsce(); }); }
     const dev = await navigator.mediaDevices.enumerateDevices();
     STUDIO.dev.cams = dev.filter((d) => d.kind === 'videoinput');
     studioCamAggiornaUi();
     STUDIO.dev.mics = dev.filter((d) => d.kind === 'audioinput');
+    STUDIO.dev.uscite = dev.filter((d) => d.kind === 'audiooutput');
     const riempi = (sel, lista, valore, etichettaDefault) => {
       if (!sel) return;
       sel.innerHTML = `<option value="">${etichettaDefault}</option>` +
@@ -25389,7 +25541,9 @@ function studioApplicaQualita(key) {
   STUDIO.qual = STUDIO_QUAL[key] ? key : '720p30';
   const ora = STUDIO_QUAL[STUDIO.qual];
   if (STUDIO.cap.camEl && prima && (prima.h !== ora.h || prima.fps !== ora.fps)) studioCambiaCamera(STUDIO.dev.camId);
+  if (prima && prima.fps !== ora.fps) STUDIO.cap.scrStream?.getVideoTracks()[0]?.applyConstraints(studioVincoliSchermo()).catch(() => {});
   if (STUDIO.M) studioMisureTele();
+  for (const e of STUDIO.ovMotori.values()) e.m.passo?.(ora.fps);
   try { localStorage.setItem('andrybot-studio-qual:' + (stato?.user?.login || 'anon'), STUDIO.qual); } catch (e) {  }
 }
 
@@ -25421,6 +25575,7 @@ function studioOverlayInOnda() {
 
 const STUDIO_OV_PROVA = '/overlay/prova.socialbot?prova=1';
 const STUDIO_OV_MISURA = { o: { W: 1920, H: 1080, scala: 1 }, v: { W: 1080, H: 1920, scala: 1.5 } };
+const studioOverlayPasso = () => (STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30']).fps;
 const studioOverlayUrl = (id) => STUDIO.ov.base + (STUDIO.ov.base.includes('?') ? '&' : '?') + 'o=' + encodeURIComponent(id) + '&studio=1';
 
 function studioOverlayBase(base) {
@@ -25437,7 +25592,9 @@ function studioOverlayMotore(id, f) {
   if (!e) {
     const { W, H, scala } = STUDIO_OV_MISURA[f];
     e = { id, f, k, visto: performance.now(), guasto: '' };
-    e.m = STUDIO.OV.creaFotoOverlay({ W, H, scala, sveglia: () => { if (studioOverlayServono().has(k)) studioRidisegna(); }, avvisa: (perche) => { e.guasto = perche; renderStudioFonti(); } });
+    const sveglia = () => { if (studioOverlayServono().has(k)) studioRidisegna(); };
+    e.m = STUDIO.OV.creaFotoOverlay({ W, H, scala, sveglia, avvisa: (perche) => { e.guasto = perche; renderStudioFonti(); } });
+    if (STUDIO.OVF && studioCod().overlay === 'parte') e.m = STUDIO.OVF.creaOverlayFuori({ ponte: STUDIO.ovPonte, k, foto: e.m, W, H, scala, fps: studioOverlayPasso(), sveglia });
     STUDIO.ovMotori.set(k, e);
     e.m.suona = studioOverlayServono().get(k) === true;
     e.m.apri(studioOverlayUrl(id));
@@ -25466,6 +25623,12 @@ function studioOverlayServono() {
   return chiavi;
 }
 
+function studioOverlayRifai() {
+  for (const e of STUDIO.ovMotori.values()) e.m.chiudi();
+  STUDIO.ovMotori.clear();
+  studioOverlayRiordina(); studioRidisegna();
+}
+
 function studioOverlayRiordina() {
   const servono = studioOverlayServono(), ora = performance.now();
   for (const [k, e] of STUDIO.ovMotori) {
@@ -25491,7 +25654,7 @@ function studioOverlayOspita() {
       if (!e || !e.m.suona) { el.muted = true; return; }
       const A = STUDIO.audio;
       if (!A || el._sbMix) return;
-      try { const s = A.ac.createMediaElementSource(el); s.connect(A.gSfx); s.connect(A.ac.destination); el._sbMix = true; } catch (err) {  }
+      try { const s = A.ac.createMediaElementSource(el); s.connect(A.gSfx); el._sbMix = true; } catch (err) {  }
     },
   };
   setInterval(() => { if (STUDIO.doc) studioOverlayRiordina(); }, 5000);
@@ -25559,18 +25722,27 @@ async function studioAggiungi(tipo) {
     document.getElementById('studio-add-menu')?.removeAttribute('open');
     if (pronti.length === 1) { studioRemotoAggiungi(pronti[0].id); return; }
     if (!pronti.length && !STUDIO.rem.invito) studioRemotiInvita();
-    document.querySelector('.studio-dock-remoti')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (STUDIO.regia) STUDIO.regia.mostra('remoti'); else document.querySelector('.studio-dock-remoti')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     if (pronti.length) toast(L('Scegli quale dispositivo nel pannello «Dispositivi».', 'Pick which device in the “Devices” panel.', 'Elige qué dispositivo en el panel «Dispositivos».'));
     return;
   }
   studioAddFonte(tipo);
 }
 
-function studioScegliFile(tipo, ricollega = null) {
-  const inp = document.getElementById('studio-file'); if (!inp) return;
-  inp.accept = tipo === 'video' ? 'video/*' : 'image/*';
-  STUDIO.addTipo = tipo; STUDIO.ricollega = ricollega; inp.value = ''; inp.click();
+function studioApriFile(id, accept) {
+  const base = document.getElementById(id), f = STUDIO.regia?.viva?.(); if (!base) return;
+  if (accept) base.accept = accept;
+  base.value = '';
+  if (!f) return base.click();
+  const i = f.document.importNode(base, true);
+  f.document.body.append(i); i.click();
+  for (const t of ['change', 'cancel']) i.addEventListener(t, () => setTimeout(() => i.remove()));
 }
+function studioScegliFile(tipo, ricollega = null) {
+  STUDIO.ricollega = ricollega;
+  studioApriFile('studio-file', ricollega ? 'image/*,video/*' : tipo === 'video' ? 'video/*' : 'image/*');
+}
+const studioRicollega = (f) => studioScegliFile(f.tipo, { impronta: f.media?.impronta || '', id: f.id });
 
 function studioCaricaMedia(imp, blob, tipo) {
   const c = STUDIO.media[imp];
@@ -25587,12 +25759,9 @@ function studioCaricaMedia(imp, blob, tipo) {
   });
 }
 
-async function studioFileScelto(file) {
-  const tipo = STUDIO.addTipo, rif = STUDIO.ricollega;
-  STUDIO.ricollega = null;
-  if (!file || !tipo) return;
-  if (file.size > STUDIO.MD.MAX_FILE) { toast(L('Il file è troppo grande: al massimo 2 GB.', 'The file is too big: 2 GB at most.', 'El archivo es demasiado grande: 2 GB como máximo.'), 'errore'); return; }
-  studioLog(L('Preparo il file…', 'Preparing the file…', 'Preparando el archivo…'));
+const studioTipoFile = (file) => /^(image|video|audio)\//.exec(file.type || '')?.[1] || (/\.(mp4|webm|mov|m4v|mkv)$/i.test(file.name) ? 'video' : /\.(png|jpe?g|gif|webp|apng|avif|svg)$/i.test(file.name) ? 'image' : /\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(file.name) ? 'audio' : '');
+
+async function studioTieniFile(file, tipo) {
   let info;
   try { info = await STUDIO.MD.conserva(file, { chi: studioChi() }); }
   catch (e) {
@@ -25600,16 +25769,50 @@ async function studioFileScelto(file) {
     toast(L('Questo browser non può tenere il file: resta finché la pagina è aperta.', 'This browser cannot keep the file: it stays while the page is open.', 'Este navegador no puede guardar el archivo: se queda mientras la página esté abierta.'), 'errore');
   }
   const misure = await studioCaricaMedia(info.impronta, file, tipo);
-  const media = { impronta: info.impronta, nome: info.nome || String(file.name || tipo), mime: info.mime, byte: info.byte, w: misure.w, h: misure.h };
-  studioLog('');
-  if (rif) {
-    STUDIO.M.lega(STUDIO.doc, rif, media);
-    renderStudioTutto(); studioSporco();
-    toast(L('File ricollegato: torna in tutte le scene che lo usano.', 'File relinked: it is back in every scene that uses it.', 'Archivo reconectado: vuelve a todas las escenas que lo usan.'));
-    return;
+  return { impronta: info.impronta, nome: info.nome || String(file.name || tipo), mime: info.mime, byte: info.byte, w: misure.w, h: misure.h };
+}
+
+function studioFontiSenzaFile() {
+  const d = STUDIO.doc; if (!d) return [];
+  return [...d.scene, ...d.preset.flatMap((p) => p.scene)].flatMap((x) => x.fonti).filter((f) => (f.tipo === 'immagine' || f.tipo === 'video') && !STUDIO.media[f.media?.impronta]);
+}
+
+async function studioFileArrivati(files, rif = null) {
+  if (!STUDIO.doc || !STUDIO.MD) return;
+  const buoni = [];
+  for (const file of files) {
+    const t = studioTipoFile(file);
+    if (!t) { toast(L(`«${file.name}» non è un’immagine, un video o un audio.`, `“${file.name}” is not an image, a video or an audio file.`, `«${file.name}» no es una imagen, un vídeo ni un audio.`), 'errore'); continue; }
+    if (file.size > STUDIO.MD.MAX_FILE) { toast(L('Il file è troppo grande: al massimo 2 GB.', 'The file is too big: 2 GB at most.', 'El archivo es demasiado grande: 2 GB como máximo.'), 'errore'); continue; }
+    if (t === 'audio') { await studioTracciaFile(file); continue; }
+    buoni.push({ file, tipo: t === 'video' ? 'video' : 'immagine' });
   }
-  studioAddFonte(tipo, { nome: String(file.name || tipo).slice(0, 40), media });
-  if (tipo === 'video' && STUDIO.live) { collegaAudioMedia(); renderStudioMixer(); }
+  if (!buoni.length) return;
+  studioLog(L('Preparo i file…', 'Preparing the files…', 'Preparando los archivos…'));
+  const mancavano = new Set(studioFontiSenzaFile().map((f) => f.media?.impronta)), avanzi = [], cerco = rif?.id === '-';
+  let tornati = 0;
+  for (const x of buoni) {
+    x.media = await studioTieniFile(x.file, x.tipo);
+    const nome = studioFontiSenzaFile().find((f) => f.tipo === x.tipo && f.media?.nome === x.media.nome);
+    if (mancavano.has(x.media.impronta) && x.media.impronta !== rif?.impronta) tornati++;
+    else if (nome && nome.media.impronta !== rif?.impronta) { STUDIO.M.lega(STUDIO.doc, { impronta: nome.media.impronta || '', id: nome.id }, x.media); tornati++; }
+    else avanzi.push(x);
+  }
+  if (cerco && avanzi.length) toast(L(`«${avanzi[0].file.name}» non è fra i file che mancano.`, `“${avanzi[0].file.name}” is not one of the missing files.`, `«${avanzi[0].file.name}» no está entre los archivos que faltan.`), 'errore');
+  if (rif && !cerco && avanzi.length) {
+    const x = avanzi.find((v) => v.media.impronta === rif.impronta) || avanzi[0];
+    avanzi.splice(avanzi.indexOf(x), 1);
+    STUDIO.M.lega(STUDIO.doc, rif, x.media);
+    const f = studioTrovaFonte(rif.id); if (f && f.tipo !== x.tipo) f.tipo = x.tipo;
+    tornati++;
+  }
+  studioLog('');
+  for (const x of rif ? [] : avanzi) studioAddFonte(x.tipo, { nome: String(x.file.name || x.tipo).slice(0, 40), media: x.media });
+  studioVideoSegui();
+  renderStudioTutto(); studioSporco();
+  if (!tornati) return;
+  const n = new Set(studioFontiSenzaFile().map((f) => f.media?.impronta)).size;
+  toast((tornati > 1 ? L(`${tornati} file ritrovati`, `${tornati} files found`, `${tornati} archivos encontrados`) : L('File ritrovato', 'File found', 'Archivo encontrado')) + (n ? L(`, ne mancano ${n}.`, `, ${n} still missing.`, `, faltan ${n}.`) : L(': torna in tutte le scene che lo usano.', ': it is back in every scene that uses it.', ': vuelve a todas las escenas que lo usan.')));
 }
 
 function studioTipoDi(imp) {
@@ -25625,6 +25828,7 @@ async function studioRiportaMedia() {
     try { blob = await STUDIO.MD.prendi(imp, { chi: studioChi() }); } catch (e) { blob = null; }
     if (blob) await studioCaricaMedia(imp, blob, studioTipoDi(imp));
   }
+  studioVideoSegui();
   renderStudioUI(); renderStudioFonti(); renderStudioProp();
 }
 
@@ -25637,17 +25841,35 @@ function studioSpostaFonte(id, dir) {
   const t = s.fonti[i]; s.fonti[i] = s.fonti[j]; s.fonti[j] = t; renderStudioTutto(); studioSporco();
 }
 
+const studioCe = (tipo) => STUDIO.doc.scene.some((s) => s.fonti.some((f) => f.tipo === tipo));
+function studioSpegniInutili() {
+  if (STUDIO.mobile || studioTelefono()) return;
+  const C = STUDIO.cap;
+  if (C.camEl && !studioCe('webcam')) { C.camStream?.getTracks().forEach((t) => t.stop()); C.camEl.srcObject = null; C.camEl = C.camStream = null; C.camPersa = false; C.camTolta = true; studioAccesoSegna({ cam: false }); }
+  if ((C.scrEl || C.scrPerso) && !studioCe('schermo')) { C.scrTolto = C.scrQuale || C.scrPerso; studioSchermoVia(); C.scrPerso = null; studioAccesoSegna({ scr: null }); }
+}
+async function studioRiprendiTolte() {
+  const C = STUDIO.cap;
+  let nuove = false;
+  if (C.camTolta && studioCe('webcam')) { C.camTolta = false; nuove = await studioCapWebcam(true) || nuove; }
+  if (C.scrTolto && APP_PC?.schermo && studioCe('schermo')) { const q = C.scrTolto; C.scrTolto = null; nuove = await studioCapSchermo(q) || nuove; }
+  if (nuove) renderStudioTutto();
+}
 function studioRimuoviFonte(id) {
   const s = studioSceneAttiva(); if (!s) return;
   s.fonti = s.fonti.filter((f) => f.id !== id);
   if (STUDIO.sel === id) STUDIO.sel = null;
-  renderStudioTutto(); studioSporco();
+  studioSpegniInutili(); renderStudioTutto(); studioSporco();
 }
 
 function studioFit(mode) {
   const f = studioTrovaFonte(STUDIO.sel); if (!f) return;
   const p = studioPos(f), { W, H } = studioMisura();
   if (mode === 'riempi') { p.x = 0; p.y = 0; p.w = W; p.h = H; }
+  else if (mode === 'adatta') {
+    const el = studioElFonte(f), w = el?.videoWidth || el?.naturalWidth || p.w, h = el?.videoHeight || el?.naturalHeight || p.h, k = Math.min(W / w, H / h);
+    p.w = Math.round(w * k); p.h = Math.round(h * k); p.x = Math.round((W - p.w) / 2); p.y = Math.round((H - p.h) / 2);
+  }
   else if (mode === 'centra') { p.x = Math.round((W - p.w) / 2); p.y = Math.round((H - p.h) / 2); }
   renderStudioTutto(); studioSporco();
 }
@@ -25658,45 +25880,164 @@ function studioLayout(preset) {
   renderStudioTutto(); studioSporco();
 }
 
+const studioAudioResta = () => studioSonoRegia() && !STUDIO.mobile && !studioTelefono();
+function studioAudioSveglia() {
+  if (!STUDIO.doc || !studioAudioResta() || (!APP_PC && !navigator.userActivation?.isActive)) return;
+  if (!STUDIO.audio) studioAudioInit(); else if (STUDIO.audio.ac.state === 'suspended') STUDIO.audio.ac.resume().catch(() => {});
+}
+
 function studioAudioInit() {
+  if (STUDIO.audio) return STUDIO.audio;
   const AC = window.AudioContext || window.webkitAudioContext;
   const ac = STUDIO.acPronto || (() => { try { return new AC({ sampleRate: 48000 }); } catch (e) { return new AC(); } })();
   STUDIO.acPronto = null;
   try { ac.resume?.(); } catch (e) {  }
+  ac.onerror = studioAudioRiparti;
   for (const o of (STUDIO.cap.osify || [])) o.nodo = null;
   const dest = ac.createMediaStreamDestination();
-  const gMaster = ac.createGain(), gVod = ac.createGain();
-  const gMic = ac.createGain(), gDesk = ac.createGain(), gSfx = ac.createGain(), gMedia = ac.createGain();
-  gMaster.connect(dest);
-  const mkAn = () => { const a = ac.createAnalyser(); a.fftSize = 256; a.smoothingTimeConstant = 0.6; return a; };
-  const an = { mic: mkAn(), desk: mkAn(), sfx: mkAn(), media: mkAn(), master: mkAn(), vod: mkAn() };
-  STUDIO.audio = { ac, dest, gMaster, gVod, gMic, gDesk, gSfx, gMedia, micNode: null, deskNode: null, mediaConnessi: new Set(), an, rem: new Map(), tracce: new Map(), invii: new Map(), mkAn };
+  const [gMaster, gVod, gRec, gCuffia, gMic, gDesk, gSfx, gMedia] = Array.from({ length: 8 }, () => ac.createGain());
+  gRec.connect(dest); gCuffia.connect(ac.destination);
+  const mkAn = () => { const a = ac.createAnalyser(); a.fftSize = 1024; return a; };
+  const an = { mic: mkAn(), desk: mkAn(), sfx: mkAn(), media: mkAn(), master: mkAn(), vod: mkAn(), cuffia: mkAn() };
+  STUDIO.audio = { ac, dest, gMaster, gVod, gRec, gCuffia, gMic, gDesk, gSfx, gMedia, micNode: null, deskNode: null, mediaConnessi: new Map(), an, rem: new Map(), tracce: new Map(), invii: new Map(), mkAn };
   for (const [k, g] of [['mic', gMic], ['desk', gDesk], ['sfx', gSfx], ['media', gMedia]]) { studioCanaleInOnda(k, g); g.connect(an[k]); }
-  gMaster.connect(an.master); gVod.connect(an.vod);
+  gMaster.connect(an.master); gVod.connect(an.vod); gCuffia.connect(an.cuffia);
+  studioCuffiaEsce();
   collegaAudioCatture(); collegaAudioMedia(); collegaAudioRemoti(); collegaTracce(); applicaMix(); avviaVU();
-  return dest.stream;
+  return STUDIO.audio;
 }
 
 function studioCanaleInOnda(k, g) {
-  const A = STUDIO.audio;
-  g.connect(A.gMaster);
-  const invio = A.ac.createGain();
-  invio.gain.value = studioNelVod(k) ? 1 : 0;
-  g.connect(invio); invio.connect(A.gVod);
-  A.invii.set(k, invio);
+  const A = STUDIO.audio, vie = {};
+  for (const [via, bus] of [['live', A.gMaster], ['vod', A.gVod], ['rec', A.gRec], ['cuffia', A.gCuffia]]) {
+    vie[via] = A.ac.createGain(); vie[via].gain.value = studioVaIn(via, k) ? 1 : 0;
+    g.connect(vie[via]); vie[via].connect(bus);
+  }
+  A.invii.set(k, vie);
+}
+
+const studioCuffiaDove = () => { try { return localStorage.getItem('andrybot-studio-cuffia:' + studioChi()) || ''; } catch (e) { return ''; } };
+function studioCuffiaEsce(id) {
+  if (id !== undefined) { try { localStorage.setItem('andrybot-studio-cuffia:' + studioChi(), id); } catch (e) {  } }
+  const A = STUDIO.audio, dove = studioCuffiaDove(); if (!A?.ac.setSinkId || A.ac.sinkId === dove) return;
+  A.ac.setSinkId(dove).then(() => { A.senza = false; if (A.ac.state === 'suspended') return A.ac.resume(); }).catch(() => studioAudioRiparti());
+}
+async function studioAudioRiparti() {
+  const A = STUDIO.audio; if (!A || A.riparte) return;
+  A.riparte = true;
+  try { if (A.ac.sinkId?.type !== 'none') await A.ac.setSinkId?.({ type: 'none' }); } catch (e) {  }
+  try { await A.ac.resume(); } catch (e) {  }
+  A.riparte = false;
+  if (A.senza) return;
+  A.senza = true;
+  if ([...A.invii.values()].some((v) => v.cuffia.gain.value)) toast(L('Le cuffie scelte non ci sono più: diretta e registrazione vanno avanti, ma tu non senti. Ricollegale e tornano da sole.', 'The headphones you chose are gone: stream and recording go on, but you cannot hear them. Plug them back in and they return by themselves.', 'Los auriculares elegidos ya no están: el directo y la grabación siguen, pero tú no oyes. Conéctalos y vuelven solos.'), 'errore');
 }
 
 const studioAudioScelte = () => STUDIO.doc?.scelte.audio || { canali: [], vod: {} };
-const studioNelVod = (k) => !STUDIO.doc || !STUDIO.M || STUDIO.M.nelVod(STUDIO.doc.scelte, k);
+const studioVaIn = (via, k) => (!STUDIO.doc || !STUDIO.M ? via !== 'cuffia' : STUDIO.M.vaIn(STUDIO.doc.scelte, via, k));
+const studioNelVod = (k) => studioVaIn('vod', k);
+const studioVodOk = () => DEMO || (APP_PC?.diretto() ? !!APP_PC.sa?.includes('vod') : !STUDIO.dir || !!STUDIO.dir.vod);
+const studioVodPerche = () => (APP_PC?.diretto() ? L('Questa versione dell’app non sa ancora tenere il VOD separato: aggiornala. Fino ad allora il VOD ha lo stesso audio della diretta.', 'This version of the app cannot keep the VOD separate yet: update it. Until then the VOD has the same audio as the stream.', 'Esta versión de la app todavía no sabe separar el VOD: actualízala. Hasta entonces el VOD tiene el mismo audio que el directo.') : L('Il server non sa ancora tenere il VOD separato: per ora ha lo stesso audio della diretta.', 'The server cannot keep the VOD separate yet: for now it has the same audio as the stream.', 'El servidor todavía no sabe separar el VOD: por ahora tiene el mismo audio que el directo.'));
 function studioMixDi(k) { if (!STUDIO.mix[k]) STUDIO.mix[k] = { vol: 100, mute: false }; return STUDIO.mix[k]; }
 const studioVodInOnda = () => Object.values(STUDIO.dirette).some((d) => d.vod);
 
-async function studioTracciaApri(c) {
+const _mixChiave = () => 'andrybot-studio-mix:' + studioChi();
+function studioMixRicorda() { clearTimeout(STUDIO.mixT); STUDIO.mixT = setTimeout(() => { try { localStorage.setItem(_mixChiave(), JSON.stringify(STUDIO.mix)); } catch (e) {  } }, 400); }
+function studioMixRileggi() {
+  let o = null; try { o = JSON.parse(localStorage.getItem(_mixChiave()) || 'null'); } catch (e) {  }
+  for (const [k, x] of Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 60)) if (/^[a-z]+(:[A-Za-z0-9_-]{1,40})?$/.test(k) && Number.isFinite(x?.vol)) STUDIO.mix[k] = { vol: studioClamp(Math.round(x.vol), 0, 100), mute: x.mute === true };
+}
+
+const studioApp = { coda: Promise.resolve(), giro: 0 };
+const studioInFila = (fai) => (studioApp.coda = studioApp.coda.catch(() => {}).then(fai));
+const studioSaAudio = (c) => !!APP_PC?.audio && !!APP_PC.sa?.includes(c.dispositivo === 'computer' ? 'audio-computer' : 'audio-app');
+async function studioAppPrendi(c, t, scegli) {
+  if (IN_PROVA) { t.perche = 'mano'; return; }
+  let s;
+  if (studioSaAudio(c) && c.dispositivo) {
+    s = await studioInFila(async () => {
+      const r = await APP_PC.audio('prendi', c.dispositivo);
+      if (!r.ok) { t.perche = r.motivo || 'chiusa'; return null; }
+      return navigator.mediaDevices.getDisplayMedia({ video: true, audio: { ...STUDIO.M.AUDIO.musica, restrictOwnAudio: true } }).catch(() => { t.perche = 'permesso'; return null; });
+    });
+  } else {
+    if (!scegli || !(await studioGesto(L(`Da dove prendo «${c.nome}»?`, `Where do I take “${c.nome}” from?`, `¿De dónde cojo «${c.nome}»?`)))) { t.perche = 'mano'; return; }
+    s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { ...STUDIO.M.AUDIO.musica, suppressLocalAudioPlayback: false }, systemAudio: 'include', selfBrowserSurface: 'exclude' });
+  }
+  if (!s) return;
+  s.getVideoTracks().forEach((x) => x.stop());
+  const [tr] = s.getAudioTracks();
+  await new Promise((ok) => setTimeout(ok, 250));
+  if (!tr || tr.readyState !== 'live') { tr?.stop(); t.perche = tr ? 'permesso' : 'muta'; return; }
+  t.perche = ''; t.stream = new MediaStream([tr]);
+  tr.addEventListener('ended', () => { if (t.stream?.getAudioTracks()[0] === tr) studioAppPersa(c.id); });
+}
+function studioAppPersa(id) {
+  const t = STUDIO.tracce.get(id); if (!t?.stream) return;
+  t.stream.getTracks().forEach((x) => x.stop()); t.stream = null;
+  const c = studioAudioScelte().canali.find((x) => x.id === id);
+  t.perche = c && studioSaAudio(c) ? 'chiusa' : 'mano';
+  collegaTracce(); renderStudioMixer(); studioAppRitrova();
+}
+const studioAppFuori = () => studioAudioScelte().canali.filter((c) => c.tipo === 'app' && c.dispositivo && studioSaAudio(c) && !STUDIO.tracce.get(c.id)?.stream && !['sistema', 'permesso'].includes(STUDIO.tracce.get(c.id)?.perche));
+async function studioAppRiprova() {
+  let nuove = 0;
+  for (const c of studioAppFuori()) { try { if ((await studioTracciaApri(c)).stream) nuove++; } catch (e) {  } }
+  if (nuove) { collegaTracce(); renderStudioMixer(); }
+  if (STUDIO.cap.scrPerso && !STUDIO.cap.scrEl && await studioCapSchermo(STUDIO.cap.scrPerso)) renderStudioTutto();
+  studioAppRitrova();
+}
+function studioAppRitrova() {
+  clearTimeout(studioApp.giro);
+  if (APP_PC?.audio && STUDIO.doc && studioSonoRegia() && (studioAppFuori().length || (STUDIO.cap.scrPerso && !STUDIO.cap.scrEl))) studioApp.giro = setTimeout(studioAppRiprova, 15000);
+}
+async function studioAppRicollega(id) {
+  const c = studioAudioScelte().canali.find((x) => x.id === id); if (!c) return;
+  const t = await studioTracciaApri(c, true).catch((e) => { if (e.name === 'NotAllowedError') return null; throw e; });
+  if (STUDIO.audio) collegaTracce();
+  renderStudioMixer(); studioAppRitrova();
+  if (t && !t.stream) toast(studioAppPerche(c, t), 'errore');
+}
+function studioAppPerche(c, t) {
+  return ({
+    chiusa: () => L(`${c.nome} non è aperta: aprila, si ricollega da sola.`, `${c.nome} is not open: open it and it reconnects by itself.`, `${c.nome} no está abierta: ábrela y se conecta sola.`),
+    permesso: () => (_dispositivo.apple ? L('Il Mac non mi lascia sentire il computer: dai il permesso «Audio di sistema».', 'The Mac will not let me hear the computer: allow “System Audio”.', 'El Mac no me deja oír el ordenador: concede el permiso «Audio del sistema».') : L('Non mi è stato dato l’audio.', 'I was not given the audio.', 'No se me ha dado el audio.')),
+    muta: () => L('Hai scelto senza audio: riprova e lascia accesa la voce «Condividi anche l’audio».', 'You chose without audio: try again and leave “Also share audio” on.', 'Has elegido sin audio: prueba otra vez y deja activado «Compartir también el audio».'),
+    staccato: () => L('Non lo trovo collegato: quando torna si riprende da solo.', 'I cannot find it plugged in: it picks up again by itself when it is back.', 'No lo encuentro conectado: cuando vuelva se recupera solo.'),
+    sistema: () => L('Il tuo sistema non sa separare le applicazioni: serve Windows 10 (2004) o macOS 14.2.', 'Your system cannot separate applications: it takes Windows 10 (2004) or macOS 14.2.', 'Tu sistema no sabe separar las aplicaciones: hace falta Windows 10 (2004) o macOS 14.2.'),
+    mano: () => L('Da ricollegare: il browser vuole che lo scelga tu ogni volta.', 'To reconnect: the browser wants you to choose it each time.', 'Hay que reconectarla: el navegador quiere que la elijas cada vez.'),
+  }[t?.perche || 'mano'])();
+}
+
+function studioVideoVisti(...scene) {
+  const out = new Map();
+  for (const x of scene) for (const f of x?.fonti || []) if (f.tipo === 'video' && f.media?.impronta && !out.has(f.media.impronta) && ['o', 'v'].some((k) => studioFormatoServe(k) && f.pos[k].vis)) out.set(f.media.impronta, f);
+  return out;
+}
+const studioVideoInOnda = () => studioVideoVisti(studioScena(STUDIO.doc?.inOnda), STUDIO.trans ? studioScena(STUDIO.trans.a) : null);
+function studioVideoSegui() {
+  if (!STUDIO.doc) return;
+  const onda = studioVideoInOnda(), vista = studioVideoVisti(studioSceneAttiva(), studioModalita() ? studioScena(STUDIO.doc.anteprima) : null);
+  for (const [imp, m] of Object.entries(STUDIO.media)) {
+    if (m.tipo !== 'video') continue;
+    const f = onda.get(imp) || vista.get(imp), entra = onda.has(imp) && !m.onda;
+    m.onda = onda.has(imp); m.el.loop = f ? f.giro !== false : true;
+    if (!f) { if (!m.el.paused) m.el.pause(); m.visto = false; continue; }
+    if ((entra || !m.visto) && f.daCapo !== false) m.el.currentTime = 0;
+    if (entra || !m.visto) m.el.play().catch(() => {});
+    m.visto = true;
+  }
+  if (STUDIO.audio?.mediaConnessi) { collegaAudioMedia(); applicaMix(); }
+}
+
+async function studioTracciaApri(c, scegli) {
   let t = STUDIO.tracce.get(c.id);
   if (!t) { t = { id: c.id, tipo: c.tipo }; STUDIO.tracce.set(c.id, t); }
   if (c.tipo === 'ingresso' && !t.stream) {
-    t.stream = await navigator.mediaDevices.getUserMedia({ audio: { ...(c.dispositivo ? { deviceId: { exact: c.dispositivo } } : {}), echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } }, video: false });
+    t.stream = await navigator.mediaDevices.getUserMedia({ audio: { ...(c.dispositivo ? { deviceId: { exact: c.dispositivo } } : {}), echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } }, video: false }).catch((e) => { if (/NotFound|Overconstrained/.test(e.name)) { t.perche = 'staccato'; return null; } throw e; });
+    if (t.stream) { t.perche = ''; studioSeSiStacca(t.stream, (s) => { if (t.stream !== s) return; t.stream = null; t.perche = 'staccato'; collegaTracce(); renderStudioMixer(); }); }
   }
+  if (c.tipo === 'app' && !t.stream) await studioAppPrendi(c, t, scegli);
   if (c.tipo === 'file' && !t.el) {
     let blob = null;
     try { blob = c.file?.impronta ? await STUDIO.MD.prendi(c.file.impronta, { chi: studioChi() }) : null; } catch (e) { blob = null; }
@@ -25715,12 +26056,11 @@ async function studioTracceApri() {
   for (const c of studioAudioScelte().canali) { try { await studioTracciaApri(c); } catch (e) { studioLog(L('La traccia «', 'The track «', 'La pista «') + c.nome + L('» non si apre: ', '» does not open: ', '» no se abre: ') + e.message); } }
 }
 
-function studioAudioChiudi() {
-  if (STUDIO.live || STUDIO.reg) return;
+function studioAudioChiudi(davvero) {
+  if (STUDIO.live || STUDIO.reg || (!davvero && studioAudioResta())) return;
   try { STUDIO.audio && STUDIO.audio.ac.close(); } catch (e) {  }
   STUDIO.audio = null;
   studioTracceChiudi(false);
-  for (const id in STUDIO.media) { const mm = STUDIO.media[id]; if (mm && mm.tipo === 'video' && mm.el) { try { mm.el.muted = true; } catch (e) {  } } }
 }
 
 function studioTracceChiudi(tutte) {
@@ -25732,41 +26072,121 @@ function studioTracceChiudi(tutte) {
   if (tutte) STUDIO.tracce.clear();
 }
 
-function studioVodCommuta(k) {
-  const a = STUDIO.doc?.scelte.audio; if (!a) return;
-  if (studioNelVod(k)) a.vod[k] = false; else delete a.vod[k];
+function studioViaCommuta(via, k) {
+  const sc = STUDIO.doc?.scelte; if (!sc) return false;
+  const si = !studioVaIn(via, k), nome = studioCanaleNome(k);
+  STUDIO.M.mettiIn(sc, via, k, si);
   studioSporco(); applicaMix(); renderStudioMixer();
-  if (STUDIO.live && !studioVodInOnda()) toast(L('Vale dalla prossima diretta: questa è partita senza la traccia del VOD.', 'It applies from the next stream: this one started without the VOD track.', 'Vale desde el próximo directo: este empezó sin la pista del VOD.'));
+  if (STUDIO.live && (via === 'live' || via === 'vod') && !studioVodInOnda() && studioVaIn('live', k) !== studioVaIn('vod', k)) toast(L('Vale dalla prossima diretta: questa è partita senza la traccia del VOD.', 'It applies from the next stream: this one started without the VOD track.', 'Vale desde el próximo directo: este empezó sin la pista del VOD.'));
+  else if (via === 'vod' && si && studioDaDiritti(k)) toast(studioDirittiDice(nome));
+  if (via === 'cuffia' && si && k === 'mic') toast(L('Usa le cuffie: dalle casse la tua voce rientrerebbe nel microfono.', 'Wear headphones: from the speakers your voice would go back into the microphone.', 'Usa auriculares: por los altavoces tu voz volvería a entrar en el micrófono.'));
+  return si;
+}
+function studioVodCommuta(k) { studioViaCommuta(studioVaIn('live', k) ? 'vod' : 'live', k); }
+const studioTraccia = (k) => (k.startsWith('aud:') ? studioAudioScelte().canali.find((c) => c.id === k.slice(4)) : null);
+const studioDaDiritti = (k) => { const c = studioTraccia(k); return c?.tipo === 'app' && STUDIO.M.daDiritti(c.dispositivo, c.nome); };
+const studioDirittiDice = (nome) => (!nome ? L('Se dentro c’è musica o un video di altri, nel VOD Twitch può silenziarlo o segnalarti. È solo un consiglio, decidi tu.', 'If it holds other people’s music or videos, Twitch may mute the VOD or flag you. It is only advice, you decide.', 'Si dentro hay música o vídeos de otros, Twitch puede silenciar el VOD o avisarte. Es solo un consejo, decides tú.') : L(`Occhio ai diritti: quello che passa da ${nome} spesso è protetto. Se resta nel VOD, Twitch può silenziarlo o segnalarti. È solo un consiglio, decidi tu.`, `Mind the rights: what plays through ${nome} is often protected. If it stays in the VOD, Twitch may mute it or flag you. It is only advice, you decide.`, `Ojo con los derechos: lo que suena en ${nome} suele estar protegido. Si queda en el VOD, Twitch puede silenciarlo o avisarte. Es solo un consejo, decides tú.`));
+function studioCanaleNome(k) {
+  return studioTraccia(k)?.nome || ({ master: () => L('Master (uscita)', 'Master (output)', 'Master (salida)'), cuffia: () => L('La tua cuffia', 'Your headphones', 'Tus auriculares'), mic: () => L('Microfono', 'Microphone', 'Micrófono'), desk: () => L('Audio dello schermo', 'Screen audio', 'Audio de la pantalla'), media: () => L('Audio dei video', 'Video audio', 'Audio de los vídeos'), sfx: () => L('Effetti e alert', 'Effects and alerts', 'Efectos y alertas') }[k]?.()) || (k.startsWith('rem:') ? studioRemotoNome(k.slice(4)) : L('Traccia', 'Track', 'Pista'));
+}
+const studioVie = () => ({ live: L('In diretta', 'Live', 'En directo'), vod: L('Nel VOD di Twitch', 'In the Twitch VOD', 'En el VOD de Twitch'), rec: L('Nelle registrazioni', 'In recordings', 'En las grabaciones'), cuffia: L('Nella tua cuffia', 'In your headphones', 'En tus auriculares') });
+function studioViaDice(k) {
+  const live = studioVaIn('live', k), vod = studioVaIn('vod', k);
+  return live && vod ? L('Live e VOD', 'Live and VOD', 'Directo y VOD') : live ? L('Solo live', 'Live only', 'Solo directo') : vod ? L('Solo VOD', 'VOD only', 'Solo VOD') : L('Non in onda', 'Off air', 'Fuera del aire');
+}
+function studioVociCanale(k) {
+  if (k === 'cuffia') {
+    const dove = studioCuffiaDove(), uscite = (STUDIO.dev.uscite || []).filter((d) => d.deviceId && !/^(default|communications)$/.test(d.deviceId));
+    return [{ testo: L('Uscita del computer', 'Computer output', 'Salida del ordenador'), acceso: !dove, fai: () => { studioCuffiaEsce(''); renderStudioMixer(); } }, ...uscite.map((d, i) => ({ testo: d.label || L('Uscita ', 'Output ', 'Salida ') + (i + 1), acceso: d.deviceId === dove, fai: () => { studioCuffiaEsce(d.deviceId); renderStudioMixer(); } }))];
+  }
+  const c = studioTraccia(k), t = c && STUDIO.tracce.get(c.id);
+  return [
+    ...Object.entries(studioVie()).map(([via, testo]) => ({ testo, acceso: () => studioVaIn(via, k), resta: true, spenta: via === 'vod' && !studioVodOk(), fai: () => studioViaCommuta(via, k) })),
+    '-',
+    c?.tipo === 'file' && { testo: L('Ricomincia quando finisce', 'Start over when it ends', 'Vuelve a empezar al terminar'), acceso: () => c.giro, resta: true, fai: () => studioTracciaGiro(c.id) },
+    c?.tipo === 'file' && { testo: t?.manca ? L('Ritrova il file…', 'Find the file…', 'Encontrar el archivo…') : L('Cambia file…', 'Change the file…', 'Cambiar el archivo…'), fai: () => studioTracciaRitrova(c.id) },
+    c?.tipo === 'app' && (studioSaAudio(c) ? { testo: L('Cambia applicazione…', 'Change application…', 'Cambiar aplicación…'), fai: () => conErrore(() => studioAggiungiAudio(c)) } : { testo: L('Ricollega…', 'Reconnect…', 'Reconectar…'), fai: () => conErrore(() => studioAppRicollega(c.id)) }),
+    c && { testo: L('Rinomina…', 'Rename…', 'Renombrar…'), fai: () => conErrore(() => studioTracciaRinomina(c)) },
+    c && { testo: L('Togli', 'Remove', 'Quitar'), fai: () => studioTracciaTogli(c.id) },
+  ];
+}
+async function studioMenuCanale(k, da, x, y) {
+  if (!STUDIO.menu) STUDIO.menu = (await import('/js/studio-menu.js')).creaMenu({ esc });
+  if (k === 'cuffia') await studioPopolaDispositivi();
+  STUDIO.menu.apri({ da, x, y, voci: studioVociCanale(k), casa: da.closest('.obs-fuori') || document.getElementById('studio-carta'), ritrova: () => document.querySelector(`[data-canale-menu="${CSS.escape(k)}"]`) });
+}
+function studioTracciaRitrova(id) { STUDIO.fileAudio = { al: id }; studioApriFile('studio-file-audio'); }
+async function studioTracciaRinomina(c) {
+  const n = await chiediTesto({ titolo: L('Come si chiama?', 'What is it called?', '¿Cómo se llama?'), valore: c.nome, ok: L('Rinomina', 'Rename', 'Renombrar'), max: STUDIO.M.LIMITI.nome });
+  if (n?.trim()) { c.nome = n.trim(); studioSporco(); renderStudioMixer(); }
+}
+function studioIngressiLiberi() {
+  const mics = STUDIO.dev.mics || [], finto = /^(default|communications)$/, ora = STUDIO.cap.micStream?.getAudioTracks()[0]?.getSettings().deviceId, mio = mics.find((m) => m.deviceId === ora);
+  const presi = new Set([ora, ...studioAudioScelte().canali.map((c) => c.dispositivo)]);
+  return mics.filter((m) => m.deviceId && !finto.test(m.deviceId) && !presi.has(m.deviceId) && !(finto.test(ora) && m.groupId === mio?.groupId));
+}
+async function studioAggiungiAudio(al) {
+  if (!STUDIO.doc) return;
+  const canali = studioAudioScelte().canali, max = STUDIO.M.LIMITI.tracce;
+  if (!al && canali.length >= max) throw new Error(L(`Le tracce sono al massimo ${max}: togline una.`, `Tracks are at most ${max}: remove one.`, `Como máximo ${max} pistas: quita una.`));
+  const [{ chiediAudio }] = await Promise.all([import('/js/studio-audio.js'), studioPopolaDispositivi()]);
+  const sopra = STUDIO.cap.scrStream?.getAudioTracks().length && STUDIO.cap.scrTutto && !STUDIO.mix.desk.mute;
+  const r = await chiediAudio({ L, esc, app: APP_PC, durata: _duraUscita(), solo: !!al, vod: studioVodOk() ? '' : studioVodPerche(), ingressi: studioIngressiLiberi(), usate: new Set(canali.filter((c) => c.tipo === 'app').map((c) => c.dispositivo)), daDiritti: STUDIO.M.daDiritti, diritti: studioDirittiDice, coperto: sopra ? L('Metti muto «Audio dello schermo»: questa applicazione è già lì dentro', 'Mute “Screen audio”: this application is already in there', 'Silencia «Audio de la pantalla»: esta aplicación ya está ahí') : '' });
+  if (!r) return;
+  if (r.zittisci) { STUDIO.mix.desk.mute = true; studioMixRicorda(); }
+  if (al) {
+    const t = STUDIO.tracce.get(al.id); t?.stream?.getTracks().forEach((x) => x.stop());
+    if (t) t.stream = null;
+    Object.assign(al, { dispositivo: r.chiave, nome: r.nome.slice(0, STUDIO.M.LIMITI.nome) });
+    studioSporco(); return studioAppRicollega(al.id);
+  }
+  if (r.da === 'file') { STUDIO.fileAudio = { vie: r.vie }; return studioApriFile('studio-file-audio'); }
+  if (r.da === 'ingresso') return studioTracciaIngresso(r.chiave, r.vie);
+  await studioTracciaNuova({ vie: r.vie, tipo: 'app', dispositivo: r.chiave, nome: r.chiave ? r.nome : L('Scheda o finestra', 'Tab or window', 'Pestaña o ventana') });
+}
+function studioDoppio() {
+  const viva = (c) => c.tipo === 'app' && !!STUDIO.tracce.get(c.id)?.stream, canali = studioAudioScelte().canali.filter(viva);
+  const app = canali.filter((c) => c.dispositivo !== 'computer'), pieno = canali.find((c) => c.dispositivo === 'computer' && !studioMixDi('aud:' + c.id).mute);
+  const k = STUDIO.cap.scrStream?.getAudioTracks().length && STUDIO.cap.scrTutto && !STUDIO.mix.desk.mute ? 'desk' : pieno ? 'aud:' + pieno.id : '';
+  if (!k || !app.length) return null;
+  const spia = app.find((c) => !studioVaIn('vod', 'aud:' + c.id) && studioVaIn('vod', k));
+  return { k, spia: !!spia, app: spia || app[0] };
 }
 
-async function studioTracciaNuova(dati) {
+async function studioTracciaNuova({ vie = {}, ...dati }) {
   const a = STUDIO.doc?.scelte.audio; if (!a || a.canali.length >= STUDIO.M.LIMITI.tracce) return;
   const c = { id: STUDIO.M.nuovoId('a'), giro: true, dispositivo: '', file: null, ...dati };
   a.canali.push(c);
-  try { await studioTracciaApri(c); }
-  catch (e) { a.canali.splice(a.canali.indexOf(c), 1); STUDIO.tracce.delete(c.id); renderStudioMixer(); throw new Error(L('La traccia non si apre: ', 'The track does not open: ', 'La pista no se abre: ') + e.message); }
-  studioSporco();
+  for (const [via, si] of Object.entries(vie)) STUDIO.M.mettiIn(STUDIO.doc.scelte, via, 'aud:' + c.id, si);
+  try { await studioTracciaApri(c, true); }
+  catch (e) { a.canali.splice(a.canali.indexOf(c), 1); for (const via in vie) delete a[via]['aud:' + c.id]; STUDIO.tracce.delete(c.id); renderStudioMixer(); if (e.name === 'NotAllowedError') return; throw new Error(L('La traccia non si apre: ', 'The track does not open: ', 'La pista no se abre: ') + e.message); }
+  studioSporco(); studioAudioSveglia();
   if (STUDIO.audio) collegaTracce();
-  renderStudioMixer();
+  renderStudioMixer(); studioAppRitrova();
 }
 
-async function studioTracciaFile(file) {
+async function studioTracciaFile(file, vie, al) {
   if (!/^audio\//.test(file.type || '')) throw new Error(L('Questo non è un file audio.', 'This is not an audio file.', 'Esto no es un archivo de audio.'));
   let info;
   try { info = await STUDIO.MD.conserva(file, { chi: studioChi() }); }
   catch (e) { throw new Error(L('Il file non si può tenere su questo dispositivo.', 'The file cannot be kept on this device.', 'El archivo no se puede guardar en este dispositivo.')); }
-  await studioTracciaNuova({ tipo: 'file', nome: String(file.name || '').replace(/\.[a-z0-9]{1,5}$/i, '').slice(0, 40), file: info });
+  const c = al && studioAudioScelte().canali.find((x) => x.id === al);
+  if (c) { c.file = info; const t = STUDIO.tracce.get(al); if (t?.url) URL.revokeObjectURL(t.url); STUDIO.tracce.delete(al); await studioTracciaApri(c); collegaTracce(); studioSporco(); renderStudioMixer(); return; }
+  await studioTracciaNuova({ vie, tipo: 'file', nome: String(file.name || '').replace(/\.[a-z0-9]{1,5}$/i, '').slice(0, 40), file: info });
 }
 
-async function studioTracciaIngresso(id) {
+async function studioTracciaIngresso(id, vie) {
   const m = (STUDIO.dev.mics || []).find((x) => x.deviceId === id);
-  await studioTracciaNuova({ tipo: 'ingresso', dispositivo: id, nome: String(m?.label || L('Ingresso audio', 'Audio input', 'Entrada de audio')).slice(0, 40) });
+  await studioTracciaNuova({ vie, tipo: 'ingresso', dispositivo: id, nome: String(m?.label || L('Ingresso audio', 'Audio input', 'Entrada de audio')).slice(0, 40) });
 }
 
 function studioTracciaTogli(id) {
   const a = STUDIO.doc?.scelte.audio; if (!a) return;
+  const tolta = a.canali.find((c) => c.id === id);
   a.canali = a.canali.filter((c) => c.id !== id);
-  delete a.vod['aud:' + id]; delete STUDIO.mix['aud:' + id];
+  for (const via of STUDIO.M.VIE) delete a[via]?.['aud:' + id];
+  delete STUDIO.mix['aud:' + id]; studioMixRicorda();
+  if (APP_PC?.audio) APP_PC.audio('lascia', tolta?.dispositivo || '').catch(() => {});
   const t = STUDIO.tracce.get(id);
   if (t) { try { t.el?.pause(); t.stream?.getTracks().forEach((x) => x.stop()); } catch (e) {  } if (t.url) URL.revokeObjectURL(t.url); STUDIO.tracce.delete(id); }
   if (STUDIO.audio) collegaTracce();
@@ -25796,9 +26216,11 @@ function collegaTracce() {
     const t = STUDIO.tracce.get(c.id), sorgente = t?.el || t?.stream || null;
     vive.add(c.id);
     let r = A.tracce.get(c.id);
-    if (!r) { r = { gain: A.ac.createGain(), an: A.mkAn(), sorgente: null, nodo: null }; studioCanaleInOnda('aud:' + c.id, r.gain); r.gain.connect(r.an); if (c.tipo === 'file') r.gain.connect(A.ac.destination); A.tracce.set(c.id, r); }
-    if (!sorgente || r.sorgente === sorgente) continue;
+    if (!r) { r = { gain: A.ac.createGain(), an: A.mkAn(), sorgente: null, nodo: null }; studioCanaleInOnda('aud:' + c.id, r.gain); r.gain.connect(r.an); A.tracce.set(c.id, r); }
+    if (r.sorgente === sorgente) continue;
     try { r.nodo?.disconnect(); } catch (e) {  }
+    r.nodo = r.sorgente = null;
+    if (!sorgente) continue;
     try {
       r.nodo = t.el ? A.ac.createMediaElementSource(t.el) : A.ac.createMediaStreamSource(t.stream);
       if (t.el) { t.el.volume = 1; t.el.muted = false; }
@@ -25821,15 +26243,14 @@ function collegaAudioCatture() {
 
 function collegaAudioMedia() {
   const A = STUDIO.audio; if (!A || !A.gMedia || !A.mediaConnessi) return;
-  for (const id of Object.keys(STUDIO.media)) {
-    const m = STUDIO.media[id];
-    if (!m || m.tipo !== 'video' || !m.el || A.mediaConnessi.has(id)) continue;
+  for (const [id, m] of Object.entries(STUDIO.media)) {
+    if (m?.tipo !== 'video' || !m.el?.videoWidth || A.mediaConnessi.has(id)) continue;
+    const gain = A.ac.createGain(); gain.gain.value = 0; gain.connect(A.gMedia);
+    A.mediaConnessi.set(id, gain);
     try {
-      const cap = m.el.captureStream ? m.el.captureStream() : (m.el.mozCaptureStream ? m.el.mozCaptureStream() : null);
-      if (!cap || !cap.getAudioTracks().length) { A.mediaConnessi.add(id); continue; }
-      m.el.muted = false; m.el.volume = 1;
-      A.ac.createMediaStreamSource(cap).connect(A.gMedia);
-      A.mediaConnessi.add(id);
+      const cap = m.el.captureStream ? m.el.captureStream() : m.el.mozCaptureStream?.();
+      const attacca = () => { for (const t of cap.getVideoTracks()) t.stop(); const [t] = cap.getAudioTracks(); if (t) A.ac.createMediaStreamSource(new MediaStream([t])).connect(gain); };
+      if (cap) { attacca(); cap.addEventListener('addtrack', () => { if (STUDIO.audio === A) attacca(); }); }
     } catch (e) {  }
   }
 }
@@ -25855,19 +26276,20 @@ function collegaAudioRemoti() {
 }
 
 function applicaMix() {
-  const A = STUDIO.audio, m = STUDIO.mix;
+  const A = STUDIO.audio, m = STUDIO.mix, forza = (x) => (x.mute ? 0 : x.vol / 100);
   if (!A) { for (const t of STUDIO.tracce.values()) if (t.el) { const c = studioMixDi('aud:' + t.id); t.el.volume = c.vol / 100; t.el.muted = c.mute; } return; }
   const connessi = STUDIO.rem.regia ? [...STUDIO.rem.regia.remoti.values()].filter((v) => v.stream?.getAudioTracks().length).map((v) => v.id) : [];
   const mi = STUDIO.M ? STUDIO.M.microfoniInOnda(studioScena(STUDIO.doc?.inOnda), connessi) : { computer: !studioScena(STUDIO.doc?.inOnda)?.muta, dispositivi: [] };
   A.gMic.gain.value = m.mic.mute || !mi.computer ? 0 : m.mic.vol / 100;
-  for (const [id, r] of (A.rem || new Map())) { const c = studioMixRemoto(id); r.gain.gain.value = c.mute || !mi.dispositivi.includes(id) ? 0 : c.vol / 100; }
-  A.gDesk.gain.value = m.desk.mute ? 0 : m.desk.vol / 100;
-  A.gSfx.gain.value = m.sfx.mute ? 0 : m.sfx.vol / 100;
-  if (A.gMedia) A.gMedia.gain.value = m.media.mute ? 0 : m.media.vol / 100;
-  if (A.gMaster) A.gMaster.gain.value = m.master.mute ? 0 : m.master.vol / 100;
-  for (const [id, r] of (A.tracce || new Map())) { const c = studioMixDi('aud:' + id); r.gain.gain.value = c.mute ? 0 : c.vol / 100; }
-  if (A.gVod) A.gVod.gain.value = A.gMaster.gain.value;
-  for (const [k, invio] of (A.invii || new Map())) invio.gain.value = studioNelVod(k) ? 1 : 0;
+  for (const [id, r] of (A.rem || new Map())) r.gain.gain.value = mi.dispositivi.includes(id) ? forza(studioMixRemoto(id)) : 0;
+  A.gDesk.gain.value = forza(m.desk);
+  A.gSfx.gain.value = forza(m.sfx);
+  if (A.gMedia) A.gMedia.gain.value = forza(m.media);
+  if (A.gCuffia) A.gCuffia.gain.value = forza(m.cuffia);
+  for (const g of [A.gMaster, A.gVod, A.gRec]) if (g) g.gain.value = forza(m.master);
+  for (const [id, r] of (A.tracce || new Map())) r.gain.gain.value = forza(studioMixDi('aud:' + id));
+  if (A.mediaConnessi?.size) { const onda = studioVideoInOnda(); for (const [imp, g] of A.mediaConnessi) g.gain.value = onda.has(imp) ? 1 : 0; }
+  for (const [k, vie] of (A.invii || new Map())) for (const via in vie) vie[via].gain.value = studioVaIn(via, k) ? 1 : 0;
 }
 
 function studioSpia() {
@@ -25879,7 +26301,7 @@ function studioSpia() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     const ac = STUDIO.acPronto || (STUDIO.acPronto = new AC({ sampleRate: 48000 }));
-    const an = ac.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = 0.6;
+    const an = ac.createAnalyser(); an.fftSize = 1024;
     const src = ac.createMediaStreamSource(m); src.connect(an);
     STUDIO.spia = { stream: m, src, an };
   } catch (e) { return null; }
@@ -25888,19 +26310,25 @@ function studioSpia() {
 
 function avviaVU() {
   if (STUDIO.vuRaf) return;
-  const buf = new Uint8Array(256);
-  const livello = (an) => { an.getByteTimeDomainData(buf); let picco = 0; for (let i = 0; i < an.fftSize && i < buf.length; i++) { const v = Math.abs(buf[i] - 128) / 128; if (v > picco) picco = v; } return Math.min(1, picco * 1.4); };
-  const metti = (sel, q) => { for (const el of document.querySelectorAll(sel)) el.style.setProperty('--q', q.toFixed(3)); };
-  const tick = () => {
+  const buf = new Float32Array(1024), prima = new Map();
+  let ultimo = 0;
+  const livello = (an) => { an.getFloatTimeDomainData(buf); let picco = 0; for (let i = 0; i < an.fftSize; i++) { const v = Math.abs(buf[i]); if (v > picco) picco = v; } return picco > 0.001 ? Math.min(1, 1 + Math.log10(picco) / 3) : 0; };
+  const metti = (k, q) => {
+    q = Math.max(q, (prima.get(k) || 0) - 0.035);
+    if (Math.abs(q - (prima.get(k) ?? -1)) < 0.004) return;
+    prima.set(k, q);
+    for (const el of document.querySelectorAll(`[data-vu="${CSS.escape(k)}"]`)) el.style.setProperty('--q', q.toFixed(3));
+  };
+  const tick = (ora) => {
     const A = STUDIO.audio, sp = studioSpia();
     if (!(A && A.an) && !sp) { STUDIO.vuRaf = 0; return; }
-    if (A && A.an) {
-      for (const k of ['mic', 'desk', 'media', 'sfx', 'master']) if (A.an[k]) metti(`[data-vu="${k}"]`, livello(A.an[k]));
-      for (const [id, r] of (A.rem || new Map())) if (r.an) metti(`[data-vu="rem:${CSS.escape(id)}"]`, livello(r.an));
-      for (const [id, r] of (A.tracce || new Map())) metti(`[data-vu="aud:${CSS.escape(id)}"]`, livello(r.an));
-      if (A.an.vod) metti('[data-vu="vod"]', livello(A.an.vod));
-    } else metti('[data-vu="mic"]', STUDIO.mix.mic.mute ? 0 : livello(sp.an));
     STUDIO.vuRaf = requestAnimationFrame(tick);
+    if (ora - ultimo < 32) return;
+    ultimo = ora;
+    if (!A?.an) { metti('mic', STUDIO.mix.mic.mute ? 0 : livello(sp.an)); return; }
+    for (const [k, an] of Object.entries(A.an)) metti(k, livello(an));
+    for (const [id, x] of (A.rem || new Map())) if (x.an) metti('rem:' + id, livello(x.an));
+    for (const [id, x] of (A.tracce || new Map())) metti('aud:' + id, livello(x.an));
   };
   STUDIO.vuRaf = requestAnimationFrame(tick);
 }
@@ -26022,10 +26450,11 @@ function studioRenderDestinazioni() {
 
 async function studioControllaSupporto() {
   const el = document.getElementById('studio-supporto');
-  const q = STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30'];
-  const soloV = STUDIO.doc && !STUDIO.doc.scelte.formati.o;
+  studioMostraCodifica();
+  if (STUDIO.live && STUDIO.supporto) return STUDIO.supporto;
+  const scelte = STUDIO.doc?.scelte.formati, soloV = scelte && !scelte.o;
   let sup;
-  try { sup = await (await import('/js/diretta-codifica.js')).supporto({ larghezza: soloV ? q.h : q.w, altezza: soloV ? q.w : q.h, fps: q.fps, kbps: Math.round(q.vbps / 1000) }); }
+  try { sup = await (await import('/js/diretta-codifica.js')).supporto(studioChiediCodifica(soloV ? 'v' : 'o', scelte?.o && scelte?.v ? 2 : 1)); }
   catch (e) { sup = { ok: false, motivo: 'webcodecs' }; }
   STUDIO.supporto = sup;
   if (!el) return sup;
@@ -26037,7 +26466,7 @@ async function studioControllaSupporto() {
     }[sup.motivo] || '');
     return sup;
   }
-  el.innerHTML = `<span class="badge verde">${L('Pronto', 'Ready', 'Listo')}</span> ` + (sup.video.hardware
+  el.innerHTML = (sup.video.tiene ? `<span class="badge verde">${L('Pronto', 'Ready', 'Listo')}</span> ` : `<span class="badge giallo">${L('Lento', 'Slow', 'Lento')}</span> ${L(`A questa qualità il computer comprime circa ${sup.video.velocita} fotogrammi al secondo: la diretta andrebbe a scatti. Scegli una qualità più bassa.`, `At this quality your computer compresses about ${sup.video.velocita} frames per second: the stream would stutter. Pick a lower quality.`, `Con esta calidad el ordenador comprime unos ${sup.video.velocita} fotogramas por segundo: el directo iría a tirones. Elige una calidad más baja.`)} `) + (sup.video.hardware
     ? L('Il video lo comprime la scheda video del tuo dispositivo.', 'Your device’s graphics card compresses the video.', 'El vídeo lo comprime la tarjeta gráfica de tu dispositivo.')
     : L('Il video lo comprime il tuo dispositivo (senza scheda video: può scaldare).', 'Your device compresses the video (without the graphics card: it may run hot).', 'El vídeo lo comprime tu dispositivo (sin tarjeta gráfica: puede calentarse).'))
     + (sup.audio.nome === 'opus' ? ' ' + L('L’audio esce in Opus e il server lo passa in AAC.', 'Audio comes out as Opus and the server turns it into AAC.', 'El audio sale en Opus y el servidor lo pasa a AAC.') : '')
@@ -26129,12 +26558,10 @@ async function studioPartoSenzaBolla(riprendo) {
   const chiuse = studioDestChiuse(), altre = studioDestValide().length > 0;
   if (!chiuse.length) return true;
   if (riprendo) { studioLog(studioBollaDice(chiuse)); return true; }
-  const come = await chiediScelta({ titolo: altre ? L('Parto senza?', 'Go live without it?', '¿Empiezo sin él?') : L('La bolla è chiusa', 'The bubble is locked', 'La burbuja está cerrada'), testo: studioBollaDice(chiuse),
-    azioni: [{ id: 'apri', testo: L('Apri la bolla', 'Unlock the bubble', 'Abrir la burbuja') }, altre ? { id: 'senza', testo: L('Parti senza', 'Go live without', 'Empezar sin'), tono: 'secondario' } : { id: 'no', testo: L('Lascia stare', 'Never mind', 'Déjalo'), tono: 'secondario' }] });
-  if (come === 'apri') { vaiAScheda('account'); setTimeout(() => document.getElementById('bolla-carta')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300); }
-  return come === 'senza';
+  const come = await bollaChiedi({ testo: studioBollaDice(chiuse), altre });
+  if (come === 'aperta') await caricaDiretta().catch(() => {});
+  return come === 'aperta' || come === 'senza';
 }
-
 function studioDirettePerFormato() {
   return STUDIO.M.dirette(STUDIO.doc.scelte, studioDestValide());
 }
@@ -26148,11 +26575,13 @@ async function studioAvviaFormato(D, f, sup, q, kbps, dest, testo, assenzaMin, m
     quandoRitenta: () => studioLog(L('La rete è lenta: riprovo. Se dura, sul canale va la tua scritta di riserva.', 'The network is slow: retrying. If it lasts, your fallback text goes on the channel.', 'La red va lenta: reintento. Si dura, en el canal sale tu texto de reserva.')),
   });
   try {
-    const vod = !!STUDIO.dir?.vod && dest.includes('twitch') && STUDIO.M.vodServe(STUDIO.doc.scelte);
+    const vod = studioVodOk() && dest.includes('twitch') && STUDIO.M.vodServe(STUDIO.doc.scelte);
     cod = await D.creaCodifica({
       supporto: sup, canvas: studioTela(f), contestoAudio: STUDIO.audio.ac, nodoAudio: STUDIO.audio.gMaster, nodoVod: vod ? STUDIO.audio.gVod : null, fps: q.fps, kbps,
       riserva: studioRiservaCanvas(f, testo), spedizione: sped, disegna: () => studioDisegnaUnaVolta(f),
-      quandoCambia: (x) => studioLog(x.soloAudio
+      quandoCambia: (x) => studioLog(x.rifatto ? (diarioSegna('rifatto'), L('Il codificatore si era fermato: l’ho riacceso, la diretta continua.', 'The encoder had stopped: I restarted it and the stream goes on.', 'El codificador se había parado: lo he reiniciado y el directo sigue.'))
+        : x.lento ? (diarioSegna('lento', { v: x.fps }), x.fps < q.fps ? L(`Il computer non sta dietro: passo a ${x.fps} fotogrammi al secondo, regolari. La prossima volta scegli una qualità più bassa.`, `Your computer cannot keep up: switching to a steady ${x.fps} frames per second. Next time pick a lower quality.`, `El ordenador no da abasto: paso a ${x.fps} fotogramas por segundo, estables. La próxima vez elige una calidad más baja.`) : L('Il computer non sta dietro e salta dei fotogrammi: chiudi qualche programma, o la prossima volta scegli una qualità più bassa.', 'Your computer cannot keep up and is skipping frames: close some programs, or pick a lower quality next time.', 'El ordenador no da abasto y salta fotogramas: cierra algún programa o elige una calidad más baja la próxima vez.'))
+        : x.soloAudio
         ? L('Rete molto lenta: va solo la tua voce, con la scritta di riserva.', 'Very slow network: only your voice goes out, with the fallback text.', 'Red muy lenta: solo sale tu voz, con el texto de reserva.')
         : L(`In diretta · qualità adattata a ${(x.kbps / 1000).toFixed(1)} Mbps`, `Live · quality adjusted to ${(x.kbps / 1000).toFixed(1)} Mbps`, `En directo · calidad ajustada a ${(x.kbps / 1000).toFixed(1)} Mbps`)),
       quandoErrore: () => diarioSegna('codificatore') || studioLog(L('Il codificatore del dispositivo si è fermato.', 'The device encoder stopped.', 'El codificador del dispositivo se ha parado.')),
@@ -26203,12 +26632,13 @@ async function avviaLive({ ripresa: riprendo = false } = {}) {
   if (stato?.ruolo === 'moderatore') { toast(L('Solo il proprietario del canale può andare in diretta.', 'Only the channel owner can go live.', 'Solo el propietario del canal puede emitir.'), 'errore'); return; }
   const s = studioScena(STUDIO.doc.inOnda);
   if (!s || !s.fonti.some((f) => f.pos.o.vis || f.pos.v.vis)) { toast(L('Aggiungi almeno una fonte visibile alla scena in onda.', 'Add at least one visible source to the scene on air.', 'Añade al menos una fuente visible a la escena en el aire.'), 'errore'); return; }
-  if (studioDestChiuse().length) {
-    STUDIO.avvio = true;
-    let vai = false;
-    try { vai = await studioPartoSenzaBolla(riprendo); } finally { STUDIO.avvio = false; }
-    if (!vai) return;
-  }
+  let vai = true;
+  STUDIO.avvio = true;
+  try {
+    if (await bollaApriDaSola({ premuto: !riprendo })) await caricaDiretta().catch(() => {});
+    if (studioDestChiuse().length) vai = await studioPartoSenzaBolla(riprendo);
+  } finally { STUDIO.avvio = false; }
+  if (!vai) return;
   const per = studioDirettePerFormato();
   const formati = ['o', 'v'].filter((f) => per[f].length);
   if (!formati.length) { toast(L('Scegli dove va la diretta, in un formato acceso: Impostazioni → Dove va la diretta.', 'Choose where the stream goes, in a format that is on: Settings → Where the stream goes.', 'Elige adónde va el directo, en un formato activo: Ajustes → Adónde va el directo.'), 'errore'); studioApriImpostazioni(true); return; }
@@ -26216,11 +26646,13 @@ async function avviaLive({ ripresa: riprendo = false } = {}) {
   try {
     studioApplicaQualita(STUDIO.qual);
     const q = STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30'];
-    const kbps = Math.round(q.vbps / 1000);
+    const kbps = studioKbps();
     studioLog(L('Preparo la diretta…', 'Preparing the stream…', 'Preparando el directo…'));
     avviaLoopStudio();
     await studioTracceApri();
     if (STUDIO.audio) collegaTracce(); else studioAudioInit();
+    STUDIO.audio.ac.resume?.().catch(() => {});
+    if (STUDIO.cap.micStream && STUDIO.mix.mic.mute) toast(L('Parti col microfono muto.', 'You are starting with the microphone muted.', 'Empiezas con el micrófono silenciado.'));
     const D = await import('/js/diretta-codifica.js');
     const testo = document.getElementById('studio-riserva-testo')?.value || L('Torno subito', 'Be right back', 'Vuelvo enseguida');
     const assenzaMin = Number(document.getElementById('studio-assenza')?.value) || 10;
@@ -26228,7 +26660,7 @@ async function avviaLive({ ripresa: riprendo = false } = {}) {
     const partite = [];
     let nonPartita = '';
     for (const f of formati) {
-      const sup = await D.supporto({ larghezza: f === 'o' ? q.w : q.h, altezza: f === 'o' ? q.h : q.w, fps: q.fps, kbps });
+      const sup = await D.supporto(studioChiediCodifica(f, formati.length));
       if (!sup.ok) { nonPartita = 'browser'; toast(L(`Questo browser non può andare in diretta in ${studioFormatoNome(f)}: guarda la riga in Controlli.`, `This browser cannot go live in ${studioFormatoNome(f)}: see the line in Controls.`, `Este navegador no puede emitir en ${studioFormatoNome(f)}: mira la línea en Controles.`), 'errore'); continue; }
       try { partite.push(await studioAvviaFormato(D, f, sup, q, kbps, per[f], testo, assenzaMin, margine)); }
       catch (e) { nonPartita = e.dati?.motivo || 'errore'; studioLog(e.message); toast(L('Non partita', 'Did not start', 'No ha empezado') + ` (${studioFormatoNome(f)}): ` + e.message, 'errore'); }
@@ -26391,13 +26823,14 @@ function diarioMisura(f, st) {
   const c = DIARIO.conta[f] ||= { riserve: 0 }, m = STUDIO.dirette[f]?.cod?.stato?.() || {}, v = st.riserve || {};
   if ((v.n || 0) > c.riserve) diarioSegna('riserva', { perche: v.ultima?.causa, v: v.ultima?.ms });
   if (m.kbps && c.kbps && m.kbps !== c.kbps) diarioSegna('qualita', { v: m.kbps });
-  Object.assign(c, { fotogrammi: m.fotogrammi || 0, saltati: m.saltati || 0, kbps: m.kbps, riserve: v.n || 0, ms: v.ms || 0, cause: v.cause || {}, dove: (st.stati || []).map((x) => diarioDove(x.id)) });
+  Object.assign(c, { fotogrammi: m.fotogrammi || 0, saltati: m.saltati || 0, tardi: m.tardi || 0, kbps: m.kbps, riserve: v.n || 0, ms: v.ms || 0, cause: v.cause || {}, dove: (st.stati || []).map((x) => diarioDove(x.id)) });
 }
 function diarioManda(fase, motivo) {
   if (!DIARIO.id || DEMO) return DIARIO.ultimo;
-  const t = { ...DIARIO.tecnica, fotogrammi: 0, saltati: 0, riserve: 0, riserveMs: 0, cause: {}, ricollegate: DIARIO.fatti.filter((x) => x.che === 'riprova').length, destinazioni: [] };
+  const ov = [...STUDIO.ovMotori.values()].map((e) => e.m.stato());
+  const t = { ...DIARIO.tecnica, fotogrammi: 0, saltati: 0, tardi: 0, overlay: ov.length, parte: ov.filter((x) => x.fuori).length, foto: Math.max(0, ...ov.map((x) => Math.round(x.ms))), riserve: 0, riserveMs: 0, cause: {}, ricollegate: DIARIO.fatti.filter((x) => x.che === 'riprova').length, destinazioni: [] };
   for (const c of Object.values(DIARIO.conta)) {
-    t.fotogrammi += c.fotogrammi || 0; t.saltati += c.saltati || 0; t.riserve += c.riserve; t.riserveMs += c.ms || 0; t.destinazioni.push(...(c.dove || []));
+    t.fotogrammi += c.fotogrammi || 0; t.saltati += c.saltati || 0; t.tardi += c.tardi || 0; t.riserve += c.riserve; t.riserveMs += c.ms || 0; t.destinazioni.push(...(c.dove || []));
     for (const [k, x] of Object.entries(c.cause || {})) t.cause[k] = (t.cause[k] || 0) + (x.n || 0);
   }
   const body = { id: DIARIO.id, fase, motivo, tecnica: t, fatti: DIARIO.fatti };
@@ -26406,7 +26839,7 @@ function diarioManda(fase, motivo) {
 function diarioApri(codificatore) {
   const q = STUDIO_QUAL[STUDIO.qual] || {};
   Object.assign(DIARIO, { id: [...crypto.getRandomValues(new Uint8Array(8))].map((x) => x.toString(16).padStart(2, '0')).join(''), da: Date.now(), fatti: [], conta: {},
-    tecnica: { qualita: STUDIO.qual, kbps: Math.round((q.vbps || 0) / 1000), codificatore, sistema: APP_PC ? '' : diarioSistema(), gpu: diarioGpu() } });
+    tecnica: { qualita: STUDIO.qual, kbps: studioKbps(), codificatore, modo: STUDIO.supporto?.video?.cfg?.latencyMode === 'quality' ? 'qualita' : 'prontezza', scelta: studioCod().chi, velocita: STUDIO.supporto?.video?.velocita || 0, sistema: APP_PC ? '' : diarioSistema(), gpu: diarioGpu() } });
   diarioManda('inizio');
   clearInterval(DIARIO.giro);
   DIARIO.giro = setInterval(() => diarioManda('battito'), 30_000);
@@ -26450,6 +26883,8 @@ const APP_SCELTE = () => ({
   oraCon: [L('Oggi vai in diretta con', 'You currently stream with', 'Ahora emites con'), { obs: 'OBS', streamlabs: 'Streamlabs', browser: L('Lo Studio dal browser', 'The Studio in the browser', 'El Estudio en el navegador'), altro: L('Altro', 'Something else', 'Otra cosa'), mai: L('Non sono mai andato in diretta', 'I have never streamed', 'Nunca he emitido') }],
 });
 
+const APP_QUI = _dispositivo.soloTocco ? '' : _dispositivo.apple ? 'macos' : /^win/i.test(navigator.userAgentData?.platform || navigator.platform || '') ? 'windows' : '';
+
 function cartaAppHtml() {
   if (stato?.ruolo === 'moderatore') return '';
   return `<div class="carta" id="studio-app" data-non-salva>${attesaHtml()}</div>`;
@@ -26466,12 +26901,12 @@ function appModuloHtml(i) {
   const s = APP_SCELTE();
   return `<form id="app-modulo">
     <fieldset class="app-gruppo"><legend>${L('Su che computer la provi?', 'Which computer will you use?', '¿En qué ordenador la pruebas?')}</legend>
-      ${Object.entries(APP_SISTEMI).map(([k, n]) => `<label class="riga-check"><input type="checkbox" name="sistemi" value="${k}"${i?.sistemi?.includes(k) ? ' checked' : ''}> ${n}</label>`).join('')}</fieldset>
+      ${Object.entries(APP_SISTEMI).map(([k, n]) => `<label class="riga-check"><input type="checkbox" name="sistemi" value="${k}"${(i ? i.sistemi?.includes(k) : k === APP_QUI) ? ' checked' : ''}> ${n}</label>`).join('')}</fieldset>
     <div class="app-scelte">${Object.entries(s).map(([k, [nome, voci]]) => `<div><label class="campo" for="app-${k}">${nome}</label><select id="app-${k}" class="campo-largo" name="${k}">${Object.entries(voci).map(([v, t]) => `<option value="${v}"${(i?.[k] || 'nonso') === v ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`).join('')}</div>
     <label class="campo spazio-sopra" for="app-note">${L('Cosa porti in diretta, e cosa ti serve? (facoltativo)', 'What do you stream, and what do you need? (optional)', '¿Qué emites y qué necesitas? (opcional)')}</label>
     <textarea id="app-note" class="campo-largo" name="note" rows="3" maxlength="500">${esc(i?.note || '')}</textarea>
     <label class="riga-check spazio-sopra"><input type="checkbox" name="impegno"${i ? ' checked' : ''}> ${L('Dopo ogni diretta dico se è andato tutto bene: un tocco, e se qualcosa non va due parole.', 'After each stream I say whether it went well: one tap, and a few words if something was off.', 'Después de cada directo digo si ha ido bien: un toque, y dos palabras si algo falla.')}</label>
-    <p class="suggerimento">${L('Insieme alla risposta l’app manda le misure della diretta: durata, qualità, fotogrammi saltati, ricollegamenti, scheda video e sistema. Mai immagini, audio, chat o chiavi.', 'With your answer the app sends the stream’s measurements: length, quality, skipped frames, reconnections, graphics card and system. Never video, audio, chat or keys.', 'Con la respuesta la app envía las medidas del directo: duración, calidad, fotogramas perdidos, reconexiones, tarjeta gráfica y sistema. Nunca imágenes, audio, chat ni claves.')}</p>
+    <p class="suggerimento">${L('Insieme alla risposta l’app manda le misure della diretta: durata, qualità, fotogrammi saltati o in ritardo, peso dell’overlay, ricollegamenti, scheda video e sistema. Mai immagini, audio, chat o chiavi.', 'With your answer the app sends the stream’s measurements: length, quality, skipped or late frames, overlay weight, reconnections, graphics card and system. Never video, audio, chat or keys.', 'Con la respuesta la app envía las medidas del directo: duración, calidad, fotogramas perdidos o con retraso, peso del overlay, reconexiones, tarjeta gráfica y sistema. Nunca imágenes, audio, chat ni claves.')}</p>
     <p class="riga-flessibile spazio-sopra"><button type="submit" class="btn">${i ? L('Salva', 'Save', 'Guardar') : L('Iscrivimi alla beta', 'Join the beta', 'Apúntame a la beta')}</button>${i ? `<button type="button" class="btn secondario" data-app="chiudi">${L('Annulla', 'Cancel', 'Cancelar')}</button>` : ''}</p>
   </form>`;
 }
@@ -26482,16 +26917,17 @@ function renderApp() {
   const i = a.iscritto;
   box.hidden = !a.aperta && !i;
   const manca = a.daRaccontare;
-  const pronti = i ? i.sistemi.filter((x) => a.scarichi.includes(x)) : [];
-  const attesa = i ? i.sistemi.filter((x) => !a.scarichi.includes(x)) : [];
-  box.innerHTML = `<p><span class="badge viola">Beta</span></p>
-    <h2 class="spazio-sopra">${_hIco(ICO.onda)}${L('SocialBot Studio per il computer', 'SocialBot Studio for your computer', 'SocialBot Studio para el ordenador')}</h2>
+  const pronti = i && !APP_PC ? i.sistemi.filter((x) => a.scarichi.includes(x)) : [];
+  const attesa = i && !APP_PC ? i.sistemi.filter((x) => !a.scarichi.includes(x)) : [];
+  box.innerHTML = `${APP_PC ? appVersioneHtml(a) : `<p><span class="badge viola">Beta</span></p>
+    <h2 class="spazio-sopra">${_hIco(ICO.onda)}${L('SocialBot Studio per il computer', 'SocialBot Studio for your computer', 'SocialBot Studio para el ordenador')}</h2>`}
     ${manca ? `<div class="spazio-sopra" id="app-manca"><p><strong>${L(`Com’è andata la diretta di ${quandoDetto(manca.da)}?`, `How did the stream go (${quandoDetto(manca.da)})?`, `¿Qué tal fue el directo (${quandoDetto(manca.da)})?`)}</strong></p>${appVotiHtml()}</div>` : ''}
     ${APP_PC ? appQuiHtml() : ''}
-    ${!i ? `<p>${L('Lo stesso Studio, in un’app da installare. Il video va dal tuo computer dritto a Twitch, Kick e YouTube, senza passare da noi: meno strada, meno cose che si bloccano.', 'The same Studio, as an app you install. Video goes straight from your computer to Twitch, Kick and YouTube without passing through us: shorter path, fewer things that can freeze.', 'El mismo Estudio, en una app para instalar. El vídeo va de tu ordenador directo a Twitch, Kick y YouTube, sin pasar por nosotros: menos camino, menos cosas que se congelan.')}</p>
+    ${!i && APP_PC ? `<p class="spazio-sopra">${L('L’app è in beta. Dicci che computer usi e com’è andata dopo ogni diretta: è così che troviamo i difetti.', 'The app is in beta. Tell us which computer you use and how each stream went: that is how we find the faults.', 'La app está en beta. Dinos qué ordenador usas y cómo fue cada directo: así encontramos los fallos.')}</p>${appModuloHtml(null)}`
+    : !i ? `<p>${L('Lo stesso Studio, in un’app da installare. Il video va dal tuo computer dritto a Twitch, Kick e YouTube, senza passare da noi: meno strada, meno cose che si bloccano.', 'The same Studio, as an app you install. Video goes straight from your computer to Twitch, Kick and YouTube without passing through us: shorter path, fewer things that can freeze.', 'El mismo Estudio, en una app para instalar. El vídeo va de tu ordenador directo a Twitch, Kick y YouTube, sin pasar por nosotros: menos camino, menos cosas que se congelan.')}</p>
       <p class="suggerimento spazio-sopra">${L('È una beta: può avere difetti. Serve una linea che regga una copia del video per ogni piattaforma, e se salta internet a casa salta anche la diretta. Dall’app puoi sempre tornare a passare dal server.', 'It is a beta and may have faults. Your line must carry one copy of the video per platform, and if your home internet drops, so does the stream. From the app you can always switch back to going through the server.', 'Es una beta: puede tener fallos. Tu línea tiene que aguantar una copia del vídeo por plataforma, y si se cae internet en casa se cae el directo. Desde la app siempre puedes volver a pasar por el servidor.')}</p>${appModuloHtml(null)}`
     : STUDIO.appModifica ? appModuloHtml(i)
-    : `<p class="spazio-sopra">${L('Sei nella beta.', 'You are in the beta.', 'Estás en la beta.')} ${pronti.length ? L('Installa l’app, aprila e collegala al tuo canale.', 'Install the app, open it and link it to your channel.', 'Instala la app, ábrela y vincúlala a tu canal.') : ''}</p>
+    : `${APP_PC ? '' : `<p class="spazio-sopra">${L('Sei nella beta.', 'You are in the beta.', 'Estás en la beta.')} ${pronti.length ? L('Installa l’app, aprila e collegala al tuo canale.', 'Install the app, open it and link it to your channel.', 'Instala la app, ábrela y vincúlala a tu canal.') : ''}</p>`}
       ${pronti.length ? `<p class="riga-flessibile spazio-sopra">${pronti.map((x) => `<a class="btn" href="/app/scarica/${x}">${L('Scarica per', 'Download for', 'Descargar para')} ${APP_SISTEMI[x]}</a>`).join('')}</p>
       <details class="spazio-sopra"><summary>${L('Il computer dice che non conosce l’app?', 'Does your computer say it doesn’t know the app?', '¿El ordenador dice que no conoce la app?')}</summary>
         ${pronti.includes('windows') ? `<p>${L('<strong>Windows</strong>: premi «Ulteriori informazioni», poi «Esegui comunque».', '<strong>Windows</strong>: click “More info”, then “Run anyway”.', '<strong>Windows</strong>: pulsa «Más información» y luego «Ejecutar de todas formas».')}</p>` : ''}
@@ -26515,12 +26951,13 @@ function renderApp() {
       toast(nuovo ? L('Sei nella beta, grazie! ✓', 'You are in the beta, thank you! ✓', '¡Estás en la beta, gracias! ✓') : L('Salvato ✓', 'Saved ✓', 'Guardado ✓'));
     });
   });
-  box.addEventListener('change', (ev) => { if (ev.target.name === 'app-via') conErrore(async () => { await APP_PC.usaDiretto(ev.target.value === 'pc'); renderApp(); }); });
+  box.addEventListener('change', (ev) => { if (ev.target.name === 'app-riaccendi') studioAccesoSegna({ no: !ev.target.checked }); if (ev.target.name === 'app-via') conErrore(async () => { await APP_PC.usaDiretto(ev.target.value === 'pc'); renderApp(); }); });
   box.addEventListener('click', (ev) => {
     if (DEMO && ev.target.closest('a[href^="/app/scarica/"]')) { ev.preventDefault(); toast(L('Nella prova non si scarica: accedi per farlo davvero.', 'In the demo there is no download: log in to do it for real.', 'En la demo no se descarga: inicia sesión para hacerlo de verdad.')); return; }
     const t = ev.target.closest('[data-app],[data-app-togli],[data-app-voto]');
     if (!t) return;
     if (t.dataset.appVoto) return conErrore(() => appEsito(STUDIO.app.daRaccontare.id, t.dataset.appVoto));
+    if (t.dataset.app === 'permessi') return conErrore(() => APP_PC.permessi('apri'));
     if (t.dataset.app === 'modifica' || t.dataset.app === 'chiudi') { STUDIO.appModifica = t.dataset.app === 'modifica'; renderApp(); return; }
     conErrore(async () => {
       if (t.dataset.app === 'esci') {
@@ -26535,11 +26972,21 @@ function renderApp() {
 
 const appVotiHtml = () => `<p class="riga-flessibile spazio-sopra">${Object.entries(APP_VOTI()).map(([k, t]) => `<button type="button" class="btn secondario mini" data-app-voto="${k}">${t}</button>`).join('')}</p>`;
 
+const _nVersione = (x) => String(x || '0').split('.').reduce((t, p) => t * 1000 + (Number(p) || 0), 0);
+function appVersioneHtml(a) {
+  const qui = APP_PC.versione, sistema = _dispositivo.apple ? 'macos' : 'windows', nuova = _nVersione(a.versione) > _nVersione(qui) && a.scarichi.includes(sistema);
+  return `<p><strong>SocialBot Studio ${esc(qui)}</strong> <span class="badge viola">Beta</span> ${nuova ? '' : L('È l’ultima versione.', 'It is the latest version.', 'Es la última versión.')}</p>
+    ${nuova ? `<p>${L(`È pronta la ${esc(a.versione)}. La installi sopra questa: canale, scene e impostazioni restano.`, `Version ${esc(a.versione)} is ready. Install it over this one: channel, scenes and settings stay.`, `Ya está la ${esc(a.versione)}. Se instala sobre esta: canal, escenas y ajustes se quedan.`)}</p>
+    <p><a class="btn" href="/app/scarica/${sistema}">${L('Aggiorna l’app', 'Update the app', 'Actualizar la app')}</a></p>` : ''}`;
+}
+
 function appQuiHtml() {
   const pc = APP_PC.diretto(), live = STUDIO.live ? ' disabled' : '';
   return `<fieldset class="app-gruppo spazio-sopra"><legend>${L('Da dove parte il video', 'Where the video goes out from', 'De dónde sale el vídeo')}</legend>
     <label class="riga-check"><input type="radio" name="app-via" value="pc"${pc ? ' checked' : ''}${live}> ${L('Dal computer, dritto alle piattaforme. Una copia del video per ogni piattaforma.', 'From the computer, straight to the platforms. One copy of the video per platform.', 'Del ordenador, directo a las plataformas. Una copia del vídeo por plataforma.')}</label>
-    <label class="riga-check"><input type="radio" name="app-via" value="server"${pc ? '' : ' checked'}${live}> ${L('Passando dal server. Mandi una copia sola, e se ti salta internet resta in onda «Torno subito».', 'Through the server. You send one copy only, and if your internet drops “Be right back” stays on air.', 'Pasando por el servidor. Envías una sola copia, y si se te cae internet sigue en el aire «Vuelvo enseguida».')}</label></fieldset>`;
+    <label class="riga-check"><input type="radio" name="app-via" value="server"${pc ? '' : ' checked'}${live}> ${L('Passando dal server. Mandi una copia sola, e se ti salta internet resta in onda «Torno subito».', 'Through the server. You send one copy only, and if your internet drops “Be right back” stays on air.', 'Pasando por el servidor. Envías una sola copia, y si se te cae internet sigue en el aire «Vuelvo enseguida».')}</label></fieldset>
+    ${APP_PC.schermo ? `<label class="riga-check"><input type="checkbox" name="app-riaccendi"${studioAcceso().no ? '' : ' checked'}> ${L('Quando riapro l’app, riaccendi fotocamera, microfono e schermo com’erano.', 'When I reopen the app, turn camera, microphone and screen back on as they were.', 'Al reabrir la app, vuelve a encender cámara, micrófono y pantalla como estaban.')}</label>
+    <p><button type="button" class="btn secondario mini" data-app="permessi">${L('Permessi del computer…', 'Computer permissions…', 'Permisos del ordenador…')}</button></p>` : ''}`;
 }
 
 async function appEsito(id, voto) {
@@ -26588,7 +27035,7 @@ async function caricaAppAdmin() {
   const diretta = (x) => { const t = x.tecnica; return `<li><span class="badge ${x.esito ? colore[x.esito.voto] : ''}">${x.inCorso ? L('in corso', 'live now', 'en curso') : x.esito ? v[x.esito.voto] : L('senza risposta', 'no answer', 'sin respuesta')}</span>
     ${esc(dataIt(x.da))} · ${studioDurata(x.durata)}${x.motivo && x.motivo !== 'fermata' ? ' · ' + esc(x.motivo) : ''}${x.interrotta ? ' · ' + L('interrotta di colpo', 'cut off suddenly', 'cortada de golpe') : ''}
     ${x.esito?.cose?.length ? `<br>${x.esito.cose.map((c) => esc(cose[c] || c)).join(', ')}` : ''}${x.esito?.note ? `<p class="contatto-testo">${esc(x.esito.note)}</p>` : ''}
-    ${t ? `<span class="meta">${esc([t.qualita, t.kbps ? t.kbps + ' kbps' : '', t.codificatore, [...new Set(t.destinazioni)].join(' + '), t.fotogrammi ? `${L('saltati', 'skipped', 'perdidos')} ${(100 * t.saltati / (t.fotogrammi + t.saltati)).toFixed(1)}%` : '', `${L('riserve', 'fallbacks', 'reservas')} ${t.riserve} (${Math.round(t.riserveMs / 1000)} s${Object.entries(t.cause || {}).map(([k, n]) => `, ${k} ${n}`).join('')})`, t.ricollegate ? `${L('ricollegate', 'reconnections', 'reconexiones')} ${t.ricollegate}` : '', t.gpu, t.sistema, t.versione ? 'app ' + t.versione : 'browser'].filter(Boolean).join(' · '))}</span>` : ''}${x.fatti.length ? `<details><summary>${L('Diario', 'Log', 'Diario')} (${x.fatti.length})</summary><ul>${x.fatti.map((y) => `<li><code>${studioDurata(y.s * 1000)}</code> ${esc([y.che, y.dove, y.perche, y.v].filter(Boolean).join(' · '))}</li>`).join('')}</ul></details>` : ''}</li>`; };
+    ${t ? `<span class="meta">${esc([t.qualita, t.kbps ? t.kbps + ' kbps' : '', t.codificatore, [...new Set(t.destinazioni)].join(' + '), t.fotogrammi ? `${L('saltati', 'skipped', 'perdidos')} ${(100 * t.saltati / (t.fotogrammi + t.saltati)).toFixed(1)}%` : '', t.tardi ? `${L('a scatti', 'choppy', 'a tirones')} ${(100 * t.tardi / (t.fotogrammi + t.saltati)).toFixed(1)}%` : '', t.overlay ? `overlay ${t.overlay} × ${t.foto} ms${t.parte ? ` (${t.parte} ${L('a parte', 'apart', 'aparte')})` : ''}` : '', `${L('riserve', 'fallbacks', 'reservas')} ${t.riserve} (${Math.round(t.riserveMs / 1000)} s${Object.entries(t.cause || {}).map(([k, n]) => `, ${k} ${n}`).join('')})`, t.ricollegate ? `${L('ricollegate', 'reconnections', 'reconexiones')} ${t.ricollegate}` : '', t.gpu, t.sistema, t.versione ? 'app ' + t.versione : 'browser'].filter(Boolean).join(' · '))}</span>` : ''}${x.fatti.length ? `<details><summary>${L('Diario', 'Log', 'Diario')} (${x.fatti.length})</summary><ul>${x.fatti.map((y) => `<li><code>${studioDurata(y.s * 1000)}</code> ${esc([y.che, y.dove, y.perche, y.v].filter(Boolean).join(' · '))}</li>`).join('')}</ul></details>` : ''}</li>`; };
   box.innerHTML = `<p><strong>${d.conti.iscritti}</strong> ${L('iscritti', 'signed up', 'inscritos')} · <strong>${d.conti.dirette}</strong> ${L('dirette', 'streams', 'directos')} · <span class="badge ${BADGE.ok}">${v.bene} ${d.conti.bene}</span> <span class="badge ${BADGE.attenzione}">${v.cosi} ${d.conti.cosi}</span> <span class="badge ${BADGE.male}">${v.male} ${d.conti.male}</span> · ${L('senza risposta', 'no answer', 'sin respuesta')} ${d.conti.senza}</p>
     ${d.canali.length ? `<ul class="lista-voci">${d.canali.map((c) => `<li><div class="testo-voce"><span class="domanda">#${esc(c.canale)}${c.iscritto ? ' · ' + c.iscritto.sistemi.map((x) => APP_SISTEMI[x]).join(' + ') : ''}</span>
       <span class="meta">${esc((c.iscritto ? [s.scheda[1][c.iscritto.scheda], s.linea[1][c.iscritto.linea], s.oraCon[1][c.iscritto.oraCon], c.abbinati ? L(`${c.abbinati} computer collegati`, `${c.abbinati} linked computers`, `${c.abbinati} ordenadores vinculados`) : L('non ha ancora collegato l’app', 'app not linked yet', 'aún no ha vinculado la app')] : [L('dal browser', 'from the browser', 'desde el navegador')]).filter(Boolean).join(' · '))}</span>
@@ -26629,11 +27076,12 @@ async function caricaStudio() {
   if (!STUDIO.M) STUDIO.M = await import('/js/studio-modello.js');
   if (!STUDIO.MD) STUDIO.MD = await import('/js/studio-media.js');
   if (!STUDIO.OV) { STUDIO.OV = await import('/js/studio-overlay.js'); studioOverlayOspita(); }
+  if (STUDIO_OV_PARTE && !STUDIO.OVF) { STUDIO.OVF = await import('/js/studio-overlay-fuori.js'); STUDIO.ovPonte = STUDIO.OVF.creaPonte(() => APP_PC.overlay()); }
   if (!STUDIO.TA) { STUDIO.TA = await import('/js/studio-tasti.js'); studioTastiRileggi(); }
   if (!STUDIO.RE) STUDIO.RE = await import('/js/studio-registra.js');
   studioAggiornaMobile();
   if (STUDIO_FINESTRA && !STUDIO.mobile) await studioRegia();
-  if (!STUDIO.doc) await studioCaricaScene();
+  if (!STUDIO.doc) { await studioCaricaScene(); studioMixRileggi(); }
   if (!STUDIO.cap.camEl) studioCamRileggi();
   studioRemotiPrepara();
   try { const q = localStorage.getItem('andrybot-studio-qual:' + studioChi()); if (q && STUDIO_QUAL[q]) STUDIO.qual = q; } catch (e) {  }
@@ -26661,6 +27109,7 @@ async function caricaStudio() {
   studioRenderIO();
   studioRiportaMedia();
   STUDIO.MD.chiediDiTenere();
+  await studioRiaccendi();
   if (FIN.subentra && studioSessioniAltrove().length && stato?.ruolo !== 'moderatore') { FIN.subentra = false; await conErrore(() => studioRiprendiDiretta()); }
   FIN.subentra = false;
 }
@@ -26684,6 +27133,7 @@ async function studioCaricaScene() {
     nuovo = vecchi.length > 0;
   }
   STUDIO.doc = STUDIO.M.normalizza(doc);
+  Object.assign(STORIA, { ora: studioFoto(), prima: [], dopo: [] });
   STUDIO.lavoro = STUDIO.doc.scelte.lavoro;
   STUDIO.sel = null;
   if (nuovo) studioSporco();
@@ -26701,6 +27151,7 @@ function studioMostraSalvataggio() {
 
 function studioSporco() {
   if (!STUDIO.doc) return;
+  studioRicordaPasso();
   studioRidisegna();
   clearTimeout(STUDIO.salvo.timer);
   if (STUDIO.salvo.stato !== 'conflitto') STUDIO.salvo.stato = 'attesa';
@@ -26771,7 +27222,7 @@ function studioAggiornaMobile() {
 function studioRegiaCam() {
   const b = document.querySelector('[data-studio-cam]'); if (!b) return;
   const accesa = !!STUDIO.cap.camEl;
-  const testo = accesa ? studioCamStatoTesto() : L('Fotocamera spenta: accendila', 'Camera off: turn it on', 'Cámara apagada: enciéndela');
+  const testo = accesa ? studioCamStatoTesto() : L('Accendi fotocamera', 'Turn camera on', 'Encender cámara');
   const s = b.querySelector('span'); if (s && s.textContent !== testo) s.textContent = testo;
   b.setAttribute('aria-label', accesa ? L('Fotocamera in uso: ', 'Camera in use: ', 'Cámara en uso: ') + testo + L('. Cambiala', '. Change it', '. Cámbiala') : testo);
 }
@@ -26792,6 +27243,7 @@ function renderStudioTutto() {
   renderStudioLavoro(); renderStudioScene(); renderStudioPreset(); renderStudioOverlay(); renderStudioFonti(); renderStudioUI(); renderStudioProp(); renderStudioMixer(); renderStudioTransizioni(); renderStudioControlli(); renderStudioMobile(); renderStudioRemoti();
   if (STUDIO.tel?.aperta) renderStudioTel();
   studioRegiaCam();
+  studioVideoSegui();
   studioMisuraTela();
   avviaVU();
 }
@@ -26884,7 +27336,7 @@ async function studioAzioneScena(azione) {
     if (d.inOnda === s.id) d.inOnda = vicina;
     if (d.anteprima === s.id) d.anteprima = vicina;
     if (STUDIO.trans && (STUDIO.trans.da === s.id || STUDIO.trans.a === s.id)) STUDIO.trans = null;
-    STUDIO.sel = null;
+    STUDIO.sel = null; studioSpegniInutili();
   }
   renderStudioTutto(); studioSporco();
 }
@@ -26930,7 +27382,7 @@ function studioAzioneManca(f) {
   if (f.tipo === 'remota') return `<button type="button" class="btn secondario mini" data-rem-invita="1">${L('Collega un dispositivo', 'Connect a device', 'Conecta un dispositivo')}</button>`;
   if (f.tipo === 'webcam') return `<button type="button" class="btn secondario mini" data-cap-webcam="1">${L('Accendi la webcam', 'Turn on the webcam', 'Enciende la webcam')}</button>`;
   if (f.tipo === 'schermo') return `<button type="button" class="btn secondario mini" data-cap-schermo="1">${L('Condividi lo schermo', 'Share the screen', 'Compartir la pantalla')}</button>`;
-  return `<button type="button" class="btn secondario mini" data-ricollega="${esc(f.id)}">${L('Ricarica questo file', 'Load this file again', 'Vuelve a cargar este archivo')}</button>`;
+  return `<button type="button" class="btn secondario mini" data-ricollega="${esc(f.id)}">${L('Scegli il file', 'Choose the file', 'Elige el archivo')}</button>`;
 }
 
 function renderStudioUI() {
@@ -26941,7 +27393,7 @@ function renderStudioUI() {
     const p = studioPos(f), sel = f.id === STUDIO.sel && f.tipo !== 'overlay', manca = studioManca(f);
     const st = `left:${p.x / W * 100}%;top:${p.y / H * 100}%;width:${p.w / W * 100}%;height:${p.h / H * 100}%`;
     const handles = sel ? ['nw', 'ne', 'sw', 'se'].map((h) => `<span class="studio-h studio-h-${h}" data-h="${h}"></span>`).join('') : '';
-    const segnaposto = manca ? `<span class="studio-manca"><strong>${esc(f.media?.nome || f.nome)}</strong><span>${(f.tipo === 'immagine' || f.tipo === 'video') ? L('Manca su questo dispositivo', 'Missing on this device', 'Falta en este dispositivo') : L('Non attiva', 'Not active', 'No activa')}</span>${studioAzioneManca(f)}</span>` : '';
+    const segnaposto = manca ? `<span class="studio-manca"><strong>${esc(f.media?.nome || f.nome)}</strong><span>${(f.tipo === 'immagine' || f.tipo === 'video') ? L('Non è su questo computer: trascinalo qui, o sceglilo.', 'Not on this computer: drop it here, or choose it.', 'No está en este ordenador: arrástralo aquí o elígelo.') : L('Non attiva', 'Not active', 'No activa')}</span>${studioAzioneManca(f)}</span>` : '';
     return `<div class="studio-fonte-box${sel ? ' sel' : ''}${f.tipo === 'overlay' ? ' overlay' : ''}${manca ? ' manca' : ''}" data-box="${esc(f.id)}" style="${st}"><span class="sfb-nome">${esc(f.nome)}</span>${segnaposto}${handles}</div>`;
   }).join('');
 }
@@ -26998,54 +27450,50 @@ function renderStudioProp() {
 }
 
 function renderStudioMixer() {
-  const el = document.getElementById('studio-mixer'); if (!el) return;
-  const m = STUDIO.mix;
-  const micOn = !!STUDIO.cap.micStream;
-  const deskOn = !!(STUDIO.cap.scrStream && STUDIO.cap.scrStream.getAudioTracks().length) || (STUDIO.cap.osify || []).some((o) => o.ruolo === 'desk');
-  const mediaOn = Object.values(STUDIO.media || {}).some((x) => x && x.tipo === 'video') || (STUDIO.cap.osify || []).some((o) => o.ruolo === 'media');
-  const vodOk = !!STUDIO.dir?.vod || DEMO, vodLive = studioVodInOnda();
-  const chipVod = (id) => {
-    const dentro = studioNelVod(id);
-    return `<button type="button" class="mix-vod${dentro ? '' : ' solo-live'}" data-vod="${esc(id)}" aria-pressed="${!dentro}"${vodOk ? '' : ' disabled'} title="${esc(dentro ? L('Va in diretta e nel VOD. Tocca per tenerlo solo in diretta', 'Goes live and into the VOD. Tap to keep it live only', 'Va en directo y en el VOD. Toca para dejarlo solo en directo') : L('Solo in diretta: il VOD di Twitch non lo contiene. Tocca per rimetterlo nel VOD', 'Live only: the Twitch VOD does not contain it. Tap to put it back in the VOD', 'Solo en directo: el VOD de Twitch no lo contiene. Toca para volver a ponerlo en el VOD'))}">${dentro ? L('Nel VOD', 'In VOD', 'En el VOD') : L('Solo live', 'Live only', 'Solo directo')}</button>`;
-  };
-  const canale = (id, nome, on, cfg, extra, forte) => `
-    <div class="mix-canale${on ? '' : ' off'}${forte ? ' mix-master' : ''}">
-      <div class="mix-testa"><span>${nome}</span>${extra || ''}${forte ? '' : chipVod(id)}</div>
-      <div class="mix-riga">
-        <button type="button" class="mix-mute${cfg.mute ? ' on' : ''}" data-mute="${id}"${on ? '' : ' disabled'} aria-label="${esc((cfg.mute ? L('Riattiva', 'Unmute', 'Reactivar') : L('Muto', 'Mute', 'Silenciar')) + ': ' + nome)}" title="${cfg.mute ? L('Riattiva', 'Unmute', 'Reactivar') : L('Muto', 'Mute', 'Silenciar')}">${_bIco(cfg.mute ? ICO.muto : ICO.altoparlante)}</button>
-        <input type="range" min="0" max="100" value="${cfg.vol}" data-vol="${id}" aria-label="${esc(L('Volume', 'Volume', 'Volumen') + ': ' + nome)}"${on ? '' : ' disabled'}>
+  const el = document.getElementById('studio-mixer'); if (!el || !STUDIO.M) return;
+  const m = STUDIO.mix, C = STUDIO.cap, a = document.activeElement;
+  const tieni = el.contains(a) && ['data-mute', 'data-vol', 'data-vod', 'data-canale-menu', 'data-traccia-suona', 'data-audio-aggiungi'].filter((k) => a.hasAttribute(k)).map((k) => `[${k}="${CSS.escape(a.getAttribute(k))}"]`)[0];
+  const osify = (ruolo) => (C.osify || []).some((o) => o.ruolo === ruolo), vodOk = studioVodOk(), vodLive = studioVodInOnda();
+  const canale = (k, on = true, extra = '', sotto = '') => {
+    const cfg = k.startsWith('rem:') ? studioMixRemoto(k.slice(4)) : studioMixDi(k), nome = esc(studioCanaleNome(k)), via = studioViaDice(k), uscita = k === 'master' || k === 'cuffia', muto = cfg.mute ? L('Riattiva', 'Unmute', 'Reactivar') : L('Muto', 'Mute', 'Silenciar');
+    return `<div class="mix-canale${on ? '' : ' off'}${uscita ? ' mix-' + k : ''}" data-canale="${esc(k)}">
+      <div class="mix-testa"><span class="mix-nome" title="${nome}">${nome}</span>${extra}
+        ${uscita || !on ? '' : `<button type="button" class="mix-vod${studioVaIn('live', k) && studioVaIn('vod', k) ? '' : ' solo-live'}" data-vod="${esc(k)}"${vodOk ? '' : ' disabled'} aria-label="${nome}: ${via}" title="${esc(L('Tocca per cambiare: in diretta e nel VOD di Twitch, o solo in diretta', 'Tap to change: live and in the Twitch VOD, or live only', 'Toca para cambiar: en directo y en el VOD de Twitch, o solo en directo'))}">${via}</button>`}
+        ${k === 'master' ? '' : `<button type="button" class="mix-altro" data-canale-menu="${esc(k)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(L('Altro per ', 'More for ', 'Más para '))}${nome}">${_bIco(ICO.altri)}</button>`}
+      </div>
+      ${!on ? '' : `<div class="mix-riga">
+        <button type="button" class="mix-mute${cfg.mute ? ' on' : ''}" data-mute="${esc(k)}" aria-label="${muto}: ${nome}" title="${muto}">${_bIco(cfg.mute ? ICO.muto : ICO.altoparlante)}</button>
+        <input type="range" min="0" max="100" value="${cfg.vol}" data-vol="${esc(k)}" aria-label="${L('Volume', 'Volume', 'Volumen')}: ${nome}">
         <span class="mix-val">${cfg.vol}</span>
       </div>
-      <div class="mix-vu"><span class="mix-vu-barra" data-vu="${id}"></span></div>
-      ${forte && vodLive ? `<div class="mix-vu mix-vu-vod" title="${esc(L('Quello che finisce nel VOD', 'What ends up in the VOD', 'Lo que acaba en el VOD'))}"><span class="mix-vu-barra" data-vu="vod"></span></div>` : ''}
-    </div>`;
-  const tracce = studioAudioScelte().canali.map((c) => {
+      <div class="mix-vu"><span class="mix-vu-barra" data-vu="${esc(k)}"></span></div>`}
+      ${k === 'master' && vodLive ? `<div class="mix-vu mix-vu-vod" title="${esc(L('Quello che finisce nel VOD', 'What ends up in the VOD', 'Lo que acaba en el VOD'))}"><span class="mix-vu-barra" data-vu="vod"></span></div>` : ''}
+      ${sotto}</div>`;
+  };
+  const guaio = (testo, tasto = '') => `<p class="mix-guaio">${esc(testo)} ${tasto}</p>`, tasto = (attr, testo) => `<button type="button" class="btn secondario mini" ${attr}>${testo}</button>`, detto = (testo) => `<span class="tenue">${testo}</span>`;
+  const traccia = (c) => {
     const t = STUDIO.tracce.get(c.id), suona = !!(t?.el && !t.el.paused);
-    const extra = c.tipo === 'file'
-      ? `<button type="button" class="mix-mute" data-traccia-suona="${esc(c.id)}" aria-pressed="${suona}" aria-label="${esc((suona ? L('Ferma: ', 'Stop: ', 'Parar: ') : L('Suona: ', 'Play: ', 'Reproducir: ')) + c.nome)}">${_bIco(suona ? ICO.pausa : ICO.play)}</button>
-        <button type="button" class="mix-chip${c.giro ? ' attivo' : ''}" data-traccia-giro="${esc(c.id)}" aria-pressed="${c.giro}" title="${esc(L('Ricomincia da capo quando finisce', 'Starts over when it ends', 'Vuelve a empezar cuando termina'))}">${L('In giro', 'Loop', 'En bucle')}</button>`
-      : `<span class="tenue">${esc((STUDIO.dev.mics || []).find((m) => m.deviceId === c.dispositivo)?.label || L('ingresso audio', 'audio input', 'entrada de audio'))}</span>`;
-    const togli = `<button type="button" class="sf-btn" data-traccia-togli="${esc(c.id)}" aria-label="${esc(L('Togli la traccia ', 'Remove the track ', 'Quitar la pista ') + c.nome)}" title="${esc(L('Togli la traccia', 'Remove the track', 'Quitar la pista'))}">${_bIco(ICO.cestino)}</button>`;
-    return canale('aud:' + c.id, esc(c.nome || L('Traccia', 'Track', 'Pista')) + (t?.manca ? ` <span class="tenue">${L('(file non su questo dispositivo)', '(file not on this device)', '(archivio no en este dispositivo)')}</span>` : ''), true, studioMixDi('aud:' + c.id), extra + togli);
-  }).join('');
-  const pieno = studioAudioScelte().canali.length >= (STUDIO.M?.LIMITI.tracce || 8);
-  const mics = (STUDIO.dev.mics || []).filter((m) => m.deviceId && m.deviceId !== STUDIO.dev.micId);
-  const aggiungi = pieno ? '' : `<details class="studio-add-menu mix-aggiungi">
-      <summary class="btn secondario mini">${_bIco(ICO.piu)}${L('Aggiungi una traccia audio', 'Add an audio track', 'Añadir una pista de audio')}</summary>
-      <div class="studio-add">
-        <button type="button" class="btn secondario mini" data-traccia-nuova="file">${_bIco(ICO.musica)}${L('Un file audio (musica)', 'An audio file (music)', 'Un archivo de audio (música)')}</button>
-        ${mics.length ? `<label class="campo">${L('Un ingresso audio', 'An audio input', 'Una entrada de audio')}<select class="chip-utente" data-traccia-ingresso><option value="">${L('Scegli…', 'Choose…', 'Elige…')}</option>${mics.map((m, i) => `<option value="${esc(m.deviceId)}">${esc(m.label || L('Ingresso ', 'Input ', 'Entrada ') + (i + 1))}</option>`).join('')}</select></label>` : `<p class="suggerimento">${L('Un secondo microfono, una scheda audio o un cavo virtuale (per la musica di un\'app) compaiono qui quando li colleghi.', 'A second microphone, an audio interface or a virtual cable (for music from an app) show up here when you connect them.', 'Un segundo micrófono, una tarjeta de audio o un cable virtual (para la música de una app) aparecen aquí cuando los conectas.')}</p>`}
-      </div>
-    </details>`;
-  const nota = `<p class="suggerimento mix-nota-vod">${vodOk ? L('«Solo live»: si sente in diretta ma non resta nel VOD di Twitch, come la traccia VOD di OBS. Le altre piattaforme ricevono il live.', '«Live only»: heard live but kept out of the Twitch VOD, like the OBS VOD track. Other platforms receive the live mix.', '«Solo directo»: se oye en directo pero no queda en el VOD de Twitch, como la pista VOD de OBS. Las demás plataformas reciben el directo.') : L('«Solo live» ha bisogno di un aggiornamento del server: per ora il VOD ha lo stesso audio della diretta.', '«Live only» needs a server update: for now the VOD has the same audio as the stream.', '«Solo directo» necesita una actualización del servidor: por ahora el VOD tiene el mismo audio que el directo.')}${STUDIO.live && !vodLive && STUDIO.M?.vodServe(STUDIO.doc?.scelte) ? ' ' + L('Questa diretta è partita senza la traccia del VOD: vale dalla prossima.', 'This stream started without the VOD track: it applies from the next one.', 'Este directo empezó sin la pista del VOD: vale desde el próximo.') : ''}</p>`;
-  el.innerHTML =
-    canale('master', L('Master (uscita)', 'Master (output)', 'Master (salida)'), true, m.master, '', true)
-    + canale('mic', L('Microfono', 'Microphone', 'Micrófono'), micOn, m.mic, micOn ? '' : `<button type="button" class="btn secondario mini" data-cap="mic">${L('Attiva', 'Enable', 'Activar')}</button>`)
-    + canale('desk', L('Audio dello schermo', 'Screen audio', 'Audio de la pantalla'), deskOn, m.desk, deskOn ? '' : `<span class="tenue">${L('condividi lo schermo con audio', 'share the screen with audio', 'comparte la pantalla con audio')}</span>`)
-    + canale('media', L('Audio dei video', 'Video audio', 'Audio de los vídeos'), mediaOn, m.media, mediaOn ? '' : `<span class="tenue">${L('aggiungi un video con audio', 'add a video with sound', 'añade un vídeo con audio')}</span>`)
-    + canale('sfx', L('Effetti e alert', 'Effects and alerts', 'Efectos y alertas'), true, m.sfx, '')
-    + [...(STUDIO.rem.regia?.remoti.values() || [])].filter((v) => v.collegato).map((v) => canale('rem:' + v.id, v.nome || L('Dispositivo', 'Device', 'Dispositivo'), !!v.stream?.getAudioTracks().length, studioMixRemoto(v.id), `<span class="tenue">${esc(studioRemotoAudioNota(v.id))}</span>`)).join('')
-    + tracce + aggiungi + nota;
+    if (c.tipo === 'file') return canale('aud:' + c.id, true, t?.manca ? '' : `<button type="button" class="mix-mute" data-traccia-suona="${esc(c.id)}" aria-pressed="${suona}" aria-label="${suona ? L('Ferma', 'Stop', 'Parar') : L('Suona', 'Play', 'Reproducir')}: ${esc(c.nome)}">${_bIco(suona ? ICO.pausa : ICO.play)}</button>`, t?.manca ? guaio(L('Il file non è su questo dispositivo.', 'The file is not on this device.', 'El archivo no está en este dispositivo.'), tasto(`data-traccia-ritrova="${esc(c.id)}"`, L('Ritrova il file…', 'Find the file…', 'Encontrar el archivo…'))) : '');
+    const manca = c.tipo === 'app' ? !t?.stream : t?.perche === 'staccato', perche = t?.perche || (c.tipo === 'app' && !studioSaAudio(c) ? 'mano' : '');
+    return canale('aud:' + c.id, !manca, '', manca && perche ? guaio(studioAppPerche(c, { perche }), perche === 'permesso' && APP_PC?.permessi ? tasto('data-audio-permessi', L('Apri i permessi', 'Open permissions', 'Abrir los permisos')) : ['mano', 'muta', 'permesso'].includes(perche) ? tasto(`data-app-ricollega="${esc(c.id)}"`, L('Ricollega', 'Reconnect', 'Reconectar')) : '') : '');
+  };
+  const canali = studioAudioScelte().canali, micOn = !!C.micStream, deskOn = !!C.scrStream?.getAudioTracks().length || osify('desk'), mediaOn = Object.values(STUDIO.media || {}).some((x) => x?.tipo === 'video') || osify('media');
+  const doppio = studioDoppio(), chi = doppio && studioCanaleNome(doppio.k), solo = STUDIO.doc && ['mic', 'desk', 'media', 'sfx', ...canali.map((c) => 'aud:' + c.id)].some((k) => studioVaIn('live', k) && !studioVaIn('vod', k));
+  const note = [
+    doppio && guaio(doppio.spia ? L(`${doppio.app.nome} finisce nel VOD lo stesso: si sente anche dentro «${chi}».`, `${doppio.app.nome} still ends up in the VOD: it is also inside “${chi}”.`, `${doppio.app.nome} acaba igual en el VOD: también se oye dentro de «${chi}».`) : L(`${doppio.app.nome} si sente due volte: dalla sua traccia e dentro «${chi}».`, `${doppio.app.nome} is heard twice: from its own track and inside “${chi}”.`, `${doppio.app.nome} se oye dos veces: en su pista y dentro de «${chi}».`), tasto(`data-mute="${esc(doppio.k)}"`, L(`Metti muto «${esc(chi)}»`, `Mute “${esc(chi)}”`, `Silenciar «${esc(chi)}»`))),
+    !vodOk ? `<p class="suggerimento">${studioVodPerche()}</p>` : STUDIO.live && !vodLive && solo ? `<p class="suggerimento">${L('Questa diretta è partita senza la traccia del VOD: «Solo live» vale dalla prossima.', 'This stream started without the VOD track: “Live only” applies from the next one.', 'Este directo empezó sin la pista del VOD: «Solo directo» vale desde el próximo.')}</p>` : solo && `<p class="suggerimento">${L('«Solo live» vale per il VOD di Twitch. Le altre piattaforme tengono quello che va in diretta.', '“Live only” is about the Twitch VOD. Other platforms keep what goes live.', '«Solo directo» vale para el VOD de Twitch. Las demás plataformas guardan lo que sale en directo.')}</p>`,
+  ];
+  el.innerHTML = canale('master')
+    + canale('mic', micOn, micOn ? '' : tasto('data-cap="mic"', L('Attiva', 'Enable', 'Activar')), C.micPerso && !micOn ? guaio(studioAppPerche(null, { perche: 'staccato' })) : '')
+    + canale('desk', deskOn, deskOn ? '' : detto(L('condividi lo schermo con audio', 'share the screen with audio', 'comparte la pantalla con audio')))
+    + canale('media', mediaOn, mediaOn ? '' : detto(L('aggiungi un video con audio', 'add a video with sound', 'añade un vídeo con audio')))
+    + canale('sfx')
+    + [...(STUDIO.rem.regia?.remoti.values() || [])].filter((v) => v.collegato).map((v) => canale('rem:' + v.id, !!v.stream?.getAudioTracks().length, detto(esc(studioRemotoAudioNota(v.id))))).join('')
+    + canali.map(traccia).join('')
+    + `<button type="button" class="btn secondario mini mix-aggiungi" data-audio-aggiungi="">${_bIco(ICO.piu)}${L('Aggiungi audio', 'Add audio', 'Añadir audio')}</button>`
+    + note.filter(Boolean).join('')
+    + (STUDIO.mobile ? '' : canale('cuffia'));
+  if (tieni) el.querySelector(tieni)?.focus();
 }
 
 function renderStudioTransizioni() {
@@ -27113,7 +27561,7 @@ const TEL_TESTI_PRONTE = () => ({
 });
 
 function studioTelStato() {
-  if (!STUDIO.tel) STUDIO.tel = { aperta: false, foglio: '', blocco: false, conto: null, tieni: null, sblocca: null, avviso: '', avvisoT: 0, alertT: 0, batteria: null, spettatori: null, rete: 3, giroSpett: 0, tocchi: new Map(), pinza: null, tap: 0, storto: null, torcia: false, schermo: false, chiusa: false, voceInCoda: 0, mostraChat: true, titolo: null, categoria: '' };
+  if (!STUDIO.tel) STUDIO.tel = { aperta: false, foglio: '', blocco: false, conto: null, tieni: null, sblocca: null, avviso: '', avvisoT: 0, alertT: 0, batteria: null, spettatori: null, rete: 3, giroSpett: 0, tocchi: new Map(), pinza: null, tap: 0, storto: null, torcia: false, schermo: false, chiusa: false, voci: [], mostraChat: true, titolo: null, categoria: '' };
   return STUDIO.tel;
 }
 const studioTelScelte = () => STUDIO.doc?.scelte.telefono || { scenario: '', chat: 'm', voce: false, vibra: true, segui: true };
@@ -27510,20 +27958,20 @@ function studioTelRete(st) {
   T.rete = studioSaluteRete();
 }
 
-const SALUTE_SOGLIE = { saltati: [0.02, 0.1], fps: [0.85, 0.6], ritardoMs: [800, 1600], consegna: [0.75, 0.45], scorta: [0.5, 0.2] };
+const SALUTE_SOGLIE = { saltati: [0.02, 0.1], tardi: [0.08, 0.25], fps: [0.85, 0.6], ritardoMs: [800, 1600], consegna: [0.75, 0.45], scorta: [0.5, 0.2] };
 const SALUTE_CAUSE = { linea: () => L('la linea', 'the line', 'la línea'), server: () => L('il server', 'the server', 'el servidor'), dispositivo: () => L('il dispositivo', 'the device', 'el dispositivo') };
 
 function studioSaluteMisura(f, st) {
   const d = STUDIO.dirette[f]; if (!d) return;
   const c = d.cod?.stato?.() || {}, ora = performance.now(), q = STUDIO_QUAL[STUDIO.qual] || STUDIO_QUAL['720p30'];
   const p = d.misura, dt = p ? (ora - p.t) / 1000 : 0;
-  const dFot = p ? (c.fotogrammi || 0) - p.fot : 0, dSal = p ? (c.saltati || 0) - p.sal : 0;
-  d.misura = { t: ora, fot: c.fotogrammi || 0, sal: c.saltati || 0 };
-  const nominale = Math.round(q.vbps / 1000), invio = Number(c.kbps) || nominale;
+  const dFot = p ? (c.fotogrammi || 0) - p.fot : 0, dSal = p ? (c.saltati || 0) - p.sal : 0, dTar = p ? (c.tardi || 0) - p.tar : 0;
+  d.misura = { t: ora, fot: c.fotogrammi || 0, sal: c.saltati || 0, tar: c.tardi || 0 };
+  const nominale = studioKbps(), invio = Number(c.kbps) || nominale;
   d.salute = {
     f, dest: st.destinazioni || [], kbps: Number(st.kbpsVeri) || 0,
     fps: dt >= 1 && !c.soloAudio ? dFot / dt : null, fpsMeta: q.fps,
-    saltati: dFot + dSal > 0 ? dSal / (dFot + dSal) : 0,
+    saltati: dFot + dSal > 0 ? dSal / (dFot + dSal) : 0, tardi: dFot + dSal > 0 ? dTar / (dFot + dSal) : 0,
     ritardoMs: Number(c.ritardoMs) || 0,
     consegna: Math.min(invio ? (Number(st.kbpsVeri) || 0) / invio : 1, nominale ? invio / nominale : 1),
     riserva: !!(st.inRiserva?.video || st.inRiserva?.audio),
@@ -27538,6 +27986,7 @@ function studioSaluteVoci(m) {
   voci.push({ k: 'kbps', liv: liv(m.consegna, S.consegna, true), testo: `${(m.kbps / 1000).toLocaleString(LINGUA, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Mbps` });
   if (m.fps != null) voci.push({ k: 'fps', liv: liv(m.fps / m.fpsMeta, S.fps, true), testo: `${Math.round(m.fps)} fps` });
   voci.push({ k: 'saltati', liv: liv(m.saltati, S.saltati), testo: L('scarti ', 'dropped ', 'descartes ') + (m.saltati * 100).toLocaleString(LINGUA, { maximumFractionDigits: 1 }) + '%' });
+  if (m.tardi > S.tardi[0]) voci.push({ k: 'tardi', liv: liv(m.tardi, S.tardi), testo: L('a scatti ', 'choppy ', 'a tirones ') + Math.round(m.tardi * 100) + '%' });
   voci.push({ k: 'ritardo', liv: liv(m.ritardoMs, S.ritardoMs), testo: L('invio ', 'send ', 'envío ') + Math.round(m.ritardoMs) + ' ms' });
   const sec = (ms) => (ms / 1000).toLocaleString(LINGUA, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' s';
   if (m.margine) voci.push({ k: 'margine', liv: liv(m.scorta / m.margine, S.scorta, true), testo: L('margine ', 'buffer ', 'margen ') + sec(Math.min(m.scorta, m.margine)) + ' / ' + sec(m.margine) });
@@ -27567,6 +28016,7 @@ function renderStudioSalute() {
   const el = document.getElementById('studio-salute'); if (!el) return;
   const live = !!STUDIO.live && Object.values(STUDIO.dirette).some((d) => d.salute);
   el.hidden = !live;
+  el.title = live ? Object.values(STUDIO.dirette).filter((d) => d.salute).map((d) => studioSaluteVoci(d.salute).map((v) => v.testo).join(' · ')).join('\n') : '';
   el.innerHTML = live ? `<span class="salute-onda">● LIVE <span data-timer>${esc(document.getElementById('studio-timer')?.textContent || '')}</span></span>${studioSaluteHtml(false)}` : '';
 }
 
@@ -27695,12 +28145,27 @@ function studioTelLeggiChat(d) {
   const T = studioTelStato(), sc = studioTelScelte();
   if (!T.aperta || !sc.voce || !window.speechSynthesis || !d?.testo) return;
   const testo = String(d.testo).replace(/https?:\/\/\S+/g, L('un link', 'a link', 'un enlace')).trim();
-  if (!testo || testo.startsWith('!') || T.voceInCoda >= 3) return;
-  const u = new SpeechSynthesisUtterance(`${d.user || ''}: ${testo}`.slice(0, 220));
+  if (!testo || testo.startsWith('!') || T.voci.length >= 4) return;
+  T.voci.push({ da: d.piattaforma || 'twitch', mid: d.mid || '', chi: d.chi || '', uid: d.uid || '', testo: `${d.user || ''}: ${testo}`.slice(0, 220) });
+  if (T.voci.length === 1) studioTelVoce();
+}
+
+function studioTelVoce() {
+  const T = studioTelStato(), v = T.voci[0]; if (!v) return;
+  const dopo = () => { if (T.voci[0] === v) { T.voci.shift(); studioTelVoce(); } };
+  const u = new SpeechSynthesisUtterance(v.testo);
   u.lang = L('it-IT', 'en-US', 'es-ES'); u.rate = 1.1;
-  T.voceInCoda++;
-  u.onend = u.onerror = () => { T.voceInCoda = Math.max(0, T.voceInCoda - 1); };
-  try { speechSynthesis.speak(u); } catch (e) { T.voceInCoda = Math.max(0, T.voceInCoda - 1); }
+  u.onend = u.onerror = dopo;
+  try { speechSynthesis.speak(u); } catch (e) { dopo(); }
+}
+
+function studioTelVoceTolta(tocca) {
+  const T = STUDIO.tel; if (!T?.voci.length) return;
+  const inBocca = T.voci[0];
+  T.voci = T.voci.filter((v) => !tocca(v));
+  if (T.voci[0] === inBocca) return;
+  try { speechSynthesis.cancel(); } catch (e) {  }
+  setTimeout(studioTelVoce, 60);
 }
 
 function studioTelChatRiga(riga) {
@@ -27739,7 +28204,7 @@ function studioTelAzione(azione, el) {
   if (azione === 'conto') return studioTelAnnullaConto();
   if (azione === 'mic') {
     if (!STUDIO.cap.micStream) return conErrore(async () => { await studioCapMic(); studioTelSeguiTracce(); renderStudioTel(); });
-    STUDIO.mix.mic.mute = !STUDIO.mix.mic.mute; applicaMix(); renderStudioMixer(); renderStudioTel();
+    STUDIO.mix.mic.mute = !STUDIO.mix.mic.mute; studioMixRicorda(); applicaMix(); renderStudioMixer(); renderStudioTel();
     try { navigator.vibrate?.(20); } catch (e) {  }
     return;
   }
@@ -27754,7 +28219,7 @@ function studioTelAzione(azione, el) {
   if (azione === 'blocco-tocco') { studioTelAvviso(L('Schermo bloccato: tieni premuto il lucchetto.', 'Screen locked: hold the padlock.', 'Pantalla bloqueada: mantén pulsado el candado.'), 2000); return; }
   if (azione === 'torcia') return conErrore(() => studioTelTorcia());
   if (azione === 'clip') return conErrore(async () => { const r = await api('/api/streamer/regia/clip', { method: 'POST' }); toast(L('Clip fatta', 'Clip made', 'Clip hecho') + (r?.url ? ': ' + r.url : '')); });
-  if (azione === 'voce') { d.scelte.telefono.voce = !d.scelte.telefono.voce; if (!d.scelte.telefono.voce) try { speechSynthesis.cancel(); } catch (e) {  } studioSporco(); renderStudioTelFoglio(); return; }
+  if (azione === 'voce') { d.scelte.telefono.voce = !d.scelte.telefono.voce; if (!d.scelte.telefono.voce) { T.voci = []; try { speechSynthesis.cancel(); } catch (e) {  } } studioSporco(); renderStudioTelFoglio(); return; }
   if (azione === 'vibra') { d.scelte.telefono.vibra = !d.scelte.telefono.vibra; studioSporco(); renderStudioTelFoglio(); return; }
   if (azione === 'mostra-chat') { T.mostraChat = !T.mostraChat; renderStudioTel(); return; }
   if (azione === 'guarda') { studioCambiaLavoro(STUDIO.lavoro === 'v' ? 'o' : 'v'); renderStudioTel(); return; }
@@ -27805,14 +28270,14 @@ function posizionaBoxStudio(f) {
 async function onStudioClick(ev) {
   const t = ev.target;
   const vodK = t.closest('[data-vod]'); if (vodK) return studioVodCommuta(vodK.dataset.vod);
-  const tr = t.closest('[data-traccia-suona], [data-traccia-giro], [data-traccia-togli], [data-traccia-nuova]');
-  if (tr) {
-    if (tr.dataset.tracciaSuona) return conErrore(() => studioTracciaSuona(tr.dataset.tracciaSuona));
-    if (tr.dataset.tracciaGiro) return studioTracciaGiro(tr.dataset.tracciaGiro);
-    if (tr.dataset.tracciaTogli) return studioTracciaTogli(tr.dataset.tracciaTogli);
-    tr.closest('details')?.removeAttribute('open');
-    document.getElementById('studio-file-audio')?.click();
-    return;
+  const au = t.closest('[data-canale-menu], [data-traccia-suona], [data-traccia-ritrova], [data-app-ricollega], [data-audio-aggiungi], [data-audio-permessi]');
+  if (au) {
+    const d = au.dataset;
+    if (d.canaleMenu) return conErrore(() => studioMenuCanale(d.canaleMenu, au));
+    if (d.tracciaSuona) return conErrore(() => studioTracciaSuona(d.tracciaSuona));
+    if (d.tracciaRitrova) return studioTracciaRitrova(d.tracciaRitrova);
+    if (d.appRicollega) return conErrore(() => studioAppRicollega(d.appRicollega));
+    return conErrore(() => ('audioPermessi' in d ? APP_PC.permessi('apri') : studioAggiungiAudio()));
   }
   const fin = t.closest('[data-fin]');
   if (fin) {
@@ -27895,14 +28360,14 @@ async function onStudioClick(ev) {
   const giu = t.closest('[data-giu]'); if (giu) return studioSpostaFonte(giu.dataset.giu, -1);
   const rim = t.closest('[data-rim]'); if (rim) return studioRimuoviFonte(rim.dataset.rim);
   const rc = t.closest('[data-ricollega]');
-  if (rc) { const f = studioTrovaFonte(rc.dataset.ricollega); if (f) studioScegliFile(f.tipo === 'video' ? 'video' : 'immagine', { impronta: f.media?.impronta || '', id: f.id }); return; }
+  if (rc) { const f = studioTrovaFonte(rc.dataset.ricollega); if (f) studioRicollega(f); return; }
   if (t.closest('[data-cap-webcam]')) return conErrore(async () => { if (await studioCapWebcam()) renderStudioTutto(); });
   if (t.closest('[data-cap-schermo]')) return conErrore(async () => { if (await studioCapSchermo()) renderStudioTutto(); });
   const scegli = t.closest('[data-scegli]'); if (scegli) { STUDIO.sel = scegli.dataset.scegli; renderStudioTutto(); return; }
   const layout = t.closest('[data-layout]'); if (layout) return studioLayout(layout.dataset.layout);
   const fit = t.closest('[data-fit]'); if (fit) return studioFit(fit.dataset.fit);
   const cap = t.closest('[data-cap]'); if (cap && cap.dataset.cap === 'mic') return conErrore(async () => { await studioCapMic(); renderStudioMobile(); });
-  const mute = t.closest('[data-mute]'); if (mute) { const k = mute.dataset.mute; if (STUDIO.mix[k]) { STUDIO.mix[k].mute = !STUDIO.mix[k].mute; applicaMix(); renderStudioMixer(); } return; }
+  const mute = t.closest('[data-mute]'); if (mute) { const k = mute.dataset.mute; if (STUDIO.mix[k]) { STUDIO.mix[k].mute = !STUDIO.mix[k].mute; studioMixRicorda(); applicaMix(); renderStudioMixer(); } return; }
   const io = t.closest('[data-io]'); if (io) { if (io.dataset.io === 'aggiorna') return conErrore(() => studioPopolaDispositivi()); return; }
   if (t.closest('#studio-live')) return conErrore(() => avviaLive());
   if (t.closest('#studio-ferma')) return conErrore(() => fermaLive());
@@ -27927,21 +28392,171 @@ async function onStudioClick(ev) {
   }
 }
 
+function studioMostraProp() {
+  if (STUDIO.regia) STUDIO.regia.mostra('prop');
+  const box = document.getElementById('studio-prop-box');
+  box?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  const campo = box?.querySelector('#sp-testo, #sp-nome, input, select, button');
+  campo?.focus({ preventScroll: true });
+  if (campo?.id === 'sp-testo') campo.select();
+}
+function studioApriFonte(f) {
+  STUDIO.sel = f.id; renderStudioTutto();
+  if (studioManca(f)) {
+    if (f.tipo === 'webcam') return conErrore(async () => { if (await studioCapWebcam()) renderStudioTutto(); });
+    if (f.tipo === 'schermo') return conErrore(async () => { if (await studioCapSchermo()) renderStudioTutto(); });
+    if (f.tipo === 'remota') return conErrore(() => studioRemotiInvita());
+    return studioRicollega(f);
+  }
+  studioMostraProp();
+}
+const studioFonteDa = (t) => studioTrovaFonte(t.closest?.('[data-box]')?.dataset.box || t.closest?.('[data-fonte]')?.dataset.fonte || '');
+
 function onStudioDoppio(ev) {
-  const scena = ev.target.closest('#studio-scene [data-scena]');
-  if (scena && studioModalita()) { studioVaiInOnda(scena.dataset.scena); return; }
-  const box = ev.target.closest('.studio-fonte-box');
-  if (box) { STUDIO.sel = box.dataset.box; renderStudioTutto(); document.getElementById('studio-prop-box')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  const t = ev.target.ownerDocument.elementFromPoint(ev.clientX, ev.clientY) || ev.target;
+  if (t.closest('.sf-azioni, #studio-tel')) return;
+  const scena = t.closest('#studio-scene [data-scena]');
+  if (scena) { if (studioModalita()) studioVaiInOnda(scena.dataset.scena); else conErrore(() => studioAzioneScena('rinomina')); return; }
+  const f = studioFonteDa(t); if (f) studioApriFonte(f);
+}
+
+function studioOrdina(f, dove) {
+  const s = studioSceneAttiva(), i = s?.fonti.indexOf(f) ?? -1; if (i < 0) return;
+  s.fonti.splice(i, 1); s.fonti.splice(dove === 'cima' ? s.fonti.length : 0, 0, f);
+  renderStudioTutto(); studioSporco();
+}
+function studioCopiaFonte(f, scena) {
+  if (scena.fonti.length >= STUDIO.M.LIMITI.fonti) { toast(L('Quella scena ha già tutte le fonti che può avere.', 'That scene already has as many sources as allowed.', 'Esa escena ya tiene todas las fuentes posibles.'), 'errore'); return; }
+  const c = { ...structuredClone(f), id: STUDIO.M.nuovoId('f') }, qui = scena === studioSceneAttiva();
+  if (qui) { for (const p of Object.values(c.pos)) { p.x += 40; p.y += 40; } STUDIO.sel = c.id; }
+  scena.fonti.push(c);
+  renderStudioTutto(); studioSporco();
+  if (!qui) toast(L(`Copiata in «${scena.nome}» ✓`, `Copied to “${scena.nome}” ✓`, `Copiada en «${scena.nome}» ✓`));
+}
+async function studioRinominaFonte(f) {
+  const n = await chiediTesto({ titolo: L('Come chiamo questa fonte?', 'What should this source be called?', '¿Cómo llamo a esta fuente?'), valore: f.nome, ok: L('Rinomina', 'Rename', 'Renombrar'), max: STUDIO.M.LIMITI.nome });
+  if (!n) return;
+  f.nome = n.slice(0, STUDIO.M.LIMITI.nome); renderStudioTutto(); studioSporco();
+}
+
+function studioVociFonte(f) {
+  const s = studioSceneAttiva(), i = s.fonti.indexOf(f), n = s.fonti.length, ov = f.tipo === 'overlay', manca = studioManca(f), media = f.tipo === 'immagine' || f.tipo === 'video';
+  const sua = manca || media || f.tipo === 'schermo' ? {
+    webcam: L('Accendi la webcam', 'Turn on the webcam', 'Enciende la webcam'), schermo: manca ? L('Condividi lo schermo…', 'Share the screen…', 'Compartir la pantalla…') : L('Cambia schermo o finestra…', 'Change screen or window…', 'Cambiar de pantalla o ventana…'),
+    remota: L('Collega un dispositivo…', 'Connect a device…', 'Conecta un dispositivo…'),
+  }[f.tipo] || (manca ? L('Scegli il file che manca…', 'Choose the missing file…', 'Elige el archivo que falta…') : L('Cambia il file…', 'Change the file…', 'Cambiar el archivo…')) : '';
+  const altre = STUDIO.doc.scene.filter((x) => x !== s && !(ov && x.fonti.some((y) => y.tipo === 'overlay'))).slice(0, 6);
+  return [
+    sua && { testo: sua, fai: () => (manca ? studioApriFonte(f) : media ? studioRicollega(f) : conErrore(async () => { if (await studioCapSchermo()) renderStudioTutto(); })) },
+    { testo: f.tipo === 'testo' ? L('Modifica il testo', 'Edit the text', 'Editar el texto') : L('Proprietà', 'Properties', 'Propiedades'), fai: () => { STUDIO.sel = f.id; renderStudioTutto(); studioMostraProp(); } },
+    { testo: L('Rinomina…', 'Rename…', 'Renombrar…'), fai: () => conErrore(() => studioRinominaFonte(f)) },
+    !ov && { testo: L('Duplica', 'Duplicate', 'Duplicar'), fai: () => studioCopiaFonte(f, s) },
+    '-',
+    !ov && { testo: L('Riempi la tela', 'Fill the canvas', 'Llenar el lienzo'), fai: () => studioFit('riempi') },
+    !ov && !manca && f.tipo !== 'testo' && { testo: L('Adatta alla tela', 'Fit to the canvas', 'Ajustar al lienzo'), fai: () => studioFit('adatta') },
+    !ov && { testo: L('Centra', 'Center', 'Centrar'), fai: () => studioFit('centra') },
+    '-',
+    { testo: L('Davanti a tutto', 'Bring to front', 'Al frente'), spenta: i === n - 1, fai: () => studioOrdina(f, 'cima') },
+    { testo: L('Dietro a tutto', 'Send to back', 'Al fondo'), spenta: i === 0, fai: () => studioOrdina(f, 'fondo') },
+    { testo: L('Visibile', 'Visible', 'Visible'), acceso: studioPos(f).vis, fai: () => { studioPos(f).vis = !studioPos(f).vis; renderStudioTutto(); studioSporco(); } },
+    '-',
+    ...altre.map((x) => ({ testo: L(`Copia in «${x.nome}»`, `Copy to “${x.nome}”`, `Copiar en «${x.nome}»`), fai: () => studioCopiaFonte(f, x) })),
+    '-',
+    { testo: L('Togli dalla scena', 'Remove from the scene', 'Quitar de la escena'), tasto: scorciatoia('canc'), fai: () => studioRimuoviFonte(f.id) },
+  ];
+}
+function studioVociScena(s) {
+  const d = STUDIO.doc, i = d.scene.indexOf(s), fai = (k) => () => conErrore(() => studioAzioneScena(k));
+  return [
+    s.id !== d.inOnda && { testo: L('Manda in onda', 'Put on air', 'Poner en el aire'), fai: () => { studioVaiInOnda(s.id); renderStudioTutto(); } },
+    { testo: L('Rinomina…', 'Rename…', 'Renombrar…'), fai: fai('rinomina') },
+    { testo: L('Duplica', 'Duplicate', 'Duplicar'), fai: () => studioDuplicaScena(s) },
+    '-', { testo: L('Sposta su', 'Move up', 'Subir'), spenta: !i, fai: fai('su') }, { testo: L('Sposta giù', 'Move down', 'Bajar'), spenta: i === d.scene.length - 1, fai: fai('giu') },
+    '-', { testo: L('Nuova scena', 'New scene', 'Nueva escena'), fai: fai('nuova') }, { testo: L('Elimina…', 'Delete…', 'Eliminar…'), spenta: d.scene.length < 2, fai: fai('elimina') },
+  ];
+}
+function studioDuplicaScena(s) {
+  const n = studioNuovaScena(s.nome.slice(0, STUDIO.M.LIMITI.nome - 2) + ' 2'); if (!n) return;
+  Object.assign(n, structuredClone(s), { id: n.id, nome: n.nome });
+  for (const f of n.fonti) f.id = STUDIO.M.nuovoId('f');
+  renderStudioTutto(); studioSporco();
+}
+const studioVociAggiungi = () => [['webcam', 'Webcam'], ['schermo', L('Schermo o finestra…', 'Screen or window…', 'Pantalla o ventana…')], ['immagine', L('Immagine o GIF…', 'Image or GIF…', 'Imagen o GIF…')], ['video', 'Video…'], ['testo', L('Testo', 'Text', 'Texto')], ['overlay', 'Overlay'], ['remota', L('Telefono o altro dispositivo…', 'Phone or other device…', 'Teléfono u otro dispositivo…')]]
+  .map(([k, t]) => ({ testo: L('Aggiungi: ', 'Add: ', 'Añadir: ') + t, spenta: k === 'overlay' && !!studioSceneAttiva()?.fonti.some((f) => f.tipo === 'overlay'), fai: () => conErrore(() => studioAggiungi(k)) }));
+
+async function onStudioDestro(ev) {
+  const t = ev.target;
+  const riga = !STUDIO.mobile && STUDIO.doc && t.closest('[data-canale]');
+  if (riga && riga.dataset.canale !== 'master') { ev.preventDefault(); return studioMenuCanale(riga.dataset.canale, riga, ev.clientX, ev.clientY); }
+  if (STUDIO.mobile || !STUDIO.doc || t.closest('input, textarea, select, a[href], .obs-menu, dialog, #studio-tel') || !t.closest('.studio-palco, #studio-t-fonti, .studio-dock-fonti, #studio-scene, [data-dock="scene"]')) return;
+  ev.preventDefault();
+  const x = ev.clientX, y = ev.clientY, casa = t.closest('.obs-fuori') || document.getElementById('studio-carta'), ov = t.closest('.studio-palco') && studioSceneAttiva()?.fonti.find((f) => f.tipo === 'overlay');
+  const sc = studioScena(t.closest('[data-scena]')?.dataset.scena || ''), f = sc ? null : studioFonteDa(t);
+  if (!STUDIO.menu) STUDIO.menu = (await import('/js/studio-menu.js')).creaMenu({ esc });
+  if (sc && sc !== studioSceneAttiva()) { if (studioModalita()) { STUDIO.doc.anteprima = sc.id; renderStudioTutto(); } else if (!STUDIO.live) studioScegliScena(sc.id); }
+  if (f && STUDIO.sel !== f.id) { STUDIO.sel = f.id; renderStudioTutto(); }
+  const mancano = studioFontiSenzaFile().length > 0;
+  const voci = sc ? studioVociScena(sc) : f ? studioVociFonte(f) : t.closest('#studio-scene, [data-dock="scene"]') ? [{ testo: L('Nuova scena', 'New scene', 'Nueva escena'), fai: () => conErrore(() => studioAzioneScena('nuova')) }]
+    : [mancano && { testo: L('Ritrova i file che mancano…', 'Find the missing files…', 'Encuentra los archivos que faltan…'), fai: () => studioScegliFile('', { impronta: '-', id: '-' }) }, '-', ...studioVociAggiungi(), '-', ov && { testo: L('Proprietà dell’overlay', 'Overlay properties', 'Propiedades del overlay'), fai: () => { STUDIO.sel = ov.id; renderStudioTutto(); studioMostraProp(); } }];
+  STUDIO.menu.apri({ x, y, voci, casa });
+}
+
+const studioPortaFile = (ev) => [...(ev.dataTransfer?.types || [])].includes('Files') && !STUDIO.tel?.aperta;
+function onStudioSopra(ev) {
+  if (!studioPortaFile(ev)) return;
+  ev.preventDefault(); ev.dataTransfer.dropEffect = STUDIO.doc ? 'copy' : 'none';
+  STUDIO.ui?.parentElement?.classList.add('studio-lascia');
+  clearTimeout(STUDIO.lasciaT); STUDIO.lasciaT = setTimeout(() => STUDIO.ui?.parentElement?.classList.remove('studio-lascia'), 200);
+}
+function onStudioLascia(ev) {
+  if (!studioPortaFile(ev)) return;
+  ev.preventDefault();
+  const files = [...ev.dataTransfer.files], f = studioFonteDa(ev.target), suo = f && files.length === 1 && studioManca(f) && f.media;
+  conErrore(() => studioFileArrivati(files, suo ? { impronta: f.media.impronta || '', id: f.id } : null));
+}
+function onStudioIncolla(ev) {
+  if (ev.target.closest?.('input, textarea, [contenteditable]') || !studioSonoRegia() || STUDIO.tel?.aperta || (schedaAttiva !== 'studio' && !STUDIO_FINESTRA)) return;
+  const files = [...(ev.clipboardData?.files || [])]; if (!files.length) return;
+  ev.preventDefault(); conErrore(() => studioFileArrivati(files));
+}
+
+const STORIA = { ora: '', cose: '', ritocco: false, prima: [], dopo: [], quando: 0 };
+const studioFoto = () => JSON.stringify(STUDIO.doc.scene);
+const studioCose = () => STUDIO.doc.scene.map((x) => [x.id, ...x.fonti.map((y) => y.id)].join()).join('|');
+function studioRicordaPasso() {
+  const f = studioFoto(); if (f === STORIA.ora) return;
+  const cose = studioCose(), ritocco = cose === STORIA.cose;
+  if (STORIA.ora && !(ritocco && STORIA.ritocco && performance.now() - STORIA.quando < 700)) { STORIA.prima.push(STORIA.ora); if (STORIA.prima.length > 40) STORIA.prima.shift(); }
+  Object.assign(STORIA, { ora: f, cose, ritocco, dopo: [], quando: performance.now() });
+}
+function studioAnnulla(avanti) {
+  const da = avanti ? STORIA.dopo : STORIA.prima, a = avanti ? STORIA.prima : STORIA.dopo, d = STUDIO.doc;
+  if (!d || !da.length) return;
+  const scene = JSON.parse(da.at(-1));
+  if (STUDIO.live && !scene.some((s) => s.id === d.inOnda)) { toast(L('Quel passo toglierebbe la scena in onda.', 'That step would remove the scene on air.', 'Ese paso quitaría la escena que está en el aire.'), 'errore'); return; }
+  a.push(STORIA.ora); STORIA.ora = da.pop();
+  d.scene = scene; STORIA.cose = studioCose(); STORIA.ritocco = false;
+  for (const k of ['inOnda', 'anteprima']) if (!scene.some((s) => s.id === d[k])) d[k] = scene[0].id;
+  if (!studioTrovaFonte(STUDIO.sel)) STUDIO.sel = null;
+  STUDIO.trans = null;
+  studioSpegniInutili(); studioRiprendiTolte();
+  renderStudioTutto(); studioSporco(); studioRiportaMedia();
 }
 
 function onStudioInput(ev) {
   const t = ev.target;
-  const vol = t.closest('[data-vol]'); if (vol) { const k = vol.dataset.vol; if (STUDIO.mix[k]) { STUDIO.mix[k].vol = Number(vol.value); applicaMix(); const v = vol.parentElement.querySelector('.mix-val'); if (v) v.textContent = vol.value; } return; }
+  const vol = t.closest('[data-vol]'); if (vol) { const k = vol.dataset.vol; if (STUDIO.mix[k]) { STUDIO.mix[k].vol = Number(vol.value); studioMixRicorda(); applicaMix(); const v = vol.parentElement.querySelector('.mix-val'); if (v) v.textContent = vol.value; } return; }
   if (t.id === 'studio-cam-sel') return conErrore(() => studioCambiaCamera(t.value));
   if (t.id === 'studio-mic-sel') return conErrore(() => studioCambiaMic(t.value));
   if (t.id === 'studio-ov-sel') { studioScegliOverlay(t.value); return; }
   if (t.id === 'sp-overlay') { studioScegliOverlay(t.value, studioTrovaFonte(STUDIO.sel)); return; }
   if (t.dataset.telOverlay !== undefined) { studioScegliOverlay(t.value); renderStudioTelFoglio(); return; }
+  if (['studio-cod-chi', 'studio-cod-modo', 'studio-cod-kbps', 'studio-cod-overlay'].includes(t.id)) {
+    const c = { ...studioCod(), [t.id.slice(11)]: t.value };
+    try { localStorage.setItem('andrybot-studio-codifica:' + studioChi(), JSON.stringify(c)); } catch (e) {  }
+    if (t.id === 'studio-cod-overlay') studioOverlayRifai(); else studioControllaSupporto();
+    return;
+  }
   if (t.id === 'studio-qual-sel') { studioApplicaQualita(t.value); studioControllaSupporto(); return; }
   if (t.dataset.camZoom !== undefined) { studioCamZoom(Number(t.value), false); return; }
   if (t.id === 'studio-scena-audio') { const sc = studioSceneAttiva(); if (sc) { if (t.value === 'muta') sc.muta = true; else { sc.muta = false; sc.audio = STUDIO.M.AUDIO_SCENA.includes(t.value) ? t.value : 'computer'; } applicaMix(); studioSporco(); renderStudioMixer(); if (STUDIO.tel?.aperta) renderStudioTel(); } return; }
@@ -27979,9 +28594,8 @@ function onStudioChange(ev) {
   if (t.id === 'studio-riserva-testo' || t.id === 'studio-assenza' || t.id === 'studio-margine') { studioRicordaOpzioni(); return; }
   if (t.dataset.regOpz) { studioRegCambia({ [t.dataset.regOpz]: t.type === 'checkbox' ? t.checked : t.value }); return; }
   if (t.id === 'sp-grass') { const f = studioTrovaFonte(STUDIO.sel); if (f) { f.grassetto = t.checked; studioSporco(); } return; }
-  if (t.id === 'studio-file') { const file = t.files && t.files[0]; if (file) conErrore(() => studioFileScelto(file)); return; }
-  if (t.id === 'studio-file-audio') { const file = t.files && t.files[0]; t.value = ''; if (file) conErrore(() => studioTracciaFile(file)); return; }
-  if (t.matches?.('[data-traccia-ingresso]')) { const id = t.value; t.value = ''; if (id) conErrore(() => studioTracciaIngresso(id)); return; }
+  if (t.id === 'studio-file') { const files = [...(t.files || [])], rif = STUDIO.ricollega; STUDIO.ricollega = null; if (files.length) conErrore(() => studioFileArrivati(files, rif)); return; }
+  if (t.id === 'studio-file-audio') { const file = t.files?.[0], x = STUDIO.fileAudio || {}; STUDIO.fileAudio = null; if (file) conErrore(() => studioTracciaFile(file, x.vie, x.al)); return; }
   if (t.id === 'studio-trans-tipo') { if (STUDIO.doc) { STUDIO.doc.scelte.transizione.tipo = t.value === 'taglio' ? 'taglio' : 'dissolvenza'; renderStudioTransizioni(); studioSporco(); } return; }
   if (t.id === 'studio-dest-tipo') { const a = document.getElementById('studio-dest-aiuto'); if (a) a.textContent = DEST_AIUTO[t.value](); const sv = document.getElementById('studio-dest-server'); if (sv && !sv.value) sv.placeholder = DEST_SERVER[t.value] || sv.dataset.base; return; }
   if (t.dataset.formato) { studioImpostaFormato(t.dataset.formato, t.checked); return; }
@@ -27994,7 +28608,7 @@ function onStudioPointerDown(ev) {
   if (ev.target.closest('#tel-vai')) { studioTelStato().ignoraClic = 0; if (studioTelTieniInizio(ev)) return; }
   if (ev.target.closest('.tel-sblocca')) { studioTelSbloccaInizio(ev); return; }
   if (ev.target.closest('#tel-palco, #tel-vuoto')) { studioTelPalcoGiu(ev, !ev.target.closest('button')); return; }
-  const box = ev.target.closest('.studio-fonte-box'); if (!box || ev.target.closest('button')) return;
+  const box = ev.target.closest('.studio-fonte-box'); if (!box || ev.button || ev.target.closest('button')) return;
   const id = box.dataset.box, f = studioTrovaFonte(id); if (!f) return;
   if (STUDIO.sel !== id) { STUDIO.sel = id; renderStudioFonti(); renderStudioUI(); renderStudioProp(); }
   if (f.tipo === 'overlay') return;
@@ -28004,16 +28618,20 @@ function onStudioPointerDown(ev) {
   STUDIO.drag = { id, mode: handle ? 'resize' : 'move', h: handle ? handle.dataset.h : null,
     sx: ev.clientX, sy: ev.clientY, ox: p.x, oy: p.y, ow: p.w, oh: p.h, rw: r.width, rh: r.height, mosso: false };
   ev.preventDefault();
-  try { palco.setPointerCapture(ev.pointerId); } catch (e) {  }
+  palco.focus({ preventScroll: true });
 }
 
 function onStudioPointerMove(ev) {
   if (STUDIO.tel?.tocchi.size) studioTelPalcoMuovi(ev);
   const d = STUDIO.drag; if (!d) return;
   const f = studioTrovaFonte(d.id); if (!f) return;
+  if (!d.mosso) {
+    if (Math.hypot(ev.clientX - d.sx, ev.clientY - d.sy) < 3) return;
+    d.mosso = true;
+    try { studioPalcoModifica()?.setPointerCapture(ev.pointerId); } catch (e) {  }
+  }
   const { W, H } = studioMisura(), p = studioPos(f);
   const dx = (ev.clientX - d.sx) / d.rw * W, dy = (ev.clientY - d.sy) / d.rh * H;
-  d.mosso = true;
   if (d.mode === 'move') {
     p.x = Math.round(studioClamp(d.ox + dx, -p.w + 20, W - 20));
     p.y = Math.round(studioClamp(d.oy + dy, -p.h + 20, H - 20));
@@ -28104,7 +28722,7 @@ function studioSpegniRegia() {
   for (const st of [C.camStream, C.micStream, C.scrStream]) { try { st?.getTracks().forEach((t) => t.stop()); } catch (e) {  } }
   for (const el of [C.camEl, C.scrEl]) { try { if (el) el.srcObject = null; } catch (e) {  } }
   C.camEl = C.camStream = C.micStream = C.scrEl = C.scrStream = null;
-  studioTracceChiudi(true);
+  studioAudioChiudi(true); studioTracceChiudi(true); clearTimeout(studioApp.giro);
   for (const e of STUDIO.ovMotori.values()) e.m.chiudi();
   STUDIO.ovMotori.clear();
   studioSpia();
@@ -28244,6 +28862,9 @@ function renderStudioPillola() {
 function onStudioScorciatoia(ev) {
   const mia = STUDIO.TA && !ev.repeat && !ev.defaultPrevented && !ev.target.dataset?.tasto && studioSonoRegia() && (schedaAttiva === 'studio' || STUDIO_FINESTRA) ? STUDIO.TA.trova(STUDIO.tasti, STUDIO.TA.daEvento(ev)) : '';
   if (mia) { ev.preventDefault(); studioAzione(mia); return; }
+  const libero = studioSonoRegia() && !STUDIO.tel?.aperta && (schedaAttiva === 'studio' || STUDIO_FINESTRA) && !ev.defaultPrevented && !ev.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog') && !document.querySelector('dialog[open]');
+  if (libero && (ev.ctrlKey || ev.metaKey) && !ev.altKey && /^[zy]$/i.test(ev.key)) { ev.preventDefault(); studioAnnulla(ev.shiftKey || /y/i.test(ev.key)); return; }
+  if (libero && !ev.repeat && (ev.key === 'Delete' || ev.key === 'Backspace') && ev.target.closest?.('.studio-palco, #studio-fonti') && studioTrovaFonte(STUDIO.sel)) { ev.preventDefault(); studioRimuoviFonte(STUDIO.sel); return; }
   if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.repeat || ev.defaultPrevented) return;
   if (!studioSonoRegia() || STUDIO.tel?.aperta || (schedaAttiva !== 'studio' && !STUDIO_FINESTRA)) return;
   if (ev.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), dialog') || document.querySelector('dialog[open]')) return;
@@ -28259,13 +28880,13 @@ function studioAzione(a) {
   if (a === 'registra') { conErrore(() => studioRegistra()); return; }
   if (a === 'trans') { if (studioModalita()) studioVaiInOnda(STUDIO.doc.anteprima); return; }
   if (a === 'desk') {
-    STUDIO.mix.desk.mute = !STUDIO.mix.desk.mute; applicaMix(); renderStudioMixer();
+    STUDIO.mix.desk.mute = !STUDIO.mix.desk.mute; studioMixRicorda(); applicaMix(); renderStudioMixer();
     toast(STUDIO.mix.desk.mute ? L('Audio del computer muto', 'Computer audio muted', 'Audio del ordenador silenciado') : L('Audio del computer attivo', 'Computer audio live', 'Audio del ordenador activo'));
     return;
   }
   if (a === 'mic') {
     if (!STUDIO.cap.micStream) { conErrore(async () => { await studioCapMic(); renderStudioTutto(); }); return; }
-    STUDIO.mix.mic.mute = !STUDIO.mix.mic.mute; applicaMix(); renderStudioMixer();
+    STUDIO.mix.mic.mute = !STUDIO.mix.mic.mute; studioMixRicorda(); applicaMix(); renderStudioMixer();
     toast(STUDIO.mix.mic.mute ? L('Microfono muto', 'Microphone muted', 'Micrófono silenciado') : L('Microfono attivo', 'Microphone live', 'Micrófono activo'));
     return;
   }
@@ -28306,7 +28927,8 @@ function renderStudioRegOpzioni() {
 }
 async function studioRegCartella(cosa) {
   const r = await APP_PC.registra(cosa), el = document.getElementById('reg-cartella');
-  if (el && r?.cartella) el.textContent = L('Cartella: ', 'Folder: ', 'Carpeta: ') + r.cartella;
+  if (!el || !r?.cartella) return;
+  el.textContent = L('Cartella: ', 'Folder: ', 'Carpeta: ') + r.cartella + (r.pronta === false ? '. ' + L('Non riesco ad aprirla: il disco è staccato o non ho il permesso. Scegline un’altra.', 'I cannot open it: the disk is unplugged or I have no permission. Pick another one.', 'No puedo abrirla: el disco está desconectado o no tengo permiso. Elige otra.') : '');
 }
 async function studioRegistra() {
   if (STUDIO.reg) { await STUDIO.reg.ferma(); return; }
@@ -28321,7 +28943,7 @@ async function studioRegistra() {
     studioMisureTele(); avviaLoopStudio();
     if (!STUDIO.audio) { await studioTracceApri(); studioAudioInit(); }
     const A = STUDIO.audio;
-    const r = await STUDIO.RE.registra({ canvas: studioTela(f), ac: A.ac, nodo: A.gMaster, flusso: A.dest.stream, fps: q.fps, kbps: Math.round(q.vbps / 1000 * STUDIO.RE.QUALITA[s.qualita]), tipo, file,
+    const r = await STUDIO.RE.registra({ canvas: studioTela(f), ac: A.ac, nodo: A.gRec, flusso: A.dest.stream, fps: q.fps, kbps: Math.round(q.vbps / 1000 * STUDIO.RE.QUALITA[s.qualita]), tipo, file,
       disegna: (ora) => { if (!STUDIO.dirette[f]?.cod && ora - (STUDIO.ultimoDisegno || 0) > 1500 / q.fps) studioDisegnaUnaVolta(f); },
       quandoFinisce: studioRegFinita });
     STUDIO.reg.ferma = r.ferma;
@@ -28341,7 +28963,7 @@ function studioRegFinita(r) {
   if (STUDIO.doc) { studioMisureTele(); studioRidisegna(); }
   renderStudioRegistra(); studioRenderIO(); renderStudioRegOpzioni(); STUDIO.regia?.dati();
   if (r.guasto) toast(L('La registrazione si è fermata: quello che c’era fin lì è salvato, se il disco ha spazio.', 'The recording stopped: what was there so far is saved, if the disk has room.', 'La grabación se ha detenido: lo grabado hasta ahí está guardado, si hay espacio en el disco.'), 'errore');
-  else toast(L('Registrazione salvata: ', 'Recording saved: ', 'Grabación guardada: ') + r.nome);
+  else toast(r.byte ? L('Registrazione salvata: ', 'Recording saved: ', 'Grabación guardada: ') + r.nome : L('Registrazione troppo corta: non c’è niente da salvare.', 'The recording was too short: there is nothing to save.', 'La grabación ha sido demasiado corta: no hay nada que guardar.'));
 }
 
 const studioTastiChiave = () => 'andrybot-studio-tasti:' + studioChi();
@@ -28382,13 +29004,15 @@ async function studioRegia() {
     if (!document.getElementById('studio-obs-css')) await new Promise((ok) => { const l = Object.assign(document.createElement('link'), { id: 'studio-obs-css', rel: 'stylesheet', href: '/studio-obs.css', onload: ok, onerror: ok }); document.head.append(l); });
     const { creaRegia } = await import('/js/studio-obs.js');
     STUDIO.regia = creaRegia({ L, esc, chi: studioChi, app: APP_PC, ico: (k) => _bIco(ICO[k === 'menu' ? 'altri' : k]), azioni: {
-      misura: studioMisuraTela, impostazioni: studioApriImpostazioni, sito: () => studioFinestraFuori('stato'),
+      vociDock: (d) => d === 'chat' ? [{ testo: L('Fai vedere i messaggi tolti', 'Show removed messages', 'Mostrar los mensajes quitados'), acceso: !studioToltiNascosti(), fai: () => studioToltiNascosti(!studioToltiNascosti()) }, '-'] : [],
+      misura: studioMisuraTela, impostazioni: studioApriImpostazioni, avvisa: (m) => toast(m, 'errore'), sito: () => studioFinestraFuori('stato'),
       tema: (v) => { TEMA = v; try { if (v === 'auto') localStorage.removeItem('tema'); else localStorage.setItem('tema', v); } catch (e) {  } applicaTema(); },
       dati: () => ({ registro: STUDIO.reg ? studioDurata(Date.now() - STUDIO.reg.da) : '', qualita: ({ '1440p30': '2K 30 fps', '1440p60': '2K 60 fps' })[STUDIO.qual] || STUDIO.qual.replace('p', 'p ') + ' fps' }),
     } });
-    APP_PC?.comando?.((c) => {
-      const [cosa, dato] = String(c).split(':');
+    APP_PC?.comando?.((c0) => {
+      const [cosa, dato] = String(c0).split(':');
       if (cosa === 'azione') studioAzione(dato);
+      if (cosa === 'audio-sparito') { const c = studioAudioScelte().canali.find((x) => x.dispositivo === String(c0).slice(14)); if (c) studioAppPersa(c.id); }
       if (cosa === 'dock') STUDIO.regia.commuta(dato);
       if (cosa === 'disposizione') STUDIO.regia.diSerie();
       if (cosa === 'impostazioni') { studioApriImpostazioni(true); if (dato) STUDIO.regia.foglio(dato); }
@@ -28410,8 +29034,12 @@ function studioFinestraAvvia() {
 
 function initStudio() {
   const panel = document.getElementById('scheda-studio'); if (!panel) return;
+  panel.addEventListener('pointerup', studioAudioSveglia);
   panel.addEventListener('click', onStudioClick);
   panel.addEventListener('dblclick', onStudioDoppio);
+  panel.addEventListener('contextmenu', (ev) => conErrore(() => onStudioDestro(ev)));
+  panel.addEventListener('dragover', onStudioSopra);
+  panel.addEventListener('drop', onStudioLascia);
   panel.addEventListener('input', onStudioInput);
   panel.addEventListener('change', onStudioChange);
   panel.addEventListener('keydown', onStudioTasto);
@@ -28430,6 +29058,7 @@ function initStudio() {
     window.matchMedia?.('(max-width: 760px)').addEventListener?.('change', () => { if (STUDIO.doc && studioAggiornaMobile()) renderStudioTutto(); });
     studioFinestraAvvia();
     document.addEventListener('keydown', onStudioScorciatoia);
+    document.addEventListener('paste', onStudioIncolla);
     STUDIO._wired = true;
   }
 }
@@ -37836,9 +38465,9 @@ function pannelloScudo() {
     </div>
 
     <div class="carta" id="scudo-vendita">
-      <h2>${_hIco(ICO.scudo)}${L('Chi vende viewer e follower', 'Viewer and follower sellers', 'Quien vende viewers y seguidores')}</h2>
-      <p>${L('I bot «dei consigli» che scrivono in chat per vendere viewer, follower e prime, col sito travestito («streamboo . com», «dot com») o il contatto su Discord. Lavora anche a scudo spento: basta che il bot possa moderare.', 'The «advice» bots that post in chat to sell viewers, followers and primes, with the site disguised («streamboo . com», «dot com») or a Discord contact. It works even with the shield off: the bot just needs to be able to moderate.', 'Los bots «de consejos» que escriben en el chat para vender viewers, seguidores y primes, con la web disfrazada («streamboo . com», «dot com») o el contacto en Discord. Funciona aunque el escudo esté apagado: basta con que el bot pueda moderar.')}</p>
-      ${modTesta('chk-ab-vendita', sel(ab.vendita, true), L('Ferma chi vende viewer e follower', 'Stop viewer and follower sellers', 'Para a quien vende viewers y seguidores'))}
+      <h2>${_hIco(ICO.scudo)}${L('Chi vende viewer e chi fa pubblicità', 'Viewer sellers and ad bots', 'Quien vende viewers y quien hace publicidad')}</h2>
+      <p>${L('I bot «dei consigli» che scrivono in chat per vendere viewer, follower e prime, col sito travestito («streamboo . com», «dot com») o il contatto su Discord. E quelli che propongono un altro servizio («il nostro bot tiene viva la tua chat», «per non ricevere più messaggi scrivi…»): di chi è appena arrivato si leggono tutte le righe insieme, chi è di casa può parlarne quanto vuole. Lavora anche a scudo spento: basta che il bot possa moderare.', 'The «advice» bots that post in chat to sell viewers, followers and primes, with the site disguised («streamboo . com», «dot com») or a Discord contact. And those pushing another service («our bot keeps your chat alive», «to stop receiving messages type…»): for someone who has just arrived all their lines are read together, while regulars can talk about it freely. It works even with the shield off: the bot just needs to be able to moderate.', 'Los bots «de consejos» que escriben en el chat para vender viewers, seguidores y primes, con la web disfrazada («streamboo . com», «dot com») o el contacto en Discord. Y los que proponen otro servicio («nuestro bot mantiene vivo tu chat», «para no recibir más mensajes escribe…»): de quien acaba de llegar se leen todas las líneas juntas, y quien es de la casa puede hablar de ello cuanto quiera. Funciona aunque el escudo esté apagado: basta con que el bot pueda moderar.')}</p>
+      ${modTesta('chk-ab-vendita', sel(ab.vendita, true), L('Ferma chi vende viewer e chi fa pubblicità', 'Stop viewer sellers and ad bots', 'Para a quien vende viewers y a quien hace publicidad'))}
       <div class="mod-corpo" data-legato="chk-ab-vendita">
         <div class="riga-flessibile">
           <span class="suggerimento">${L('Quando è sicuro:', 'When it is sure:', 'Cuando está seguro:')}</span>
@@ -37881,13 +38510,13 @@ function pannelloScudo() {
         <div>
           <h3>${L('Blocca sempre', 'Always block', 'Bloquear siempre')}</h3>
           <p class="suggerimento">${L('Questi nomi vengono sempre fermati.', 'These names are always stopped.', 'Estos nombres se paran siempre.')}</p>
-          <div class="riga-flessibile"><input aria-label="${esc(L('nome account da bloccare sempre', 'account name to always block', 'nombre de cuenta a bloquear siempre'))}" id="scudo-add-extra" maxlength="35" placeholder="${L('nome account', 'account name', 'nombre cuenta')}"><button type="button" class="btn secondario mini" data-scudo-add="extra">${L('Aggiungi', 'Add', 'Añadir')}</button></div>
+          <div class="riga-flessibile"><input type="text" aria-label="${esc(L('nome account da bloccare sempre', 'account name to always block', 'nombre de cuenta a bloquear siempre'))}" id="scudo-add-extra" maxlength="35" placeholder="${L('nome account', 'account name', 'nombre cuenta')}"><button type="button" class="btn secondario mini" data-scudo-add="extra">${L('Aggiungi', 'Add', 'Añadir')}</button></div>
           <div id="scudo-lista-extra" class="scudo-chips"></div>
         </div>
         <div>
           <h3>${L('Non toccare mai', 'Never touch', 'Nunca tocar')}</h3>
           <p class="suggerimento">${L('Questi non vengono mai fermati, oltre a mod, VIP e sub.', 'These are never stopped, besides mods, VIPs and subs.', 'Estos nunca se paran, además de mods, VIP y subs.')}</p>
-          <div class="riga-flessibile"><input aria-label="${esc(L('nome account da non toccare mai', 'account name to never touch', 'nombre de cuenta que nunca tocar'))}" id="scudo-add-esenti" maxlength="35" placeholder="${L('nome account', 'account name', 'nombre cuenta')}"><button type="button" class="btn secondario mini" data-scudo-add="esenti">${L('Aggiungi', 'Add', 'Añadir')}</button></div>
+          <div class="riga-flessibile"><input type="text" aria-label="${esc(L('nome account da non toccare mai', 'account name to never touch', 'nombre de cuenta que nunca tocar'))}" id="scudo-add-esenti" maxlength="35" placeholder="${L('nome account', 'account name', 'nombre cuenta')}"><button type="button" class="btn secondario mini" data-scudo-add="esenti">${L('Aggiungi', 'Add', 'Añadir')}</button></div>
           <div id="scudo-lista-esenti" class="scudo-chips"></div>
         </div>
       </div>
@@ -38283,7 +38912,7 @@ function attBonificaHtml(id, b) {
         <p>${L('Si possono togliere', 'Can be removed', 'Se pueden quitar')} <b>${ant.quanti}</b> ${L('follower giudicati bot. Le persone vere restano dove sono, e non compaiono nemmeno qui.', 'followers judged to be bots. Real people stay where they are, and do not even show up here.', 'seguidores juzgados como bots. Las personas de verdad se quedan donde están, y ni siquiera aparecen aquí.')}</p>
         <div class="riga-flessibile">
           <label class="suggerimento" for="bon-conferma-${esc(id)}">${L('Riscrivi il numero per confermare:', 'Retype the number to confirm:', 'Reescribe el número para confirmar:')}</label>
-          <input id="bon-conferma-${esc(id)}" inputmode="numeric" maxlength="6" style="width:6rem" placeholder="${ant.quanti}" data-non-salva>
+          <input type="text" id="bon-conferma-${esc(id)}" inputmode="numeric" maxlength="6" style="width:6rem" placeholder="${ant.quanti}" data-non-salva>
           <button type="button" class="btn mini" data-bonifica="${esc(id)}">${L('Togli i follower finti', 'Remove the fake followers', 'Quita los seguidores falsos')}</button>
         </div>
       </div>` : `<p class="suggerimento">${L('Niente da ripulire: nessun account giudicato bot con l\'id di Twitch a disposizione.', 'Nothing to clean up: no account judged a bot with a Twitch id available.', 'Nada que limpiar: ninguna cuenta juzgada bot con el id de Twitch disponible.')}</p>`}`;
@@ -38781,7 +39410,7 @@ function folDisegnaMassa() {
       <div class="riga-flessibile">${voci.map(([a, n]) => `<button type="button" class="${FOL_MASSA_FORTE.has(a) ? 'btn mini' : 'btn secondario mini'}" data-fol-massa="${a}">${testo[a](n)}</button>`).join('')}</div>
       ${aperta ? `<div class="fol-conferma spazio-sopra">
         <label for="fol-conferma-n">${L(`Per confermare scrivi ${m[_folConferma]}:`, `To confirm type ${m[_folConferma]}:`, `Para confirmar escribe ${m[_folConferma]}:`)}</label>
-        <input id="fol-conferma-n" inputmode="numeric" maxlength="6" style="width:7rem" placeholder="${m[_folConferma]}" autocomplete="off">
+        <input type="text" id="fol-conferma-n" inputmode="numeric" maxlength="6" style="width:7rem" placeholder="${m[_folConferma]}" autocomplete="off">
         <button type="button" class="btn mini" data-fol-via="${_folConferma}">${L('Conferma', 'Confirm', 'Confirmar')}</button>
         <button type="button" class="btn secondario mini" data-fol-annulla>${L('Annulla', 'Cancel', 'Cancelar')}</button>
         <p class="suggerimento">${_folConferma === 'togli' ? L('Ogni account viene bloccato e subito sbloccato: è l’unico modo che Twitch dà per togliere un follower. Non è un ban, e chi è una persona può tornare a seguirti.', 'Each account is blocked and right away unblocked: it is the only way Twitch gives to remove a follower. It is not a ban, and a real person can follow you again.', 'Cada cuenta se bloquea y enseguida se desbloquea: es la única forma que da Twitch de quitar un seguidor. No es un baneo, y una persona real puede volver a seguirte.') : _folConferma === 'blocca' ? L('Bloccati, non possono più seguirti né scriverti in privato finché non li sblocchi.', 'Blocked, they can no longer follow you or whisper you until you unblock them.', 'Bloqueados, ya no pueden seguirte ni escribirte en privado hasta que los desbloquees.') : ''}</p>
@@ -39711,8 +40340,10 @@ function attivaPiattaforma() {
     if (!testo) { esito.textContent = L('Scrivi prima una frase.', 'Write a message first.', 'Escribe primero una frase.'); return; }
     const r = await api('/api/antibot/vendita/prova', { method: 'POST', body: { testo, servizi: _serviziVendita() } });
     if (r.demo) { esito.textContent = L('Nella demo la prova non gira: accedi col tuo canale.', 'The test does not run in the demo: sign in with your channel.', 'En la demo la prueba no funciona: entra con tu canal.'); return; }
-    const cosa = { certo: L('Sicuro: farebbe quello che hai scelto qui sopra.', 'Sure: it would do what you chose above.', 'Seguro: haría lo que elegiste arriba.'), probabile: L('Probabile: toglierebbe il messaggio, senza castigo.', 'Likely: it would remove the message, with no punishment.', 'Probable: quitaría el mensaje, sin castigo.') }[r.livello] || L('Non lo tocca: è una frase normale.', 'It leaves it alone: it is a normal message.', 'No lo toca: es una frase normal.');
-    esito.textContent = cosa + (r.motivi?.length ? ' (' + r.motivi.join(', ') + ')' : '');
+    const detta = (g) => ({ certo: L('Sicuro: farebbe quello che hai scelto qui sopra.', 'Sure: it would do what you chose above.', 'Seguro: haría lo que elegiste arriba.'), probabile: L('Probabile: toglierebbe il messaggio, senza castigo.', 'Likely: it would remove the message, with no punishment.', 'Probable: quitaría el mensaje, sin castigo.') })[g.livello] || L('Non lo tocca: è una frase normale.', 'It leaves it alone: it is a normal message.', 'No lo toca: es una frase normal.');
+    const intera = (g) => detta(g) + (g.motivi?.length ? ' (' + g.motivi.join(', ') + ')' : '');
+    esito.textContent = !r.nuovo || r.nuovo.livello === r.livello ? intera(r.nuovo || r)
+      : L('Da chi è appena arrivato. ', 'From someone who has just arrived. ', 'De quien acaba de llegar. ') + intera(r.nuovo) + ' ' + L('Da chi è di casa. ', 'From a regular. ', 'De alguien de la casa. ') + intera(r);
   }));
 
   document.getElementById('btn-salva-giochi')?.addEventListener('click', () => conErrore(async () => {
@@ -47030,8 +47661,110 @@ const _BOLLA_NO = {
   troppe: () => L('Troppi tentativi. Aspetta un quarto d’ora.', 'Too many tries. Wait fifteen minutes.', 'Demasiados intentos. Espera un cuarto de hora.'),
   misura: () => L('La parola della bolla va da 10 a 200 caratteri.', 'The bubble passphrase must be 10 to 200 characters.', 'La frase de la burbuja va de 10 a 200 caracteres.'),
   passkey: () => L('Questa passkey non sa aprire la bolla su questo dispositivo: usa la parola.', 'This passkey cannot unlock the bubble on this device: use the passphrase.', 'Esta passkey no sabe abrir la burbuja en este dispositivo: usa la frase.'),
+  dispositivo: () => L('Questo dispositivo non la apre più: usa la passkey o la parola.', 'This device no longer unlocks it: use your passkey or passphrase.', 'Este dispositivo ya no la abre: usa la passkey o la frase.'),
   esiste: () => L('La bolla c’è già.', 'The bubble already exists.', 'La burbuja ya existe.'),
 };
+const BOLLA_QUI = 'bolla:qui';
+const bollaChi = () => (stato?.user?.login && stato.ruolo !== 'moderatore' && !DEMO ? stato.user.login : '');
+const bollaQui = () => { try { return !!bollaChi() && localStorage.getItem(BOLLA_QUI) === bollaChi(); } catch (e) { return false; } };
+const _bollaSegnaQui = (si) => { try { if (si) localStorage.setItem(BOLLA_QUI, bollaChi()); else localStorage.removeItem(BOLLA_QUI); } catch (e) {  } };
+const bollaPasskeyQui = (d) => !(APP_PC && _dispositivo.apple) && (d.passkey || []).some((id) => (d.mie || []).includes(id));
+function questoDispositivo() {
+  const ua = navigator.userAgent, so = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS/.test(ua) ? 'macOS' : /Android/.test(ua) ? 'Android' : /CrOS/.test(ua) ? 'ChromeOS' : 'Linux';
+  const chi = APP_PC ? 'SocialBot Studio' : (/(Edg|OPR|Firefox|Chrome|Safari)\//.exec(ua.replace(/Chrome(?=.*(Edg|OPR)\/)/, '')) || ['', 'Browser'])[1].replace('Edg', 'Edge').replace('OPR', 'Opera');
+  return L(`${chi} su ${so}`, `${chi} on ${so}`, `${chi} en ${so}`);
+}
+let _bollaApro = null;
+function bollaApriDaSola({ premuto = false } = {}) {
+  if (!bollaQui()) return Promise.resolve(false);
+  _bollaApro ||= (async () => {
+    const Q = await import('/js/bolla-qui.js'), mia = bollaChi(), qui = await Q.leggi(mia);
+    if (!qui) { _bollaSegnaQui(false); return false; }
+    const d = await api('/api/bolla');
+    if (!d.esiste || !d.dispositivi?.some((x) => x.id === qui.id)) { _bollaSegnaQui(false); await Q.togli(mia); return false; }
+    if (d.aperta || (d.apposta && !premuto)) return false;
+    disegnaBolla(await api('/api/bolla/apri', { method: 'POST', body: { dispositivo: { id: qui.id, segreto: await Q.segreto(qui, mia, d.sale) } } }));
+    return true;
+  })().catch(() => false).finally(() => { _bollaApro = null; });
+  return Promise.race([_bollaApro, new Promise((ok) => setTimeout(() => ok(false), 5000))]);
+}
+async function bollaTieniQui(d) {
+  try {
+    const Q = await import('/js/bolla-qui.js'), mia = bollaChi(), qui = (await Q.leggi(mia)) || (await Q.crea(mia));
+    const r = d.dispositivi?.some((x) => x.id === qui.id) ? d
+      : await api('/api/bolla/dispositivo', { method: 'POST', body: { dispositivo: { id: qui.id, segreto: await Q.segreto(qui, mia, d.sale), nome: questoDispositivo() } } });
+    _bollaSegnaQui(true);
+    return { ...r, riserva: r.riserva };
+  } catch (e) {
+    toast(L('Questo browser non riesce a tenere la chiave: la prossima volta la apri tu.', 'This browser cannot keep the key: next time you will unlock it yourself.', 'Este navegador no puede guardar la clave: la próxima vez la abres tú.'), 'errore');
+    return d;
+  }
+}
+async function bollaLasciaQui(d) {
+  const Q = await import('/js/bolla-qui.js'), qui = await Q.leggi(bollaChi());
+  const r = qui && d.dispositivi?.some((x) => x.id === qui.id) ? await api('/api/bolla/dispositivo', { method: 'DELETE', body: { id: qui.id } }) : d;
+  _bollaSegnaQui(false);
+  await Q.togli(bollaChi());
+  return r;
+}
+const bollaTieniHtml = (id) => `<label class="riga-check"><input type="checkbox" id="${id}" checked> <span>${L('Da questo dispositivo aprila da sola quando comincia una live', 'On this device, unlock it by itself when a stream starts', 'En este dispositivo, ábrela sola cuando empiece un directo')}</span></label>`;
+
+async function bollaChiedi({ testo, altre }) {
+  const d = await api('/api/bolla').catch(() => null);
+  if (!d) return null;
+  if (d.aperta) return 'aperta';
+  return new Promise((risolvi) => {
+    const el = document.createElement('div'), pk = bollaPasskeyQui(d);
+    el.className = 'bv-velo mdl-chiedi';
+    el.innerHTML = `<form class="bv-carta mdl-carta" role="dialog" aria-modal="true" aria-labelledby="bq-tit">
+      <h2 id="bq-tit">${L('Apri la tua bolla', 'Unlock your bubble', 'Abre tu burbuja')}</h2>
+      <p class="bv-intro">${esc(testo)}</p>
+      ${pk ? `<button type="button" class="btn grande" data-mdl="passkey">${L('Aprila con la passkey', 'Unlock with your passkey', 'Ábrela con la passkey')}</button>` : ''}
+      <label class="campo" for="bq-parola">${pk ? L('Oppure con la parola', 'Or with the passphrase', 'O con la frase') : L('La parola della bolla', 'The bubble passphrase', 'La frase de la burbuja')}</label>
+      <input type="password" class="campo-largo mdl-campo" id="bq-parola" autocomplete="current-password" maxlength="200">
+      ${bollaTieniHtml('bq-tieni')}
+      <p class="errore" id="bq-no" role="alert" hidden></p>
+      <div class="bv-azioni">
+        <button type="submit" class="btn grande${pk ? ' secondario' : ''}">${L('Apri e vai live', 'Unlock and go live', 'Abrir y empezar')}</button>
+        ${altre ? `<button type="button" class="btn grande secondario" data-mdl="senza">${L('Parti senza', 'Go live without', 'Empezar sin')}</button>` : ''}
+        <button type="button" class="btn grande secondario" data-mdl="no">${L('Lascia stare', 'Never mind', 'Déjalo')}</button>
+      </div></form>`;
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('dentro'));
+    el.querySelector(pk ? '[data-mdl="passkey"]' : '#bq-parola').focus();
+    let chiuso = false, provo = false;
+    const via = (v) => {
+      if (chiuso) return; chiuso = true;
+      document.removeEventListener('keydown', tasti, true);
+      el.classList.remove('dentro');
+      setTimeout(() => el.remove(), _duraUscita() + 20);
+      risolvi(v);
+    };
+    const tasti = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); via(null); } };
+    document.addEventListener('keydown', tasti, true);
+    const prova = async (corpo) => {
+      if (provo) return;
+      provo = true;
+      const no = el.querySelector('#bq-no');
+      no.hidden = true;
+      try {
+        const c = await corpo();
+        if (!c) return;
+        let r = await api('/api/bolla/apri', { method: 'POST', body: c });
+        if (el.querySelector('#bq-tieni').checked) r = await bollaTieniQui(r);
+        disegnaBolla(r);
+        via('aperta');
+      } catch (e) { no.textContent = _bollaErrore(e); no.hidden = false; el.querySelector('#bq-parola').select(); } finally { provo = false; }
+    };
+    el.querySelector('form').addEventListener('submit', (ev) => { ev.preventDefault(); prova(async () => ({ parola: el.querySelector('#bq-parola').value })); });
+    el.addEventListener('click', (ev) => {
+      const k = ev.target.closest('[data-mdl]')?.dataset.mdl;
+      if (k === 'passkey') prova(async () => { const p = await _bollaPrf(d, true); return p && { passkey: p }; });
+      else if (k) via(k === 'senza' ? 'senza' : null);
+    });
+  });
+}
+
 const _bollaErrore = (e) => (_BOLLA_NO[e?.dati?.codice] || (() => e?.message || L('Errore', 'Error', 'Error')))();
 
 async function _bollaPrf(d, soloSue) {
@@ -47076,22 +47809,32 @@ function disegnaBolla(d, riserva) {
       <label for="bolla-parola-nuova">${L('La parola della bolla (almeno 10 caratteri)', 'The bubble passphrase (at least 10 characters)', 'La frase de la burbuja (al menos 10 caracteres)')}</label>
       <div class="riga-flessibile"><input type="password" id="bolla-parola-nuova" class="cresce" autocomplete="new-password" minlength="10" maxlength="200">
       <button class="btn" id="btn-bolla-crea">${L('Crea la bolla', 'Create the bubble', 'Crear la burbuja')}</button></div>
+      ${bollaTieniHtml('chk-bolla-tieni')}
       <p class="suggerimento">${d.mie?.length ? L('Ti chiederemo anche la passkey: così la apri al volo da questo dispositivo.', 'We will also ask for your passkey, so you can unlock it in a tap from this device.', 'También te pediremos la passkey: así la abres al momento desde este dispositivo.') : L('Con una passkey la apriresti al volo: la crei qui sopra.', 'With a passkey you could unlock it in a tap: create one above.', 'Con una passkey la abrirías al momento: créala aquí arriba.')}</p>`;
     return;
   }
-  const miaQui = (d.passkey || []).some((id) => (d.mie || []).includes(id));
+  const miaQui = bollaPasskeyQui(d);
   if (!d.aperta) {
     box.innerHTML = `${riserva ? _bollaRiservaHtml(riserva) : ''}<p><strong class="primo-piano">${L('Chiusa.', 'Locked.', 'Cerrada.')}</strong> ${L('Quello che c’è dentro non si legge finché non la apri.', 'What is inside cannot be read until you unlock it.', 'Lo que hay dentro no se lee hasta que la abras.')}</p>
       ${miaQui ? `<p><button class="btn" id="btn-bolla-apri-pk">${L('Aprila con la passkey', 'Unlock with your passkey', 'Ábrela con la passkey')}</button></p>` : ''}
       <label for="bolla-parola">${L('Oppure con la parola', 'Or with the passphrase', 'O con la frase')}</label>
       <div class="riga-flessibile"><input type="password" id="bolla-parola" class="cresce" autocomplete="current-password" maxlength="200">
       <button class="btn ${miaQui ? 'secondario' : ''}" id="btn-bolla-apri">${L('Apri', 'Unlock', 'Abrir')}</button></div>
+      ${bollaTieniHtml('chk-bolla-tieni')}
       <details><summary>${L('Ho perso passkey e parola', 'I lost my passkey and passphrase', 'He perdido la passkey y la frase')}</summary>
       <div class="riga-flessibile"><input type="text" id="bolla-riserva" class="cresce" autocomplete="off" spellcheck="false" maxlength="60" aria-label="${esc(L('Il codice di riserva', 'The backup code', 'El código de reserva'))}" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
       <button class="btn secondario" id="btn-bolla-riserva">${L('Apri col codice', 'Unlock with the code', 'Abrir con el código')}</button></div></details>`;
     return;
   }
-  const qui = (d.mie || []).filter((id) => !(d.passkey || []).includes(id)).length;
+  const qui = APP_PC && _dispositivo.apple ? 0 : (d.mie || []).filter((id) => !(d.passkey || []).includes(id)).length;
+  const suoi = d.dispositivi || [], daQui = bollaQui();
+  const levetta = (id, on, testo) => `<div class="riga-flessibile"><span class="cresce">${testo}</span>
+      <label class="interruttore"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span class="levetta"></span></label></div>`;
+  const daSola = `<h3>${L('Quando comincia una live', 'When a stream starts', 'Cuando empieza un directo')}</h3>
+    ${levetta('chk-bolla-qui', daQui, L('Da questo dispositivo si apre da sola', 'It unlocks by itself on this device', 'En este dispositivo se abre sola'))}
+    <p class="suggerimento">${L('La chiave resta su questo dispositivo: il server non la tiene. Con «Vai live» si apre prima di partire; se trasmetti da OBS, basta avere SocialBot aperto qui.', 'The key stays on this device: the server does not keep it. With “Go live” it unlocks before starting; if you stream from OBS, just keep SocialBot open here.', 'La clave se queda en este dispositivo: el servidor no la guarda. Con «Empezar directo» se abre antes de salir; si emites desde OBS, basta con tener SocialBot abierto aquí.')}</p>
+    ${suoi.length ? `<ul class="bolla-dispositivi">${suoi.map((x) => `<li class="riga-flessibile"><span class="cresce">${esc(x.nome || L('Un dispositivo', 'A device', 'Un dispositivo'))}${x.quando ? ` <span class="tenue">${L('dal', 'since', 'desde el')} ${new Date(x.quando).toLocaleDateString(localePannello())}</span>` : ''}</span><button type="button" class="btn testo mini" data-bolla-via="${esc(x.id)}">${L('Togli', 'Remove', 'Quitar')}</button></li>`).join('')}</ul>` : ''}
+    ${levetta('chk-bolla-fine', d.fine, L('Richiudila quando la live finisce', 'Lock it again when the stream ends', 'Volver a cerrarla cuando acabe el directo'))}`;
   box.innerHTML = `${riserva ? _bollaRiservaHtml(riserva) : ''}<p><strong class="primo-piano">${L('Aperta.', 'Unlocked.', 'Abierta.')}</strong> ${L('Resta aperta fino al prossimo aggiornamento del server o finché non la chiudi tu.', 'It stays unlocked until the next server update or until you lock it.', 'Sigue abierta hasta la próxima actualización del servidor o hasta que la cierres.')}</p>
     ${dentro}${extraRiga(d.extra)}
     <h3>${L('Come si apre', 'How it unlocks', 'Cómo se abre')}</h3>
@@ -47100,6 +47843,7 @@ function disegnaBolla(d, riserva) {
       ${qui ? `<button class="btn secondario" id="btn-bolla-pk">${L('Aggiungi la passkey di questo dispositivo', 'Add this device’s passkey', 'Añadir la passkey de este dispositivo')}</button>` : ''}
       ${(d.passkey || []).length ? `<button class="btn secondario" id="btn-bolla-pk-via">${L('Togli le passkey', 'Remove passkeys', 'Quitar las passkeys')}</button>` : ''}
       <button class="btn secondario" id="btn-bolla-riserva-nuova">${L('Fai un codice di riserva nuovo', 'Make a new backup code', 'Hacer un código de reserva nuevo')}</button></p>
+    ${daSola}
     <label for="bolla-parola-cambia">${L('Cambia la parola', 'Change the passphrase', 'Cambiar la frase')}</label>
     <div class="riga-flessibile"><input type="password" id="bolla-parola-cambia" class="cresce" autocomplete="new-password" minlength="10" maxlength="200">
     <button class="btn secondario" id="btn-bolla-parola">${L('Cambiala', 'Change it', 'Cámbiala')}</button></div>
@@ -47149,15 +47893,24 @@ async function caricaBolla() {
     try { await giro(); } catch (e) { toast(_bollaErrore(e), 'errore'); } finally { if (b) b.disabled = false; }
   };
   const manda = (via, body, metodo = 'POST') => api('/api/bolla' + via, { method: metodo, body });
+  const tieni = async (r) => (document.getElementById('chk-bolla-tieni')?.checked ? bollaTieniQui(r) : r);
   box.addEventListener('change', (ev) => {
-    if (ev.target.id !== 'chk-bolla-extra' || !_bollaDati?.esiste) return;
-    fa(ev.target, async () => disegnaBolla(await manda('/extra', { si: ev.target.checked })));
+    const c = ev.target, si = c.checked;
+    if (!_bollaDati?.esiste) return;
+    if (c.id === 'chk-bolla-extra') fa(c, async () => disegnaBolla(await manda('/extra', { si })));
+    if (c.id === 'chk-bolla-fine') fa(c, async () => disegnaBolla(await manda('/fine', { si })));
+    if (c.id === 'chk-bolla-qui') fa(c, async () => disegnaBolla(await (si ? bollaTieniQui : bollaLasciaQui)(_bollaDati)));
   });
   box.addEventListener('click', (ev) => {
     const b = ev.target.closest('button');
     if (!b) return;
     const id = b.id;
-    if (id === 'btn-bolla-crea') fa(b, async () => {
+    if (b.dataset.bollaVia) fa(b, async () => {
+      const Q = await import('/js/bolla-qui.js');
+      if ((await Q.leggi(bollaChi()))?.id === b.dataset.bollaVia) disegnaBolla(await bollaLasciaQui(_bollaDati));
+      else disegnaBolla(await manda('/dispositivo', { id: b.dataset.bollaVia }, 'DELETE'));
+    });
+    else if (id === 'btn-bolla-crea') fa(b, async () => {
       const parola = val('bolla-parola-nuova');
       if (parola.length < 10) throw { dati: { codice: 'misura' } };
       let r = await manda('/crea', { parola, extra: !!document.getElementById('chk-bolla-extra')?.checked });
@@ -47165,15 +47918,16 @@ async function caricaBolla() {
       let passkey = null;
       try { passkey = await _bollaPrf(r, false); } catch { passkey = null; }
       if (passkey) r = await manda('/passkey', { passkey });
+      r = await tieni(r);
       disegnaBolla(r, riserva);
       toast(passkey ? L('Bolla creata: si apre con la passkey o con la parola.', 'Bubble created: it unlocks with your passkey or passphrase.', 'Burbuja creada: se abre con la passkey o con la frase.') : L('Bolla creata: si apre con la parola.', 'Bubble created: it unlocks with the passphrase.', 'Burbuja creada: se abre con la frase.'));
     });
     else if (id === 'btn-bolla-apri-pk') fa(b, async () => {
       const p = await _bollaPrf(_bollaDati, true);
-      if (p) { disegnaBolla(await manda('/apri', { passkey: p })); toast(L('Bolla aperta', 'Bubble unlocked', 'Burbuja abierta')); }
+      if (p) { disegnaBolla(await tieni(await manda('/apri', { passkey: p }))); toast(L('Bolla aperta', 'Bubble unlocked', 'Burbuja abierta')); }
     });
-    else if (id === 'btn-bolla-apri') fa(b, async () => { disegnaBolla(await manda('/apri', { parola: val('bolla-parola') })); toast(L('Bolla aperta', 'Bubble unlocked', 'Burbuja abierta')); });
-    else if (id === 'btn-bolla-riserva') fa(b, async () => { disegnaBolla(await manda('/apri', { riserva: val('bolla-riserva') })); toast(L('Bolla aperta: cambia la parola, se l’avevi persa.', 'Bubble unlocked: change the passphrase if you had lost it.', 'Burbuja abierta: cambia la frase si la habías perdido.')); });
+    else if (id === 'btn-bolla-apri') fa(b, async () => { disegnaBolla(await tieni(await manda('/apri', { parola: val('bolla-parola') }))); toast(L('Bolla aperta', 'Bubble unlocked', 'Burbuja abierta')); });
+    else if (id === 'btn-bolla-riserva') fa(b, async () => { disegnaBolla(await tieni(await manda('/apri', { riserva: val('bolla-riserva') }))); toast(L('Bolla aperta: cambia la parola, se l’avevi persa.', 'Bubble unlocked: change the passphrase if you had lost it.', 'Burbuja abierta: cambia la frase si la habías perdido.')); });
     else if (id === 'btn-bolla-pk') fa(b, async () => {
       const p = await _bollaPrf({ ..._bollaDati, mie: (_bollaDati.mie || []).filter((x) => !(_bollaDati.passkey || []).includes(x)) }, false);
       if (p) { disegnaBolla(await manda('/passkey', { passkey: p })); toast(L('Ora la apri anche con questa passkey', 'Now it also unlocks with this passkey', 'Ahora también se abre con esta passkey')); }
@@ -47959,6 +48713,27 @@ window.SB_APP = {
   schedaValida(id) { try { return schedaValida(id); } catch (e) { return true; } },
   schedaBloccata(id) { try { return schedaBloccata(id); } catch (e) { return false; } },
 };
+const STRATI = 'dialog, .bv-velo, .giro-velo, #cerca-overlay, #drawer, #backdrop, #studio-tel';
+function fermaSotto(strato) {
+  let da = null;
+  const menu = strato.id === 'drawer' || strato.id === 'backdrop';
+  const tieni = (ev, dx, dy) => {
+    if (!ev.cancelable || (menu && !document.body.classList.contains('menu-aperto'))) return;
+    const ax = Math.abs(dx), ay = Math.abs(dy), poco = Math.max(ax, ay) < 4, x = poco || ax * 2 > ay, y = poco || ay * 2 > ax;
+    for (let el = ev.target; el; el = el === strato ? null : el.parentElement) {
+      if (x && el.type === 'range') return;
+      const alto = y && el.scrollHeight > el.clientHeight + 1, largo = x && el.scrollWidth > el.clientWidth + 1;
+      if (!alto && !largo) continue;
+      const s = getComputedStyle(el);
+      if ((alto && /auto|scroll/.test(s.overflowY)) || (largo && /auto|scroll/.test(s.overflowX))) return;
+    }
+    ev.preventDefault();
+  };
+  strato.addEventListener('touchstart', (ev) => { da = ev.touches[0]; }, { passive: true });
+  strato.addEventListener('touchmove', (ev) => { const t = ev.touches[0]; if (da && ev.touches.length === 1) tieni(ev, da.clientX - t.clientX, da.clientY - t.clientY); }, { passive: false });
+  strato.addEventListener('wheel', (ev) => { if (!ev.ctrlKey) tieni(ev, ev.deltaX, ev.deltaY); }, { passive: false });
+}
+
 function vestiOgniTendina(dove) {
   try {
     (dove || document).querySelectorAll('select:not(.tendina-vero)').forEach(vestiTendina);
@@ -47968,6 +48743,7 @@ function vestiOgniTendina(dove) {
 (function () {
   const vesti = (n) => {
     if (!(n instanceof Element)) return;
+    if (n.matches(STRATI)) fermaSotto(n);
     if (n.matches('select:not(.tendina-vero)')) vestiTendina(n);
     n.querySelectorAll('select:not(.tendina-vero)').forEach(vestiTendina);
   };
@@ -47976,6 +48752,7 @@ function vestiOgniTendina(dove) {
       for (const m of mosse) m.addedNodes.forEach(vesti);
     }).observe(document.documentElement, { childList: true, subtree: true });
   } catch (e) {  }
+  document.querySelectorAll(STRATI).forEach(fermaSotto);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => vestiOgniTendina(), { once: true });
   else vestiOgniTendina();
 }());

@@ -80,5 +80,12 @@
     };
   }
 
-  window.SB_FLUSSO = { apri: apri };
+  function tolta(t, r) {
+    if ((r.da || 'twitch') !== t.piattaforma) return false;
+    if (t.cosa === 'vuota') return true;
+    if (t.cosa === 'cancellato') return !!t.id && r.mid === t.id;
+    return (!!t.uid && r.uid === t.uid) || (!!t.chi && r.chi === t.chi);
+  }
+
+  window.SB_FLUSSO = { apri: apri, tolta: tolta };
 })();

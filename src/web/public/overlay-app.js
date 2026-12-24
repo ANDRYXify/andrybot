@@ -1044,6 +1044,7 @@ function disegnaAlert(ev) {
 
   const st = MIO.stile.alert || ev.stile || {};
   const card = document.createElement('div');
+  if (ev.chi) card.dataset.chi = ev.chi;
   card.className = 'alert-card anim-' + (st.animazione || 'slide') + (st.glow ? ' glow' : '') + (st.icona === false ? ' senza-ico' : '')
     + (st.evidenziaNome === false ? ' senza-evid' : '') + ' maiusc-' + (st.maiuscolo || 'no')
     + ' ' + classiIdentita(st) + ' ' + classeComp(st);
@@ -1081,10 +1082,12 @@ function disegnaAlert(ev) {
     else if (ev.suono && window.SUONI_PRESET) window.SUONI_PRESET.suona(ev.suono, ev.volume);
   } catch (e) {  }
   const durata = Math.max(2000, Number(ev.durata) || 6000);
-  setTimeout(() => {
+  const via = setTimeout(() => {
+    card.togliSubito = null;
     card.classList.remove('dentro');
     setTimeout(() => { card.remove(); liberaAlert(); }, 450);
   }, durata);
+  card.togliSubito = () => { clearTimeout(via); card.remove(); liberaAlert(); };
 }
 
 let EMOTE = {};
@@ -1238,7 +1241,7 @@ function chat(ev) {
   posaChat(st);
   const destra = !ev.xy && /destra/.test(ev.posizione || '');
   const riga = document.createElement('div');
-  riga.dataset.da = da;
+  Object.assign(riga.dataset, { da, mid: ev.mid || '', chi: ev.chi || '', uid: ev.uid || '' });
   vestiRigaChat(riga, st);
   if (destra) riga.style.transform = 'translateX(10px)';
   if (st.segnaDaDove) segnaOrigine(riga, da);
@@ -1262,6 +1265,13 @@ function chat(ev) {
     riga.classList.add('uscita');
     setTimeout(() => riga.remove(), 400);
   }, fade * 1000);
+}
+
+function chatTolta(ev) {
+  for (const riga of [...chatBox.children]) if (window.SB_FLUSSO.tolta(ev, riga.dataset)) riga.remove();
+  if (ev.cosa !== 'ban' || !ev.chi) return;
+  for (let i = codaAlert.length - 1; i >= 0; i--) if (codaAlert[i].chi === ev.chi) codaAlert.splice(i, 1);
+  for (const card of [...alertBox.children]) if (card.dataset.chi === ev.chi) card.togliSubito?.();
 }
 
 const WIDGET_ICO = {
@@ -1550,6 +1560,7 @@ function ricevi(m) {
     else if (dati.tipo === 'alert') alert(dati);
     else if (dati.tipo === 'scudo') { if (dati.followFermi) fermaFollow(); }
     else if (dati.tipo === 'chat') chat(dati);
+    else if (dati.tipo === 'chat_tolta') chatTolta(dati);
     else if (dati.tipo === 'muro') muroChat(dati);
     else if (dati.tipo === 'muro-esplodi') muroEsplodi(dati);
     else if (dati.tipo === 'muro-treno') MURO.trenoFino = Number(dati.per) > 0 ? adesso() + Number(dati.per) : 0;

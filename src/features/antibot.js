@@ -1822,20 +1822,28 @@ export class AntiBot {
     if (Number(msg.bits) > 0) return false;
     const login = norm(msg.user || msg.username), p = piattaformaScudo(msg.piattaforma);
     if (!login || BUONI.has(login) || esente(cfg, login, p)) return false;
-    const g = giudicaVendita(msg.text || msg.message || '', { primo: !!msg.isFirst, servizi: cfg.venditaServizi });
+    // Chi e' nuovo si legge intero: un bot spezza l'annuncio in quattro messaggi,
+    // e nessuno dei quattro, da solo, e' una pubblicita' (features/esordienti.js).
+    const { nuovo, prima } = msg.esordio || { nuovo: !!msg.isFirst, prima: [] };
+    const g = giudicaVendita(msg.text || msg.message || '', { primo: nuovo, servizi: cfg.venditaServizi, prima: prima.map((r) => r.testo) });
     if (!g.livello) return false;
+    const viewer = g.tipo === 'viewer';
     const channel = msg.channel;
     const certo = g.livello === 'certo';
     const scelta = String(cfg.venditaAzione || 'ban');
-    const motivi = ['vende viewer e follower', ...g.motivi];
+    const motivi = [viewer ? 'vende viewer e follower' : 'pubblicità da bot', ...g.motivi];
     log.warn(`#${channel} bot dei consigli${p === 'kick' ? ' su Kick' : ''}: @${login} (${g.livello}, ${g.punti}: ${g.motivi.join(', ')})`);
     if (scelta === 'segnala') {
       registra(channel, { login, userId: msg.userId, azione: 'chat-segnala', motivo: motivi.join(', '), esito: 'in-attesa', stato: 'aperto' });
-      if (cfg.venditaAvvisa !== false) this.say?.(channel, `👀 @${login} sembra un bot che vende viewer e follower: occhio, mod.`);
+      if (cfg.venditaAvvisa !== false) this.say?.(channel, `👀 @${login} sembra un bot che ${viewer ? 'vende viewer e follower' : 'fa pubblicità'}: occhio, mod.`);
       return false;
     }
     const base = { canale: channel, login, userId: msg.userId, piattaforma: p, messaggio: msg.id, motivi, origine: 'vendita', confidenza: certo ? 0.95 : 0.7, aVuoto: !!cfg.attivo && this._aVuoto(cfg) };
     const tolto = await this.esecutore.esegui(verdetto({ ...base, azione: AZIONI.CANCELLA }));
+    // Le sue righe di prima vanno via con lui. Su Twitch ci pensa il castigo.
+    if (certo && !(p === 'twitch' && (scelta === 'ban' || scelta === 'timeout'))) {
+      for (const r of prima) if (r.id) await this.esecutore.esegui(verdetto({ ...base, messaggio: r.id, azione: AZIONI.CANCELLA }));
+    }
     let castigo = null;
     if (certo && (scelta === 'ban' || scelta === 'timeout')) {
       castigo = await this.esecutore.esegui(verdetto({ ...base, azione: scelta === 'ban' ? AZIONI.BAN : AZIONI.TIMEOUT, durata: scelta === 'timeout' ? Number(cfg.venditaPausaSec) || 600 : 0 }));
@@ -1843,7 +1851,7 @@ export class AntiBot {
     }
     const fatto = castigo?.ok ? (scelta === 'ban' ? 'bannato' : 'in pausa') : tolto?.ok ? 'messaggio tolto' : '';
     if (fatto && cfg.venditaAvvisa !== false && !tolto?.aVuoto) {
-      const testo = String(cfg.venditaTesto || '').trim() || '🛡️ @{nome}: niente vendita di viewer e follower qui ({cosa}).';
+      const testo = String(cfg.venditaTesto || '').trim() || `🛡️ @{nome}: niente ${viewer ? 'vendita di viewer e follower' : 'pubblicità di bot'} qui ({cosa}).`;
       this.say?.(channel, testo.replace(/\{nome\}/g, login).replace(/\{cosa\}/g, fatto).slice(0, 400));
     }
     return true;

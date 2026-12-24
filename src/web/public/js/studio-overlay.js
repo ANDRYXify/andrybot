@@ -1,6 +1,7 @@
 // © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
 // Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 export const FPS_MAX = 30;
+export const RESPIRO = 3;
 export const MAX_QUADRI = 120;
 export const LATO_VIDEO = 960;
 const SALTA = new Set(['offset', 'easing', 'composite', 'computedOffset']);
@@ -15,6 +16,16 @@ export function selettore(s) {
     .replace(/:root(?![\w-])/gi, '.sbf-html')
     .replace(/(^|[\s,>+~(])(html|body)(?![\w-])/gi, (m, prima, chi) => prima + (chi.toLowerCase() === 'html' ? '.sbf-html' : '.sbf-body'));
 }
+
+export function servono(sel) {
+  if (sel.includes('\\')) return null;
+  let s = sel, prima;
+  do { prima = s; s = s.replace(/\([^()]*\)/g, ''); } while (s !== prima);
+  const casi = s.replace(/\[[^\]]*\]/g, '').split(',').map((p) => (p.match(/\.[\w-]+/g) || []).map((c) => c.slice(1)));
+  return casi.some((c) => !c.length) ? null : casi;
+}
+
+export const basta = (casi, classi) => !casi || casi.some((c) => c.every((x) => classi.has(x)));
 
 export function emoteDi(url) {
   let u;
@@ -67,11 +78,15 @@ export function creaFotoOverlay(o) {
   let tela = document.createElement('canvas');
   tela.width = W; tela.height = H;
   let tx = tela.getContext('2d');
-  const st = { pronta: false, sporco: true, vivo: false, inVolo: false, ultimo: 0, foto: 0, ms: 0, errori: 0, guasta: '', nuova: false, chiusa: false, caricata: false, suona: false, mancano: 0 };
+  const prova = document.createElement('canvas');
+  prova.width = prova.height = 1;
+  const px = prova.getContext('2d', { willReadFrequently: true });
+  const st = { pronta: false, sporco: true, vivo: false, inVolo: false, ultimo: 0, foto: 0, ms: 0, costo: 0, provata: -1, errori: 0, guasta: '', nuova: false, chiusa: false, caricata: false, suona: false, mancano: 0 };
   const dati = new Map();
   const animate = new Map();
   const fogli = new Map();
-  let cssFirma = '', cssTesto = '', cssGiro = 0, cssFatto = -1;
+  let cssFirma = '', cssRighe = [], cssGiro = 0, cssFatto = -1;
+  let usatoDa = null, usatoPer = '', usato = '';
   let oss = null;
   const t0 = ora();
   const scratch = document.createElement('canvas');
@@ -93,6 +108,7 @@ export function creaFotoOverlay(o) {
   function aggancia() {
     st.caricata = true;
     st.pronta = false;
+    st.provata = -1;
     const doc = fr.contentDocument, win = fr.contentWindow;
     if (!doc || !win) return;
     if (oss) oss.disconnect();
@@ -131,10 +147,12 @@ export function creaFotoOverlay(o) {
     });
   }
 
+  const regola = (sel, corpo) => ({ casi: servono(sel), testo: sel + corpo });
+
   function regole(lista, base, out) {
     for (const r of lista) {
       const tipo = r.constructor && r.constructor.name;
-      if (tipo === 'CSSStyleRule') { out.push(selettore(r.selectorText) + dentroUrl(r.cssText.slice(r.selectorText.length), base)); continue; }
+      if (tipo === 'CSSStyleRule') { out.push(regola(selettore(r.selectorText), dentroUrl(r.cssText.slice(r.selectorText.length), base))); continue; }
       if (tipo === 'CSSKeyframesRule') continue;
       if (tipo === 'CSSImportRule') { try { regole(r.styleSheet.cssRules, r.styleSheet.href || base, out); } catch (e) {  } continue; }
       if (tipo === 'CSSFontFaceRule') {
@@ -172,7 +190,7 @@ export function creaFotoOverlay(o) {
       const t = s.ownerNode && s.ownerNode.textContent;
       return (s.href || '') + ':' + n + ':' + (t ? t.length : 0) + ':' + (s.disabled ? 0 : 1);
     }).join('|');
-    if (firma === cssFirma && cssFatto === cssGiro) return cssTesto;
+    if (firma === cssFirma && cssFatto === cssGiro) return cssRighe;
     cssFirma = firma; cssFatto = cssGiro;
     st.mancano = 0;
     const out = [];
@@ -182,8 +200,18 @@ export function creaFotoOverlay(o) {
       try { lista = s.cssRules; } catch (e) { lista = s.href ? foglioFuori(s.href) : null; }
       if (lista) regole(lista, s.href || doc.baseURI, out);
     }
-    cssTesto = out.join('\n');
-    return cssTesto;
+    cssRighe = out;
+    return cssRighe;
+  }
+
+  function foglioUsato(doc, r, b) {
+    const righe = foglio(doc), classi = new Set([...r.classList, ...b.classList]);
+    for (const el of b.getElementsByTagName('*')) for (const c of el.classList) classi.add(c);
+    const per = [...classi].sort().join(' ');
+    if (righe === usatoDa && per === usatoPer) return usato;
+    usatoDa = righe; usatoPer = per;
+    usato = righe.map((x) => (typeof x === 'string' ? x : basta(x.casi, classi) ? x.testo : '')).filter(Boolean).join('\n');
+    return usato;
   }
 
   function quadriDi(u) {
@@ -327,7 +355,7 @@ export function creaFotoOverlay(o) {
     b.setAttribute('class', ('sbf-body ' + (body.getAttribute('class') || '')).trim());
     while (kb.firstChild) b.appendChild(kb.firstChild);
     const s = doc.createElement('style');
-    s.textContent = foglio(doc) + '\n' + FERMA + '\n.sbf-html{position:relative;width:' + VW + 'px;height:' + VH + 'px;overflow:hidden}\n' + pseudo;
+    s.textContent = foglioUsato(doc, r, b) + '\n' + FERMA + '\n.sbf-html{position:relative;width:' + VW + 'px;height:' + VH + 'px;overflow:hidden}\n' + pseudo;
     r.appendChild(s);
     r.appendChild(b);
     return new win.XMLSerializer().serializeToString(r);
@@ -339,21 +367,25 @@ export function creaFotoOverlay(o) {
     st.inVolo = true; st.sporco = false; st.vivo = false;
     const t = ora();
     try {
-      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + VW + ' ' + VH + '"><foreignObject x="0" y="0" width="' + VW + '" height="' + VH + '">' + clona(doc, win) + '</foreignObject></svg>';
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + VW + '" height="' + VH + '"><foreignObject x="0" y="0" width="' + VW + '" height="' + VH + '">' + clona(doc, win) + '</foreignObject></svg>';
       const img = new Image();
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       await img.decode();
       if (st.chiusa || st.guasta) return;
+      if (st.provata !== cssGiro) {
+        try { px.drawImage(img, 0, 0, 1, 1); px.getImageData(0, 0, 1, 1); } catch (e) { guasta('sporca'); return; }
+        st.provata = cssGiro;
+      }
       tx.clearRect(0, 0, W, H);
       tx.drawImage(img, 0, 0, W, H);
-      try { tx.getImageData(0, 0, 1, 1); } catch (e) { guasta('sporca'); return; }
       st.pronta = true; st.nuova = true; st.foto++; st.errori = 0;
     } catch (e) {
       if (++st.errori >= 5) guasta('svg');
       else st.sporco = true;
     } finally {
       st.inVolo = false;
-      st.ms = st.ms ? st.ms * 0.8 + (ora() - t) * 0.2 : ora() - t;
+      const q = ora() - t;
+      st.ms = st.ms ? st.ms * 0.8 + q * 0.2 : q;
       if (st.sporco || st.vivo) sveglia();
     }
   }
@@ -368,21 +400,24 @@ export function creaFotoOverlay(o) {
       if (st.chiusa || st.guasta || st.inVolo || !st.caricata) return;
       if (!st.sporco && !st.vivo) return;
       const t = ora();
-      if (t - st.ultimo < 1000 / FPS_MAX) return;
+      if (t - st.ultimo < Math.max(1000 / FPS_MAX, (st.ms + st.costo) * RESPIRO)) return;
       st.ultimo = t;
       scatta();
     },
     disegna(c, x, y, w, h) {
+      const nuova = st.nuova;
       st.nuova = false;
       if (!st.pronta || st.guasta) return false;
+      const t = nuova ? ora() : 0;
       c.drawImage(tela, 0, 0, W, H, x, y, w, h);
+      if (nuova) st.costo = st.costo * 0.8 + (ora() - t) * 0.2;
       return true;
     },
     vivo: () => !st.chiusa && !st.guasta && (st.sporco || st.vivo || st.nuova || st.inVolo),
     cornice: () => fr,
     set suona(v) { st.suona = !!v; },
     get suona() { return st.suona; },
-    stato: () => ({ pronta: st.pronta, foto: st.foto, ms: Math.round(st.ms), guasta: st.guasta, caricata: st.caricata, mancano: st.mancano, vivo: st.vivo, W, H, VW, VH }),
+    stato: () => ({ pronta: st.pronta, foto: st.foto, ms: Math.round(st.ms + st.costo), guasta: st.guasta, caricata: st.caricata, mancano: st.mancano, vivo: st.vivo, W, H, VW, VH }),
     chiudi() {
       st.chiusa = true;
       if (oss) oss.disconnect();

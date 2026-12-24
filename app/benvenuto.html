@@ -9,8 +9,8 @@
 <style>
   @font-face { font-family: Mano; font-weight: 100 599; src: url(tramite/socialbot-mano-400.woff) format('woff'); }
   @font-face { font-family: Mano; font-weight: 600 900; src: url(tramite/socialbot-mano-800.woff) format('woff'); }
-  :root { color-scheme: light dark; --fondo: #f1efe8; --punto: #d9d5ca; --testo: #16060f; --secondo: #4f454b; --carta: #fdfcf8; --tratto: #16060f; --acc: #b8007f; --su-acc: #fff; }
-  @media (prefers-color-scheme: dark) { :root { --fondo: #0f0a0e; --punto: #2a2028; --testo: #f7eef4; --secondo: #c9bcc5; --carta: #1a131a; --tratto: #f7eef4; --acc: #ff2fa8; --su-acc: #16060f; } }
+  :root { color-scheme: light dark; --fondo: #f1efe8; --punto: #d9d5ca; --testo: #16060f; --secondo: #4f454b; --carta: #fdfcf8; --tratto: #16060f; --acc: #b8007f; --su-acc: #fff; --si: #1d6b3a; }
+  @media (prefers-color-scheme: dark) { :root { --fondo: #0f0a0e; --punto: #2a2028; --testo: #f7eef4; --secondo: #c9bcc5; --carta: #1a131a; --tratto: #f7eef4; --acc: #ff2fa8; --su-acc: #16060f; --si: #6fdc97; } }
   body { margin: 0; min-height: 100vh; display: grid; place-content: center; font: 19px/1.5 Mano, system-ui, sans-serif; color: var(--testo); background: radial-gradient(var(--punto) 1px, transparent 1.3px) 0 0 / 8px 8px, var(--fondo); }
   main { box-sizing: border-box; width: min(30rem, 90vw); padding: 2rem 1.8rem 2.2rem; text-align: center; background: var(--carta); border: solid var(--tratto); border-width: 3px 4px 4px 3px; border-radius: 5px 3px 6px 4px; box-shadow: 5px 6px 0 var(--tratto); }
   main.largo { width: min(60rem, 92vw); margin: 1.5rem 0; text-align: left; }
@@ -23,6 +23,24 @@
   button.primo { background: var(--acc); color: var(--su-acc); }
   button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--tratto); }
   button:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
+  button:disabled { opacity: .55; cursor: default; }
+  main.permessi { width: min(34rem, 90vw); text-align: left; }
+  main.permessi > button { margin-left: 0; margin-right: .6rem; }
+  ul.permessi { list-style: none; margin: 1.2rem 0 .4rem; padding: 0; }
+  ul.permessi li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; padding: .7rem 0; border-top: 2px dashed var(--punto); }
+  ul.permessi li div { flex: 1 1 15rem; }
+  ul.permessi p { margin: 0; }
+  ul.permessi em { font-style: normal; color: var(--secondo); }
+  ul.permessi button { margin: 0; padding: .35rem .8rem; font-size: .9rem; }
+  .segno { flex: none; width: 1.7rem; font-weight: 700; font-size: 1.3rem; text-align: center; color: var(--secondo); }
+  .si .segno { color: var(--si); }
+  .no .segno { color: var(--acc); }
+  .piccolo { font-size: .85rem; }
+  button.testo { min-height: 0; margin: .4rem 0 0; padding: .2rem 0; border: 0; box-shadow: none; background: none; font-weight: 400; font-size: 1em; text-decoration: underline; color: var(--testo); }
+  fieldset { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin: 0 0 1rem; padding: 0; border: 0; }
+  legend { float: left; margin-right: .4rem; font-weight: 700; }
+  fieldset label { display: inline-flex; align-items: center; gap: .45rem; min-height: 1.75rem; cursor: pointer; }
+  fieldset input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--acc); }
   .griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; margin: 1rem 0 1.6rem; }
   .griglia button { margin: 0; padding: .5rem; text-align: left; }
   .griglia img { width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: #000; display: block; margin-bottom: .4rem; }

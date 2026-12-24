@@ -66,6 +66,7 @@ const DIFETTI = {
     ["  cam.classList.toggle('onda', collegato && t.onda);", "  cam.classList.toggle('onda', false);", 'in onda il bordo e\' rosso', 1, /bordo rosso/],
     ['      if (mio) { S.riprendi =', '      if (false) { S.riprendi =', 'il telefono dello streamer non si moltiplica', 5, /non si moltiplica/],
     ["  else if (e === 'tolto') tolto();\n", '', 'tolto dalla regia, il telefono lo dice', 7, /il telefono lo dice/],
+    ['S.chat = S.chat.filter((r) => !window.SB_FLUSSO.tolta(m.tolta, r));', '{}', 'il messaggio tolto resta sul telefono', 3, /sparisce anche dal telefono/],
     ['  if (dopo?.cam && m.canali[dopo.canale]) {', '  if (false) {', 'dopo un aggiornamento il telefono si ricollega da solo', 6, /si ricollega da solo, senza tocchi/],
     ['    catch (e) { if (e.stato === 401 || e.stato === 404) tolto(!S.pronto); throw e; }', '    catch (e) { throw e; }', 'tolto dalla regia, il telefono lo dice (bis)', 7, /il telefono lo dice/],
   ],
@@ -279,6 +280,13 @@ try {
     await tel.evaluate((a) => document.querySelector(`[data-scena="${a}"]`).click(), altra);
     const cambiata = await aspetta(regia, (a) => STUDIO.doc.inOnda === a, altra, 6000);
     ok('e dal telefono si cambia scena davvero', cambiata);
+    await tel.evaluate(() => document.querySelector('[data-cam="chat"]').click());
+    await regia.evaluate(() => { for (const [chi, mid, testo] of [['marta', 't1', 'ciao dal pubblico'], ['spammone', 't2', 'compra qui']]) studioChatPanelPush({ user: chi, chi, mid, testo }); });
+    const letta = await aspetta(tel, () => /ciao dal pubblico/.test(document.body.innerText) && /compra qui/.test(document.body.innerText), null, 6000);
+    await regia.evaluate(() => studioChatTolta({ tipo: 'chat_tolta', cosa: 'ban', piattaforma: 'twitch', id: '', chi: 'spammone', uid: '', durata: 0 }));
+    const sparita = await aspetta(tel, () => !/compra qui/.test(document.body.innerText) && /ciao dal pubblico/.test(document.body.innerText), null, 6000);
+    ok('un messaggio tolto dalla chat sparisce anche dal telefono', letta && sparita, `letta ${letta}, sparita ${sparita}`);
+    await tel.evaluate(() => document.querySelector('[data-cam="chat"]').click());
     await regia.evaluate((i) => studioRemotoProtagonista(i), id);
   }
 

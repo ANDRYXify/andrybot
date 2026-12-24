@@ -63,6 +63,8 @@ export function dissigilla(chiave, login, v, dove) {
 // ---------------------------------------------------------------- le serrature
 // Ogni modo di aprire la bolla e' una serratura: la chiave della bolla incartata
 // da una chiave che nasce dal segreto dell'utente. Il segreto non si conserva.
+// 'parola' e 'riserva' le sa la persona; 'passkey' e 'dispositivo' (con un id)
+// li tiene il dispositivo: il primo chiede il dito, il secondo apre da solo.
 function chiaveDi(tipo, segreto, sale) {
   if (tipo === 'parola') return crypto.scryptSync(String(segreto).normalize('NFKC'), sale, 32, SCRYPT);
   return Buffer.from(crypto.hkdfSync('sha256', da64(segreto), sale, 'socialbot-bolla-' + tipo, 32));
@@ -70,9 +72,9 @@ function chiaveDi(tipo, segreto, sale) {
 
 const aadSerratura = (login, tipo, id) => Buffer.from(['bolla', String(login).toLowerCase(), tipo, id || ''].join('|'));
 
-export function serratura(login, chiave, tipo, segreto, id = '') {
+export function serratura(login, chiave, tipo, segreto, id = '', altro = {}) {
   const sale = crypto.randomBytes(16);
-  return { t: tipo, id, s: b64(sale), w: b64(chiudi(chiaveDi(tipo, segreto, sale), chiave, aadSerratura(login, tipo, id))) };
+  return { ...altro, t: tipo, id, s: b64(sale), w: b64(chiudi(chiaveDi(tipo, segreto, sale), chiave, aadSerratura(login, tipo, id))) };
 }
 
 export function provaSerratura(login, s, segreto) {
@@ -97,14 +99,23 @@ export const nuovaChiave = () => crypto.randomBytes(32);
 export const nuovoSale = () => b64(crypto.randomBytes(32));
 
 // ---------------------------------------------------------------- la memoria
-// Le bolle aperte stanno solo qui: un riavvio le richiude tutte.
+// Le bolle aperte stanno solo qui: un riavvio le richiude tutte. Quelle che ha
+// chiuso la persona, durante una live, non le riapre un suo dispositivo da solo.
 const aperte = new Map();
+const chiuseApposta = new Set();
 export const memoria = {
-  metti(login, chiave) { aperte.set(String(login).toLowerCase(), Buffer.from(chiave)); },
+  metti(login, chiave) {
+    const l = String(login).toLowerCase();
+    chiuseApposta.delete(l);
+    aperte.set(l, Buffer.from(chiave));
+  },
   chiave(login) { return aperte.get(String(login).toLowerCase()) || null; },
-  togli(login) {
+  togli(login, { apposta = false } = {}) {
     const l = String(login).toLowerCase();
     aperte.get(l)?.fill(0);
     aperte.delete(l);
+    if (apposta) chiuseApposta.add(l); else chiuseApposta.delete(l);
   },
+  apposta(login) { return chiuseApposta.has(String(login).toLowerCase()); },
+  dimentica(login) { chiuseApposta.delete(String(login).toLowerCase()); },
 };

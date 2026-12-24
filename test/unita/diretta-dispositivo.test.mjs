@@ -194,7 +194,7 @@ test('un fotogramma chiave ogni due secondi, e ogni fotogramma codificato e\' un
     VideoEncoder: finto(true), AudioEncoder: finto(false),
     VideoFrame: class { constructor(_s, { timestamp }) { this.timestamp = timestamp; this.disegno = disegni; } close() { } },
     AudioData: class { constructor({ timestamp }) { this.timestamp = timestamp; } close() { } },
-    AudioWorkletNode: class { constructor() { nodo = this; this.port = {}; } connect() { } disconnect() { } },
+    AudioWorkletNode: class { constructor(_c, _n, o) { nodo = this; this.o = o; this.port = {}; } connect() { } disconnect() { } },
   });
   const nodoAudio = { connect() { }, disconnect() { } };
   const contestoAudio = { sampleRate: 48000, audioWorklet: { addModule: async () => { } }, createGain: () => ({ gain: {}, connect() { }, disconnect() { } }), destination: {} };
@@ -205,17 +205,142 @@ test('un fotogramma chiave ogni due secondi, e ogni fotogramma codificato e\' un
     VideoEncoder.prototype.inDiretta = true;
     performance.now = () => tempo;
     await cod.parti();
-    for (let i = 0; i < 48000 * 5 / 128; i++) { tempo += 128 / 48; nodo.port.onmessage({ data: [new Float32Array(128), new Float32Array(128)] }); }
+    const batte = (battito) => { const a = Math.ceil(battito * 1600 / 128) * 128; tempo = a / 48; nodo.port.onmessage({ data: { battito, a } }); };
+    for (let i = 0; i < 150; i++) batte(i);
     const chiavi = codificati.map((c, i) => (c.chiave ? i : -1)).filter((i) => i >= 0);
-    assert.ok(codificati.length >= 148 && codificati.length <= 151, `cinque secondi a 30 fotogrammi: ${codificati.length}`);
+    assert.equal(codificati.length, 150, 'cinque secondi a 30 fotogrammi');
+    assert.equal(nodo.o.processorOptions.fps, 30, 'il battito lo da\' l\'orologio dell\'audio');
     assert.deepEqual(chiavi, [0, 60, 120], 'una chiave ogni 60 fotogrammi: le piattaforme tagliano i segmenti li\', e lo spettatore entra subito');
     assert.equal(disegni, codificati.length, 'tanti disegni quanti fotogrammi: niente doppioni ne\' salti');
     assert.ok(codificati.every((c, i) => c.disegno === i + 1), 'ogni fotogramma si prende subito dopo il suo disegno');
     cod.forzaChiave();
-    tempo += 34; nodo.port.onmessage({ data: [new Float32Array(128), new Float32Array(128)] });
+    batte(150);
     assert.equal(codificati.at(-1).chiave, true, 'la chiave chiesta dal server arriva sul fotogramma dopo');
     await cod.ferma();
   } finally { performance.now = oraVera; nomi.forEach((n, i) => { globalThis[n] = prima[i]; }); }
+});
+
+// Il banco di prova qui sotto: codificatori finti, e l'orologio in mano a noi.
+async function banco({ fps = 60, codaVideo = () => 0, descrizioni = [[1, 2]] } = {}) {
+  const { creaCodifica } = await import('../../src/web/public/js/diretta-codifica.js');
+  const nomi = ['VideoEncoder', 'AudioEncoder', 'VideoFrame', 'AudioData', 'AudioWorkletNode'], prima = nomi.map((n) => globalThis[n]), oraVera = performance.now;
+  const usciti = [], cambi = [], errori = [], video = [];
+  let nodo = null, tempo = 0;
+  const finto = (eVideo) => class {
+    constructor(o) { Object.assign(this, o); this.primo = true; if (eVideo) { this.descr = descrizioni[video.length] || descrizioni.at(-1); video.push(this); } }
+    get encodeQueueSize() { return eVideo ? codaVideo() : 0; }
+    configure() { } close() { } async flush() { }
+    encode(x, o = {}) { const meta = this.primo ? { decoderConfig: { description: new Uint8Array(this.descr || [9]) } } : undefined; this.primo = false; this.output({ type: o.keyFrame ? 'key' : 'delta', timestamp: x.timestamp, byteLength: 1, copyTo: (d) => d.set([1]) }, meta); }
+  };
+  const cosa = class { constructor(a, b) { this.timestamp = (b || a).timestamp; } close() { } };
+  Object.assign(globalThis, { VideoEncoder: finto(true), AudioEncoder: finto(false), VideoFrame: cosa, AudioData: cosa, AudioWorkletNode: class { constructor() { nodo = this; this.port = {}; } connect() { } disconnect() { } } });
+  performance.now = () => tempo;
+  const muto = { connect() { }, disconnect() { } };
+  const cod = await creaCodifica({ supporto: { video: { cfg: { width: 1280, height: 720 } }, audio: { cfg: { codec: 'mp4a.40.2' }, nome: 'aac' } }, fps, kbps: 3000, riserva: {}, canvas: {}, disegna() { },
+    spedizione: { aggiungi: (p) => usciti.push(p), batti() { }, ritardoMs: () => 0, togliVideo() { } }, nodoAudio: muto, quandoCambia: (x) => cambi.push(x), quandoErrore: (e) => errori.push(e),
+    contestoAudio: { sampleRate: 48000, audioWorklet: { addModule: async () => { } }, createGain: () => ({ gain: {}, ...muto }), destination: {} } });
+  await cod.parti();
+  let campioni = 0, battiti = 0;
+  return { cod, usciti, cambi, errori, video,
+    // `lento`: quanto l'orologio dell'audio va piano rispetto a quello vero.
+    // `ritardo`: di quanti millisecondi la pagina arriva tardi al battito i.
+    gira(secondi, { lento = 0, buco = 0, ritardo = () => 0 } = {}) {
+      tempo += buco * 1000;
+      for (const fine = campioni + secondi * 48000; campioni < fine;) {
+        if (campioni >= battiti * 48000 / fps) { const r = ritardo(battiti); tempo += r; nodo.port.onmessage({ data: { battito: battiti++, a: campioni } }); tempo -= r; }
+        campioni += 128; tempo += 128 / 48 * (1 + lento);
+        if (campioni % 1024 === 0) nodo.port.onmessage({ data: { pcm: [new Float32Array(1024), new Float32Array(1024)] } });
+      }
+    },
+    async chiudi() { await cod.ferma(); performance.now = oraVera; nomi.forEach((n, i) => { globalThis[n] = prima[i]; }); } };
+}
+
+test('audio e video stanno sullo stesso orologio: dopo un\'ora con la scheda audio che va piano sono ancora insieme, e al passo col tempo vero', async () => {
+  const b = await banco();
+  try {
+    b.gira(3600, { lento: 1e-4 });
+    const v = b.usciti.filter((p) => p.tipo === 'video').at(-1).us, a = b.usciti.filter((p) => p.tipo === 'audio').at(-1).us;
+    assert.ok(Math.abs(v - a) < 40_000, `voce e immagine distano ${(v - a) / 1000} ms`);
+    const vero = 2_000_001 + 3600 * 1.0001 * 1e6;
+    assert.ok(Math.abs(v - vero) < 60_000, `la diretta dista ${(v - vero) / 1000} ms dal tempo vero`);
+    const tempi = b.usciti.filter((p) => p.tipo === 'video').map((p) => p.us);
+    assert.ok(tempi.every((t, i) => !i || t > tempi[i - 1]), 'i tempi non tornano mai indietro');
+    b.gira(5, { buco: 4 });
+    const dopo = b.usciti.filter((p) => p.tipo === 'video').at(-1).us;
+    assert.ok(Math.abs(dopo - (vero + 9e6)) < 80_000, 'dopo un buco vero i tempi riprendono dal punto giusto');
+  } finally { await b.chiudi(); }
+});
+
+test('se il codificatore si ferma si riaccende da solo; se il nuovo parla un\'altra configurazione si ferma e lo dice', async () => {
+  let b = await banco();
+  try {
+    b.gira(1); const prima = b.usciti.filter((p) => p.tipo === 'video').length;
+    b.video[0].error(new Error('scheda video persa'));
+    b.gira(1);
+    const dopo = b.usciti.filter((p) => p.tipo === 'video').slice(prima);
+    assert.equal(b.video.length, 2); assert.equal(dopo[0].chiave, true, 'riparte da un fotogramma chiave');
+    assert.ok(dopo.length >= 58, `${dopo.length} fotogrammi nel secondo dopo`);
+    assert.deepEqual([b.errori.length, b.cambi.at(-1).rifatto], [0, 1]);
+    for (let i = 1; i < 4; i++) b.video[i]?.error(new Error('ancora'));
+    assert.equal(b.errori.length, 1, 'dopo tre volte non insiste');
+  } finally { await b.chiudi(); }
+  b = await banco({ descrizioni: [[1, 2], [3, 4]] });
+  try {
+    b.gira(1); const prima = b.usciti.filter((p) => p.tipo === 'video').length;
+    b.video[0].error(new Error('persa')); b.gira(1);
+    assert.equal(b.usciti.filter((p) => p.tipo === 'video').length, prima, 'niente immagini che lo spettatore non puo\' leggere');
+    assert.equal(b.errori.length, 1);
+  } finally { await b.chiudi(); }
+});
+
+test('le immagini disegnate in ritardo si contano, anche quando non se ne salta nessuna: e\' il video a scatti', async () => {
+  const b = await banco({ fps: 30 }), conta = () => { const { tardi, saltati } = b.cod.stato(); return [tardi, saltati]; };
+  try {
+    b.gira(10);
+    assert.deepEqual(conta(), [0, 0], 'al passo');
+    b.gira(10, { ritardo: (i) => (i % 5 ? 8 : 70) });
+    assert.deepEqual(conta(), [60, 0], 'una ogni cinque arriva due fotogrammi dopo');
+    b.gira(3, { ritardo: () => 70 });
+    const [dopo] = conta();
+    b.gira(20, { ritardo: () => 70 });
+    assert.equal(conta()[0], dopo, 'un ritardo sempre uguale e\' solo ritardo, non si vede');
+  } finally { await b.chiudi(); }
+});
+
+test('un computer che non sta dietro passa a meta\' fotogrammi, regolari, invece di saltarne a caso', async () => {
+  let n = 0, piena = true;
+  const b = await banco({ codaVideo: () => (piena && ++n % 3 === 0 ? 5 : 0) });
+  try {
+    b.gira(8); piena = false;
+    assert.deepEqual([b.cambi.length, b.cambi[0].fps, b.cod.stato().fps], [1, 30, 30]);
+    b.usciti.length = 0; b.gira(6);
+    const v = b.usciti.filter((p) => p.tipo === 'video'), passi = new Set(v.slice(1).map((p, i) => Math.round((p.us - v[i].us) / 3000)));
+    assert.deepEqual([...passi], [11], 'uno ogni 33 ms, senza buchi');
+    const chiavi = v.flatMap((p, i) => (p.chiave ? [i] : []));
+    assert.equal(chiavi[1] - chiavi[0], 60, 'la chiave resta ogni due secondi');
+  } finally { await b.chiudi(); }
+});
+
+test('il codificatore si sceglie provandolo: su Mac prima quello di qualita\', altrove quello pronto, e chi non regge si scarta', async () => {
+  const { candidati, scegliVideo } = await import('../../src/web/public/js/diretta-codifica.js');
+  const vero = globalThis.VideoEncoder;
+  globalThis.VideoEncoder = class { static async isConfigSupported(c) { return { supported: c.hardwareAcceleration !== 'no-preference' && !(c.hardwareAcceleration === 'prefer-hardware' && c.bitrateMode === 'constant' && c.latencyMode === 'quality') }; } };
+  try {
+    const come = (l) => l.map((x) => [x.cfg.hardwareAcceleration.slice(7), x.cfg.latencyMode, x.cfg.bitrateMode].join(' '));
+    const r = { larghezza: 1920, altezza: 1080, fps: 60, kbps: 8000 };
+    assert.equal(come(await candidati({ ...r, mela: true }))[0], 'hardware quality variable');
+    assert.equal(come(await candidati({ ...r, mela: false }))[0], 'hardware realtime constant');
+    assert.equal(come(await candidati({ ...r, mela: false, modo: 'qualita' }))[0], 'hardware quality variable', 'la scelta dello streamer vince');
+    assert.ok(come(await candidati({ ...r, mela: true, chi: 'processore' })).every((x) => !x.startsWith('hardware')));
+    const provati = [], prova = (velocita) => async (cfg) => { provati.push(cfg.latencyMode); const v = velocita(cfg); return v ? { velocita: v } : null; };
+    const s = await scegliVideo({ ...r, mela: true }, prova((c) => (c.latencyMode === 'quality' && c.hardwareAcceleration === 'prefer-hardware' ? 0 : 200)));
+    assert.deepEqual([s.hardware, s.cfg.latencyMode, s.tiene, provati.length], [true, 'realtime', true, 2], 'scarta chi perde fotogrammi e si ferma al primo che regge');
+    const l = await scegliVideo({ ...r, mela: false }, prova((c) => (c.hardwareAcceleration === 'prefer-hardware' ? 50 : 20)));
+    assert.deepEqual([l.hardware, l.velocita, l.tiene], [true, 50, false], 'se nessuno regge, il piu\' veloce, e si dice');
+    const due = await scegliVideo({ ...r, mela: false, insieme: 2 }, prova(() => 100));
+    assert.equal(due.tiene, false, 'orizzontale e verticale insieme chiedono il doppio');
+    assert.equal((await scegliVideo({ ...r, mela: true }, async () => null)).cfg.latencyMode, 'realtime', 'se le prove non riescono si resta come prima');
+  } finally { globalThis.VideoEncoder = vero; }
 });
 
 test('a diretta accesa la tela in onda la disegna solo l\'orologio della diretta', () => {

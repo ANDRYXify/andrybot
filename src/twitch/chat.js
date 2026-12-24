@@ -323,8 +323,9 @@ export class ChatBot extends EventEmitter {
   }
 
   // CLEARCHAT '#canale :utente' (con ban-duration e' un timeout, senza un ban;
-  // senza utente e' la chat svuotata, che non riguarda nessuno) e CLEARMSG
-  // '#canale :testo' (chi l'ha scritto sta nel tag login) → evento 'moderazione'.
+  // senza utente e' la chat svuotata: nessuno da punire, ma righe da togliere) e
+  // CLEARMSG '#canale :testo' (chi l'ha scritto sta nel tag login) → evento
+  // 'moderazione'.
   _onModerazione(comando, tags, params) {
     const sep = params.indexOf(' :');
     const channel = normCh(sep === -1 ? params : params.slice(0, sep));
@@ -335,9 +336,9 @@ export class ChatBot extends EventEmitter {
       return;
     }
     const user = sep === -1 ? '' : params.slice(sep + 2).trim().toLowerCase();
-    if (!user) return;
+    if (!user) { this.emit('moderazione', { channel, user: '', tipo: 'vuota' }); return; }
     const durata = Number(tags['ban-duration']);
-    this.emit('moderazione', { channel, user, tipo: tags['ban-duration'] === undefined ? 'ban' : 'timeout', durata: Number.isFinite(durata) ? durata : 0 });
+    this.emit('moderazione', { channel, user, userId: tags['target-user-id'] || '', tipo: tags['ban-duration'] === undefined ? 'ban' : 'timeout', durata: Number.isFinite(durata) ? durata : 0 });
   }
 
   // Messaggio in chat → evento 'message' per il resto del bot.

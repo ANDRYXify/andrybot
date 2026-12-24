@@ -22,7 +22,7 @@ export function montaApp(app, d) {
   };
   const vesti = (login) => {
     const s = beta.leggi(login);
-    return { aperta: aperta(), iscritto: s.iscritto, scarichi: s.iscritto ? Object.keys(scarichi()).filter((k) => scarichi()[k]) : [],
+    return { aperta: aperta(), versione: d.versioneApp?.() || '', iscritto: s.iscritto, scarichi: s.iscritto ? Object.keys(scarichi()).filter((k) => scarichi()[k]) : [],
       dispositivi: s.dispositivi.map(({ id, nome, sistema, creato, visto }) => ({ id, nome, sistema, creato, visto })), daRaccontare: beta.daRaccontare(login, ora()) };
   };
 

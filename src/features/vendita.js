@@ -52,6 +52,29 @@ const SPINGE = /\b(promo|promotion|promote|promoting|boost|boosting|grow|growth|
 const CONTATTO = /\b(dm me|dm|message me|text me|write me|contact me|add me|reach me|scrivimi|contattami|mandami un messaggio|aggiungimi|escribeme|contactame|discord|telegram|whatsapp|wa\.me|t\.me|my bio|in bio|nel mio profilo|check my profile|my profile)\b/;
 const COPIONE = /\b(i (just )?(noticed|came across|found|saw) your (channel|stream|content)|your (stream|channel|content) (is|looks) (great|awesome|amazing|nice)|you have (a lot of |great )?potential|small streamers?|ho notato il tuo canale|ho visto il tuo canale|hai (del |molto )?potenziale|tu canal tiene potencial|vi tu canal|(wanna|want to) (become|be) famous|vuoi diventare famos[oa]|quieres ser famos[oa])\b/;
 
+// LA PUBBLICITA' DI UN SERVIZIO. Non vende viewer: propone un altro bot, un'IA,
+// «la tua chat viva 24 ore su 24». Le parole sono quelle di tutti, quindi
+// contano solo da chi e' appena arrivato (`primo`), e qui si guarda come parla:
+//  · la disdetta («per non ricevere piu' messaggi scrivi X»): la scrive chi
+//    manda messaggi in serie, mai una persona che chiacchiera;
+//  · l'annuncio: «il nostro servizio… la tua chat», «rendi la tua live … con X»;
+//  · l'indirizzo senza punto, fra virgolette o dopo «con»: «"Bot Tale com"».
+const DI_COSA = '(?:messag|messaggi|mensaj|ads?\\b|advert|promo|notif|receiv|spam|pubblicit|publicidad|annunc|anunci)';
+const SCRIVI = '(?:type|write|send|say|reply|text|scrivi|digita|rispondi|invia|manda|escribe|envia|responde|teclea)';
+const SMETTI = '(?:to (?:stop|disable|turn off|no longer|not)|per (?:non (?:piu )?ricever\\w*|smettere|disattivar\\w*|bloccar\\w*|fermar\\w*)|para (?:no (?:mas )?recibir|dejar de|desactivar|cancelar|parar))';
+const LASCIA = '(?:to (?:unsubscribe|opt[- ]?out)|per disiscriver\\w*|para (?:darte|darse) de baja)';
+// dentro la stessa frase; un «!» attaccato a una parola e' un comando, non la fine
+const F = '(?:[^.!?]|!(?=[a-z0-9]))';
+const DISDETTA = new RegExp(`\\b${SMETTI}\\b${F}{0,40}${DI_COSA}${F}{0,30}\\b${SCRIVI}\\b|\\b${SCRIVI}\\b${F}{0,30}\\b${SMETTI}\\b${F}{0,40}${DI_COSA}|\\b${LASCIA}\\b${F}{0,30}\\b${SCRIVI}\\b|\\b${SCRIVI}\\b${F}{0,30}\\b${LASCIA}\\b`);
+const NOSTRO = /\bour (?:[a-z0-9-]+ ){0,3}(?:service|bot|tool|platform|software|agency|team|system|app)s?\b|\bil nostro (?:[a-z0-9-]+ ){0,2}(?:servizio|bot|strumento|sistema|software|team)\b|\bla nostra (?:[a-z0-9-]+ ){0,2}(?:piattaforma|app|agenzia|ia)\b|\bnuestr[oa] (?:[a-z0-9-]+ ){0,2}(?:servicio|bot|herramienta|plataforma|sistema|app|agencia|equipo|ia)\b/;
+const TUO = /\byour (?:[a-z0-9-]+ ){0,2}(?:streams?|chat|channel|viewers|audience|community|live|content)\b|\b(?:la|il|nella|nel|alla|al|della|del) tu[ao] (?:[a-z0-9-]+ ){0,2}(?:live|diretta|chat|canale|stream|pubblico|community)\b|\btu (?:[a-z0-9-]+ ){0,2}(?:directo|chat|canal|stream|comunidad|audiencia)\b/;
+const SLANCIO = /\b(?:make|take|turn|bring|keep|upgrade|level up|power|supercharge) your (?:stream|chat|channel|live|content|community)\b[^.!?]{0,40}\b(?:with|using|on|at)\b|\b(?:rendi|porta|trasforma|fai|accendi|potenzia) (?:la tua (?:live|diretta|chat|community)|il tuo (?:canale|stream))\b[^.!?]{0,40}\bcon\b|\b(?:haz|lleva|convierte|potencia|mejora) tu (?:directo|chat|canal|stream|comunidad)\b[^.!?]{0,40}\bcon\b/;
+// (prima di «com» sta un nome, mai un articolo: «gli amici del com» non e' un indirizzo)
+const SENZA_PUNTO = /["'«“”*_`]\s*[a-z0-9][a-z0-9-]*(?: [a-z0-9-]+){0,3}(?<! (?:il|lo|la|i|di|del|dal|al|sul|nel|un|the|a|an|of|my|your|el|los|de|mi|tu)) (?:com|net|org|ru|xyz|cc|biz)\s*["'»“”*_`]|\b(?:with|on|at|via|visit|try|use|from|su|con|usa|prova|visita|en|desde) (?:[a-z0-9-]+ ){0,2}(?!(?:il|lo|la|i|di|del|dal|al|sul|nel|un|the|a|an|of|my|your|el|los|de|mi|tu) )[a-z0-9-]+ (?:com|net|org|xyz)(?=\s*(?:$|[.!?,)]|@[0-9a-f]{6}\b))/;
+const SEMPRE = /\b24 ?\/ ?7\b|\b24 ?h\b|\b24 ore su 24\b|\b24 horas\b|\balways (?:online|active|alive)\b|\bsempre (?:online|attiv[oaie])\b|\bsiempre (?:activ[oa]s?|online)\b/;
+// una menzione fatta di cifre e lettere a caso: serve a sembrare ogni volta un messaggio nuovo
+const ETICHETTA = /@(?=[0-9a-f]*[0-9])(?=[0-9a-f]*[a-f])[0-9a-f]{6}\b/;
+
 // I nomi che aggiunge lo streamer (ne nascono di nuovi ogni mese): lettere,
 // cifre e trattini, letti come il testo, cioe' senza travestimento. Nient'altro
 // passa, quindi il nome entra in un'espressione cosi' com'e'.
@@ -59,14 +82,30 @@ export const nomeServizio = (n) => senzaTravestimento(n).replace(/[^a-z0-9-]/g, 
 const SERVIZIO_MIN = 3, SERVIZIO_MAX = 40;
 export const servizioValido = (n) => n.length >= SERVIZIO_MIN && n.length <= SERVIZIO_MAX;
 
-// → { punti, motivi, livello: 'certo' | 'probabile' | '' }
-// `primo`: e' il suo primo messaggio in questo canale; `servizi`: i nomi in
-// piu' dello streamer, che valgono come quelli dell'elenco.
-export function giudicaVendita(testo, { primo = false, servizi = [] } = {}) {
+// Gli indizi di pubblicita' di UNA riga. Si cercano riga per riga anche quando
+// si giudica un discorso: due mezze frasi di due messaggi non fanno una frase.
+const annunci = (t) => ({
+  disdetta: DISDETTA.test(t), annuncio: SLANCIO.test(t) || (NOSTRO.test(t) && TUO.test(t)),
+  senzaPunto: SENZA_PUNTO.test(t), sempre: SEMPRE.test(t), etichetta: ETICHETTA.test(t),
+});
+
+// → { punti, motivi, livello: 'certo' | 'probabile' | '', tipo?: 'viewer' | 'pubblicita' }
+// `primo`: chi scrive e' appena arrivato nel canale; `prima`: le sue righe di
+// prima (features/esordienti.js); `servizi`: i nomi in piu' dello streamer, che
+// valgono come quelli dell'elenco.
+export function giudicaVendita(testo, { primo = false, servizi = [], prima = [] } = {}) {
   const t = senzaTravestimento(testo);
   const motivi = [];
   let punti = 0;
   const suoi = (Array.isArray(servizi) ? servizi : []).map(nomeServizio).filter(servizioValido);
+  // gli indizi di pubblicita', se questa riga ne porta uno: con quelli delle
+  // sue righe di prima
+  const qui = annunci(t), porta = primo && (qui.disdetta || qui.annuncio || qui.senzaPunto);
+  const righe = porta ? [qui, ...prima.map((r) => annunci(senzaTravestimento(r)))] : [];
+  const una = (...k) => righe.some((r) => k.every((x) => r[x]));
+  const disdetta = una('disdetta'), annuncio = una('annuncio'), senzaPunto = una('senzaPunto');
+  // questi due, da soli, li scrive chiunque: valgono solo nella riga dell'annuncio
+  const sempre = una('annuncio', 'sempre'), etichetta = una('annuncio', 'etichetta');
   const dominio = TRAVESTITO.test(t), spazi = TOGLI_SPAZI.test(t);
   const servizio = SERVIZI.test(t) || suoi.some((n) => new RegExp(`(?<![a-z0-9])${n}(?![a-z0-9])`).test(t));
   const cosa = COSA.test(t), vende = VENDE.test(t), spinge = SPINGE.test(t), contatto = CONTATTO.test(t), copione = COPIONE.test(t);
@@ -80,7 +119,12 @@ export function giudicaVendita(testo, { primo = false, servizi = [] } = {}) {
   if (offerta && contatto) punti += 25;
   if (discorso.length >= 2) motivi.push('discorso di vendita (' + discorso.join(', ') + ')');
   if (copione && discorso.length) { punti += 15; motivi.push('complimenti da copione'); }
-  if (primo && punti > 0) { punti += 15; motivi.push('primo messaggio nel canale'); }
+  if (disdetta) { punti += 60; motivi.push('«per non ricevere più messaggi scrivi…»'); }
+  if (annuncio) { punti += 40; motivi.push('annuncio di un servizio'); }
+  if (annuncio && senzaPunto) { punti += 40; motivi.push('indirizzo scritto senza il punto'); }
+  if (annuncio && sempre) { punti += 10; motivi.push('«sempre acceso»'); }
+  if (annuncio && etichetta) { punti += 10; motivi.push('etichetta da macchina'); }
+  if (primo && punti > 0) { punti += 15; motivi.push('appena arrivato nel canale'); }
   // La decisione non e' una somma (i punti servono al registro): sono
   // combinazioni scritte, ognuna con la sua ragione.
   //  · certo: un indizio forte (dominio travestito, servizio noto, «togli gli
@@ -91,11 +135,19 @@ export function giudicaVendita(testo, { primo = false, servizi = [] } = {}) {
   //    (un indirizzo travestito di un servizio noto e' una pubblicita'); chi
   //    vende e lascia il contatto; chi spinge e lascia il contatto al primo
   //    messaggio; contatto e copione con un pezzo di discorso.
+  //  · la pubblicita' di un servizio, solo da chi e' appena arrivato e sommando
+  //    le sue righe: certa se l'annuncio ha un indirizzo o la disdetta, o se la
+  //    disdetta sta accanto a un'offerta; probabile la disdetta da sola, o
+  //    l'annuncio di qualcosa di sempre acceso. A far scattare e' una riga che
+  //    porta un indizio, mai quella innocua scritta dopo.
   //  · niente: un indizio forte da solo («lol. com si fa?» e' scritto male,
   //    non e' un indirizzo da togliere con un'accusa di vendita), e ogni
   //    domanda: «come faccio a crescere di follower?», «quanti viewer fai?».
   const forti = dominio + servizio + spazi;
-  const livello = (forti && discorso.length) || (cosa && vende && contatto && (copione || primo)) || (cosa && spinge && contatto && copione) ? 'certo'
-    : forti >= 2 || (cosa && vende && contatto) || (cosa && spinge && contatto && primo) || (contatto && copione && (cosa || offerta)) ? 'probabile' : '';
-  return { punti, motivi, livello };
+  const indirizzo = forti > 0 || senzaPunto;
+  const pubblicita = (annuncio && (indirizzo || disdetta)) || (disdetta && (offerta || indirizzo)) ? 'certo'
+    : disdetta || (annuncio && (sempre || etichetta)) ? 'probabile' : '';
+  const livello = pubblicita === 'certo' || (forti && discorso.length) || (cosa && vende && contatto && (copione || primo)) || (cosa && spinge && contatto && copione) ? 'certo'
+    : pubblicita || forti >= 2 || (cosa && vende && contatto) || (cosa && spinge && contatto && primo) || (contatto && copione && (cosa || offerta)) ? 'probabile' : '';
+  return { punti, motivi, livello, ...(livello ? { tipo: cosa || servizio ? 'viewer' : 'pubblicita' } : {}) };
 }

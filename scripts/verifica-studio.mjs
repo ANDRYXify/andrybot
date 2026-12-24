@@ -22,10 +22,11 @@
 // il contatore nuovo che nasce dal banco. Ognuna ha qui sotto il suo perche'.
 //
 // Uso: node scripts/verifica-studio.mjs             (esce 1 se una promessa del banco non tiene)
-//      node scripts/verifica-studio.mjs --selftest  (rimette due difetti: il contatore delle
-//                                                    morti senza «Cosa scrive», e il contatore
-//                                                    creato che il banco non rilegge; li vuole
-//                                                    rossi tutti e due)
+//      node scripts/verifica-studio.mjs --selftest  (rimette tre difetti: il contatore delle
+//                                                    morti senza «Cosa scrive», il contatore
+//                                                    creato che il banco non rilegge, e la
+//                                                    fetta di titolo in cima al banco; li vuole
+//                                                    rossi tutti)
 //      SB_MINI=1 node scripts/verifica-studio.mjs   (lo stesso, sul banco minificato come lo
 //                                                    serve il server; si lancia a mano)
 
@@ -81,6 +82,7 @@ const SELFTEST = process.argv.includes('--selftest');
 const DIFETTI = [
   [/^ *<input type="text" data-k="formato"[^\n]*\n/m, ''],
   ['  await caricaContaStudio();\n  _mettiDentro(k);', '  _mettiDentro(k);'],
+  ['.carta.ovl-banco > h2:first-child,\n', '.carta.ovl-banco h2,\n'],
 ];
 const difettiMessi = new Set();
 const conDifetti = (t) => {
@@ -91,7 +93,7 @@ const conDifetti = (t) => {
   return t;
 };
 const serviti = new Map();
-if (SELFTEST) serviti.set('/app.js', conDifetti(fs.readFileSync(path.join(PUB, 'app.js'), 'utf8')));
+if (SELFTEST) for (const f of ['app.js', 'anime.css']) serviti.set('/' + f, conDifetti(fs.readFileSync(path.join(PUB, f), 'utf8')));
 if (MINI) {
   let ridotti = 0;
   for (const f of fs.readdirSync(PUB).filter((x) => eNostro('/' + x))) {
@@ -131,6 +133,16 @@ const minificato = !MINI || await p.evaluate(() => !String(caricaContaStudio).in
 if (!await p.evaluate(() => typeof giroVisto === 'function' && giroVisto(schedaAttiva))) {
   rotture.push('il giro guidato non si spegne piu\' con sb-giro, e puo\' coprire la tela');
 }
+
+// Il titolo della pagina dice gia' «Overlay Studio»: l'etichetta nera della
+// carta sta nascosta, e il banco non si piega. Una regola scritta piu' in basso
+// l'aveva rimessa in vista, ritagliata a una fetta scura in cima al banco che,
+// cliccata, chiudeva tutto.
+const fetta = await p.evaluate(() => {
+  const c = document.querySelector('.carta.ovl-banco');
+  return [...c.querySelectorAll(':scope > h2, :scope > .carta-riassunto')].some((e) => e.getClientRects().length > 0) || c.classList.contains('chiusa');
+});
+if (fetta) rotture.push('in cima al banco spunta il titolo della carta, o il banco e\' piegato');
 
 // Il collaudo scrive nei campi dello stile per provare l'anteprima, e cosi'
 // sporca la barra «hai modifiche non salvate»: da li' in poi cambiare overlay
@@ -895,8 +907,9 @@ if (SELFTEST) {
   const visti = [
     ['il contatore delle morti senza «Cosa scrive»', morti.some((m) => m.startsWith('cont:morti ') && m.endsWith(': campo assente'))],
     ['il contatore creato che il banco non rilegge', contaNuovo.includes('il contatore non nasce')],
+    ['la fetta di titolo in cima al banco', fetta],
   ];
-  console.log(entrati ? '\nAutoprova: i due difetti sono entrati. ✓' : `\nAutoprova: entrati ${difettiMessi.size} difetti su ${DIFETTI.length}: il codice e' cambiato, aggiorna DIFETTI. ✗`);
+  console.log(entrati ? '\nAutoprova: i difetti sono entrati tutti. ✓' : `\nAutoprova: entrati ${difettiMessi.size} difetti su ${DIFETTI.length}: il codice e' cambiato, aggiorna DIFETTI. ✗`);
   for (const [n, v] of visti) console.log(v ? `Autoprova: ${n} si vede. ✓` : `Autoprova: ${n} NON e' stato visto. ✗`);
   process.exit(entrati && visti.every(([, v]) => v) ? 0 : 1);
 }

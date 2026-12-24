@@ -280,10 +280,20 @@ export async function sbanna(login, userId, { fetchImpl } = {}) {
   return r.ok ? { ok: true } : { ok: false, motivo: motivoDi(r) };
 }
 
+// Un messaggio tolto Kick non lo racconta a nessuno (avvisa solo di bandi e
+// pause, moderation.banned): di quelli che togliamo noi la notizia parte da qui,
+// per chi li ha ancora su uno schermo (features/tolto.js).
+let dillo = () => {};
+export const quandoToglie = (f) => { dillo = typeof f === 'function' ? f : () => {}; };
+const eDillo = (canale, chiesto, cosa) => Promise.resolve(chiesto).then((r) => {
+  if (r?.ok) { try { dillo(canale, { piattaforma: 'kick', ...cosa }); } catch (e) { log.debug('tolto:', e?.message || e); } }
+  return r;
+});
+
 // La forma di helix, per chi modera senza sapere su quale piattaforma.
 export const moderatoreKick = Object.freeze({
-  deleteMessage: (canale, id) => { inOnda.segnaLavoro(canale); return cancellaMessaggio(canale, id); },
-  timeoutUser: (canale, utente, secondi, motivo) => { inOnda.segnaLavoro(canale); return pausa(canale, utente, secondi, motivo); },
+  deleteMessage: (canale, id) => { inOnda.segnaLavoro(canale); return eDillo(canale, cancellaMessaggio(canale, id), { tipo: 'cancellato', id }); },
+  timeoutUser: (canale, utente, secondi, motivo) => { inOnda.segnaLavoro(canale); return eDillo(canale, pausa(canale, utente, secondi, motivo), { tipo: Number(secondi) > 0 ? 'timeout' : 'ban', userId: utente, durata: secondi }); },
   unbanUser: (canale, utente) => sbanna(canale, utente),
 });
 
@@ -426,6 +436,7 @@ export const EVENTI = [
   { name: 'livestream.metadata.updated', version: 1 },
   { name: 'kicks.gifted', version: 1 },
   { name: 'channel.reward.redemption.updated', version: 1 },
+  { name: 'moderation.banned', version: 1 },
 ];
 
 export function iscrivi(login, opts) {

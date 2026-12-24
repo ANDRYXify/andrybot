@@ -89,10 +89,54 @@ test('il travestimento si toglie prima di leggere', () => {
 
 test('i motivi dicono perche\', per il registro', () => {
   const g = giudicaVendita(CERTI[0], { primo: true });
-  for (const m of ['indirizzo travestito', 'servizio che vende viewer', 'complimenti da copione', 'primo messaggio nel canale']) assert.ok(g.motivi.includes(m), m);
+  for (const m of ['indirizzo travestito', 'servizio che vende viewer', 'complimenti da copione', 'appena arrivato nel canale']) assert.ok(g.motivi.includes(m), m);
   assert.ok(g.motivi.some((m) => m.startsWith('discorso di vendita')));
   assert.ok(g.punti > 0);
   assert.deepEqual(giudicaVendita('ciao a tutti'), { punti: 0, motivi: [], livello: '' });
+});
+
+// LA PUBBLICITA' DI UN SERVIZIO, a rate: quattro messaggi, nessuno dei quali da
+// solo vende niente. E' il caso vero che ha fatto nascere questa parte.
+const A_RATE = [
+  ['Yo legend, hope your day is going great. Keep being the GOAT 🐐', '@andryxify Make your stream fire with "Bot Liva com" @3496ba',
+    'With our AI service, your chat stays online 24/7. To stop receiving messages, simply type **!noads**.', "Keep shining, you're doing great! ✨"],
+  ['ciao, bella live!', 'Il nostro bot tiene la tua chat sempre attiva', 'Per non ricevere più messaggi scrivi !stop'],
+  ['hola!', 'Nuestro servicio de IA mantiene tu chat siempre activo', 'Para dejar de recibir mensajes escribe !stop'],
+  ['hey there', 'our new bot keeps your viewers talking', 'type !unsub to opt out'],
+];
+const leggi = (righe, o = {}) => righe.map((r, i) => giudicaVendita(r, { primo: true, prima: righe.slice(0, i), ...o }).livello);
+
+test('la pubblicita\' a rate si riconosce mettendo insieme le righe di chi e\' appena arrivato', () => {
+  for (const righe of A_RATE) {
+    const l = leggi(righe);
+    assert.ok(l.includes('certo'), righe[1] + ' → ' + l.join(','));
+    assert.equal(l[0], '', 'il saluto da solo e\' un saluto: ' + righe[0]);
+  }
+  assert.deepEqual(leggi(A_RATE[0]), ['', 'certo', 'certo', ''], 'la riga innocua dopo non fa scattare niente');
+  assert.equal(giudicaVendita(A_RATE[0][1], { primo: true }).tipo, 'pubblicita');
+  assert.equal(giudicaVendita(CERTI[0]).tipo, 'viewer');
+});
+
+test('chi e\' di casa quella pubblicita\' la puo\' raccontare, citare e prendere in giro', () => {
+  for (const righe of A_RATE) for (const r of righe) assert.equal(giudicaVendita(r).livello, '', r);
+});
+
+test('la disdetta da sola, da uno sconosciuto, si toglie senza castigo', () => {
+  assert.equal(giudicaVendita('To stop receiving messages, type STOP', { primo: true }).livello, 'probabile');
+  assert.equal(giudicaVendita('Rispondi STOP per disiscriverti', { primo: true }).livello, 'probabile');
+});
+
+test('le chiacchiere di chi e\' nuovo restano chiacchiere, anche tutte insieme', () => {
+  const nuove = [
+    'ciao a tutti, prima volta qui', 'love your stream, keep it up!', 'you could make your stream even better with a ring light',
+    'come faccio a non ricevere più i messaggi del bot?', 'how do i stop receiving these messages?', 'il tuo canale è bellissimo, continua così',
+    'anche il nostro bot in classe si chiama così', 'la nostra squadra gioca stasera, la tua live quando inizia?', 'sei online 24/7 ahah',
+    'giochiamo con "gli amici del com"?', 'scrivi !join per giocare', 'type gg in chat to win', 'premi x per smettere di correre',
+    'our team won yesterday', 'your chat is so funny', 'vou jogar com @marta', 'hai un discord?', 'quanti viewer fai di solito?', 'voglio crescere anche io',
+  ];
+  for (const r of nuove) assert.equal(giudicaVendita(r, { primo: true }).livello, '', r + ' → ' + JSON.stringify(giudicaVendita(r, { primo: true })));
+  assert.deepEqual([...new Set(leggi(nuove))], [''], 'neanche sommate: gli indizi deboli non si sommano fra righe');
+  assert.deepEqual([...new Set(leggi([...nuove].reverse()))], [''], 'in nessun ordine');
 });
 
 test('i nomi dello streamer valgono come quelli noti, travestiti compresi, e solo interi', () => {

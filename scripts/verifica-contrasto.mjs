@@ -14,6 +14,7 @@
 // difetto si era visto.
 //
 // Uso: node scripts/verifica-contrasto.mjs   (esce 1 se qualcosa non si legge)
+//      node scripts/verifica-contrasto.mjs --solo=pannello   (un pezzo solo: home, pannello, negozio)
 
 import './_dati-usa-e-getta.mjs';
 import { apriSito, chromiumQui } from './_sito.mjs';
@@ -79,6 +80,8 @@ const PROVE = [
 const b = await chromium.launch({ executablePath: CHROMIUM,
   args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] });
 
+const SOLO = (process.argv.find((a) => a.startsWith('--solo=')) || '').slice('--solo='.length);
+const temi = (pezzo, quali) => (!SOLO || SOLO === pezzo ? quali : []);
 const guai = [];
 let misurati = 0;
 // Il giro delle misure su una pagina gia' aperta: ogni scritta, ferma e col
@@ -210,7 +213,7 @@ async function misura(p, tema, prove) {
   }
 }
 
-for (const tema of ['light', 'dark']) {
+for (const tema of temi('home', ['light', 'dark'])) {
   const p = await b.newPage({ viewport: { width: 1440, height: 940 }, colorScheme: tema });
   await p.goto(`http://127.0.0.1:${PORTA}/?lang=it`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(2600);
@@ -220,11 +223,28 @@ for (const tema of ['light', 'dark']) {
   await misura(p, tema, PROVE);
   await p.close();
 }
+// Nel pannello: i tasti scelti (al buio la regola dei tasti calmi copriva il
+// colore di «scelto», e il periodo delle statistiche era scritto scuro su scuro)
+// e le parole tenui dentro l'etichetta nera dei titoli.
+for (const tema of temi('pannello', ['light', 'dark'])) {
+  const p = await b.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: tema });
+  await p.addInitScript(() => localStorage.setItem('sb-giro', JSON.stringify({ viste: {}, mai: true })));
+  for (const [scheda, sel] of [['statistiche', '.stat-periodo .scelto'], ['effetti', '.lib-tab.attivo'], ['moduli', '.carta > h2 .tenue']]) {
+    await p.goto(`http://127.0.0.1:${PORTA}/?demo=1&lang=it&di=${scheda}#${scheda}`, { waitUntil: 'domcontentloaded' });
+    await p.waitForSelector(sel, { timeout: 20_000 }).catch(() => {});
+    await p.evaluate(() => { document.getElementById('cookie-banner')?.remove(); document.getElementById('splash')?.remove(); });
+    await p.waitForTimeout(1200);
+    await p.evaluate((q) => [...document.querySelectorAll(q)].find((e) => e.getClientRects().length)?.scrollIntoView({ block: 'center', behavior: 'instant' }), sel);
+    await p.waitForTimeout(500);
+    await misura(p, `${scheda} ${tema}`, [[sel, 4.5]]);
+  }
+  await p.close();
+}
 const PROVE_NEGOZIO = [
   ['.ng-nome', 4.5], ['.ng-desc', 4.5], ['.ng-tipo', 4.5], ['.ng-chip', 4.5], ['.ng-scorte', 4.5],
   ['.ng-prezzo-m', 4.5], ['.ng-prezzo-n', 3], ['.ng-copia', 4.5], ['.ng-sez-t', 4.5],
 ];
-for (const stile of ['minimal', 'neon', 'retro', 'glass', 'pastello']) {
+for (const stile of temi('negozio', ['minimal', 'neon', 'retro', 'glass', 'pastello'])) {
   const p = await b.newPage({ viewport: { width: 1280, height: 1600 } });
   await p.goto(`http://127.0.0.1:${PORTA}/negozio-prova?stile=${stile}`, { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(1200);
@@ -236,6 +256,6 @@ chiudiSito();
 
 const dice = (ok, testo, extra = '') => { console.log(`  ${ok ? '✓' : '✗'} ${testo}${!ok && extra ? ` — ${extra}` : ''}`); return ok; };
 console.log('\nQuel che c\'e\' scritto si legge davvero.\n');
-const verde = dice(guai.length === 0, `contrasti misurati sui pixel: ${misurati} (la home chiara e scura, la pagina del negozio in cinque temi, fermo e col mouse sopra)`, guai.join(' · '));
+const verde = dice(guai.length === 0, `contrasti misurati sui pixel: ${misurati} (la home, i tasti scelti e i titoli del pannello, chiari e scuri, la pagina del negozio in cinque temi, fermo e col mouse sopra)`, guai.join(' · '));
 console.log(verde ? '\ncollaudo verde ✓\n' : '\ncollaudo ROSSO ✗\n');
 process.exit(verde ? 0 : 1);

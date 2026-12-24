@@ -19,7 +19,7 @@ const BOT = leggi('src/bot.js');
 const SRV = leggi('src/web/server.js');
 
 test('la moderazione e il giro di ogni giorno', () => {
-  assert.match(BOT, /chat\.on\('moderazione', \(ev\) => \{\n\s*try \{ economia\.punisci\(login, ev\.user, ev\.tipo, \{ durata: ev\.durata \}\); \}/);
+  assert.match(BOT, /chat\.on\('moderazione', \(ev\) => \{\n\s*this\.toltoDallaChat\(login, ev\);\n\s*try \{ if \(ev\.user\) economia\.punisci\(login, ev\.user, ev\.tipo, \{ durata: ev\.durata \}\); \}/);
   assert.match(BOT, /this\._economiaTimer = setInterval\(\(\) => this\._giornoEconomia\(\), 60 \* 60_000\);/);
   assert.match(BOT, /clearInterval\(this\._economiaTimer\);/);
   assert.match(BOT, /const e = economia\.giornoEconomia\(s\.login\);/);

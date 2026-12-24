@@ -91,7 +91,7 @@ const FUORI = new Map([
   ['server', 'configurazione della macchina, non del programma'],
   ['plugins', 'e\' un servizio suo'],
   ['pagine-servizio', 'le compone il codice, non si leggono da disco'],
-  ['app', 'e\' il programma per il computer: lo costruisce GitHub, il server legge solo src/app-pubblicata.json'],
+  ['app', 'e\' il programma per il computer: lo costruisce GitHub, il server ne guarda solo la pagina di scarico (features/app-rilasci.js)'],
   ['undefined', 'cartella nata per sbaglio, da togliere'],
 ]);
 

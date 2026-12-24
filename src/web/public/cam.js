@@ -372,7 +372,8 @@ function suMessaggio(m) {
     S.scene = Array.isArray(m.lista) ? m.lista.slice(0, 30).map((s) => ({ id: String(s.id), nome: String(s.nome || ''), muta: !!s.muta })) : [];
     S.inOnda = String(m.inOnda || ''); render();
   } else if (m.t === 'chat') {
-    for (const r of Array.isArray(m.righe) ? m.righe : []) S.chat.push({ user: String(r.user || ''), testo: String(r.testo || '').slice(0, 300) });
+    if (m.tolta) S.chat = S.chat.filter((r) => !window.SB_FLUSSO.tolta(m.tolta, r));
+    for (const r of Array.isArray(m.righe) ? m.righe : []) S.chat.push({ user: String(r.user || ''), testo: String(r.testo || '').slice(0, 300), da: r.da, mid: r.mid, chi: r.chi, uid: r.uid });
     S.chat = S.chat.slice(-30); renderChat();
   } else if (m.t === 'cam') {
     if (m.cmd === 'gira') cambiaCamera({ facing: S.facing === 'user' ? 'environment' : 'user' });

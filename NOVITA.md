@@ -41,6 +41,15 @@ questa non è una cosa da ricordarsi: il cancello boccia una riga pubblica senza
 traduzione, una traduzione staccata dalla sua riga, o una che dice numeri e
 comandi diversi da quelli della riga italiana.
 
+## 2026-12-24
+
+- [Studio] Quando premi «Ferma diretta», Twitch capisce che hai finito tu: prima poteva crederla una caduta e tenerti il canale acceso con la sua schermata.
+  en: [Studio] When you press “Stop stream”, Twitch knows you are done: before, it could take it for a drop and keep your channel on with its own screen.
+  es: [Studio] Cuando pulsas «Detener directo», Twitch entiende que has acabado tú: antes podía creer que era una caída y dejar el canal encendido con su pantalla.
+- [App] Chiudendo l'app in diretta la finestra sparisce subito, e le piattaforme sentono la fine anche se la linea ci mette qualche secondo.
+  en: [App] Closing the app while live hides the window at once, and the platforms still hear the end even if your line needs a few seconds.
+  es: [App] Si cierras la app en directo la ventana desaparece enseguida, y las plataformas reciben el final aunque tu línea tarde unos segundos.
+
 ## 2026-12-23
 
 - La bolla di sicurezza non si presenta più a ogni ingresso: sta nella campanella, in silenzio. La accende solo se è chiusa e ferma le tue donazioni.
@@ -115,6 +124,81 @@ comandi diversi da quelli della riga italiana.
 - L'app dello Studio passa alla 0.2: si entra dalla sua finestra, registra sul computer e le scorciatoie valgono anche mentre giochi. Chi ha la 0.1 trova l'avviso dentro l'app.
   en: The Studio app moves to 0.2: you sign in from its own window, it records to your computer, and shortcuts work while you play. If you have 0.1, the app tells you.
   es: La app del Estudio pasa a la 0.2: se entra desde su ventana, graba en el ordenador y los atajos valen también mientras juegas. Si tienes la 0.1, la app te avisa.
+- [importante] Studio: aggiungendo una musica scegli subito se va solo in live o anche nel VOD. Nell'app, dalla 0.3, prendi l'audio di una sola applicazione, come Spotify. [vai: studio]
+  > La musica dove vuoi tu
+  > Così la musica si sente in diretta e il video che resta non ha guai coi diritti. Se la lasci nel VOD ti diamo un consiglio, poi decidi tu.
+  en: Studio: when you add music you choose right away whether it goes to the live only or to the VOD too. In the app, from 0.3, you can take the sound of a single application, like Spotify.
+  en> Music where you want it
+  en> The music plays live and the video that stays has no rights trouble. If you leave it in the VOD we give you a tip, then it is up to you.
+  es: Estudio: al añadir música eliges enseguida si va solo en directo o también en el VOD. En la app, desde la 0.3, coges el audio de una sola aplicación, como Spotify.
+  es> La música donde tú quieras
+  es> Así la música suena en directo y el vídeo que queda no tiene líos de derechos. Si la dejas en el VOD te damos un consejo, y luego decides tú.
+- Ogni canale del mixer ora va dove vuoi: live, VOD, registrazione, cuffia. Se un microfono o un'applicazione si stacca, il canale resta al suo posto e si ricollega da solo.
+  en: Every mixer channel now goes where you want: live, VOD, recording, headphones. If a microphone or an application drops out, the channel keeps its place and reconnects by itself.
+  es: Cada canal del mezclador va ahora donde quieras: directo, VOD, grabación, auriculares. Si un micrófono o una aplicación se desconecta, el canal conserva su sitio y se reconecta solo.
+- [importante] Lo Studio si usa col mouse come ti viene: tasto destro su tutto, doppio clic, file trascinati sulla tela, annulla e rifai. [vai: studio]
+  > Tutto sotto il mouse
+  > Un file che manca lo rimetti a posto con un doppio clic, o trascinandolo lì: torna in tutte le scene che lo usano.
+  en: The Studio now works the way your mouse expects: right-click on anything, double-click, drop files on the canvas, undo and redo.
+  en> Everything under your mouse
+  en> A missing file goes back in place with a double-click, or by dropping it there: it returns in every scene that uses it.
+  es: El Estudio se usa con el ratón como te sale: botón derecho en todo, doble clic, archivos arrastrados al lienzo, deshacer y rehacer.
+  es> Todo bajo el ratón
+  es> Un archivo que falta vuelve a su sitio con un doble clic, o arrastrándolo allí: aparece en todas las escenas que lo usan.
+- I pannelli dello Studio si staccano: la chat o il mixer in una finestra loro, anche su un altro schermo. Chiusa la finestra tornano dov'erano.
+  en: Studio docks can be detached: chat or mixer in a window of their own, on another screen if you like. Close it and they go back where they were.
+  es: Los paneles del Estudio se separan: el chat o el mezclador en su propia ventana, también en otra pantalla. Al cerrarla vuelven a donde estaban.
+- Prima di partire lo Studio mette alla prova il tuo computer e sceglie chi comprime meglio il video. Sul Mac non usa più il codificatore delle videochiamate.
+  en: Before starting, the Studio tests your computer and picks what compresses the video best. On a Mac it no longer uses the video-call encoder.
+  es: Antes de empezar, el Estudio prueba tu ordenador y elige quién comprime mejor el vídeo. En Mac ya no usa el codificador de las videollamadas.
+- La bolla di sicurezza può aprirsi da sola quando vai in diretta, dai dispositivi che scegli tu. La chiave resta su quel dispositivo. [vai: account]
+  en: The security bubble can open by itself when you go live, on the devices you choose. The key stays on that device.
+  es: La burbuja de seguridad puede abrirse sola cuando sales en directo, en los dispositivos que elijas. La clave se queda en ese dispositivo.
+- App 0.3: i permessi si danno tutti insieme al primo avvio, e fotocamera, microfono e schermo si riaccendono da soli. La cartella dei video c'è da subito, con lo spazio libero vero.
+  en: App 0.3: permissions are given all at once at first launch, and camera, microphone and screen turn back on by themselves. The video folder is there from the start, with the real free space.
+  es: App 0.3: los permisos se dan todos juntos al primer inicio, y cámara, micrófono y pantalla se encienden solos. La carpeta de vídeos está desde el principio, con el espacio libre real.
+- Dal telefono, con le notifiche, la ricerca o il menù aperti, scorre il riquadro e non più la pagina che sta sotto.
+  en: On your phone, with notifications, search or the menu open, the panel scrolls and no longer the page underneath.
+  es: En el móvil, con las notificaciones, el buscador o el menú abiertos, se desplaza el panel y ya no la página de debajo.
+- Col tema scuro il periodo scelto nelle Statistiche si legge, e si leggono anche le parole tra parentesi nei titoli dei riquadri.
+  en: In the dark theme you can read the period you picked in Statistics, and the words in brackets in the card titles too.
+  es: Con el tema oscuro se lee el periodo elegido en Estadísticas, y también las palabras entre paréntesis en los títulos de los recuadros.
+- Se trasmetti su due piattaforme e una va e viene, nel tuo gruppo arriva un avviso solo per piattaforma. Prima ne partiva uno a ogni riattacco.
+  en: If you stream to two platforms and one drops in and out, your group gets a single announcement per platform. Before, one went out at every reconnection.
+  es: Si transmites en dos plataformas y una va y viene, a tu grupo llega un solo aviso por plataforma. Antes salía uno en cada reconexión.
+- Su Telegram, finita la diretta su una piattaforma, si toglie il suo avviso e non quello dell'altra ancora in onda.
+  en: On Telegram, when the stream ends on one platform, its own announcement goes away, not the one for the platform still live.
+  es: En Telegram, cuando acaba el directo en una plataforma se quita su aviso, y no el de la otra que sigue en directo.
+- La storia automatica di Instagram non si arrende: se la prima prova va male ci riprova finché sei in onda. E se apri più dirette nella stessa sera scegli tu ogni quanto farne una. [vai: grafiche]
+  en: The automatic Instagram story does not give up: if the first try fails, it keeps trying while you are live. And if you go live several times in one evening, you choose how often to post one.
+  es: La historia automática de Instagram no se rinde: si el primer intento falla, lo sigue probando mientras estás en directo. Y si abres varios directos la misma noche, eliges cada cuánto sale una.
+- Un messaggio tolto dalla chat sparisce subito anche dall'overlay, dal telefono e dalla pagina Pew. Nello Studio resta barrato e dice cosa è successo, e chi viene bannato non resta «Ultimo follower».
+  en: A message removed from chat now disappears right away from your overlay, phone and Pew page. In the Studio it stays crossed out and says what happened, and a banned user is no longer your «Latest follower».
+  es: Un mensaje quitado del chat desaparece enseguida del overlay, del móvil y de la página Pew. En el Studio queda tachado y dice qué ha pasado, y un baneado ya no es tu «Último seguidor».
+- Chi scrive in chat per la prima volta aspetta tre secondi prima di comparire a schermo: lo scudo e i mod arrivano prima. Si cambia nell'elemento Chat dell'overlay. [vai: alert]
+  en: Someone writing in chat for the first time waits three seconds before showing on screen, so the shield and your mods get there first. You can change it in the overlay's Chat element.
+  es: Quien escribe en el chat por primera vez espera tres segundos antes de salir en pantalla, y así el escudo y los mods llegan antes. Se cambia en el elemento Chat del overlay.
+- Lo scudo ferma anche i bot che fanno pubblicità un pezzo alla volta, un complimento e poi il nome di un servizio. Guarda solo chi è appena arrivato: chi è di casa può parlarne. [vai: scudo]
+  en: The shield also stops bots that advertise bit by bit, a compliment first and then the name of a service. It only looks at people who have just arrived: regulars can talk about it.
+  es: El escudo también para a los bots que hacen publicidad a trozos, un cumplido y luego el nombre de un servicio. Solo mira a quien acaba de llegar: los de la casa pueden hablar de ello.
+- Se stacchi le cuffie o un'uscita audio sparisce mentre registri o sei in diretta dallo Studio, il suono continua. Prima poteva fermarsi tutto.
+  en: If you unplug your headphones or an audio output disappears while you record or stream from the Studio, the sound keeps going. Before, everything could stop.
+  es: Si desconectas los auriculares o desaparece una salida de audio mientras grabas o transmites desde el Studio, el sonido sigue. Antes podía pararse todo.
+- Con l'overlay pieno la diretta dallo Studio andava a scatti, soprattutto durante gli avvisi. Ora l'overlay pesa molto meno, e se il computer arriva tardi la barra in basso lo dice. [vai: studio]
+  en: With a busy overlay, streams from the Studio were choppy, especially during alerts. The overlay is now much lighter, and if your computer falls behind the bottom bar tells you.
+  es: Con el overlay lleno, el directo desde el Studio iba a tirones, sobre todo durante las alertas. Ahora el overlay pesa mucho menos y, si el ordenador se queda atrás, la barra de abajo lo dice.
+- Quando esce una versione nuova dello Studio per computer, il sito e l'app se ne accorgono da soli e te la propongono. [vai: studio]
+  en: When a new version of the Studio for computers comes out, the site and the app notice by themselves and offer it to you.
+  es: Cuando sale una versión nueva del Studio para ordenador, la web y la app se dan cuenta solas y te la proponen.
+- Nell'app per computer l'overlay lo disegna la scheda video in una finestra sua, come in OBS, e al video non toglie più tempo. Se qualcosa non torna, dalle impostazioni si rimette com'era. [vai: studio]
+  en: In the desktop app the graphics card draws the overlay in its own window, like OBS does, so it no longer takes time from the video. If something looks off, the settings put it back as it was.
+  es: En la app de ordenador el overlay lo dibuja la tarjeta gráfica en su propia ventana, como en OBS, y ya no le quita tiempo al vídeo. Si algo no cuadra, en los ajustes vuelve a como estaba.
+- In verticale, nello Studio, chat e avvisi stanno ai margini che vedi nell'editor dell'overlay. Prima finivano troppo verso il centro. [vai: studio]
+  en: In vertical, inside the Studio, chat and alerts sit at the margins you see in the overlay editor. They used to end up too close to the centre.
+  es: En vertical, dentro del Studio, el chat y los avisos quedan en los márgenes que ves en el editor del overlay. Antes acababan demasiado hacia el centro.
+- Le impostazioni dello Studio si aprono su una scheda per volta. Prima ne comparivano tre una sotto l'altra, e i nomi erano attaccati ai campi. [vai: studio]
+  en: The Studio settings open one tab at a time. Before, three showed up one below the other, with labels glued to their fields.
+  es: Los ajustes del Studio se abren de una pestaña en una. Antes salían tres, una debajo de otra, con los nombres pegados a los campos.
 
 ## 2026-12-22
 

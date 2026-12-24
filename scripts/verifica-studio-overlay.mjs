@@ -29,6 +29,7 @@ import './_dati-usa-e-getta.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { apriSito, apriBrowser, overlayFinto, PUB, chromiumQui } from './_sito.mjs';
+import { apriStudio } from './_studio.mjs';
 import { copertineNostre } from '../src/features/musica-overlay.js';
 
 const SELFTEST = process.argv.includes('--selftest');
@@ -49,22 +50,35 @@ const PROMESSE = [
   'nello Studio il verticale usa la sua misura: cornice 720×1280, fotografia 1080×1920',
   'una fonte Overlay nascosta chiude la sua cornice',
   'la copertina del brano arriva nella fotografia: passa dalla nostra origine, come la vede OBS',
+  'fra una fotografia e l\'altra la pagina ha il doppio del tempo per tutto il resto: la diretta non va a scatti',
+  'la fotografia non si rilegge mai: due riletture e il browser la toglie dalla scheda video',
   'nessun errore di pagina',
+  'i margini in verticale sono quelli della pagina vera: vw e vh misurano la sua finestra, non la fotografia',
+  'nell\'app l\'overlay lo disegna la finestra nascosta, e lo Studio lo mette sulla tela senza fotografare',
+  'nell\'app, se la finestra cade o lo streamer sceglie la pagina, torna la fotografia',
 ];
 
 const DIFETTI = {
   '/js/studio-overlay.js': [
     ['      tx.drawImage(img, 0, 0, W, H);\n', '', 'la fotografia si disegna', 1, /pezzi fermi|Studio della prova la fonte/],
-    ["viewBox=\"0 0 ' + VW + ' ' + VH + '\"", "viewBox=\"0 0 ' + W + ' ' + H + '\"", 'la pagina piccola si ingrandisce nella fotografia', 7, /una volta e mezza/],
+    ["width=\"' + VW + '\" height=\"' + VH + '\"><foreignObject", "width=\"' + W + '\" height=\"' + H + '\"><foreignObject", 'la pagina piccola si ingrandisce nella fotografia', 7, /una volta e mezza/],
+    ["width=\"' + VW + '\" height=\"' + VH + '\"><foreignObject", "width=\"' + W + '\" height=\"' + H + '\" viewBox=\"0 0 ' + VW + ' ' + VH + '\"><foreignObject", 'vw e vh misurano la finestra della pagina', 6, /margini in verticale/],
     ["      if (tipo === 'CSSStyleRule') { out.push(", "      if (tipo === 'CSSStyleRule') { continue; out.push(", 'i fogli di stile arrivano nella fotografia', 2, /coincide con la pagina|CSS dello streamer/],
+    ['Math.max(1000 / FPS_MAX, (st.ms + st.costo) * RESPIRO)', '1000 / FPS_MAX', 'la fotografia lascia respirare la pagina', 2, /doppio del tempo/],
+    ['      st.pronta = true; st.nuova = true;', '      tx.getImageData(0, 0, 1, 1); st.pronta = true; st.nuova = true;', 'la fotografia non si rilegge', 5, /non si rilegge mai/],
+    ['c.every((x) => classi.has(x))', 'c.every((x) => !classi.has(x))', 'restano le regole che servono', 3, /coincide con la pagina|CSS dello streamer/],
+  ],
+  '/js/studio-overlay-fuori.js': [
+    ['st.basta = !!x.basta; st.pronta = false; st.da = -Infinity;', 'st.basta = !!x.basta; st.da = -Infinity;', 'se la finestra cade torna la fotografia', 7, /torna la fotografia/],
   ],
   '/overlay-app.js': [
     ['if (OSPITE && window.SUONI_PRESET) {', 'if (false) {', 'i suoni dei preset passano allo Studio', 3, /suoni dell'overlay/],
     ['  const foto = d.copertinaGrande || d.copertina;', "  const foto = 'https://i.scdn.co/image/' + 'ab'.repeat(20);", 'la copertina viene dalla nostra origine', 8, /copertina del brano/],
   ],
   '/app.js': [
+    ["if (STUDIO.OVF && studioCod().overlay === 'parte') e.m", 'if (false) e.m', 'nell\'app si usa la finestra nascosta', 8, /finestra nascosta/],
     ['const STUDIO_OV_MISURA = { o: { W: 1920, H: 1080,', 'const STUDIO_OV_MISURA = { o: { W: 1280, H: 720,', 'la cornice e\' grande come in OBS', 4, /grande come in OBS/],
-    ['sveglia: () => { if (studioOverlayServono().has(k)) studioRidisegna(); },', 'sveglia: () => {},', 'l\'overlay sveglia lo Studio', 5, /risveglia/],
+    ['const sveglia = () => { if (studioOverlayServono().has(k)) studioRidisegna(); };', 'const sveglia = () => {};', 'l\'overlay sveglia lo Studio', 5, /risveglia/],
     ['    else if (ora - e.visto > 30000) { e.m.chiudi();', '    else if (false) { e.m.chiudi();', 'una cornice che non serve si chiude', 6, /nascosta chiude/],
     ['v: { W: 1080, H: 1920, scala: 1.5 }', 'v: { W: 1080, H: 1920, scala: 1 }', 'nello Studio il verticale e\' ingrandito', 7, /verticale usa la sua misura/],
   ],
@@ -104,7 +118,7 @@ if (ROMPI) {
   }
 }
 
-const browser = await apriBrowser();
+const browser = await apriBrowser(['--enable-unsafe-swiftshader']);
 if (!browser) { console.log('Chromium o Playwright non ci sono su questa macchina: collaudo saltato.'); process.exit(0); }
 
 const misurate = new Map();
@@ -148,7 +162,7 @@ const PAGINA = `<!doctype html><html><body style="margin:0"><script type="module
 import { creaFotoOverlay } from '/js/studio-overlay.js';
 window.SUONI = [];
 window.SB_STUDIO_OVERLAY = { suonaUrl: (f, u, v) => SUONI.push(['url', u]), suonaPreset: (f, id) => SUONI.push(['preset', id]), media: (f, el) => { el.muted = true; SUONI.push(['media', el.tagName]); } };
-window.crea = (url, W, H, scala) => { const m = creaFotoOverlay({ W, H, scala }); m.apri(url); return m; };
+window.crea = (url, W, H, scala, ora) => { const m = creaFotoOverlay({ W, H, scala, ora }); m.apri(url); return m; };
 window.giro = (m) => { m.tic(); requestAnimationFrame(() => giro(m)); };
 window.foto = (m, W, H) => { const c = document.createElement('canvas'); c.width = W; c.height = H; m.disegna(c.getContext('2d'), 0, 0, W, H); return c; };
 window.pieni = (c, x = 0, y = 0, w = c.width, h = c.height) => { const d = c.getContext('2d').getImageData(x, y, w, h).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; };
@@ -220,12 +234,53 @@ try {
     });
     vert.rapporto = Math.round(vert.v / vert.o * 100) / 100;
     ok(PROMESSE[6], vert.w === 720 && vert.h === 1280 && vert.pronta && vert.o > 50 && Math.abs(vert.rapporto - 1.5) < 0.08, JSON.stringify(vert));
-    await p.evaluate(() => V.chiudi());
+    // Quasi tutti i margini dell'overlay sono in vw e vh: la fotografia li deve
+    // misurare sulla finestra di 720×1280, come la pagina.
+    await p.evaluate(() => { V.chiudi(); window.U = crea('/overlay/prova?key=x&studio=1', 1080, 1920, 1.5); giro(U); });
+    await p.waitForFunction(() => U.stato().pronta, null, { timeout: 15000 }).catch(() => {});
+    ovl.manda({ tipo: 'alert', kind: 'follow', testo: 'Marta segue il canale', durata: 6000, stile: { animazione: 'none' } });
+    await p.waitForFunction(() => U.cornice().contentDocument.querySelector('#alert > *')?.getBoundingClientRect().height > 20, null, { timeout: 5000 }).catch(() => {});
+    await attesa(700);
+    const marg = await p.evaluate(() => {
+      const r = U.cornice().contentDocument.querySelector('#alert > *')?.getBoundingClientRect(); if (!r) return {};
+      const d = foto(U, 1080, 1920).getContext('2d').getImageData(Math.round((r.left + r.width / 2) * 1.5), 0, 1, 1920).data;
+      let y = 0; while (y < 1920 && d[y * 4 + 3] < 200) y++;
+      return { pagina: Math.round(r.top * 1.5), foto: y };
+    });
+    ok(PROMESSE[17], marg.pagina > 40 && Math.abs(marg.pagina - marg.foto) <= 6, JSON.stringify(marg));
+    await p.evaluate(() => U.chiudi());
     await attesa(1500);
     const f0 = await p.evaluate(() => F.stato().foto);
     await attesa(1500);
     const f1 = await p.evaluate(() => F.stato().foto);
     ok(PROMESSE[7], f0 > 0 && f1 === f0, `${f0} → ${f1}`);
+
+    // Il respiro, con un orologio finto: la fotografia «dura» 40 ms, e la
+    // pagina cambia a ogni giro. La prossima non parte prima di 120.
+    const respiro = await p.evaluate(async () => {
+      let T = 1000, n = 0;
+      const m = crea('/overlay/ferma?key=x&studio=1', 640, 360, 1, () => T), aspetta = (ms) => new Promise((r) => setTimeout(r, ms));
+      const giro = async (durata) => {
+        m.cornice().contentDocument.body.setAttribute('data-giro', ++n);
+        await aspetta(20);
+        const prima = m.stato().foto;
+        m.tic(); T += durata;
+        for (let i = 0; i < 25 && m.stato().foto === prima; i++) await aspetta(20);
+        return m.stato().foto - prima;
+      };
+      for (let i = 0; i < 100 && !m.stato().caricata; i++) await aspetta(50);
+      const P = CanvasRenderingContext2D.prototype, vera = P.getImageData;
+      let rilette = 0;
+      P.getImageData = function (...a) { if (this.canvas.width > 1) rilette++; return vera.apply(this, a); };
+      const prima = await giro(40);
+      T += 60; const presto = await giro(0);
+      T += 25; const poi = await giro(0);
+      P.getImageData = vera;
+      m.chiudi();
+      return { prima, presto, poi, rilette };
+    });
+    ok(PROMESSE[14], respiro.prima === 1 && respiro.presto === 0 && respiro.poi === 1, JSON.stringify(respiro));
+    ok(PROMESSE[15], respiro.prima + respiro.poi > 0 && respiro.rilette === 0, JSON.stringify(respiro));
 
     // la copertina: nella fotografia c'e' il rosso del disco e dello sfondo
     await p.evaluate(() => { window.MU = crea('/overlay/musica?key=x&studio=1', 1920, 1080); giro(MU); });
@@ -289,8 +344,46 @@ try {
     ok(PROMESSE[12], via.n === 0 && via.cornici === 0, JSON.stringify(via));
     await p.close();
   }
+
+  // ------------------------------------- lo Studio dentro l'app (una finta)
+  // La finestra nascosta vera la prova app/prova.mjs con Electron. Qui l'app
+  // risponde con un quadro tutto blu: si guarda che lo Studio lo usi davvero.
+  console.log('Lo Studio dentro l\'app:');
+  {
+    const p = await apriStudio(await browser.newContext({ serviceWorkers: 'block' }), sito.base, { app: true, rotti: serviti, errori, prima: () => {
+      window.CHIESTI = [];
+      socialbotApp.sa.push('overlay');
+      socialbotApp.overlay = () => {
+        const c = new MessageChannel();
+        c.port1.onmessage = ({ data }) => {
+          CHIESTI.push(data); if (data.che !== 'apri') return;
+          const { k, W, H } = data, punti = new Uint8Array(W * H * 4);
+          for (let i = 0; i < punti.length; i += 4) punti[i] = punti[i + 3] = 255;
+          c.port1.postMessage({ k, W, H, x: 0, y: 0, w: W, h: H, punti });
+        };
+        window.PORTA = c.port1;
+        window.postMessage({ sb: 'overlay-porta' }, location.origin, [c.port2]);
+      };
+    } });
+    await p.waitForFunction(() => typeof STUDIO !== 'undefined' && [...STUDIO.ovMotori.values()].some((e) => e.m.stato().fuori), null, { timeout: 20000 }).catch(() => {});
+    await attesa(500);
+    const blu = () => p.evaluate(() => { const c = STUDIO.tele.o, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 40 && d[i + 1] < 40 && d[i + 2] > 200) n++; return Math.round(100 * n / (c.width * c.height)); });
+    const dentro = { blu: await blu(), ...await p.evaluate(() => { const e = [...STUDIO.ovMotori.values()][0]?.m.stato() || {}, a = CHIESTI[0] || {}; return { fuori: e.fuori, W: a.W, H: a.H, url: String(a.url).includes('studio=1'), preso: CHIESTI.some((x) => x.che === 'preso') }; }) };
+    ok(PROMESSE[18], dentro.blu > 95 && dentro.fuori && dentro.W === 1920 && dentro.H === 1080 && dentro.url && dentro.preso, JSON.stringify(dentro));
+
+    const pronta = (fuori) => p.waitForFunction((x) => [...STUDIO.ovMotori.values()].some((e) => { const s = e.m.stato(); return s.pronta && !!s.fuori === x; }), fuori, { timeout: 15000 }).then(() => true, () => false);
+    if (dentro.fuori) await p.evaluate(() => PORTA.postMessage({ k: CHIESTI[0].k, guasto: 'caduta' }));
+    const caduta = await pronta(false); await attesa(500);
+    const giro = { caduta, blu: await blu() };
+    await p.evaluate(() => { const s = document.getElementById('studio-cod-overlay'); s.value = 'pagina'; s.dispatchEvent(new Event('input', { bubbles: true })); });
+    giro.pagina = await pronta(false); giro.chiuse = await p.evaluate(() => CHIESTI.at(-1)?.che);
+    await p.evaluate(() => { const s = document.getElementById('studio-cod-overlay'); s.value = 'parte'; s.dispatchEvent(new Event('input', { bubbles: true })); });
+    giro.parte = await pronta(true);
+    ok(PROMESSE[19], giro.caduta && giro.blu < 30 && giro.pagina && giro.chiuse === 'chiudi' && giro.parte, JSON.stringify(giro));
+    await p.close();
+  }
 } finally {
-  ok(PROMESSE[14], !errori.length, errori.slice(0, 3).join(' | '));
+  ok(PROMESSE[16], !errori.length, errori.slice(0, 3).join(' | '));
   await browser.close();
   sito.chiudi();
 }

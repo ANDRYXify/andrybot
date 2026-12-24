@@ -6,8 +6,8 @@
 // devono mai comparire nella pagina.
 //
 //   node app/prova.mjs [percorso dell'app gia' impacchettata]
+import { spawn } from 'node:child_process';
 import http from 'node:http';
-import net from 'node:net';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -15,7 +15,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { amf, creaLettore, leggiAmf, messaggio } from '../src/features/diretta-rtmp.js';
+import { piattaforma } from '../test/aiuto-rtmp.mjs';
 
 const QUI = dirname(fileURLToPath(import.meta.url)), PUB = join(QUI, '../src/web/public');
 const chiedi = createRequire(import.meta.url);
@@ -24,39 +24,14 @@ const IMPACCHETTATA = process.argv[2] || '', ELECTRON = IMPACCHETTATA || process
 const dormi = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const passo = (x) => console.log('  ✓ ' + x);
 
-// ── una piattaforma finta ────────────────────────────────────────────────
-async function piattaforma() {
-  const p = { video: 0, audio: 0, prese: 0, chiave: '', intestazioni: 0 };
-  const srv = net.createServer((s) => {
-    let mano = 0, b = Buffer.alloc(0);
-    const di = (...x) => s.write(messaggio(3, 20, 0, 0, amf(...x)));
-    const leggi = creaLettore((tipo, corpo) => {
-      if (tipo === 20) {
-        const [nome, n, , a] = leggiAmf(corpo);
-        if (nome === 'connect') di('_result', n, { fmsVer: 'finta' }, { code: 'NetConnection.Connect.Success' });
-        if (nome === 'createStream') di('_result', n, null, 1);
-        if (nome === 'publish') { p.prese++; p.chiave = a; di('onStatus', 0, null, { level: 'status', code: 'NetStream.Publish.Start' }); }
-      }
-      if (tipo === 9) { if (corpo[1] === 0) p.intestazioni++; else p.video++; }
-      if (tipo === 8) { if (corpo[1] === 0) p.intestazioni++; else p.audio++; }
-    });
-    s.on('error', () => {});
-    s.on('data', (d) => {
-      if (mano === 2) return leggi(d);
-      b = Buffer.concat([b, d]);
-      if (mano === 0 && b.length >= 1537) { s.write(Buffer.concat([Buffer.from([3]), Buffer.alloc(1536), b.subarray(1, 1537)])); b = b.subarray(1537); mano = 1; }
-      if (mano === 1 && b.length >= 1536) { mano = 2; const r = b.subarray(1536); b = Buffer.alloc(0); if (r.length) leggi(r); }
-    });
-  });
-  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
-  return { ...p, p, porta: srv.address().port, chiudi: () => srv.close() };
-}
-
 // ── il sito finto: la beta, e una pagina che usa il codificatore vero ────
 const GETTONE = 'canale.id.' + crypto.randomBytes(24).toString('base64url'), CHIAVI = ['live_segreta_uno', 'live_segreta_due'];
 const storia = [];
 let porte = [], sfida = '', beta = false;
 const PANNELLO = '/?finestra=studio#studio';
+// Un overlay che si riconosce dai punti: rosso in alto a sinistra, blu in basso a
+// destra, verde a meta' trasparenza al centro, che dopo un po' diventa giallo.
+const OVERLAY = '<!doctype html><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}div{position:absolute;width:20vw;height:20vh}</style><div style="left:0;top:0;background:#f00"></div><div style="right:0;bottom:0;background:#00f"></div><div id="c" style="left:40vw;top:40vh;background:rgba(0,255,0,.5)"></div><script>setTimeout(() => { c.style.background = "#ff0"; }, 2500)</script>';
 const PAGINA = '<!doctype html><meta charset="utf-8"><title>pannello</title><canvas width="640" height="360"></canvas>';
 const sito = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x'), json = (x, stato = 200) => { res.writeHead(stato, { 'content-type': 'application/json' }); res.end(JSON.stringify(x)); };
@@ -72,8 +47,9 @@ const sito = http.createServer((req, res) => {
     if (u.pathname === '/ingresso') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<!doctype html><meta charset="utf-8"><title>ingresso</title><button id="mail">Entra</button><a id="twitch" href="/entra">Twitch</a><script>document.getElementById("mail").onclick=async()=>{await fetch("/finto/password",{method:"POST"});location.href="/"}</script>'); }
     if (u.pathname === '/finto/password') { res.writeHead(200, { 'content-type': 'application/json', 'set-cookie': 'sessione=si; HttpOnly; SameSite=Lax; Path=/' }); return res.end('{}'); }
     if (u.pathname === '/api/app/autorizza') { if (!/sessione=si/.test(req.headers.cookie || '')) return json({ codice: 'sessione' }, 401); if (!beta) return json({ codice: 'iscrizione' }, 403); sfida = b.sfida; return json({ codice: 'codice-buono' }); }
-    if (u.pathname === '/api/app/chiavi') return mio ? json({ destinazioni: porte.map((p, i) => ({ id: 'd' + i, nome: 'D' + i, url: `rtmp://127.0.0.1:${p}/live/${CHIAVI[i]}` })), chiuse: [] }) : json({}, 401);
+    if (u.pathname === '/api/app/chiavi') return mio ? json({ destinazioni: porte.map((p, i) => ({ id: i ? 'd1' : 'twitch', nome: 'D' + i, url: `rtmp://127.0.0.1:${p}/live/${CHIAVI[i]}` })), chiuse: [] }) : json({}, 401);
     if (u.pathname === '/api/app/diretta') { if (mio) storia.push(b); return json({ ok: true }); }
+    if (u.pathname === '/overlay/canale') { res.writeHead(u.searchParams.get('key') === 'k' ? 200 : 500, { 'content-type': 'text/html' }); return res.end(OVERLAY); }
     if (u.pathname.startsWith('/js/')) { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end(readFileSync(join(PUB, u.pathname))); }
     res.writeHead(200, { 'content-type': 'text/html' }); res.end(PAGINA);
   });
@@ -84,12 +60,19 @@ const uno = await piattaforma(), due = await piattaforma();
 porte = [uno.porta, due.porta];
 
 const casa = mkdtempSync(join(tmpdir(), 'app-prova-'));
-const apri = () => gioca._electron.launch({ executablePath: ELECTRON, args: [...(IMPACCHETTATA ? [] : [QUI]), ...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--user-data-dir=' + casa], env: { ...process.env, SB_SITO: SITO } });
+const apri = (altri = []) => gioca._electron.launch({ executablePath: ELECTRON, args: [...(IMPACCHETTATA ? [] : [QUI]), ...altri, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--user-data-dir=' + casa], env: { ...process.env, SB_SITO: SITO } });
 let app = await apri(), codice = 1;
 try {
   await app.evaluate(({ shell }) => { globalThis.aperti = []; shell.openExternal = async (u) => { globalThis.aperti.push(u); }; });
   let f = await app.firstWindow();
-  await f.waitForURL(SITO + '/ingresso', { timeout: 15_000 });
+  await f.waitForURL((u) => u.href === SITO + '/ingresso' || u.protocol === 'file:', { timeout: 15_000 });
+  if (f.url().startsWith('file:')) {
+    await f.waitForSelector('ul.permessi li');
+    console.log('  · permessi: ' + (await f.locator('ul.permessi li').evaluateAll((x) => x.map((y) => y.querySelector('strong').textContent + ' ' + y.className))).join(', '));
+    await f.locator('main > button').last().click();
+    await f.waitForURL(SITO + '/ingresso', { timeout: 15_000 });
+    passo('al primo avvio chiede i permessi del computer, e si può dire più tardi');
+  }
   passo('senza canale apre la pagina d\'accesso, qui dentro');
 
   await f.click('#mail');
@@ -136,6 +119,41 @@ try {
   rmSync(cartella, { recursive: true, force: true });
   passo('i tasti globali sono solo quelli permessi, e il menu comanda la pagina');
 
+  // L'audio di una sola applicazione, e la cattura senza premere niente.
+  let finta = null;
+  if (process.platform === 'win32') finta = spawn('notepad.exe', { detached: true, stdio: 'ignore' });
+  if (process.platform === 'darwin') spawn('open', ['-g', '-a', 'TextEdit'], { stdio: 'ignore' });
+  if (process.platform !== 'linux') await dormi(4000);
+  const cattura = await f.evaluate(async () => {
+    const A = window.socialbotApp, chi = await A.audio('elenco');
+    const prova = async () => { try { const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { restrictOwnAudio: true } }); await new Promise((ok) => setTimeout(ok, 400)); const t = s.getAudioTracks()[0], r = [s.getVideoTracks().length, t?.readyState || 'niente audio']; s.getTracks().forEach((x) => x.stop()); return r; } catch (e) { return e.name; } };
+    // Aspetta che il gesto di prima sia scaduto: all'avvio non ce n'e' nessuno.
+    for (let i = 0; i < 80 && navigator.userActivation.isActive; i++) await new Promise((ok) => setTimeout(ok, 100));
+    const riaperto = await A.schermo('riapri', { tipo: 'schermo', id: '', nome: '' });
+    return { sa: A.sa, chi, riaperto: riaperto.ok ? [navigator.userActivation.isActive, ...await prova()] : riaperto.motivo, chiusa: await A.audio('prendi', 'non.esiste'), storto: await A.audio('prendi', '123:456'), computer: (await A.audio('prendi', 'computer')).ok && await prova(), schermo: await A.schermo('riapri', { tipo: 'finestra', id: 'x', nome: 'Una finestra che non c\'è' }) };
+  });
+  console.log(`  · audio del computer: ${JSON.stringify(cattura.computer)}; applicazioni: ${cattura.chi.app.map((x) => x.nome).join(', ') || 'nessuna'}`);
+  assert.ok(cattura.sa.includes('vod') && cattura.sa.includes('schermo'), JSON.stringify(cattura.sa));
+  assert.deepEqual([cattura.chiusa.ok, cattura.storto.ok, cattura.schermo.ok], [false, false, false]);
+  if (cattura.sa.includes('audio-app')) assert.ok(cattura.chi.app.some((x) => /notepad|blocco note|textedit/i.test(x.nome + x.chiave)), 'l\'applicazione aperta non è nell\'elenco: ' + JSON.stringify(cattura.chi));
+  console.log(`  · schermo riaperto da solo: ${JSON.stringify(cattura.riaperto)}`);
+  if (process.platform !== 'darwin') assert.deepEqual(cattura.riaperto.slice(0, 2), [false, 1], 'lo schermo dell\'altra volta non si riapre da solo');
+  if (cattura.chi.computer) assert.equal(cattura.computer[0], 1, 'la cattura non parte senza un gesto: ' + JSON.stringify(cattura.computer));
+  // Senza una risposta pronta si sceglie: la pagina sa poi che cosa, una volta.
+  if (process.platform !== 'darwin') {
+    const arriva = app.waitForEvent('window');
+    const scelto = f.evaluate(async () => { const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }), A = window.socialbotApp, r = { video: s.getVideoTracks().length, quale: await A.schermo('ultimo'), dopo: await A.schermo('ultimo') }; s.getTracks().forEach((x) => x.stop()); return r; });
+    const w = await arriva;
+    await w.waitForSelector('.griglia button');
+    // la finestra si chiude con la scelta: il gesto parte dopo che la chiamata è tornata
+    await w.evaluate(() => { setTimeout(() => document.querySelector('.griglia button').click(), 0); });
+    const r = await scelto;
+    assert.equal(r.video, 1); assert.ok(['schermo', 'finestra'].includes(r.quale?.tipo), JSON.stringify(r)); assert.equal(r.dopo, null);
+    passo('mostrare lo schermo: si sceglie da una finestra, e la pagina sa che cosa');
+  }
+  finta?.kill();
+  passo('trova le applicazioni aperte e cattura senza chiedere due volte');
+
   const pagina = () => f.evaluate(async () => {
     const A = window.socialbotApp, D = await import('/js/diretta-codifica.js');
     const sup = await D.supporto({ larghezza: 640, altezza: 360, fps: 30, kbps: 1500 });
@@ -146,9 +164,9 @@ try {
     const o = ac.createOscillator(), v = ac.createGain(); v.gain.value = .05; o.connect(v); o.start();
     let finita = null;
     const sped = D.creaSpedizione({ fetch: manda, quandoFinisce: (x) => { finita = x; } });
-    const cod = await D.creaCodifica({ supporto: sup, canvas: tela, contestoAudio: ac, nodoAudio: v, fps: 30, kbps: 1500, riserva: tela, spedizione: sped });
+    const cod = await D.creaCodifica({ supporto: sup, canvas: tela, contestoAudio: ac, nodoAudio: v, nodoVod: v, fps: 30, kbps: 1500, riserva: tela, spedizione: sped });
     const detto = { audio: cod.config.audio.codec, scheda: sup.video.hardware, diretto: A.diretto() };
-    const avvia = (audio) => A.diretta('/api/diretta/avvio', JSON.stringify({ formato: 'o', destinazioni: ['d0', 'd1'], video: cod.config.video, audio, kbps: 1500, margine: 1 }));
+    const avvia = (audio) => A.diretta('/api/diretta/avvio', JSON.stringify({ formato: 'o', destinazioni: ['twitch', 'd1'], video: cod.config.video, audio, kbps: 1500, margine: 1, vod: true }));
     let r = await avvia(cod.config.audio);
     // Electron su Linux non ha l'AAC: si vede che lo dice, poi si passano gli
     // stessi pacchetti con un'etichetta AAC, che alla piattaforma finta basta.
@@ -178,9 +196,17 @@ try {
     assert.equal(x.p.chiave, CHIAVI[i]);
     assert.ok(x.p.video > 60 && x.p.audio > 100 && x.p.intestazioni === 2 && x.p.prese === 1, JSON.stringify(x.p));
   }
+  assert.equal(e.avvio.dati.vod, true);
+  assert.ok(uno.p.vod > 100 && uno.p.traccia?.codec === 'mp4a' && uno.p.traccia.numero === 1, 'manca la traccia del VOD: ' + JSON.stringify(uno.p));
+  assert.equal(due.p.vod, 0, 'la traccia del VOD è arrivata a chi non la capisce');
+  passo('la traccia del VOD va a Twitch, e solo a Twitch');
   passo(`sei secondi in onda su due piattaforme: ${uno.p.video} fotogrammi e ${uno.p.audio} pezzi d'audio ciascuna, senza cadute`);
   assert.equal(e.cambia, true);
   passo('in onda non si cambia strada');
+  const saluti = () => [uno, due].map((x) => x.p.chiuse), saluto = (i) => `chiave:${CHIAVI[i]} flusso:1`;
+  for (let i = 0; i < 50 && !saluti().every((x) => x.length); i++) await dormi(100);
+  assert.deepEqual(saluti(), [[saluto(0)], [saluto(1)]], 'una piattaforma non ha sentito la fine');
+  passo('fermata la diretta, le piattaforme sentono che è finita');
   assert.equal(e.storto, 404);
   assert.deepEqual(storia.map((x) => x.fase), ['inizio', 'fine']);
   passo('la diretta racconta quando comincia e quando finisce');
@@ -192,11 +218,65 @@ try {
   assert.ok((await app.evaluate(() => globalThis.aperti)).includes('https://example.com/'));
   passo('un altro sito si apre nel browser, non qui dentro');
 
-  await app.close();
-  app = await apri();
+  // Chiudere l'app in diretta, con una piattaforma lenta a chiudere la sua parte.
+  uno.p.chiudeDopo = 1500;
+  const seconda = await f.evaluate(() => window.socialbotApp.diretta('/api/diretta/avvio', JSON.stringify({ formato: 'o', destinazioni: ['twitch', 'd1'], kbps: 1500, margine: 1, video: { codec: 'avc1', config: 'AU0AHw==', larghezza: 640, altezza: 360, fps: 30 }, audio: { codec: 'aac', config: 'EZA=', frequenza: 48000, canali: 2 } })));
+  assert.equal(seconda.stato, 200, JSON.stringify(seconda));
+  for (let i = 0; i < 50 && uno.p.prese + due.p.prese < 4; i++) await dormi(100);
+  const uscita = new Promise((ok) => app.process().once('exit', () => ok(Date.now()))), da = Date.now();
+  await app.evaluate(({ dialog, BrowserWindow }) => { dialog.showMessageBoxSync = () => 1; setTimeout(() => BrowserWindow.getAllWindows()[0].close(), 0); });
+  await dormi(400);
+  assert.deepEqual(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.isVisible()).length), 0, 'la finestra è ancora lì');
+  const ci = await uscita - da;
+  assert.ok(ci > 1400 && ci < 8000, `l'app è uscita dopo ${ci} ms`);
+  assert.deepEqual(saluti(), [[saluto(0), saluto(0)], [saluto(1), saluto(1)]], 'chiudendo l\'app una piattaforma non ha sentito la fine');
+  passo('chiusa in diretta: la finestra sparisce subito, e il programma esce quando le piattaforme sanno che è finita');
+  app = await apri(['--use-angle=swiftshader', '--enable-unsafe-swiftshader']);
   f = await app.firstWindow();
+  if (process.platform === 'darwin') assert.ok(!f.url().startsWith('file:'), 'i permessi rimandati non si richiedono a ogni avvio');
   const sa = await app.evaluate(({ safeStorage }) => safeStorage.isEncryptionAvailable());
   if (sa) { await f.waitForURL(SITO + PANNELLO, { timeout: 15_000 }); passo('riaperta, il canale è ancora collegato'); } else { await f.waitForURL(SITO + '/ingresso', { timeout: 15_000 }); passo('senza un posto cifrato dal sistema non tiene il gettone'); }
+
+  // L'overlay disegnato a parte: una finestra che non si vede, i colori e i
+  // punti giusti, anche se e' piu' alta dello schermo.
+  const overlay = () => f.evaluate(async () => {
+    const { creaPonte, creaOverlayFuori } = await import('/js/studio-overlay-fuori.js');
+    const dormi = (ms) => new Promise((ok) => setTimeout(ok, ms)), finche = async (vero, ms = 10_000) => { for (const t = performance.now(); performance.now() - t < ms;) { if (vero()) return true; await dormi(30); } return false; };
+    const ponte = window.ponte ||= creaPonte(() => window.socialbotApp.overlay()), foto = { apri() {}, tic() {}, disegna: () => false, vivo: () => false, cornice: () => null, stato: () => ({}), chiudi() {} };
+    const crea = (W, H, scala, key = 'k') => { const o = creaOverlayFuori({ ponte, k: [W, H, key].join(), foto, W, H, scala }); o.apri('/overlay/canale?key=' + key); return o; };
+    const guarda = (o, W, H) => { const t = document.createElement('canvas'); t.width = W; t.height = H; const c = t.getContext('2d'); if (!o.disegna(c, 0, 0, W, H)) return null; return [[.1, .1], [.9, .9], [.5, .5], [.9, .1], [.19, .19], [.81, .81]].map(([x, y]) => [...c.getImageData(Math.round(x * W), Math.round(y * H), 1, 1).data].join()); };
+    const esito = {};
+    for (const [nome, W, H, scala] of [['o', 1920, 1080, 1], ['v', 1080, 1920, 1.5]]) {
+      const o = crea(W, H, scala);
+      if (o.stato().perche === 'scheda') return { perche: 'scheda' };
+      await finche(() => o.stato().fuori); const prima = guarda(o, W, H);
+      await finche(() => o.stato().foto > 1 && guarda(o, W, H)?.[2] === '255,255,0,255', 6000);
+      esito[nome] = { ...o.stato(), prima, dopo: guarda(o, W, H)?.[2] };
+      if (nome === 'v') o.chiudi(); else window.OV = o;
+    }
+    const storto = crea(640, 360, 1, 'no'); await dormi(1500); esito.storto = [storto.stato().fuori, storto.stato().foto ?? 0]; storto.chiudi();
+    return esito;
+  });
+  const ov = await overlay(), finestre = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => [w.webContents.getType(), w.isVisible(), ...w.getContentSize()]));
+  if (ov.perche) console.log('  · niente WebGL su questa macchina: l\'overlay a parte non si è potuto guardare, resta la fotografia');
+  else {
+    for (const x of ['o', 'v']) {
+      assert.deepEqual(ov[x].prima?.filter((_, i) => i !== 2), ['255,0,0,255', '0,0,255,255', '0,0,0,0', '255,0,0,255', '0,0,255,255'], x + ': ' + JSON.stringify(ov[x]));
+      assert.ok(['0,255,0,127', '0,255,0,128', '255,255,0,255'].includes(ov[x].prima[2]), 'la trasparenza: ' + ov[x].prima[2]);
+      assert.equal(ov[x].dopo, '255,255,0,255', x + ': il cambio non è arrivato');
+    }
+    assert.deepEqual(ov.storto, [false, 0], 'una pagina d\'errore è finita nel quadro');
+    // chi chiude un overlay passa dal suo lavoratore: la finestra se ne va un attimo dopo
+    let nascoste; for (let i = 0; i < 50 && nascoste?.length !== 1; i++) { await dormi(100); nascoste = (await finestre()).filter((w) => w[0] === 'offscreen'); }
+    assert.deepEqual(nascoste, [['offscreen', false, 1920, 1080]]);
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getType() === 'offscreen').webContents.forcefullyCrashRenderer());
+    await f.waitForFunction(() => !window.OV.stato().fuori, null, { timeout: 5000 });
+    await f.waitForFunction(() => window.OV.stato().fuori, null, { timeout: 15_000 });
+    await f.evaluate(() => { location.href = '/?un-altro-giro'; }).catch(() => {});
+    for (let i = 0; i < 50 && (await finestre()).length > 1; i++) await dormi(100);
+    assert.equal((await finestre()).length, 1, 'le finestre nascoste restano aperte');
+    passo(`l'overlay si disegna a parte (${ov.o.ms} ms a pezzo per la pagina), torna da solo se cade, e si chiude con la pagina`);
+  }
   codice = 0;
   console.log('\nL\'app si apre, si abbina e va in onda. ✓');
 } catch (e) { console.error('\n  ✗', e); } finally {

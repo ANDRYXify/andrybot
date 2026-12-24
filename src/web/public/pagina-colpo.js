@@ -483,6 +483,7 @@
 
   function riga(m) {
     var li = el('li', '');
+    li.dataset.mid = m.id || ''; li.dataset.chi = m.u || '';
     var chi = el('b', '', m.chi || '');
     if (m.colore) chi.style.color = m.colore;
     li.appendChild(chi);
@@ -497,15 +498,15 @@
   function chatViva() {
     if (!window.EventSource || !window.SB_FLUSSO) return;
     var lista = $('cp-righe');
-    var viste = Object.create(null), ordine = [];
-    window.SB_FLUSSO.apri(base + '/chat', { silenzio: 75000, suMessaggio: function (e) {
+    window.SB_FLUSSO.apri(base + '/chat', { silenzio: 75000, suRitorno: function () {
+      lista.querySelectorAll('li[data-mid]').forEach(function (li) { li.remove(); });
+    }, suMessaggio: function (e) {
       var m = null;
       try { m = JSON.parse(e.data); } catch (x) { return; }
       if (!m || m.tipo === 'battito') return;
-      if (m.id) {
-        if (viste[m.id]) return;
-        viste[m.id] = 1; ordine.push(m.id);
-        if (ordine.length > 200) delete viste[ordine.shift()];
+      if (m.tipo === 'chat_tolta') {
+        lista.querySelectorAll('li[data-mid]').forEach(function (li) { if (window.SB_FLUSSO.tolta(m, li.dataset)) li.remove(); });
+        return;
       }
       var vuota = lista.querySelector('.cp-vuota');
       if (vuota) vuota.remove();

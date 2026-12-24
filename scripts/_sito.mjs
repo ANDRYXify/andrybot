@@ -253,12 +253,12 @@ export function chromiumQui() {
 
 // Chromium con le opzioni che servono su questa macchina. Restituisce null se
 // Playwright o Chromium non ci sono: il collaudo si salta invece di fallire.
-export async function apriBrowser() {
+export async function apriBrowser(altri = []) {
   const PLAYWRIGHT = process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright/index.mjs';
   const CHROMIUM = chromiumQui();
   if (!CHROMIUM) return null;
   let chromium;
   try { ({ chromium } = await import(PLAYWRIGHT)); } catch { return null; }
   return chromium.launch({ executablePath: CHROMIUM,
-    args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] });
+    args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-dev-shm-usage', ...altri] });
 }

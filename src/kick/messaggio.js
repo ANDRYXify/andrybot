@@ -118,6 +118,15 @@ export function daEvento(tipo, payload, { canale, id: idEvento = '' } = {}) {
       return { ...base, tipo: 'metadati', titolo: String(p.metadata?.title || ''), categoria: String(p.metadata?.category?.name || '') };
     case 'livestream.status.updated':
       return { ...base, tipo: p.is_live ? 'live' : 'fine-live', titolo: String(p.title || ''), inizio: p.is_live ? (Date.parse(String(p.started_at || '')) || 0) : 0 };
+    // bando o pausa, chiunque l'abbia dato: con la scadenza e' una pausa
+    case 'moderation.banned': {
+      const b = p.banned_user || {}, m = p.metadata || {};
+      const fine = Date.parse(String(m.expires_at || '')), da = Date.parse(String(m.created_at || ''));
+      return {
+        ...base, tipo: 'tolto', utente: String(b.username || ''), utenteId: String(b.user_id ?? ''),
+        cosa: fine ? 'timeout' : 'ban', durata: fine && da && fine > da ? Math.round((fine - da) / 1000) : 0,
+      };
+    }
     default:
       return null;
   }

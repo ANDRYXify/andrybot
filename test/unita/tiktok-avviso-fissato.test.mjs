@@ -54,12 +54,12 @@ test('l\'avviso di TikTok si fissa solo dove il posto lo chiede, e ogni posto ri
 
 test('a fine diretta si toglie dove era fissato, col suo messaggio, e da nessun\'altra parte', async () => {
   chiamate.length = 0;
-  await bot._chiudiTelegramTikTok(CH);
+  await bot._chiudiTelegramDi(CH, 'tiktok');
   assert.deepEqual(chiamate.filter((c) => c.metodo === 'deleteMessage').map((c) => [c.chat, String(c.msg)]), [['-200', '22']],
     'nel gruppo l\'avviso resta: la sua spunta e\' spenta, anche se quella della scheda e\' accesa');
   assert.equal(tgMsg.perStreamer(CH, chiaveTikTok(CH)).length, 0, 'un tentativo solo');
   chiamate.length = 0;
-  await bot._chiudiTelegramTikTok(CH);
+  await bot._chiudiTelegramDi(CH, 'tiktok');
   assert.equal(chiamate.length, 0, 'la seconda volta non c\'e\' niente da togliere');
 });
 

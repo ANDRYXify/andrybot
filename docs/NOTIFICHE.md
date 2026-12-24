@@ -73,6 +73,16 @@ altre ce ne sono. Ogni cosa la dice una volta (`sb-notifiche-dette`, nel browser
 esce se sei in diretta, se c'è già un altro riquadro aperto (`occupatoPerInvito`) o se
 l'hai spento.
 
+## Col dito
+
+Con il pannello aperto si muove solo la lista. Finita la lista, o partendo dal titolo, dal
+piede o da fuori, il dito non trascina la pagina che sta sotto. Vale per ogni riquadro del
+pannello (ricerca, menù, domande, giro guidato, regia dal telefono) e per la rotella del
+mouse: `fermaSotto` in `app.js` si aggancia da sola a tutto quello che sta in `STRATI`,
+anche ai riquadri che nasceranno domani. Il solo `overflow: hidden` sulla pagina non
+basterebbe: su iPhone smette di valere con la barra del browser rimpicciolita o con la
+tastiera aperta. Prova: `scripts/verifica-sotto-fermo.mjs`, con dita vere.
+
 ## Quanto resta
 
 Sessanta righe per canale, novanta giorni. All'amministratore si salva solo il titolo: il

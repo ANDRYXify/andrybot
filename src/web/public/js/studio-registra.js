@@ -31,6 +31,7 @@ export async function dove(est, { app, finestra = globalThis, ora = new Date() }
   }
   const pezzi = [];
   return { nome, scrivi: async (b) => { pezzi.push(b); }, chiudi: async () => {
+    if (!pezzi.length) return;
     const a = document.createElement('a'), u = URL.createObjectURL(new Blob(pezzi, { type: 'video/' + est }));
     a.href = u; a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60_000);
   } };
@@ -41,14 +42,14 @@ export async function registra({ canvas, ac, nodo, flusso, fps, kbps, tipo, file
   const Gen = globalThis.MediaStreamTrackGenerator;
   const video = Gen ? new Gen({ kind: 'video' }) : canvas.captureStream(fps).getVideoTracks()[0];
   const penna = Gen ? video.writable.getWriter() : null;
-  const orologio = new AudioWorkletNode(ac, 'diretta-cattura', { numberOfInputs: 1, numberOfOutputs: 1 }), muto = ac.createGain();
+  const orologio = new AudioWorkletNode(ac, 'diretta-cattura', { numberOfInputs: 1, numberOfOutputs: 1, processorOptions: { fps, solo: 'battito' } }), muto = ac.createGain();
   muto.gain.value = 0; nodo.connect(orologio); orologio.connect(muto); muto.connect(ac.destination);
   const da = performance.now(), audio = flusso.getAudioTracks()[0].clone();
-  let prossimo = 0, coda = Promise.resolve(), guasto = null, chiuso = false;
+  let ultimo = -1e9, coda = Promise.resolve(), guasto = null, chiuso = false, byte = 0;
   orologio.port.onmessage = () => {
     const ora = performance.now();
-    if (chiuso || ora < prossimo) return;
-    prossimo = Math.max(prossimo + 1000 / fps, ora + 500 / fps);
+    if (chiuso || ora - ultimo < 250 / fps) return;
+    ultimo = ora;
     disegna(ora);
     if (!penna || penna.desiredSize < 0) return;
     const f = new VideoFrame(canvas, { timestamp: Math.round((ora - da) * 1000) });
@@ -56,7 +57,7 @@ export async function registra({ canvas, ac, nodo, flusso, fps, kbps, tipo, file
   };
   const rec = new MediaRecorder(new MediaStream([video, audio]), { mimeType: tipo, videoBitsPerSecond: kbps * 1000, audioBitsPerSecond: 192_000 });
   const ferma = () => { if (rec.state !== 'inactive') rec.stop(); return finita; };
-  rec.ondataavailable = (ev) => { if (ev.data.size) coda = coda.then(() => (guasto ? null : file.scrivi(ev.data))).catch((e) => { guasto = e; ferma(); }); };
+  rec.ondataavailable = (ev) => { byte += ev.data.size; if (ev.data.size) coda = coda.then(() => (guasto ? null : file.scrivi(ev.data))).catch((e) => { guasto = e; ferma(); }); };
   rec.onerror = (ev) => { guasto ||= ev.error || new Error('codificatore'); };
   const finita = new Promise((ok) => {
     rec.onstop = async () => {
@@ -67,7 +68,7 @@ export async function registra({ canvas, ac, nodo, flusso, fps, kbps, tipo, file
       video.stop(); audio.stop();
       await coda;
       try { await file.chiudi(); } catch (e) { guasto ||= e; }
-      const r = { nome: file.nome, ms: performance.now() - da, guasto };
+      const r = { nome: file.nome, ms: performance.now() - da, byte, guasto };
       quandoFinisce(r); ok(r);
     };
   });

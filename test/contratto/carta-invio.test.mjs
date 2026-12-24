@@ -195,7 +195,8 @@ test('la locandina vale anche per le dirette degli amici', () => {
   const f = bot.slice(bot.indexOf('async _diffondi(login, evento, chi, d,'));
   const comune = f.slice(0, f.indexOf('\n  }'));
   assert.match(comune, /avvisi\.messaggio\(/, 'il testo lo compone la stessa funzione');
-  assert.match(comune, /chi: altrui/, 'l’avviso di un altro va ricordato per streamer, se no la sua live finita chiude la mia');
+  assert.match(comune, /const ricorda = altrui \|\| \(.*chiaveCasa\(d\.piattaforma, login\)/, 'l’avviso di un altro si ricorda col suo nome, il mio su un’altra piattaforma con quello della piattaforma');
+  assert.match(comune, /chi: ricorda/, 'se no la sua live finita chiude la mia');
 });
 
 test('tutte e due le prove mandano quello che partirà davvero', () => {

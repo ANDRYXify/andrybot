@@ -30,7 +30,7 @@ export const MUTA_MS = 3 * 60_000;
 export const CODICE_MS = 60_000;
 // Il diario tecnico si tiene tre mesi: serve a capire i guasti, non a fare storia.
 export const TENUTA_MS = 90 * 86_400_000;
-export const FATTI = ['riserva', 'riprova', 'tornata', 'caduta', 'qualita', 'codificatore', 'spedizione'];
+export const FATTI = ['riserva', 'riprova', 'tornata', 'caduta', 'qualita', 'codificatore', 'rifatto', 'lento', 'spedizione'];
 export const MAX_FATTI = 150;
 
 const impronta = (x) => crypto.createHash('sha256').update(String(x)).digest('base64url');
@@ -100,7 +100,9 @@ export function togliDispositivo(login, id) {
 // Solo misure della macchina e della linea: mai immagini, chat o chiavi.
 const tecnicaDa = (t = {}) => ({
   versione: riga(t.versione, 20), sistema: riga(t.sistema, 60), gpu: riga(t.gpu, 80), codificatore: fra(t.codificatore, ['scheda', 'processore']),
+  modo: fra(t.modo, ['qualita', 'prontezza']), scelta: fra(t.scelta, ['auto', 'scheda', 'processore']), velocita: numero(t.velocita, 10_000),
   qualita: riga(t.qualita, 20), kbps: numero(t.kbps, 50_000), fotogrammi: numero(t.fotogrammi, 1e8), saltati: numero(t.saltati, 1e8),
+  tardi: numero(t.tardi, 1e8), overlay: numero(t.overlay, 20), parte: numero(t.parte, 20), foto: numero(t.foto, 10_000),
   ricollegate: numero(t.ricollegate, 10_000), riserve: numero(t.riserve, 10_000), riserveMs: numero(t.riserveMs, 1e9),
   cause: Object.fromEntries(['linea', 'server', 'dispositivo'].filter((k) => t.cause?.[k]).map((k) => [k, numero(t.cause[k], 10_000)])),
   destinazioni: (Array.isArray(t.destinazioni) ? t.destinazioni : []).slice(0, 8).map((x) => fra(x, ['twitch', 'kick'], 'altra')),

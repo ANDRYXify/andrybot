@@ -3,8 +3,8 @@
 // SOCIALBOT STUDIO PER IL COMPUTER (docs/DIRETTA.md, «L'app per il computer»).
 // Una finestra con il pannello vero, e un tramite che gira qui: il video va da
 // questo computer alle piattaforme senza passare dal server.
-import { app, BrowserWindow, Menu, desktopCapturer, dialog, globalShortcut, ipcMain, net, powerSaveBlocker, safeStorage, session, shell } from 'electron';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { app, BrowserWindow, Menu, MessageChannelMain, desktopCapturer, dialog, globalShortcut, ipcMain, net, powerSaveBlocker, safeStorage, screen, session, shell, systemPreferences } from 'electron';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname, release } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,17 +12,22 @@ import { creaTramite, normalizzaMargine } from './tramite/features/diretta.js';
 import { creaUscitaRtmp } from './tramite/features/diretta-rtmp.js';
 import { creaDirettaQui } from './diretta-qui.js';
 import { abbina, abbinaQui } from './abbina.js';
+import { creaAudioApp } from './audio-app.js';
+import { creaOverlayNascosti } from './overlay-nascosto.js';
+import { creaPermessi } from './permessi.js';
+import { posto } from './posto.js';
 import { creaRegistrazione } from './registra.js';
 import { normalizza as tastiBuoni } from './tramite/web/public/js/studio-tasti.js';
 
 const SITO = (!app.isPackaged && process.env.SB_SITO) || 'https://socialbot.live';
-const SISTEMA = { win32: 'windows', darwin: 'macos' }[process.platform] || '';
+const SISTEMA = { win32: 'windows', darwin: 'macos' }[process.platform] || '', MAC = process.platform === 'darwin';
+const VERSIONE_SISTEMA = process.getSystemVersion?.() || release();
 // Un gioco a tutto schermo copre questa finestra: la regia deve disegnare lo stesso.
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let finestra = null, gettone = '', diretto = true, cartella = '', con = '', mostra = { cosa: 'collega' }, veglia = 0, scelta = null, inCorso = null, chiudo = false;
+let finestra = null, gettone = '', scelte = {}, diretto = true, cartella = '', con = '', mostra = { cosa: 'collega' }, veglia = 0, scelta = null, inCorso = null, chiudo = false;
 const lingua = () => { const l = app.getLocale().slice(0, 2); return ['it', 'en', 'es'].includes(l) ? l : 'en'; };
 const L = (it, en, es) => ({ it, es })[lingua()] || en;
 const dove = (f) => join(app.getPath('userData'), f);
@@ -33,10 +38,11 @@ const nostro = (u) => { try { return new URL(u).origin === new URL(SITO).origin;
 // Il gettone solo cifrato dal sistema (DPAPI, Portachiavi). Se il sistema non sa
 // farlo resta in memoria, e la volta dopo si ricollega.
 function leggi() {
-  try { const s = JSON.parse(readFileSync(dove('scelte.json'), 'utf8')); diretto = s.diretto !== false; cartella = typeof s.cartella === 'string' ? s.cartella : ''; } catch { /* prima volta */ }
+  try { scelte = JSON.parse(readFileSync(dove('scelte.json'), 'utf8')) || {}; } catch { /* prima volta */ }
+  diretto = scelte.diretto !== false; cartella = typeof scelte.cartella === 'string' ? scelte.cartella : '';
   try { gettone = safeStorage.decryptString(readFileSync(dove('collegamento'))); } catch { gettone = ''; }
 }
-const ricorda = () => writeFileSync(dove('scelte.json'), JSON.stringify({ diretto, cartella }));
+const ricorda = () => { try { writeFileSync(dove('scelte.json'), JSON.stringify({ ...scelte, diretto, cartella })); } catch { /* disco pieno: vale per questa volta */ } };
 function tieni(g) {
   gettone = g;
   if (!g) rmSync(dove('collegamento'), { force: true });
@@ -64,7 +70,7 @@ async function racconta(x) {
   raccontando = x.fase === 'fine' ? null : x;
   if (x.fase === 'inizio' && !veglia) veglia = powerSaveBlocker.start('prevent-display-sleep');
   if (x.fase === 'fine' && veglia) { powerSaveBlocker.stop(veglia); veglia = 0; }
-  const tecnica = { ...x.tecnica, versione: app.getVersion() + (diretto ? ' dritta' : ' dal server'), sistema: `${SISTEMA || process.platform} ${process.getSystemVersion?.() || release()}`, gpu: x.tecnica?.gpu || gpu };
+  const tecnica = { ...x.tecnica, versione: app.getVersion() + (diretto ? ' dritta' : ' dal server'), sistema: `${SISTEMA || process.platform} ${VERSIONE_SISTEMA}`, gpu: x.tecnica?.gpu || gpu };
   await chiedi('/api/app/diretta', { ...x, tecnica }).catch(() => {});
 }
 const inDiretta = () => qui.inOnda() || !!raccontando;
@@ -77,8 +83,11 @@ async function registra(cosa, dato) {
     const { filePaths: [nuova] } = await dialog.showOpenDialog(finestra, { defaultPath: cartellaVideo(), properties: ['openDirectory', 'createDirectory'] });
     if (nuova) { cartella = nuova; ricorda(); }
   }
-  if (cosa === 'mostra') { mkdirSync(cartellaVideo(), { recursive: true }); await shell.openPath(cartellaVideo()); }
-  if (['scegli', 'mostra', 'dove'].includes(cosa)) return { cartella: cartellaVideo() };
+  if (['scegli', 'mostra', 'dove'].includes(cosa)) {
+    const pronta = await registrazione.prepara();
+    if (pronta && cosa === 'mostra') await shell.openPath(cartellaVideo());
+    return { cartella: cartellaVideo(), pronta };
+  }
   return registrazione.chiama(cosa, dato);
 }
 const comanda = (x) => { if (finestra && !finestra.isDestroyed() && nostro(finestra.webContents.getURL())) finestra.webContents.send('app:comando', x); };
@@ -97,7 +106,8 @@ function tasti(mappa) {
 const misure = async () => ({ cpu: app.getAppMetrics().reduce((t, p) => t + p.cpu.percentCPUUsage, 0), libero: await registrazione.libero() });
 
 // ── LA FINESTRA ──────────────────────────────────────────────────────────
-const PREFERENZE = { preload: join(import.meta.dirname, 'ponte.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, partition: 'persist:socialbot' };
+const PREFERENZE = { preload: join(import.meta.dirname, 'ponte.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: false, disableBlinkFeatures: 'GetDisplayMediaRequiresUserActivation', partition: 'persist:socialbot' };
+const overlayNascosti = creaOverlayNascosti({ BrowserWindow, MessageChannelMain, preferenze: { partition: PREFERENZE.partition }, buono: (u) => nostro(u) && /^\/overlay\/[^/]+$/.test(new URL(u).pathname) });
 const daMostrare = (cosa, dati = {}) => {
   mostra = { cosa, ...dati };
   if (finestra.webContents.getURL().startsWith(pagina)) finestra.webContents.send('app:mostra', mostra); else finestra.loadURL(pagina);
@@ -163,38 +173,139 @@ async function collega(come = con) {
   catch (e) { if (mio === inCorso) daMostrare('collega', { errore: e.codice || 'rete' }); }
 }
 
-// Lo schermo o la finestra da mandare in onda. Su Windows anche l'audio del computer.
+// ── COSA SI CATTURA ──────────────────────────────────────────────────────
+// La pagina chiede sempre nello stesso modo (getDisplayMedia). Se prima ha detto
+// cosa vuole, un'applicazione da ascoltare o lo schermo dell'altra volta, la
+// risposta e' gia' pronta: vale una richiesta sola, e per poco. Se no si sceglie.
+const dal = (a, b = 0) => (([x, y]) => x > a || (x === a && y >= b))(VERSIONE_SISTEMA.split('.').map(Number));
+const computer = process.platform === 'win32' || (MAC && dal(14, 2));
+const audioApp = creaAudioApp({ versione: VERSIONE_SISTEMA, sparita: (k) => comanda('audio-sparito:' + k) });
+let pronta = null, ultimo = null, turno = 0;
+function prepara(x) {
+  clearTimeout(pronta?.scade);
+  pronta = x && { ...x, scade: setTimeout(() => prepara(null), 10_000) };
+}
+const identita = (f) => (f.id.startsWith('screen') ? { tipo: 'schermo', id: f.display_id, nome: f.name } : { tipo: 'finestra', id: f.id, nome: f.name });
+const SONORO = ['tutto', 'finestra', 'niente'];
+async function rispostaPer(f, come) {
+  const sua = come === 'finestra' && !f.id.startsWith('screen') ? await audioApp.perFinestra(f.id) : null;
+  const suono = !computer || come === 'niente' ? null : sua || 'loopback';
+  return { quale: { ...identita(f), audio: come, tutto: suono === 'loopback' }, video: f, ...(suono ? { audio: suono } : {}) };
+}
 function chiediFonte(req, rispondi) {
-  if (!nostro(req.securityOrigin)) return rispondi({});
-  desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 180 } }).then((fonti) => {
-    const w = new BrowserWindow({ parent: finestra, modal: true, width: 900, height: 640, autoHideMenuBar: true, title: L('Cosa mostri?', 'What do you want to show?', '¿Qué quieres mostrar?'), webPreferences: { ...PREFERENZE, partition: undefined } });
-    let detto = false;
-    const di = (id) => { if (detto) return; detto = true; scelta = null; const f = fonti.find((x) => x.id === id); try { rispondi(f ? { video: f, ...(req.audioRequested && process.platform === 'win32' ? { audio: 'loopback' } : {}) } : {}); } catch { /* la pagina riceve un no */ } if (!w.isDestroyed()) w.close(); };
-    scelta = { w, di, fonti: fonti.map((f) => ({ id: f.id, nome: f.name, foto: f.thumbnail.toDataURL() })) };
-    w.on('closed', () => di(''));
+  const p = pronta, mia = !!req.frame?.url.startsWith(pagina);
+  const di = (x) => { try { rispondi(x ? { video: x.video || req.frame, ...(req.audioRequested && x.audio ? { audio: x.audio } : {}) } : {}); } catch { /* chi l'aveva chiesto non c'e' piu' */ } };
+  if (!nostro(req.securityOrigin) && !(mia && p?.prova)) return di(null);
+  if (p) { prepara(null); return di(p); }
+  // Il selettore di Apple non vuole permessi, ma non dice che cosa si e' scelto:
+  // si usa finche' lo schermo non e' permesso. E' la richiesta che Electron fa da
+  // se' con «useSystemPicker», che pero' lascerebbe fuori l'audio.
+  if (MAC && dal(15) && systemPreferences.getMediaAccessStatus('screen') !== 'granted') { ultimo = computer ? { tutto: true } : null; return di({ video: { id: `window:-4:${--turno}`, name: '' }, audio: computer && 'loopback' }); }
+  // Una lista alla volta: se le finestre non si leggono, gli schermi restano.
+  Promise.all(['screen', 'window'].map((t) => desktopCapturer.getSources({ types: [t], thumbnailSize: { width: 320, height: 180 } }).catch(() => []))).then((liste) => {
+    const fonti = liste.flat();
+    const w = new BrowserWindow({ parent: finestra, modal: true, width: 900, height: 680, autoHideMenuBar: true, title: L('Cosa mostri?', 'What do you want to show?', '¿Qué quieres mostrar?'), webPreferences: PREFERENZE });
+    const suoni = !computer ? [] : SONORO.filter((x) => x !== 'finestra' || (audioApp.sa && !MAC));
+    const chiudi = async (id, come) => {
+      if (!scelta) return;
+      scelta = null;
+      const f = fonti.find((x) => x.id === id);
+      if (f && suoni.includes(come)) { scelte.suono = come; ricorda(); }
+      const x = f && await rispostaPer(f, suoni.includes(come) ? come : 'niente');
+      ultimo = x?.quale || null;
+      di(x);
+      if (!w.isDestroyed()) w.close();
+    };
+    scelta = { w, chiudi, dati: { cosa: 'scegli', suoni, suono: suoni.includes(scelte.suono) ? scelte.suono : 'tutto', fonti: fonti.map((f) => ({ id: f.id, nome: f.name, foto: f.thumbnail.toDataURL() })) } };
+    w.on('closed', () => chiudi(''));
     w.loadURL(pagina);
-  }).catch(() => { try { rispondi({}); } catch { /* gia' risposto */ } });
+  }).catch(() => di(null));
+}
+async function audio(cosa, chiave) {
+  if (cosa === 'elenco') return { computer, app: await audioApp.elenco() };
+  if (cosa === 'lascia') { audioApp.lascia(chiave); return { ok: true }; }
+  if (cosa !== 'prendi') return { ok: false };
+  if (chiave === 'computer') { if (computer) prepara({ audio: 'loopback' }); return { ok: computer, motivo: 'sistema' }; }
+  const x = await audioApp.trova(chiave);
+  if (!x) return { ok: false, motivo: audioApp.sa ? 'chiusa' : 'sistema' };
+  prepara({ audio: { id: x.id, name: x.nome } });
+  return { ok: true, nome: x.nome };
+}
+// Lo stesso schermo dell'altra volta; una finestra si ritrova dal titolo, o
+// dalla sua fine («documento - Programma»), che cambia meno.
+async function schermo(cosa, quale) {
+  if (cosa === 'ultimo') { const u = ultimo; ultimo = null; return u; }
+  if (cosa !== 'riapri' || !quale || typeof quale !== 'object') return { ok: false };
+  if (MAC && systemPreferences.getMediaAccessStatus('screen') !== 'granted') return { ok: false, motivo: 'permesso' };
+  const aSchermo = quale.tipo === 'schermo', fonti = await desktopCapturer.getSources({ types: [aSchermo ? 'screen' : 'window'], thumbnailSize: { width: 0, height: 0 } }).catch(() => []);
+  const coda = (n) => String(n || '').split(/ [-–—] /).pop().trim();
+  const f = aSchermo ? fonti.find((x) => x.display_id && x.display_id === quale.id) || (fonti.length === 1 ? fonti[0] : null)
+    : fonti.find((x) => x.id === quale.id && coda(x.name) === coda(quale.nome)) || fonti.find((x) => x.name === quale.nome) || (coda(quale.nome).length > 2 ? fonti.find((x) => coda(x.name) === coda(quale.nome)) : null);
+  if (!f) return { ok: false, motivo: 'chiusa' };
+  const { quale: ora, ...x } = await rispostaPer(f, SONORO.includes(quale.audio) ? quale.audio : 'tutto');
+  prepara(x);
+  return { ok: true, quale: ora };
 }
 
+// ── I PERMESSI ───────────────────────────────────────────────────────────
+let permessi = null, finestraPermessi = null;
+function creaIPermessi() {
+  permessi = creaPermessi({ versione: VERSIONE_SISTEMA, pacchetto: app.isPackaged ? 'live.socialbot.studio' : '', preferenze: systemPreferences, ricorda: scelte.permessi ||= {},
+    apriFuori: (u) => shell.openExternal(u), toccaSchermo: () => desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }).catch(() => {}) });
+}
+const daDire = () => ({ cosa: 'permessi', stati: permessi.stati(), mac: MAC, firmata: false, dopo: finestraPermessi ? 'chiudi' : 'avanti' });
+// Una volta per versione: senza il certificato di Apple il Mac puo' richiederli
+// da capo a ogni aggiornamento, ed e' meglio scoprirlo qui che in diretta.
+const daChiedere = () => permessi.manca() && scelte.permessiVisti !== app.getVersion();
+function apriPermessi() {
+  if (finestraPermessi) return finestraPermessi.focus();
+  if (!permessi.voci.length) return;
+  finestraPermessi = new BrowserWindow({ parent: finestra, modal: !MAC, width: 640, height: 760, autoHideMenuBar: true, title: L('Permessi', 'Permissions', 'Permisos'), webPreferences: PREFERENZE });
+  finestraPermessi.on('closed', () => { finestraPermessi = null; prepara(null); });
+  finestraPermessi.loadURL(pagina);
+}
+async function permesso(cosa, dato) {
+  if (cosa === 'permesso-audio') prepara({ prova: true, audio: 'loopback' });
+  if (cosa === 'permesso-audio-esito') { permessi.audio(dato); ricorda(); }
+  if (cosa === 'permesso') await permessi.chiedi(dato);
+  if (cosa === 'permesso-impostazioni') permessi.apri(dato);
+  if (cosa === 'permesso-azzera') await permessi.azzera();
+  return daDire();
+}
+
+// I pannelli dello Studio staccati in una finestra loro (studio-finestre.js).
+const staccati = new Map();
 function apri() {
-  finestra = new BrowserWindow({ width: 1440, height: 900, minWidth: 900, minHeight: 600, backgroundColor: '#17181c', title: 'SocialBot Studio', webPreferences: PREFERENZE });
+  const prima = posto(scelte.posto, screen.getAllDisplays());
+  finestra = new BrowserWindow({ width: 1440, height: 900, ...prima, minWidth: 900, minHeight: 600, backgroundColor: '#17181c', title: 'SocialBot Studio', webPreferences: PREFERENZE });
+  if (prima?.pieno) finestra.maximize();
+  let segna = 0;
+  const mosso = () => { clearTimeout(segna); segna = setTimeout(() => { if (finestra && !finestra.isDestroyed() && !finestra.isMinimized() && !finestra.isFullScreen()) { scelte.posto = { ...finestra.getNormalBounds(), pieno: finestra.isMaximized() }; ricorda(); } }, 600); };
+  for (const x of ['resize', 'move', 'maximize', 'unmaximize']) finestra.on(x, mosso);
   const s = finestra.webContents.session, PERMESSI = new Set(['media', 'display-capture', 'fullscreen', 'notifications', 'screen-wake-lock', 'speaker-selection', 'persistent-storage', 'clipboard-sanitized-write', 'local-fonts']);
-  s.setPermissionRequestHandler((wc, cosa, ok, d) => ok(nostro(d.requestingUrl || wc.getURL()) && PERMESSI.has(cosa)));
-  s.setPermissionCheckHandler((wc, cosa, origine) => nostro(origine) && PERMESSI.has(cosa));
-  s.setDisplayMediaRequestHandler(chiediFonte, { useSystemPicker: process.platform === 'darwin' });
-  app.on('web-contents-created', (_e, wc) => recinto(wc));
+  // La pagina dei permessi e' nostra e prova l'audio del computer: solo quello.
+  const buona = (u, cosa) => (nostro(u) && PERMESSI.has(cosa)) || (/^file:/.test(u) && ['media', 'display-capture'].includes(cosa) && !!pronta?.prova);
+  s.setPermissionRequestHandler((wc, cosa, ok, d) => ok(buona(d.requestingUrl || wc.getURL(), cosa)));
+  s.setPermissionCheckHandler((wc, cosa, origine) => buona(origine, cosa));
+  s.setDisplayMediaRequestHandler(chiediFonte);
+  app.on('web-contents-created', (_e, wc) => { if (wc.getType() !== 'offscreen') recinto(wc); });
   recinto(finestra.webContents);
+  finestra.webContents.on('did-create-window', (w, { frameName }) => {
+    if (!frameName.startsWith('sb-pannello-')) return;
+    staccati.set(frameName, w);
+    w.on('closed', () => { if (staccati.get(frameName) === w) staccati.delete(frameName); });
+  });
   finestra.webContents.on('render-process-gone', () => { if (!chiudo) setTimeout(entra, 500); });
   finestra.webContents.on('did-fail-load', (_e, codice, _d, url, principale) => { if (principale && codice !== -3 && nostro(url)) daMostrare('rete'); });
   finestra.on('close', (e) => {
-    if (chiudo) return;
-    if (!inDiretta()) { if (registrazione.inCorso()) { e.preventDefault(); esci(); } return; }
+    if (chiudo) { e.preventDefault(); return; }
+    if (!inDiretta()) { if (registrazione.inCorso() || qui.congedo()) { e.preventDefault(); esci(); } return; }
     e.preventDefault();
     const r = dialog.showMessageBoxSync(finestra, { type: 'warning', message: L('Sei in diretta. Chiudo tutto?', 'You are live. Close everything?', 'Estás en directo. ¿Cierro todo?'), detail: L('Chiudendo l’app la diretta finisce su tutte le piattaforme.', 'Closing the app ends the stream on every platform.', 'Al cerrar la app el directo termina en todas las plataformas.'), buttons: [L('Resta in diretta', 'Stay live', 'Seguir en directo'), L('Chiudi e finisci', 'Close and end', 'Cerrar y terminar')], defaultId: 0, cancelId: 0 });
     if (r === 1) esci();
   });
   finestra.on('closed', () => { finestra = null; app.quit(); });
-  entra();
+  if (daChiedere()) daMostrare('permessi', daDire()); else entra();
 }
 // Qui dentro gira solo il nostro sito. Gli accessi a Twitch, Kick e Google si
 // fanno nel browser vero, dove sono gia' aperti; su un Mac anche la passkey, che
@@ -224,25 +335,37 @@ function recinto(wc) {
   wc.on('will-redirect', (e) => via(e, e.url));
   wc.on('will-attach-webview', (e) => e.preventDefault());
   wc.setWindowOpenHandler(({ url }) => {
-    if (url === 'about:blank' || (nostro(url) && /#studio$/.test(url))) return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: PREFERENZE } };
+    if (url === 'about:blank' || (nostro(url) && /#studio$/.test(url))) return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, backgroundColor: '#17181c', minWidth: 220, minHeight: 160, webPreferences: PREFERENZE } };
     fuori(url);
     return { action: 'deny' };
   });
 }
+// Le finestre spariscono subito; il programma resta finche' le piattaforme
+// sanno che la diretta e' finita e la registrazione e' scritta.
+let riaperta = false;
 async function esci() {
+  if (chiudo) return;
   chiudo = true;
-  globalShortcut.unregisterAll();
-  await registrazione.chiudi().catch(() => {});
+  for (const w of BrowserWindow.getAllWindows()) w.hide();
+  globalShortcut.unregisterAll(); audioApp.chiudi(); overlayNascosti.chiudiTutto();
   const ultima = raccontando ? racconta({ ...raccontando, fase: 'fine', motivo: 'app-chiusa' }) : null;
   qui.chiudiTutto();
-  await Promise.race([Promise.all([ultima, new Promise((ok) => setTimeout(ok, 700))]), new Promise((ok) => setTimeout(ok, 3000))]);
+  await Promise.all([qui.congedo(), registrazione.chiudi().catch(() => {}), Promise.race([ultima, new Promise((ok) => setTimeout(ok, 3000))])]);
   app.exit(0);
+}
+// Chi la riapre mentre si sta chiudendo la ritrova aperta.
+function davanti() {
+  if (chiudo) { if (!riaperta) app.relaunch(); riaperta = true; return; }
+  if (!finestra) return;
+  if (finestra.isMinimized()) finestra.restore();
+  finestra.focus();
 }
 
 // ── LA PORTA DELLA PAGINA ────────────────────────────────────────────────
 const daPannello = (e) => !!e.senderFrame && e.senderFrame === e.sender.mainFrame && nostro(e.senderFrame.url);
 const daNoi = (e) => !!e.senderFrame && e.senderFrame.url.startsWith(pagina);
-ipcMain.on('app:chi', (e) => { e.returnValue = daPannello(e) ? { pannello: true, versione: app.getVersion(), diretto } : { pannello: false, lingua: lingua() }; });
+const SA = ['vod', 'schermo', 'overlay', ...(audioApp.sa ? ['audio-app'] : []), ...(computer ? ['audio-computer'] : []), ...(SISTEMA ? ['permessi'] : [])];
+ipcMain.on('app:chi', (e) => { e.returnValue = daPannello(e) ? { pannello: true, versione: app.getVersion(), diretto, sa: SA } : { pannello: false, lingua: lingua() }; });
 ipcMain.handle('app:diretto', (e, si) => {
   if (!daPannello(e) || inDiretta()) return diretto;
   diretto = si;
@@ -253,10 +376,25 @@ ipcMain.handle('app:diretta', (e, percorso, corpo) => (daPannello(e) ? qui.chiam
 ipcMain.handle('app:racconta', (e, x) => (daPannello(e) && x && typeof x === 'object' ? racconta(x) : undefined));
 ipcMain.handle('app:registra', (e, cosa, dato) => (daPannello(e) ? registra(cosa, dato) : { ok: false }));
 ipcMain.handle('app:tasti', (e, mappa) => (daPannello(e) ? tasti(mappa) : []));
+ipcMain.handle('app:sopra', (e, nome, si) => {
+  const w = daPannello(e) && staccati.get(nome);
+  if (!w || w.isDestroyed()) return false;
+  w.setAlwaysOnTop(!!si, 'floating');
+  if (process.platform === 'darwin') w.setVisibleOnAllWorkspaces(!!si, { visibleOnFullScreen: !!si });
+  return w.isAlwaysOnTop();
+});
+ipcMain.handle('app:audio', (e, cosa, chiave) => (daPannello(e) ? audio(cosa, chiave) : { ok: false }));
+ipcMain.handle('app:schermo', (e, cosa, quale) => (daPannello(e) ? schermo(cosa, quale) : { ok: false }));
+ipcMain.handle('app:permessi', (e, cosa) => { if (!daPannello(e)) return null; if (cosa === 'apri') apriPermessi(); return permessi.stati(); });
+ipcMain.on('app:overlay', (e) => { if (daPannello(e)) overlayNascosti.porta(e.sender); });
 ipcMain.handle('app:misure', (e) => (daPannello(e) ? misure() : null));
-ipcMain.handle('app:benvenuto', (e, cosa, dato) => {
+ipcMain.handle('app:benvenuto', async (e, cosa, dato) => {
   if (!daNoi(e)) return;
-  if (scelta && e.sender === scelta.w.webContents) { if (cosa === 'pronta') e.sender.send('app:mostra', { cosa: 'scegli', fonti: scelta.fonti }); if (cosa === 'scelto') scelta.di(String(dato || '')); return; }
+  if (scelta && e.sender === scelta.w.webContents) { if (cosa === 'pronta') e.sender.send('app:mostra', scelta.dati); if (cosa === 'scelto') await scelta.chiudi(String(dato?.id || ''), dato?.suono); if (cosa === 'permessi') { await scelta.chiudi(''); apriPermessi(); } return; }
+  if (/^permesso/.test(cosa)) return permesso(cosa, dato);
+  if (cosa === 'riavvia') { if (!inDiretta() && !registrazione.inCorso()) { riaperta = true; app.relaunch(); await esci(); } return; }
+  if (finestraPermessi && e.sender === finestraPermessi.webContents) { if (cosa === 'pronta') e.sender.send('app:mostra', daDire()); if (cosa === 'avanti') finestraPermessi.close(); return; }
+  if (cosa === 'avanti') { scelte.permessiVisti = app.getVersion(); ricorda(); return entra(); }
   if (cosa === 'pronta') e.sender.send('app:mostra', mostra);
   if (cosa === 'collega') collega();
   if (cosa === 'riprova') entra();
@@ -272,6 +410,7 @@ function menu() {
     { label: process.platform === 'darwin' ? 'SocialBot Studio' : 'File', submenu: [
       { label: L('Apri le registrazioni', 'Show recordings', 'Ver las grabaciones'), click: () => registra('mostra') },
       voce(L('Impostazioni…', 'Settings…', 'Ajustes…'), 'impostazioni', 'CmdOrCtrl+,'),
+      ...(SISTEMA ? [{ label: L('Permessi del computer…', 'Computer permissions…', 'Permisos del ordenador…'), click: apriPermessi }] : []),
       { type: 'separator' },
       { label: L('Cambia canale…', 'Change channel…', 'Cambiar de canal…'), click: cambiaCanale },
       { label: L('Ricarica', 'Reload', 'Recargar'), accelerator: 'CmdOrCtrl+R', click: () => { if (!inDiretta() && !registrazione.inCorso()) entra(); } },
@@ -284,6 +423,7 @@ function menu() {
   ]));
 }
 
-app.on('second-instance', () => { if (finestra) { if (finestra.isMinimized()) finestra.restore(); finestra.focus(); } });
+app.on('second-instance', davanti);
+app.on('activate', davanti);
 app.on('window-all-closed', () => app.quit());
-app.whenReady().then(() => { session.fromPartition('persist:socialbot'); leggi(); menu(); apri(); });
+app.whenReady().then(() => { session.fromPartition('persist:socialbot'); leggi(); creaIPermessi(); menu(); apri(); });

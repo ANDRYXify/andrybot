@@ -2,8 +2,9 @@
 // Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 export const FORMATI = Object.freeze({ o: Object.freeze({ W: 1280, H: 720 }), v: Object.freeze({ W: 720, H: 1280 }) });
 export const TIPI = Object.freeze(['webcam', 'schermo', 'immagine', 'video', 'testo', 'overlay', 'remota']);
-export const LIMITI = Object.freeze({ scene: 30, fonti: 40, preset: 20, nome: 40, testo: 120, byte: 262144, tracce: 8 });
-export const TRACCE = Object.freeze(['ingresso', 'file']);
+export const LIMITI = Object.freeze({ scene: 30, fonti: 40, preset: 20, nome: 40, testo: 120, byte: 262144, tracce: 12 });
+export const TRACCE = Object.freeze(['ingresso', 'file', 'app']);
+export const VIE = Object.freeze(['live', 'vod', 'rec', 'cuffia']);
 export const TRANSIZIONI = Object.freeze(['taglio', 'dissolvenza']);
 export const DESTINAZIONI_SOLO_ORIZZONTALI = Object.freeze(['twitch']);
 export const FACCE = Object.freeze(['user', 'environment']);
@@ -147,15 +148,34 @@ function audio(a) {
     while (usati.has(id)) id = nuovoId('a');
     usati.add(id);
     const file = c.tipo === 'file' ? media(c.file) : null;
-    canali.push({ id, tipo: c.tipo, nome: testo(c.nome, LIMITI.nome) || file?.nome.slice(0, LIMITI.nome) || '', dispositivo: c.tipo === 'ingresso' ? testo(c.dispositivo, 200) : '', file, giro: c.giro !== false });
+    canali.push({ id, tipo: c.tipo, nome: testo(c.nome, LIMITI.nome) || file?.nome.slice(0, LIMITI.nome) || '', dispositivo: c.tipo === 'file' ? '' : testo(c.dispositivo, 200), file, giro: c.giro !== false });
   }
-  const vod = {};
-  for (const [k, v] of Object.entries(o.vod && typeof o.vod === 'object' ? o.vod : {})) if (v === false && CANALE.test(k) && (!k.startsWith('aud:') || usati.has(k.slice(4)))) vod[k] = false;
-  return { canali, vod };
+  const out = { canali };
+  for (const via of VIE) {
+    out[via] = {};
+    for (const [k, v] of Object.entries(o[via] && typeof o[via] === 'object' ? o[via] : {})) {
+      if (typeof v !== 'boolean' || !CANALE.test(k) || (k.startsWith('aud:') && !usati.has(k.slice(4))) || v === diSerie(via, k, canali)) continue;
+      out[via][k] = v;
+    }
+  }
+  return out;
 }
 
-export const nelVod = (scelte, canale) => scelte?.audio?.vod?.[canale] !== false;
-export const vodServe = (scelte) => Object.keys(scelte?.audio?.vod || {}).length > 0;
+const diSerie = (via, k, canali) => via !== 'cuffia' || k === 'sfx' || k === 'media' || (canali || []).some((c) => 'aud:' + c.id === k && c.tipo === 'file');
+export function vaIn(scelte, via, canale) {
+  const detto = scelte?.audio?.[via]?.[canale];
+  return typeof detto === 'boolean' ? detto : diSerie(via, canale, scelte?.audio?.canali);
+}
+export function mettiIn(scelte, via, canale, si) {
+  const a = scelte.audio; a[via] ||= {};
+  if (si === diSerie(via, canale, a.canali)) delete a[via][canale]; else a[via][canale] = si;
+}
+export const nelVod = (scelte, canale) => vaIn(scelte, 'vod', canale);
+export const vodServe = (scelte) => !!scelte?.audio && (scelte.audio.canali.length > 0 || [...new Set([...Object.keys(scelte.audio.live || {}), ...Object.keys(scelte.audio.vod || {})])].some((k) => vaIn(scelte, 'live', k) !== vaIn(scelte, 'vod', k)));
+
+const PROTETTE = /spotify|music|itunes|tidal|deezer|soundcloud|qobuz|foobar|winamp|aimp|vlc|\bmpv\b|mpc-hc|iina|youtube|netflix|\bplex|disney|prime ?video|com\.apple\.tv|podcast|radio|chrome|chromium|msedge|edgemac|microsoft edge|firefox|\bopera\b|\bbrave\b|vivaldi|\bsafari\b|company\.thebrowser/i;
+const NON_PROTETTE = /garageband|logic ?pro|ableton|fl ?studio|musescore|audacity/i;
+export const daDiritti = (...nomi) => { const n = nomi.join(' '); return PROTETTE.test(n) && !NON_PROTETTE.test(n); };
 
 function media(m) {
   if (!m || typeof m !== 'object') return null;

@@ -140,7 +140,11 @@ il filtro «di chi» di ogni destinazione vale anche per loro.
 destinazione non basta — la fine della diretta di uno cancellerebbe l'avviso di un altro. Percio
 c'e `telegram_msg`, con chiave `(canale, destinazione, streamer)`: ogni avviso ricorda il proprio
 messaggio, e quando quella diretta finisce si toglie **solo il suo**. La fine si rileva nel giro dei
-due minuti: se Twitch dice che non e piu live e avevamo annunciato, si chiude.
+due minuti: se Twitch dice che non e piu live per almeno cinque, e avevamo annunciato, si chiude.
+
+Vale anche fra le TUE dirette: Kick e TikTok hanno una chiave loro (`kick:<nome>`, `tiktok:<nome>`),
+e in `msg_id` resta quella di Twitch. Con un posto solo l'avviso di Kick copriva quello di Twitch:
+finita Twitch se ne andava quello di Kick, ancora in onda, e l'altro restava su per sempre.
 
 ## La tua diretta in primo piano
 

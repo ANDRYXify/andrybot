@@ -57,6 +57,37 @@ alternare alla diretta senza ricodificare niente.
   la si aggiorna a mano, la diretta resta in onda con la scritta di riserva e
   «Riprendi la diretta» la riprende senza interruzioni. Vedi `AGGIORNARE.md`.
 
+## Finire
+
+Una piattaforma distingue chi ha finito da chi è caduto da una cosa sola: chi ha
+finito lo dice. Il saluto sono due messaggi in fondo al flusso (`FCUnpublish` e
+`deleteStream`, gli stessi di OBS). Senza, Twitch tiene il canale acceso con la
+sua schermata «torna subito» e aspetta che torniamo.
+
+| come finisce | la coda | il saluto |
+|---|---|---|
+| «Ferma diretta», o l'app chiusa | esce tutta | sì |
+| il segnale non torna nel tempo scelto | esce tutta | sì |
+| il server si riavvia, un guasto, una codifica che prende il posto di un'altra | si butta | no |
+
+Nelle fini non volute il silenzio serve: la piattaforma tiene la stessa diretta
+per chi riparte, senza un secondo «è in diretta».
+
+**Il saluto aspetta la linea.** Premendo «Ferma diretta» escono insieme tutti i secondi
+del margine, e il saluto sta in fondo: su una linea di casa ci mette qualche
+secondo. La connessione si chiude quando la piattaforma ha letto tutto e chiude
+lei. Ci si arrende se per cinque secondi non passa un byte, o dopo venti
+(`CONGEDO`). Una volta il tempo era fisso, un secondo e mezzo: chi aveva la linea
+stretta a ogni fine passava per caduto.
+
+- **Chi riparte subito** aspetta che la diretta di prima abbia salutato: la
+  chiave è la stessa, e quel saluto spegnerebbe quella nuova.
+- **Chi chiude l'app** la vede sparire subito; il programma resta il tempo di
+  salutare e di scrivere la registrazione, poi se ne va.
+- **Sul server** saluta ffmpeg, una piattaforma per volta e nell'ordine
+  dell'elenco. Twitch sta davanti, e una che tace si lascia dopo dieci secondi
+  (`MUTA_S`): se no il saluto delle altre resterebbe dietro al suo silenzio.
+
 ## Quanto pesa sul server (16 GB)
 
 Per ogni streamer in diretta: un buffer di qualche MB, il giro dell'immagine
@@ -422,17 +453,50 @@ piattaforme senza passare dal server. Il codice sta in `app/`.
 - **Si entra dal modulo** nella scheda Studio. Uscendo dalla beta tutti i computer
   si scollegano.
 - **I menu sono quelli del sistema**: pannelli, impostazioni, diretta,
-  registrazione, cartella dei video, cambio di canale.
+  registrazione, cartella dei video, permessi, cambio di canale. La finestra
+  torna dov'era e com'era, se quello schermo c'è ancora (`app/posto.js`).
+- **I permessi si chiedono all'inizio, tutti insieme** (`app/permessi.js`): su
+  macOS fotocamera, microfono, audio del computer e schermo, con lo stato di
+  ognuno e il tasto per la pagina giusta delle Impostazioni; su Windows i due
+  interruttori della privacy. Il permesso dello schermo vale dal riavvio
+  dell'app: c'è il tasto. Senza certificato il Mac può richiederli a ogni
+  versione nuova, e un permesso vecchio può sembrare acceso e non valere: in
+  quel caso si azzera quello di quest'app, e solo quello.
+- **Quello che era acceso si riaccende**: fotocamera, microfono, schermo e
+  applicazioni della volta prima. Si spegne da Impostazioni, App.
+- **La bolla di sicurezza si apre da sola** quando si va in onda
+  ([BOLLA.md](BOLLA.md)).
 - **La finestra è chiusa.** Dentro gira solo il nostro sito: gli altri si aprono
   nel browser. La pagina non ha Node, e il gettone sul disco è
   cifrato dal sistema (se il sistema non sa farlo, resta in memoria).
 - **Come esce.** `.github/workflows/app.yml` fa girare `app/prova.mjs` e il
   pacchetto su Windows e macOS veri. Con una versione nuova in
-  `app/package.json`, su main nasce la pagina di scarico; il sito la offre quando
-  `src/app-pubblicata.json` la nomina. A mano: `cd app && npm ci && npm run avvia`.
+  `app/package.json`, su main nasce la pagina di scarico. Il sito guarda quella
+  pagina ogni venti minuti (`features/app-rilasci.js`) e offre la versione più
+  alta che ha tutti e due i pacchetti; l'app lo dice appena si apre. Per ritirarne
+  una basta togliere la sua pagina. `src/app-pubblicata.json` serve solo se GitHub
+  non risponde. A mano: `cd app && npm ci && npm run avvia`.
 - **Non è firmata** con un certificato a pagamento: Windows mostra SmartScreen e
   macOS chiede di aprirla da Impostazioni, Privacy e sicurezza. Il modulo lo dice
   prima dello scarico.
+
+### Chi comprime il video, su Windows e sul Mac
+
+Non si chiede al computer se sa farlo: glielo si fa fare
+(`js/diretta-codifica.js`). Prima di partire si comprimono 45 fotogrammi veri alla
+misura scelta e si tiene il primo codificatore che regge il ritmo con un terzo di
+scorta; con due formati accesi la prova vale per due.
+
+- **Sul Mac** si parte dal codificatore normale di VideoToolbox. Quello «realtime»
+  dei browser è il motore delle videochiamate: poca attesa, immagine peggiore a
+  parità di bit, e in diretta l'attesa non serve.
+- **Su Windows** si parte da «realtime»: la scheda video è la stessa e non mette
+  fotogrammi B, che Media Foundation non riordina per noi.
+- **Bitrate costante** dove c'è, perché è quello che chiedono le piattaforme.
+- **La scheda video prima, il processore dopo.** Se nessuno dei due ce la fa si
+  tiene il più veloce e lo Studio dice «Lento», con la qualità da abbassare.
+- Chi vuole decide lui: Impostazioni, Codifica (chi comprime, priorità, bitrate).
+  La scelta vale per quel computer, e nel diario tecnico c'è chi ha lavorato.
 
 ## Partire senza sorprese, e le destinazioni in un gesto
 
@@ -542,9 +606,10 @@ in Node. Un posto solo, quindi pannello e server non possono capirlo diverso.
   quando lo spazio stringe.
 - **Dove il file non c'è** (un altro computer, dati del browser cancellati),
   il segnaposto si vede **solo nell'interfaccia**, mai sulla tela, quindi mai
-  in onda: un riquadro con il nome e «Ricarica questo file». Scegliendo lo
-  stesso file l'impronta coincide e torna a posto in tutte le scene e i preset;
-  un file diverso si può legare lo stesso, a mano.
+  in onda: un riquadro con il nome e «Scegli il file». Va bene anche il doppio
+  clic, o trascinarlo lì. Scegliendo lo stesso file l'impronta coincide e torna
+  a posto in tutte le scene e i preset; un file diverso si può legare lo stesso,
+  a mano. Trascinandone tanti insieme, ognuno trova il suo posto.
 - I file che nessuna scena e nessun preset usa più si tolgono dal dispositivo
   al salvataggio.
 - Cancellare l'account cancella le scene (la tabella ha il login). Nei dati
@@ -588,6 +653,30 @@ like"». La tela sta al centro e tutto il resto sono pannelli attaccati ai bordi
 
 Nel sito e sul telefono resta la disposizione di sopra. Lo guarda
 `scripts/verifica-studio-obs.mjs`.
+
+**I pannelli si staccano** (`js/studio-finestre.js`): trascinandoli fuori dalla
+finestra o dal loro menu, su un altro schermo, e nell'app anche tenuti sopra a
+tutto. È lo stesso pannello, spostato in un'altra finestra: comanda lo stesso
+Studio, i menu si aprono lì, e chiudendola torna dov'era. Lo Studio resta uno,
+quindi anche la diretta. L'app riapre da sola quelli che erano staccati; il
+browser li propone, perché le finestre vogliono un gesto.
+
+### Con il mouse, come ti viene
+
+Chiesto così: «è complesso proprio interagire con tutto». Ogni cosa si fa dove
+la si guarda:
+- **tasto destro** su una fonte, sulla tela, su una scena, su un canale del
+  mixer: il menu di quella cosa (`js/studio-menu.js`), anche da tastiera;
+- **doppio clic** su una fonte apre quello che le serve: il file che manca, la
+  fotocamera spenta, le proprietà. Su una scena la rinomina, o la manda in onda
+  in modalità studio;
+- **trascinare o incollare** immagini, video e audio: diventano fonti o tracce;
+- **Ctrl+Z e Ctrl+Maiusc+Z** (⌘ sul Mac) per annullare e rifare, quaranta passi.
+  Un passo è un'azione: togliere una fonte lo è sempre, mentre un trascinamento
+  o un cursore ne fanno uno solo per tutto il gesto. Se il passo toglierebbe la
+  scena in onda non si fa. Con una fonte tornano anche fotocamera e schermo.
+
+Lo guarda `scripts/verifica-studio-mani.mjs`.
 
 Le proprietà di una fonte si aprono dalla fonte. Le impostazioni (ingressi,
 qualità, destinazioni, riserva, formati) stanno in **Impostazioni**, nei
@@ -658,6 +747,38 @@ animano dai loro byte, che arrivano dalla porta del nostro server (la CSP
 lascia leggere byte solo da noi). Trasformazioni, opacità, ritagli e ordine
 dei livelli sono quelli del browser, non ricostruiti.
 
+**La fotografia non deve costare la diretta.** Disegno, codifica e fotografia
+stanno sullo stesso filo della pagina: una fotografia pesante fa arrivare tardi
+al battito, e il video va a scatti senza che un solo fotogramma si salti. Tre
+regole la tengono leggera:
+
+- **niente rilettura.** Prima, dopo ogni scatto, si rileggeva un pixel per
+  sapere se la tela era ancora trasmettibile. Chromium, alla seconda rilettura,
+  toglie la tela dalla scheda video per sempre (`kFallbackToCPUAfterReadbacks`
+  in `base_rendering_context_2d.cc`): da lì ogni fotografia Full HD la disegnava
+  il processore, sul filo della diretta, 40-50 ms con un avviso che brilla. Ora
+  si prova su una tela di un pixel, e solo quando cambiano i fogli o le immagini
+  incorporate.
+- **solo le regole che servono.** `servono()` legge quali classi vuole un
+  selettore, e nella fotografia entrano le regole che le trovano nella pagina di
+  quel momento (con una scena piena, 11 KB di stili invece di 78). Nel dubbio la
+  regola resta: quello che sta fra parentesi, un id o un attributo non fanno
+  scartare niente.
+- **il respiro.** Fra l'inizio di una fotografia e la successiva passa almeno
+  tre volte quello che è costata (`RESPIRO`): se il computer è lento, le
+  animazioni dell'overlay vanno a meno fotogrammi e la diretta resta liscia.
+
+Quello che resta si misura: `creaPuntualita` (`js/diretta-codifica.js`) conta le
+immagini disegnate più di un fotogramma dopo il loro momento, rispetto al
+ritardo solito. Sopra l'8% la barra dice «a scatti», e nel diario della diretta
+vanno quante sono, quanti overlay si fotografano e quanto costa uno scatto.
+
+**La fotografia ha la misura della pagina.** L'SVG è largo quanto la finestra
+della cornice (720×1280 in verticale) e si ingrandisce solo quando si disegna:
+così `vw` e `vh`, con cui sono scritti quasi tutti i margini, misurano la stessa
+finestra che vede OBS. Prima era largo quanto la fotografia, e in verticale ogni
+margine usciva una volta e mezza più grande.
+
 **Le immagini di altri siti passano da noi.** La fotografia legge solo i byte
 della nostra origine: un'immagine di un altro sito resta fuori. Così la
 copertina di Spotify (i.scdn.co) nello Studio era un riquadro vuoto, e il
@@ -688,6 +809,43 @@ fotografia, il motore se ne accorge sulla sua tela privata prima di toccare
 quella in onda, e si spegne: la diretta non si rompe mai per l'overlay.
 L'overlay aperto dallo Studio non spegne l'avviso «non hai ancora aperto
 l'overlay», che parla di OBS.
+
+### L'overlay nell'app
+
+Nell'app per il computer non si fotografa: la pagina dell'overlay si apre in una
+finestra che non si mostra mai (`app/overlay-nascosto.js`, offscreen di
+Electron), in un processo suo, e la disegna la scheda video, come le sorgenti
+browser di OBS. Alla diretta arriva solo il rettangolo cambiato:
+
+    finestra nascosta → app → js/studio-overlay-lavoro.js → js/studio-overlay-fuori.js
+      (paint, BGRA)   (porta)   (un Worker: lo dà a WebGL)      (un'immagine pronta)
+
+- **La pagina della diretta non fa quasi niente:** riceve un'immagine che sta già
+  sulla scheda video e la disegna, meno di un millisecondo, anche quando cambia
+  tutto lo schermo. Il passaggio dei punti lo fa il lavoratore.
+- **Un pezzo per volta.** Il prossimo parte quando la pagina ha preso il
+  precedente. Se è occupata, i cambi si sommano in un rettangolo e parte
+  l'ultimo aspetto: niente code e niente overlay in ritardo.
+- **La misura è quella vera.** Il sistema stringe le finestre allo schermo: la
+  misura minima è 1920×1080 (720×1280 a una volta e mezza in verticale), e un
+  quadro di un'altra misura non si stira, si rifiuta.
+- **Una pagina d'errore non va in onda:** si manda solo quello che disegna una
+  pagina arrivata con esito buono. Se cade, o la rete manca, si riprova dopo 1, 3,
+  10 e poi 30 secondi.
+- **C'è sempre la fotografia sotto.** Se la finestra tarda più di due secondi e
+  mezzo, cade, la scheda video si resetta o WebGL non c'è, si torna a
+  fotografare; appena di là si riparte, si smette. La cornice resta comunque, perché
+  i suoni passano da lì.
+- **Lo sceglie anche lo streamer:** Impostazioni → Codifica → «Chi disegna
+  l'overlay», e si può cambiare in onda.
+- **La porta è stretta:** la chiede solo la pagina del pannello, si aprono solo
+  indirizzi `/overlay/<canale>` del nostro sito, al massimo sei, mute, senza ponte
+  verso il computer, e si chiudono con la pagina che le ha chieste.
+
+Il diario dice quanti overlay sono disegnati a parte (`parte`). Le due metà le
+provano `test/unita/app-overlay.test.mjs` e `verifica-studio-overlay`; come esce
+davvero, colori, trasparenza e misura, lo guarda `app/prova.mjs` con Electron su
+Windows e macOS.
 
 **Nella prova** l'overlay è `prova.socialbot`: un nome che nessuna piattaforma
 può dare, senza chiave e senza dati, con un tema e degli eventi d'esempio che
@@ -898,15 +1056,21 @@ diretta passa alle ore (1:02:03) quando serve.
 ### Tracce audio e VOD
 
 Nel mixer si **aggiungono tracce audio** oltre ai canali fissi (microfono,
-audio dello schermo, audio dei video, effetti): un **file audio** (la musica,
-con «In giro» per ricominciare) o un **ingresso audio** (un secondo microfono,
-una scheda audio, un cavo virtuale che porta la musica di un'app). Al più otto.
-I file restano su questo dispositivo, come immagini e video, e la pulizia
-dell'archivio locale li conta fra quelli usati.
+audio dello schermo, audio dei video, effetti): **un'applicazione**, un **file
+audio** (la musica, con «In giro» per ricominciare) o un **ingresso audio** (un
+secondo microfono, una scheda audio). Al più dodici. I file restano su questo
+dispositivo, come immagini e video, e la pulizia dell'archivio locale li conta
+fra quelli usati.
 
-**«Solo live»: in diretta sì, nel VOD no.** Ogni canale, fissi compresi, ha il
-suo commutatore «Nel VOD» / «Solo live». È la «Twitch VOD Track» di OBS: la
-musica si sente in diretta e non resta nel VOD.
+**Quando si aggiunge si dice subito dove va** (`js/studio-audio.js`): «Solo live»
+o «Live e VOD». Spotify, YouTube e simili partono da «Solo live». Se restano nel
+VOD c'è un consiglio sui diritti, e basta: decide lo streamer, e niente si ferma.
+
+**Ogni canale va dove vuoi, in quattro posti**: live, VOD, registrazione e
+cuffia. Si cambia dal menu del canale, anche in onda. «Solo live» è la «Twitch
+VOD Track» di OBS: la musica si sente in diretta e non resta nel VOD. In cuffia
+si sente quello che si è scelto di sentire, sull'uscita che si vuole. Volumi e
+scelte restano dove li hai messi.
 
 Come arriva a Twitch (verificato, non supposto):
 - Twitch prende **al più due tracce audio**: la prima, classica, è il live; la
@@ -922,6 +1086,8 @@ Come arriva a Twitch (verificato, non supposto):
 - La traccia va **solo a Twitch**: con la tee ogni destinazione sceglie i suoi
   flussi (`select='v,a'` per Twitch, `select='v,a:0'` per le altre), quindi
   YouTube, Kick e le altre ricevono il live, come prima.
+- **Dall'app ffmpeg non c'è**: i due messaggi della traccia 1 li scrive
+  `src/features/diretta-rtmp.js`, stesso formato, e solo verso Twitch.
 
 **Il VOD è il gemello del live, per costruzione.**
 - Nel mixer ogni canale va al master (il live) e, attraverso un suo «invio»,
@@ -946,7 +1112,29 @@ e la scelta per destinazione (`diretta.test.mjs`); da capo a fondo con ffmpeg
 vero e con Google Chrome, dove il live porta voce (440 Hz) e musica (880 Hz) e
 il VOD solo la voce (servono ffmpeg dalla 7.1, `SB_FFMPEG_MULTI`, e Chrome,
 `SB_CHROME`); nel browser, il bus del VOD che non sente la traccia esclusa e la
-risente appena rientra (`verifica-studio-diretta.mjs`).
+risente appena rientra (`verifica-studio-diretta.mjs`); dall'app, i messaggi RTMP
+riletti byte per byte (`diretta-rtmp.test.mjs`).
+
+### L'audio di una sola applicazione
+
+Nell'app, su Windows 10 dalla 2004 e su macOS dalla 14.2 (`app/audio-app.js`): si
+sceglie dall'elenco delle applicazioni aperte e si prende solo il suo audio, senza
+cavi virtuali. Nel browser si passa dal riquadro del browser, che sa dare una
+scheda o tutto il computer.
+
+- **Se l'applicazione si chiude la traccia resta** al suo posto e lo dice; quando
+  si riapre si ricollega da sola. Lo stesso per microfono, fotocamera e finestre
+  condivise che si staccano.
+- **Niente doppioni**: se la stessa applicazione si sente anche nell'audio dello
+  schermo intero il mixer avvisa, e un tasto zittisce lo schermo. Se la musica è
+  «Solo live» ma lo schermo va nel VOD, dice anche quello.
+- **La pagina non sceglie processi**: nomina una chiave dell'elenco che le ha dato
+  l'app, e la sorgente la compone il processo principale.
+- **Quello che non serve si spegne**: tolta l'ultima fonte che la usa, la
+  fotocamera si spegne davvero, spia compresa. L'audio dei video va in onda solo
+  se la loro scena c'è.
+
+Lo guarda `scripts/verifica-studio-audio.mjs`.
 
 ### Registrare
 
@@ -961,7 +1149,10 @@ rispetto alla diretta; nell'app anche di registrare ogni volta che si va in onda
 Dove finisce: nel browser lo chiede la finestra «Salva con nome» (senza, il file
 si scarica alla fine); nell'app va in `Video/SocialBot Studio`, o nella cartella
 scelta, un pezzo al secondo (`app/registra.js`). Nome e cartella li decide
-l'app, mai la pagina, e un file che c'è già non si tocca.
+l'app, mai la pagina, e un file che c'è già non si tocca. La cartella che si
+mostra esiste: l'app la crea quando la nomina, e lo spazio libero è quello di quel
+disco («non lo so» non diventa mai «zero»). Una registrazione fermata prima del
+primo secondo non lascia un file vuoto.
 
 ### Lo Studio in una finestra a parte
 
@@ -1279,10 +1470,9 @@ tasto, per le notifiche e le password.
 
 ## Quello che resta a OBS
 
-Il browser non sa: plugin VST, NDI, audio di una sola applicazione, camera
-virtuale, tasti globali quando non è davanti (quelli li ha l'app; altrimenti il
-telefono come regia o una Stream Deck). E per ora lo Studio tiene una webcam e
-una cattura per volta, senza filtri sull'audio. Per chi gioca su
+Il browser non sa: plugin VST, NDI, camera virtuale; e l'audio di una sola
+applicazione e i tasti globali li ha solo l'app. Per ora lo Studio tiene una
+webcam e una cattura per volta, senza filtri sull'audio. Per chi gioca su
 un pc solo con giochi pesanti OBS resta una strada buona, e con la strada 3
 prende comunque multistream e immagine di riserva da SocialBot. Lo Studio non
 promette di sostituire OBS per tutti: promette di non servire per la maggior

@@ -63,6 +63,8 @@ export function normalizza(b) {
   };
 }
 export const cfg = (channel) => normalizza(streamers.get(norm(channel))?.settings?.rapporto);
+// Quanto si aspetta chi cade prima di dirlo finito.
+export const attesaMs = (channel) => { const c = cfg(channel); return c.quando === 'avvio' ? 0 : c.pausaMin * 60_000; };
 
 // DA QUANDO E' COMINCIATA non e' una cosa che ci ricordiamo noi: e' una cosa
 // che sappiamo. La dice la piattaforma quando va in onda, e quando non ce
@@ -123,13 +125,23 @@ export function scadenza(channel) {
   const ch = norm(channel);
   const s = sessioni.get(ch);
   if (!s?.ferma) return 0;
-  const c = cfg(ch);
-  const attesa = c.quando === 'avvio' ? 0 : c.pausaMin * 60_000;
+  const attesa = attesaMs(ch);
   return s.ferma + (s.riavvio ? Math.max(attesa, RIAVVIO_MS) : attesa);
 }
 export const scaduta = (channel, ora = Date.now()) => inPausa(channel) && ora >= scadenza(channel);
+// UNA PIATTAFORMA SOLA CHE CADE, con le altre ancora in onda: l'attività non va in
+// pausa, ma l'attesa e' la stessa. Fino a quando la si aspetta (0 se e' in onda,
+// se non c'e' o se non si aspetta nessuno), e se quella che torna e' in tempo.
+export function scadenzaDi(channel, piattaforma) {
+  const ch = norm(channel), fine = sessioni.get(ch)?.piattaforme.get(normP(piattaforma))?.fine, attesa = attesaMs(ch);
+  return fine && attesa ? fine + attesa : 0;
+}
+export const tornata = (channel, piattaforma, ora = Date.now()) => ora < scadenzaDi(channel, piattaforma);
 // L'attività in corso, per chi deve dire «è la stessa diretta» (le presenze).
 export const idAttivita = (channel) => sessioni.get(norm(channel))?.id || '';
+// Le attività in onda adesso, col loro inizio: per quello che si deve a una diretta
+// finche' c'e' (la storia di Instagram).
+export const inOndaAdesso = () => [...sessioni].filter(([, s]) => !s.ferma).map(([canale, s]) => ({ canale, inizio: s.inizio }));
 
 export function apri(channel, { ora = Date.now(), inizio = 0, piattaforma = PIATTAFORMA_DI_SERIE } = {}) {
   const ch = norm(channel);

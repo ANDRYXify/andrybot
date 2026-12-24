@@ -63,7 +63,7 @@ const SELFTEST = process.argv.includes('--selftest');
 const ROMPI = Number((process.argv.find((a) => a.startsWith('--rompi=')) || '').split('=')[1]) || 0;
 const DIFETTI = {
   '/app.js': [
-    ['sveglia: () => { if (studioOverlayServono().has(k)) studioRidisegna(); },', 'sveglia: studioRidisegna,', 'una cornice che non serve non sveglia lo Studio', 1, /a riposo/],
+    ['const sveglia = () => { if (studioOverlayServono().has(k)) studioRidisegna(); };', 'const sveglia = studioRidisegna;', 'una cornice che non serve non sveglia lo Studio', 1, /a riposo/],
     ['  const alta = Math.max(240, Math.floor(window.innerHeight - sopra - 16));', '  const alta = 2000;', 'la tela si misura sulla finestra', 9, /tela intera, «Vai live»/],
     ['&& !GUIDA_CHIUSA.has(id);', ';', 'la guida dello strumento e\' chiusa', 9, /guida dello Studio e' chiusa/],
     ['  d.inOnda = t.a;\n', '  void t.a;\n', 'la transizione cambia il programma', 1, /transizione manda in onda|dissolvenza finita/],
@@ -92,15 +92,16 @@ const DIFETTI = {
     ['    FIN.altrove = null; FIN.chiusaLive = !!m.live;', '    FIN.altrove = null; FIN.chiusaLive = false;', 'la finestra chiusa in diretta si dice', 10, /regia manca/],
     ["  if (ev.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable=\"false\"]), dialog') || document.querySelector('dialog[open]')) return;\n", '', 'scrivendo non partono i tasti', 10, /scrivendo in un campo/],
     ['    if (!STUDIO_FINESTRA && !FIN.prendi && occupato) { renderStudioFuori(); return; }', '    if (false) { renderStudioFuori(); return; }', 'il sito non si riprende la regia da solo', 10, /non si riprende la regia/],
-    ['  if (!el || !STUDIO.doc) return;\n  const d = STUDIO.doc, k = STUDIO.trans', '  if (true) return;\n  const d = STUDIO.doc, k = STUDIO.trans', 'la tela vuota si dice', 1, /fotocamera spenta la tela lo dice/],
+    ['  if (!el || !STUDIO.doc) return;\n  const d = STUDIO.doc, vuoto = STUDIO.trans', '  if (true) return;\n  const d = STUDIO.doc, vuoto = STUDIO.trans', 'la tela vuota si dice', 1, /fotocamera spenta la tela lo dice/],
     ["muto: L('Mic muto', 'Mic muted', 'Micro silenciado')", "muto: L('Microfono', 'Mic muted', 'Micro silenciado')", 'il microfono dice il suo stato', 1, /dice il suo stato a parole/],
     ['  if (STUDIO.M.escluse(prova, valide).length > STUDIO.M.escluse(d.scelte, valide).length) return;\n', '', 'il formato non perde destinazioni', 1, /nessuna destinazione si perde/],
     ['  const lato = innerWidth > innerHeight ? \'o\' : \'v\', f = d.scelte.formati;', '  const lato = STUDIO.lavoro, f = d.scelte.formati;', 'il formato segue il telefono', 7, /il formato segue il telefono/],
     ['const SALUTE_SOGLIE = { saltati: [0.02, 0.1],', 'const SALUTE_SOGLIE = { saltati: [0.5, 0.9],', 'gli scarti si colorano', 1, /colori della gravita/],
+    ['  if (m.tardi > S.tardi[0]) voci.push(', '  if (false) voci.push(', 'la barra dice quando va a scatti', 1, /immagini in ritardo si dicono/],
     ['  if (r && r.n > 0) {\n    const cause', '  if (false) {\n    const cause', 'la barra conta le riserve con la causa', 1, /riserve contate con la loro causa/],
     ["${n === 3 ? ' selected' : ''}>${n} ${n === 1", "${n === 8 ? ' selected' : ''}>${n} ${n === 1", 'il margine di serie e\' di 3 secondi', 1, /margine contro gli intoppi/],
-    ['  for (const [k, invio] of (A.invii || new Map())) invio.gain.value = studioNelVod(k) ? 1 : 0;', '  for (const [, invio] of (A.invii || new Map())) invio.gain.value = 1;', 'il bus del VOD rispetta «Solo live»', 1, /non sente la traccia/],
-    ["  delete a.vod['aud:' + id]; delete STUDIO.mix['aud:' + id];", "  delete STUDIO.mix['aud:' + id];", 'la traccia tolta porta via il suo segno', 1, /togliendo la traccia/],
+    ['for (const via in vie) vie[via].gain.value = studioVaIn(via, k) ? 1 : 0;', 'for (const via in vie) vie[via].gain.value = 1;', 'il bus del VOD rispetta «Solo live»', 1, /non sente la traccia/],
+    ["  for (const via of STUDIO.M.VIE) delete a[via]?.['aud:' + id];\n", '', 'la traccia tolta porta via il suo segno', 1, /togliendo la traccia/],
     ['  if (r.specchio) { c.translate(2 * r.dx + r.dw, 0); c.scale(-1, 1); }\n', '', 'lo specchio specchia', 7, /Specchia» rovescia/],
     ['  if (r.bande && STUDIO.M.SFUMATE.includes(f.tipo)) studioSfumato(c, el, vw, vh, p);\n', '', 'le bande sono sfumate', 8, /sfondo sfumato, non il nero/],
     ["  if (k === 'dritto') studioTelAvviso(", '  if (false) studioTelAvviso(', 'si dice di tenere il telefono dritto', 7, /regia dice di tenere il telefono dritto/],
@@ -414,7 +415,7 @@ console.log('Tracce audio e VOD (1280×900):');
     const riga = c && [...document.querySelectorAll('#studio-mixer .mix-canale')].find((x) => x.querySelector(`[data-vu="aud:${c.id}"]`));
     return { n: STUDIO.doc.scelte.audio.canali.length, nome: c?.nome, riga: !!riga, chip: riga?.querySelector('[data-vod]')?.textContent, usata: !!c && STUDIO.M.impronteUsate(STUDIO.doc).has(c.file.impronta), id: c?.id };
   });
-  ok('si aggiunge una traccia audio (un file): ha il suo canale nel mixer, e il suo file resta fra quelli usati', aggiunta.n === 1 && aggiunta.nome === 'Canzone' && aggiunta.riga && aggiunta.chip === 'Nel VOD' && aggiunta.usata, JSON.stringify(aggiunta));
+  ok('si aggiunge una traccia audio (un file): ha il suo canale nel mixer, e il suo file resta fra quelli usati', aggiunta.n === 1 && aggiunta.nome === 'Canzone' && aggiunta.riga && aggiunta.chip === 'Live e VOD' && aggiunta.usata, JSON.stringify(aggiunta));
   const k = 'aud:' + aggiunta.id;
   await p.click(`[data-vod="${k}"]`);
   const esclusa = await p.evaluate((k) => ({ vod: STUDIO.doc.scelte.audio.vod[k], serve: STUDIO.M.vodServe(STUDIO.doc.scelte), chip: document.querySelector(`[data-vod="${k}"]`)?.textContent }), k);
@@ -431,7 +432,7 @@ console.log('Tracce audio e VOD (1280×900):');
   await p.click(`[data-vod="${k}"]`);
   const dentro = await livelli();
   ok('il bus del VOD non sente la traccia «Solo live», la diretta si', fuori.live > 0.05 && fuori.vod < 0.01, JSON.stringify(fuori));
-  ok('rimessa «Nel VOD», il VOD la sente subito, anche a diretta in corso', dentro.live > 0.05 && dentro.vod > 0.05, JSON.stringify(dentro));
+  ok('rimessa «Live e VOD», il VOD la sente subito, anche a diretta in corso', dentro.live > 0.05 && dentro.vod > 0.05, JSON.stringify(dentro));
   await p.click(`[data-vod="${k}"]`);
   await p.evaluate((id) => studioTracciaTogli(id), aggiunta.id);
   const tolta = await p.evaluate((k) => ({ n: STUDIO.doc.scelte.audio.canali.length, vod: k in STUDIO.doc.scelte.audio.vod, grafo: STUDIO.audio.tracce.size }), k);
@@ -751,15 +752,15 @@ console.log('Regia da telefono (390×844, a tocco):');
 
   const salute = await p.evaluate(() => {
     const prima = { live: STUDIO.live, dirette: STUDIO.dirette };
-    let fot = 0, sal = 0;
+    let fot = 0, sal = 0, tar = 0;
     STUDIO.live = true; STUDIO.startedAt = Date.now();
     const nom = STUDIO_QUAL[STUDIO.qual].vbps / 1000;
-    STUDIO.dirette = { o: { cod: { stato: () => ({ fotogrammi: fot, saltati: sal, kbps: nom, ritardoMs: 120 }) } } };
+    STUDIO.dirette = { o: { cod: { stato: () => ({ fotogrammi: fot, saltati: sal, tardi: tar, kbps: nom, ritardoMs: 120 }) } } };
     const st = { live: true, destinazioni: ['Kick'], kbpsVeri: Math.round(nom * 0.98), inRiserva: {} };
     studioSaluteMisura('o', st);
     STUDIO.dirette.o.misura.t -= 2000; fot = 60; sal = 0; studioSaluteMisura('o', st);
     const buona = studioSaluteVoci(STUDIO.dirette.o.salute).map((v) => v.k + ':' + v.liv);
-    STUDIO.dirette.o.misura.t -= 2000; fot = 108; sal = 12; studioSaluteMisura('o', { ...st, kbpsVeri: Math.round(nom * 0.3) });
+    STUDIO.dirette.o.misura.t -= 2000; fot = 108; sal = 12; tar = 24; studioSaluteMisura('o', { ...st, kbpsVeri: Math.round(nom * 0.3) });
     const brutta = studioSaluteVoci(STUDIO.dirette.o.salute).map((v) => v.k + ':' + v.liv);
     STUDIO.tel.foglio = 'altro'; renderStudioTelFoglio();
     const foglio = document.querySelector('#tel-foglio .tel-salute')?.textContent || '';
@@ -778,6 +779,7 @@ console.log('Regia da telefono (390×844, a tocco):');
     return { buona, brutta, foglio, barra, rete: null, riserve, barraRiserve, margine };
   });
   ok('la salute della diretta si legge come in OBS: Mbps, fps, scarti, invio, coi colori della gravita\'', salute.buona.every((x) => x.endsWith(':ok')) && salute.brutta.includes('saltati:guasto') && salute.brutta.includes('kbps:guasto') && /Mbps/.test(salute.foglio) && /fps/.test(salute.foglio) && /LIVE/.test(salute.barra), JSON.stringify(salute));
+  ok('le immagini in ritardo si dicono nella barra, e solo quando ci sono: «a scatti» non resta nascosto dietro ai numeri buoni', !salute.buona.some((x) => x.startsWith('tardi')) && salute.brutta.includes('tardi:guasto') && /a scatti 40%/.test(salute.barra), JSON.stringify([salute.buona, salute.brutta, salute.barra]));
   ok('nella barra della salute il margine pieno e le riserve contate con la loro causa, a parole', salute.riserve.some((x) => /^margine:ok:margine 2,9 s \/ 3,0 s$/.test(x)) && salute.riserve.some((x) => /^riserve:attenzione:riserva 3 volte \(2 la linea, 1 il server\)$/.test(x)) && salute.riserve.some((x) => /^ultima:attenzione:l’ultima è durata 1,2 s$/.test(x)) && /riserva 3 volte/.test(salute.barraRiserve), JSON.stringify(salute.riserve));
   ok('il margine contro gli intoppi si sceglie nelle impostazioni: da 1 a 8 secondi, di serie 3, e dice il ritardo in piu\'', !!salute.margine && salute.margine.valori.join() === '1,2,3,4,5,6,7,8' && salute.margine.scelto === '3' && /ritardo/.test(salute.margine.aiuto), JSON.stringify(salute.margine));
   ok('nessun errore di pagina nella regia', err.length === 0, err.join(' | '));

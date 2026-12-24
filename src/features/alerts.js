@@ -25,6 +25,7 @@ import { formattaImporto, livelloPer } from './donazioni.js';
 import { chiAlertOk, SUONI_PRESET } from '../web/stile.js';
 import * as effettiEventi from './effetti-eventi.js';
 import { canaleHa } from './accesso.js';
+import { riguarda, segnoDi } from './tolto.js';
 
 const log = makeLog('alerts');
 
@@ -115,6 +116,7 @@ export class AlertsEngine {
     this._treni = new Map();       // canale → { id, livello } dell'ultimo treno visto
     this._raffiche = new Map();    // canale → { ms, chi, timer }: gli allungamenti da dire insieme
     this._fini = new Map();        // canale → il timer che guarda la fine della subathon
+    this._attese = new Map();      // canale → [{ riga, timer }]: chi aspetta prima di comparire a schermo
     // la fine della subathon la guarda il server: all'avvio si riarma da quello
     // che c'e' scritto nelle impostazioni (docs/SUBATHON.md, «Pausa, ripresa, fine»)
     setTimeout(() => this.riarmaSubathon(), 1500).unref?.();
@@ -163,8 +165,10 @@ export class AlertsEngine {
       // i follow che lo scudo guarda: Twitch e Kick (docs/SCUDO.md, «Su Kick»)
       sc.followScudo = kind === 'follow' && (!ev.piattaforma || ev.piattaforma === 'twitch' || ev.piattaforma === 'kick');
       // widget persistenti: si aggiornano a prescindere dall'alert
-      if (kind === 'follow') this._aggiornaWidget(channel, 'ultimoFollower', vars.user);
-      if (kind === 'sub') this._aggiornaWidget(channel, 'ultimoSub', vars.user);
+      const chi = String(data?.user_login || vars.user || '').toLowerCase();
+      if (kind === 'follow') this._aggiornaWidget(channel, 'ultimoFollower', vars.user, true, chi);
+      if (kind === 'sub') this._aggiornaWidget(channel, 'ultimoSub', vars.user, true, chi);
+      sc.chi = chi;
       // l'obiettivo conta gli eventi veri, non una stima: passano tutti di qui.
       // La raffica dei regali no (vedi _scenaEvento): ogni regalo e' gia' un sub.
       if (!regalo) sc.obiettivo = this._contaGoal(channel, kind, kind === 'cheer' ? Number(vars.bits) || 0 : 1);
@@ -206,7 +210,7 @@ export class AlertsEngine {
   // suona e lo streamer l'ha chiesto, l'effetto parte senza suono.
   // `voce` e `prova` li passa solo la prova (le scelte non salvate, senza pausa).
   _vaInOnda(channel, sc, { voce = null, prova = false } = {}) {
-    const pa = sc.avviso ? this._spara(channel, sc.avviso.a, sc.kind, sc.avviso.conf, sc.vars, { scudo: sc.followScudo === true }) : null;
+    const pa = sc.avviso ? this._spara(channel, sc.avviso.a, sc.kind, sc.avviso.conf, sc.vars, { scudo: sc.followScudo === true, chi: sc.chi }) : null;
     const dopo = pa ? DOPO_AVVISO_MS : 0;
     const offerta = sc.offerta ? this._sparaEffetto(channel, sc.offerta, DOPO_AVVISO_MS) : false;
     const effetto = sc.evento && !offerta ? this._effettoEvento(channel, sc.evento, sc.quanto, dopo, { voce, prova, alertSuona: suonaAvviso(pa), followScudo: sc.followScudo === true }) : null;
@@ -476,7 +480,7 @@ export class AlertsEngine {
 
   // `scudo`: e' un follow che lo scudo guarda (Twitch, Kick), e puo' fermare anche quando e'
   // gia' in fila nella scena (overlay-app.js, il messaggio «scudo»).
-  _spara(channel, a, kind, conf, vars, { scudo = false } = {}) {
+  _spara(channel, a, kind, conf, vars, { scudo = false, chi = '' } = {}) {
     const s = this.cfg(channel);
     // font per-alert: se impostato, sovrascrive quello condiviso dello stile
     const stileBase = this._stileAlert(s);
@@ -491,6 +495,7 @@ export class AlertsEngine {
       xy: a.xy || null,
       stile,
       ...(scudo ? { scudo: true } : {}),
+      ...(chi ? { chi } : {}),
     };
     // SUONO: un effetto audio caricato (suonoUrl) oppure un preset sintetizzato.
     if (String(conf.suono || '').toLowerCase().startsWith('effetto:')) {
@@ -518,18 +523,59 @@ export class AlertsEngine {
   // Registra lo stato del widget e lo spinge subito nell'overlay.
   // persisti=false → mostra il valore SENZA salvarlo: serve alla "Prova", così i
   // nomi finti (MarioRossi/GiadaTTV) NON restano nell'overlay dal vivo.
-  _aggiornaWidget(channel, id, valore, persisti = true) {
+  //
+  // Con l'ultimo si tengono i quattro di prima (`prima`, col loro nome d'accesso):
+  // se l'ultimo viene bannato si torna a quello di prima (vedi onTolto).
+  _aggiornaWidget(channel, id, valore, persisti = true, chi = '', prima = null) {
     try {
       const s = streamers.get(channel);
       if (!s) return;
       const val = String(valore || '').slice(0, 40);
       if (persisti) {
-        const stato = { ...(s.settings?.overlayStato || {}), [id]: val };
+        const st = s.settings?.overlayStato || {};
+        const elenco = prima || [{ nome: val, chi: String(chi || val).toLowerCase() }, ...this._ultimi(st, id).filter((x) => x.chi !== String(chi || val).toLowerCase())].slice(0, 5);
+        const stato = { ...st, [id]: val, ultimi: { ...(st.ultimi || {}), [id]: elenco } };
         streamers.setSettings(channel, { ...s.settings, overlayStato: stato });
       }
       const cfg = s.settings?.overlayWidget?.[id];
       this.effects?.emit?.(channel, { tipo: 'widget', id, cfg: cfg || {}, valore: val });
     } catch (e) { log.debug('widget:', e?.message || e); }
+  }
+
+  // Gli ultimi follower (o sub), dal piu' recente. Uno stato scritto prima che
+  // l'elenco ci fosse ha solo l'ultimo nome.
+  _ultimi(st, id) {
+    const l = st?.ultimi?.[id];
+    if (Array.isArray(l)) return l.filter((x) => x && x.nome);
+    return st?.[id] ? [{ nome: String(st[id]), chi: String(st[id]).toLowerCase() }] : [];
+  }
+
+  // QUELLO CHE ESCE DALLA CHAT ESCE DAGLI SCHERMI (features/tolto.js). Le righe
+  // che aspettavano non partono; quelle gia' uscite le toglie chi le mostra. Chi
+  // e' bannato lascia anche il posto di ultimo follower: su quell'overlay il suo
+  // nome resterebbe fino al follow dopo.
+  onTolto(channel, t) {
+    const ch = String(channel || '').toLowerCase();
+    const attesa = this._attese.get(ch);
+    if (attesa) for (const x of [...attesa]) if (riguarda(t, { ...x.riga, da: x.riga.piattaforma })) { clearTimeout(x.timer); attesa.splice(attesa.indexOf(x), 1); }
+    this.effects?.emitDuraturo?.(ch, t);
+    if (t.cosa !== 'ban' || !t.chi) return;
+    const st = streamers.get(ch)?.settings?.overlayStato;
+    for (const id of ['ultimoFollower', 'ultimoSub']) {
+      const l = this._ultimi(st, id), senza = l.filter((x) => x.chi !== t.chi);
+      if (senza.length !== l.length) this._aggiornaWidget(ch, id, senza[0]?.nome || '', true, '', senza);
+    }
+  }
+
+  // Quanto aspetta una riga prima di finire a schermo: gli spettatori la vedono
+  // nel video, e da li' non si toglie piu'. Di serie aspetta solo chi e' appena
+  // arrivato (features/esordienti.js), il tempo che serve allo scudo e agli altri
+  // bot per togliere uno spam.
+  _attesaDi(c, msg) {
+    const chi = c.attesa === 'tutti' || c.attesa === 'no' ? c.attesa : 'nuovi';
+    if (chi === 'no' || msg.isBroadcaster || msg.isSelf || (chi === 'nuovi' && !msg.esordio?.nuovo)) return 0;
+    const s = Number(c.attesaSec);
+    return Math.max(1, Math.min(15, Number.isFinite(s) && s > 0 ? s : 3)) * 1000;
   }
 
   // Messaggio di chat → overlay "chat a schermo".
@@ -540,8 +586,9 @@ export class AlertsEngine {
       if (!c || !c.attivo) return;
       const testo = String(msg?.text || '').trim();
       if (!testo || testo.startsWith('!')) return;
-      this.effects?.emit?.(channel, {
+      const riga = {
         tipo: 'chat',
+        ...segnoDi(msg),
         // DA DOVE ARRIVA. E' un dato del messaggio, non un'impostazione: se non
         // viaggia con lui, a schermo una riga di Kick e una di Twitch sono la
         // stessa cosa, e nessuna scelta a valle puo' piu' distinguerle.
@@ -563,8 +610,28 @@ export class AlertsEngine {
         max: Math.max(1, Math.min(20, Number(c.max) || 8)),
         fadeSec: Math.max(0, Math.min(120, Number(c.fadeSec) || 0)),
         stile: this._stileChat(s),
-      });
+      };
+      const ms = this._attesaDi(c, msg);
+      if (ms) this._faiAspettare(String(channel).toLowerCase(), riga, ms);
+      else this.effects?.emit?.(channel, riga);
     } catch (e) { log.debug('onChat:', e?.message || e); }
+  }
+
+  // Piu' di quaranta in attesa non ci stanno: a schermo ne passano venti.
+  _faiAspettare(ch, riga, ms) {
+    let l = this._attese.get(ch);
+    if (!l) { l = []; this._attese.set(ch, l); }
+    const x = { riga, timer: null };
+    x.timer = setTimeout(() => {
+      const i = l.indexOf(x);
+      if (i < 0) return;
+      l.splice(i, 1);
+      if (!l.length) this._attese.delete(ch);
+      this.effects?.emit?.(ch, riga);
+    }, ms);
+    x.timer.unref?.();
+    l.push(x);
+    if (l.length > 40) clearTimeout(l.shift().timer);
   }
 
   // Come onChat, ma SENZA il gate "chat overlay attiva" e senza scartare i
@@ -580,6 +647,7 @@ export class AlertsEngine {
       if (!testo) return;
       this.effects.emit(channel, {
         tipo: 'chat_raw',
+        ...segnoDi(msg),
         piattaforma: piattaformaDi(msg),
         corona: portaCorona(channel, msg.user, piattaformaDi(msg)),
         user: msg.display || msg.user || '',

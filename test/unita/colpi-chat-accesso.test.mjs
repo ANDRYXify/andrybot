@@ -11,8 +11,8 @@ import { creaAccessi, mandaInChat, PERMESSI, DURATA_MS, creaPonti, PONTE_MS, MAX
 const lettore = () => { const scritto = []; return { scritto, write: (s) => scritto.push(s), righe: () => scritto.filter((s) => s.startsWith('data: ')).map((s) => JSON.parse(s.slice(6))).filter((r) => r.tipo !== 'battito') }; };
 
 test('la riga: il testo pulito, un colore vero, solo le emote che ci sono e con un indirizzo https', () => {
-  const r = rigaDi({ id: 'm1', display: 'Marta', text: '  ciao Kappa LUL javascript:x ' }, { colore: '#FF00aa', emote: { Kappa: 'https://e/k.png', LUL: 'http://e/l.png', Pog: 'https://e/p.png' } });
-  assert.deepEqual(r, { id: 'm1', chi: 'Marta', colore: '#FF00aa', testo: 'ciao Kappa LUL javascript:x', emote: { Kappa: 'https://e/k.png' } });
+  const r = rigaDi({ id: 'm1', user: 'Marta', display: 'Marta', text: '  ciao Kappa LUL javascript:x ' }, { colore: '#FF00aa', emote: { Kappa: 'https://e/k.png', LUL: 'http://e/l.png', Pog: 'https://e/p.png' } });
+  assert.deepEqual(r, { id: 'm1', u: 'marta', chi: 'Marta', colore: '#FF00aa', testo: 'ciao Kappa LUL javascript:x', emote: { Kappa: 'https://e/k.png' } });
   assert.equal(rigaDi({ text: '  ' }), null);
   assert.equal(rigaDi({ text: 'x' }, { colore: 'red;background:url(x)' }).colore, '');
   assert.deepEqual(Object.keys(rigaDi({ text: 'toString constructor' }, { emote: {} }).emote), [], 'le parole della lingua non sono emote');

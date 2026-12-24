@@ -20,7 +20,7 @@
 // la regola.
 //
 // Uso: node scripts/verifica-tavolozza.mjs
-//      node scripts/verifica-tavolozza.mjs --selftest  (un nome senza padrone: deve diventare rosso)
+//      node scripts/verifica-tavolozza.mjs --selftest  (un nome senza padrone e un campo senza tipo: deve dirli tutti e due)
 
 import './_dati-usa-e-getta.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -229,7 +229,8 @@ for (const tema of ['chiaro', 'scuro']) {
 // Quindi ogni var(--nome) senza ripiego deve avere chi lo definisce: nel CSS
 // (`--nome:`), in uno stile scritto dal pannello (`--nome:` dentro una stringa)
 // o con setProperty('--nome').
-const SENZA_PADRONE = process.argv.includes('--selftest') ? '.prova-senza-padrone { color: var(--nessuno-mi-definisce); }' : '';
+const PROVA = process.argv.includes('--selftest');
+const SENZA_PADRONE = PROVA ? '.prova-senza-padrone { color: var(--nessuno-mi-definisce); }' : '';
 {
   // Un file .html e' una pagina a se': i nomi che definisce valgono solo per lei.
   // Il CSS e il JavaScript del pannello e delle pagine invece si mescolano, e
@@ -261,6 +262,18 @@ const SENZA_PADRONE = process.argv.includes('--selftest') ? '.prova-senza-padron
   for (const [nome, dove] of orfani) guai.push(`var(${nome}) in ${[...dove].join(', ')}: nessuno lo definisce, e la regola che lo usa sparisce`);
 }
 
+// Un campo senza `type` per il browser e' un campo di testo, per il nostro CSS
+// no: le regole sono scritte su input[type="text"], e il campo resta com'e' nel
+// browser, grigio e con mezzo bordo («Torno subito», nello Studio).
+{
+  const app = readFileSync(join(PUB, 'app.js'), 'utf8') + (PROVA ? '<input id="prova-senza-tipo">' : '');
+  for (const [campo] of app.matchAll(/<input\s[^>]*>/g)) if (!/\btype=/.test(campo)) guai.push(`un campo senza tipo in app.js, che il nostro CSS non disegna: ${campo.slice(0, 70)}`);
+}
+
+if (PROVA && !['--nessuno-mi-definisce', 'prova-senza-tipo'].every((x) => guai.some((g) => g.includes(x)))) {
+  console.log('Autoprova: un difetto messo apposta non si vede.');
+  process.exit(0);
+}
 if (guai.length) {
   console.error('Tavolozza incoerente:\n' + guai.map((g) => '  · ' + g).join('\n'));
   process.exit(1);

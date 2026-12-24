@@ -28,6 +28,8 @@ import * as watchtime from './features/watchtime.js';
 import * as comandibase from './features/comandibase.js';
 import * as presenze from './features/presenze.js';
 import * as scriventi from './features/scriventi.js';
+import * as esordienti from './features/esordienti.js';
+import { tolto } from './features/tolto.js';
 import * as arrivi from './features/arrivi.js';
 import * as rapporto from './features/rapporto.js';
 import * as posta from './features/posta.js';
@@ -93,7 +95,7 @@ import { carica as caricaRete } from './features/rete.js';
 import { carica as caricaIncidenti, aperto as incidenteAperto, uno as unIncidente, segnaAvvisato, segnaRapporto } from './features/incidenti.js';
 import { scheduleReflection } from './ai/reflection.js';
 import { StreamWatcher } from './stream/watcher.js';
-import { dopoSegnale } from './stream/stato-diretta.js';
+import { GRAZIA_MS, dopoGiro, dopoSegnale } from './stream/stato-diretta.js';
 import { LiveListener } from './stream/listener.js';
 import { risorse } from './risorse.js';
 import { avviaBackupAuto, stopBackupAuto } from './backup.js';
@@ -110,7 +112,7 @@ import * as premiTempo from './features/premi-tempo.js';
 import * as bossFeat from './features/boss.js';
 import { aChi } from './features/risposte.js';
 import { modalitaDi, alLavoro } from './features/quando-lavora.js';
-import { statoVivo, registroColpi, effects as effettiDb, segnoInstagram, pewSerie, pewBit, pewZaino, presenti, walkon as walkonDb } from './db.js';
+import { statoVivo, registroColpi, effects as effettiDb, segnoInstagram, pewSerie, pewBit, pewZaino, presenti, walkon as walkonDb, bolle } from './db.js';
 import { creaServizioColpi } from './features/colpi-servizio.js';
 import { creaServizioWalkon } from './features/walkon.js';
 import * as walkonFile from './features/walkon-file.js';
@@ -131,7 +133,7 @@ import { piattaformaDi, nomeSu } from './identita.js';
 // annunci): bot.js, puoParlare. YouTube no: la quota per scrivere nella chat
 // delle dirette e' una sola per tutto il servizio, e ogni messaggio la consuma.
 const PARLA_DA_SOLO = Object.freeze({ twitch: true, kick: true, youtube: false });
-import { tokenDi as tokenKick, collegati as kickCollegati, statoCanale as statoKick, moderatoreKick, puoModerare as puoModerareKick, allineaIscrizioni as allineaKick, premiKick, eIdKick } from './kick/api.js';
+import { tokenDi as tokenKick, collegati as kickCollegati, statoCanale as statoKick, moderatoreKick, quandoToglie as quandoToglieKick, puoModerare as puoModerareKick, allineaIscrizioni as allineaKick, premiKick, eIdKick } from './kick/api.js';
 import * as riscattiKick from './kick/riscatti.js';
 import * as bjFeat from './features/blackjack.js';
 import * as seguitiFeat from './features/seguiti.js';
@@ -147,6 +149,7 @@ const BOSS_DOPO_RAID_MS = 20_000;
 // Le piattaforme con una diretta fuori da Twitch, che il bot segue da sé (Kick:
 // eventi e giro). YouTube entra qui quando la sua diretta ha una fonte vera.
 export const PIATTAFORME_ALTRE = ['kick'];
+const YT_STESSA_MS = 6 * 3_600_000;
 export const GIRO_KICK_MS = 2 * 60_000;
 
 // Una risposta al canarino al minuto per canale: chi conosce la frase non deve
@@ -180,10 +183,12 @@ export function rigaEvento(tipo, dati) {
   return riga.length <= RIGA_EVENTO_MAX ? riga : `${t} {}`;
 }
 
-// L'avviso della diretta su TikTok nel registro dei messaggi Telegram (tgMsg),
-// che e' per streamer: un login di Twitch non contiene «:», quindi questa
-// chiave non si confonde mai con quella di uno streamer annunciato.
-export const chiaveTikTok = (login) => 'tiktok:' + String(login || '').toLowerCase();
+// L'avviso della diretta di casa fuori da Twitch (Kick, TikTok) nel registro dei
+// messaggi Telegram (tgMsg), che e' per streamer: un login di Twitch non
+// contiene «:», quindi questa chiave non si confonde mai con quella di uno
+// streamer annunciato.
+const chiaveCasa = (piattaforma, login) => piattaforma + ':' + String(login || '').toLowerCase();
+export const chiaveTikTok = (login) => chiaveCasa('tiktok', login);
 
 // chi ha chiesto «!pew bit» e quando: una risposta a testa ogni tanto (lo sceglie lo streamer)
 const saldiBitChiesti = new Map();
@@ -320,6 +325,8 @@ export class BotManager {
     this._diretteDelGiro = new Map(); // login → la diretta del giro delle ore (presenze.direttaDelGiro)
     this._statoDiretta = new Map();  // login → { live, visto, assenze }: i segnali delle due fonti (stato-diretta.js)
     this._sveglieAttivita = new Map(); // login → timer: lo scadere dell'attesa di un'attività in pausa (rapporto.js)
+    this._ytDetto = new Map(); // login → { titolo, ts }: l'ultimo video di YouTube visto, per riconoscere una diretta ripartita
+    this._amiciSpenti = new Map(); // canale>amico → da quando non si vede piu' in onda (dopoGiro, _giroAmici)
     // La pubblicità, per canale: {prossima, letto, dettoPer, ultimaPausa,
     // secondi, finisceA, dettoDopo}. Sta in memoria e non su disco apposta: è
     // lo stato di una pausa che dura minuti, e un riavvio nel mezzo la fa
@@ -330,7 +337,7 @@ export class BotManager {
     this._pubSveglie = new Map();
     this._pubTimer = null;
     this._tiktokTimer = null;
-    this._tiktokLive = new Map();    // login → bool: in diretta su TikTok adesso
+    this._tiktokLive = new Map();    // login → { annunciata, spentaDa }: la diretta su TikTok (dopoGiro)
     this._tiktokUltima = new Map();  // login → ts ultima notifica TikTok (anti-doppioni)
     // Quello che dice da solo: quando l'ultima volta (il tetto), quando l'ultimo
     // promemoria dei link e l'ultima battuta (i loro riposi), e il registro che
@@ -479,11 +486,13 @@ export class BotManager {
     // restano sempre istantanei anche mentre il cervello pensa.
 
     this.running = true;
+    quandoToglieKick((canale, ev) => this.toltoDallaChat(String(canale || '').toLowerCase(), ev));
     // La chat di YouTube si legge chiedendola: il motore che la chiede sa anche
     // qual e' l'indirizzo della chat aperta adesso, e la voce glielo chiede.
     // Nasce prima del primo giro dei canali, che la accende o la spegne.
     this.chatYT = new ChatYoutube({
       suMessaggio: (m) => { this.messaggioEsterno(m).catch(() => {}); },
+      suTolto: (l, ev) => this.toltoDallaChat(l, ev),
     });
     await this.syncChannels();
     this._syncTimer = setInterval(() => this.syncChannels().catch(() => {}), 60_000);
@@ -539,6 +548,8 @@ export class BotManager {
     // Gli avvisi su Discord che aspettano un altro tentativo, e quelli di una
     // diretta in corso da riscrivere coi dati di adesso (docs/DISCORD-AVVISI.md).
     this._recapitiTimer = setInterval(() => this._giroRecapiti().catch(() => {}), 30_000);
+    // La storia di Instagram che manca ancora a chi e' in onda.
+    this._storieTimer = setInterval(() => this._giroStorie(), 60_000);
     // Nuovi post: avvisa quando esce un nuovo video su YouTube (via RSS, ogni 10 min).
     this._ytId = new Map();
     this._postTimer = setInterval(() => this._controllaPost().catch(() => {}), 10 * 60_000);
@@ -644,6 +655,7 @@ export class BotManager {
     clearTimeout(this._kickPrimo);
     clearInterval(this._amiciTimer);
     clearInterval(this._recapitiTimer);
+    clearInterval(this._storieTimer);
     clearInterval(this._postTimer);
     clearInterval(this._annunciTimer);
     clearInterval(this._distillaTimer);
@@ -1278,9 +1290,11 @@ export class BotManager {
           agisci: (m, testo) => this._comandoPerConto(login, m, testo, this.vocePer(m)),
         });
         chat.on('message', msg => this._gestisciMessaggio(login, msg, onMessage));
-        // timeout, ban e messaggi cancellati: le monete che si perdono (docs/ECONOMIA.md)
+        // timeout, ban e messaggi cancellati: via da tutti gli schermi, e le
+        // monete che si perdono (docs/ECONOMIA.md)
         chat.on('moderazione', (ev) => {
-          try { economia.punisci(login, ev.user, ev.tipo, { durata: ev.durata }); }
+          this.toltoDallaChat(login, ev);
+          try { if (ev.user) economia.punisci(login, ev.user, ev.tipo, { durata: ev.durata }); }
           catch (e) { log.debug(`#${login} monete della moderazione:`, e?.message || e); }
         });
         // Salute della connessione: 'connesso' azzera l'allarme, 'auth-fallita' (token
@@ -1357,6 +1371,21 @@ export class BotManager {
     }
     for (const login of vogliono) this.chatYT.accendi(login);
     for (const login of [...this.chatYT.giri.keys()]) if (!vogliono.has(login)) this.chatYT.spegni(login);
+  }
+
+  // QUELLO CHE ESCE DALLA CHAT ESCE DA TUTTI GLI SCHERMI (docs/SCUDO.md). Da
+  // qualunque piattaforma arrivi la notizia, e chiunque abbia moderato: passa di
+  // qui, e di qui la sanno overlay, Studio, telefono, pagina Pew e il bot stesso.
+  toltoDallaChat(login, ev) {
+    const t = tolto(ev);
+    if (!t || !login) return;
+    const fai = (nome, f) => { try { f(); } catch (e) { log.debug(`#${login} tolto (${nome}):`, e?.message || e); } };
+    fai('schermi', () => this.alerts?.onTolto?.(login, t));
+    if (t.piattaforma === 'twitch') {
+      fai('pagina Pew', () => this.colpiChat.togli(login, t));
+      fai('momenti', () => this._momenti.togli(login, t));
+    }
+    if (t.cosa === 'ban' && t.chi) esordienti.scorda(login, t.piattaforma, t.chi);
   }
 
   // Catena di ingresso di ogni messaggio: prima i "guardiani" (antispam, poi il
@@ -1466,6 +1495,8 @@ export class BotManager {
     const suTwitch = !msg.piattaforma || msg.piattaforma === 'twitch';
     const scudoQui = suTwitch || (msg.piattaforma === 'kick' && puoModerareKick(msg.channel));
     const moderatore = this.moderatoreDi(msg);
+    // chi e' appena arrivato, e cosa ha gia' scritto: lo leggono lo scudo e l'overlay
+    try { msg.esordio = esordienti.segna(msg, { scriveva: (ch, u) => memory.haScrittoDopo(ch, u, 0) }); } catch (e) { log.debug(`#${login} esordiente:`, e?.message || e); }
     // 0) ANTI-BOT: un nome da follow-bot noto che scrive in chat (hate-raid) si
     // ferma subito, prima di ogni altra cosa.
     try {
@@ -2242,7 +2273,10 @@ export class BotManager {
     // riavvio non lasciava NESSUN rapporto — alla chiusura non c'era niente da
     // chiudere, e quella serata spariva. Percio' la contabilità si fa sempre, e
     // prima: aprirla due volte non la ricomincia.
-    const ripresa = isLive && prev === false && !this._inOndaAltrove(ch).length && this._attivitaRiparte(ch);
+    const altrove = this._inOndaAltrove(ch).length > 0;
+    const ripresa = isLive && (altrove ? this._piattaformaRiparte(ch, 'twitch') : this._attivitaRiparte(ch));
+    const taci = ripresa && !rapporto.cfg(ch).riannuncia;   // una ripartenza dentro l'attività non si riannuncia, salvo che lo streamer lo voglia
+    if (taci && data?.id) dirette.segna(ch, 'twitch', String(data.id));   // ha un id nuovo: nemmeno un riavvio la deve annunciare
     if (isLive) rapporto.apri(ch, { inizio: Date.parse(data?.started_at) || 0, piattaforma: 'twitch' });
     // Primo rilevamento (bot appena avviato): NON è una transizione vera, e
     // gli eventi della diretta (alert, overlay, storia) non ripartono. L'AVVISO
@@ -2252,22 +2286,21 @@ export class BotManager {
     // mai annunciata parte adesso. Senza l'id della diretta non si puo' sapere,
     // e allora si tace: meglio un avviso in meno che uno doppio.
     if (prev === undefined) {
-      if (isLive) this._annunciaTwitch(ch, data, { soloConId: true }).catch((e) => log.error(`avviso live dopo il riavvio #${ch}:`, e?.message || e));
+      if (isLive && !taci) this._annunciaTwitch(ch, data, { soloConId: true }).catch((e) => log.error(`avviso live dopo il riavvio #${ch}:`, e?.message || e));
       return;
     }
     const ev = { channel: ch, type: isLive ? 'stream.online' : 'stream.offline', data: data || {} };
     this._dispatchEvent(ev);
     if (isLive) {
-      // una ripartenza dentro l'attività non si riannuncia, salvo che lo streamer lo voglia
-      if (!ripresa || rapporto.cfg(ch).riannuncia) {
+      if (!taci) {
         this._annunciaTwitch(ch, data).catch((e) => log.error(`avviso live #${ch}:`, e?.message || e));
-        this._storiaDellaDiretta(ch).catch((e) => log.error(`storia della diretta #${ch}:`, e?.message || e));
       }
-      if (!ripresa) this._reagisciAllaDiretta(ch, true);   // lei se ne accorge e ti scrive
+      this._storiaDellaDiretta(ch, ripresa && !taci);
+      if (!ripresa && !altrove) this._reagisciAllaDiretta(ch, true);   // lei se ne accorge e ti scrive
     } else {
       // l'attività finisce con l'ultima piattaforma, non con Twitch
       rapporto.chiudiPiattaforma(ch, 'twitch');
-      if (this._inOndaAltrove(ch).length) this._chiudiAvvisi(ch);
+      if (altrove) this._piattaformaFerma(ch, 'twitch');
       else this._attivitaFerma(ch);
     }
   }
@@ -2318,7 +2351,7 @@ export class BotManager {
       const da = inizio || Date.now();
       statoVivo.scrivi(ch, 'diretta:' + piattaforma, { live: true, da });
       this._scriviInOnda();
-      const ripresa = !serataPrima && this._attivitaRiparte(ch);
+      const ripresa = serataPrima ? this._piattaformaRiparte(ch, piattaforma) : this._attivitaRiparte(ch);
       const annuncia = !ripresa || rapporto.cfg(ch).riannuncia;
       rapporto.apri(ch, { inizio: da, piattaforma });
       // l'id della diretta e' il suo inizio: l'evento e il giro dicono lo
@@ -2327,19 +2360,20 @@ export class BotManager {
         const d = avvisi.diretta({ piattaforma, login: ch, titolo: data?.titolo || '', id: String(inizio || data?.titolo || da) });
         if (d) await this.annunciaDiretta(d);
       } catch (e) { log.error(`avviso live ${piattaforma} #${ch}:`, e?.message || e); }
-      if (!serataPrima && annuncia) this._storiaDellaDiretta(ch).catch((e) => log.error(`storia della diretta #${ch}:`, e?.message || e));
+      this._storiaDellaDiretta(ch, ripresa && annuncia);
       if (!serataPrima && !ripresa) this._reagisciAllaDiretta(ch, true);
       return;
     }
     statoVivo.togli(ch, 'diretta:' + piattaforma);
     this._scriviInOnda();
     rapporto.chiudiPiattaforma(ch, piattaforma);
-    if (this.inOnda(ch)) await this._chiudiAvvisiAltrove(ch, piattaforma);
+    if (this.inOnda(ch)) await this._piattaformaFerma(ch, piattaforma);
     else await this._attivitaFerma(ch);
   }
   async _chiudiAvvisiAltrove(ch, piattaforma) {
     try {
       dirette.dimentica(ch, piattaforma);
+      await this._chiudiTelegramDi(ch, piattaforma);
       await this._chiudiDiscord(ch, ch, piattaforma);
     } catch (e) { log.error(`fine live ${piattaforma} #${ch}:`, e?.message || e); }
   }
@@ -2408,21 +2442,25 @@ export class BotManager {
     return v;
   }
 
-  // LA STORIA DELLA DIRETTA: se lo streamer l'ha accesa nelle Grafiche, la sua
-  // grafica «Live ora» in verticale va nella storia di Instagram. Se non parte,
-  // oltre al pannello glielo si dice in privato su Telegram, se l'ha collegato:
-  // una storia automatica che non esce, e nessuno lo sa, e' peggio di nessuna
-  // storia. Il ragionamento sta in docs/GRAFICHE.md.
-  async _storiaDellaDiretta(login) {
-    const r = await storiaIg.storiaDellaDiretta(login);
-    if (!r.fatto || r.ok) return;
-    log.warn(`#${login} storia della diretta non partita: ${r.errore}`);
-    const conf = tgConf.get(login);
-    if (conf?.token && conf.owner_tg_id && (conf.dm_modo || 'me') !== 'off') {
-      const testo = `La storia di Instagram della diretta non è partita: ${telegram.escHtml(r.errore)}. Il riquadro della storia, nelle Grafiche, dice come rimediare.`;
-      await telegram.inviaMessaggio(conf.token, conf.owner_tg_id, testo, { anteprima: false }).catch(() => {});
-    }
+  // LA STORIA DI INSTAGRAM DELLA DIRETTA (docs/GRAFICHE.md). Parte al passaggio in
+  // onda, e finche' si e' in onda il giro la fa se manca: se deve uscire, se e'
+  // gia' uscita o quando riprovare lo sa il modulo. `daCapo`: e' una ripartenza,
+  // e lo streamer vuole che si annunci.
+  async _storiaDellaDiretta(login, daCapo = false) {
+    try {
+      const inizio = rapporto.inOndaAdesso().find((x) => x.canale === login)?.inizio;
+      if (!inizio) return;
+      const r = await storiaIg.storiaDellaDiretta(login, { inizio, daCapo });
+      if (!r.fatto || r.ok) return;
+      log.warn(`#${login} storia della diretta non partita: ${r.errore}`);
+      const conf = tgConf.get(login);
+      if (r.dillo && conf?.token && conf.owner_tg_id && (conf.dm_modo || 'me') !== 'off') {
+        const testo = `La storia di Instagram della diretta non è partita: ${telegram.escHtml(r.errore)}. Il riquadro della storia, nelle Grafiche, dice come rimediare.`;
+        await telegram.inviaMessaggio(conf.token, conf.owner_tg_id, testo, { anteprima: false }).catch(() => {});
+      }
+    } catch (e) { log.error(`storia della diretta #${login}:`, e?.message || e); }
   }
+  _giroStorie() { for (const { canale } of rapporto.inOndaAdesso()) this._storiaDellaDiretta(canale); }
 
   // GLI AVVISI DELLO SCUDO (docs/INCIDENTI.md, «Gli avvisi»). Nel sito c'e'
   // sempre: il puntino sulla scheda «Gli attacchi» lo calcola il server dagli
@@ -2529,6 +2567,7 @@ export class BotManager {
   // premi VIP e «com'è andata» partono allo scadere dell'attesa. Una ripartenza
   // prima dello scadere e' la stessa attività.
   _attivitaFerma(ch) {
+    for (const p of this._spenteDi(ch)) this._smettiDiAspettare(ch, p);
     if (rapporto.cfg(ch).quando === 'avvio' || !rapporto.sospendi(ch)) return this._fineAttivita(ch);
     this._svegliaAttivita(ch);
   }
@@ -2550,7 +2589,34 @@ export class BotManager {
     if (!rapporto.inPausa(ch)) return false;
     if (rapporto.scaduta(ch)) { this._fineAttivita(ch); return false; }
     if (rapporto.cfg(ch).riannuncia) this._chiudiAvvisiSpenti(ch).catch(() => {});
+    else for (const p of this._spenteDi(ch)) if (rapporto.scadenzaDi(ch, p)) this._piattaformaFerma(ch, p);
     return true;
+  }
+  // UNA CADE E LE ALTRE NO. La regola e' quella della pausa: il suo avviso resta
+  // su per chi arriva, e si toglie solo se non torna in tempo. Prima si toglieva
+  // subito e a ogni riattacco ne partiva uno nuovo, con la linea che ballava uno
+  // al minuto. Quando si fermano tutte decide l'attività, e queste sveglie
+  // tacciono; chi manca ancora quando lei riparte ritrova la sua.
+  _chiudiAvvisiDi(ch, p) { return p === 'twitch' ? this._chiudiAvvisi(ch) : this._chiudiAvvisiAltrove(ch, p); }
+  _spenteDi(ch) { return ['twitch', ...PIATTAFORME_ALTRE].filter((p) => (p === 'twitch' ? this._liveState.get(ch) !== true : !this.inDirettaSu(ch, p))); }
+  _smettiDiAspettare(ch, p) {
+    clearTimeout(this._sveglieAttivita.get(ch + '|' + p));
+    return this._sveglieAttivita.delete(ch + '|' + p);
+  }
+  _piattaformaFerma(ch, p) {
+    this._smettiDiAspettare(ch, p);
+    const quando = rapporto.scadenzaDi(ch, p);
+    if (!quando) return this._chiudiAvvisiDi(ch, p);
+    const t = setTimeout(() => {
+      if (this._smettiDiAspettare(ch, p) && this._spenteDi(ch).includes(p)) this._chiudiAvvisiDi(ch, p);
+    }, Math.max(0, quando - Date.now()) + 1000);
+    t.unref?.();
+    this._sveglieAttivita.set(ch + '|' + p, t);
+  }
+  _piattaformaRiparte(ch, p) {
+    const tornata = rapporto.tornata(ch, p);
+    if (this._smettiDiAspettare(ch, p) && (!tornata || rapporto.cfg(ch).riannuncia)) this._chiudiAvvisiDi(ch, p);
+    return tornata;
   }
   // Non lancia mai: parte senza che nessuno la aspetti, e un suo errore non
   // deve fermare il resto di quello che succede quando una diretta finisce.
@@ -2558,6 +2624,7 @@ export class BotManager {
     try {
       clearTimeout(this._sveglieAttivita.get(ch));
       this._sveglieAttivita.delete(ch);
+      bolle.fineLive(ch, streamers.get(ch)?.settings?.bollaFine);   // docs/BOLLA.md, «Si apre da sola»
       const scritto = this._rapportoDiretta(ch);   // chiude la sessione subito, prima di ogni attesa
       await this._chiudiAvvisiSpenti(ch);
       if (await scritto) {
@@ -2634,6 +2701,8 @@ export class BotManager {
     // altro va ricordato per STREAMER, se no la sua diretta che finisce chiude
     // anche la mia.
     const altrui = chi && chi !== login ? chi : null;
+    // E la mia su Kick non e' la mia su Twitch: ognuna toglie il suo avviso.
+    const ricorda = altrui || (d.piattaforma && d.piattaforma !== 'twitch' ? chiaveCasa(d.piattaforma, login) : null);
     // La lista di chi guardare e' una sola, ma «annuncia anche la community» si
     // accende dove si vuole: chi arriva dalla community entra solo nella sezione
     // che l'ha chiesto. Chi e' stato aggiunto a mano entra sempre — l'hai scelto tu.
@@ -2644,7 +2713,7 @@ export class BotManager {
       const conf = tgConf.get(login);
       if (ammesso.telegram && conf?.attivo && conf.token) {
         const componi = (conLocandina) => avvisi.messaggio(conVoce, messaggioTg, { conLocandina });
-        const r = await this._diffondiTelegram(login, conf, evento, chi, componi, { pin: chiudi, chi: altrui, info: conVoce });
+        const r = await this._diffondiTelegram(login, conf, evento, chi, componi, { pin: chiudi, chi: ricorda, info: conVoce });
         inviati += r.inviati || 0;
       }
     } catch (e) { log.error(`avviso Telegram ${evento} #${chi}:`, e?.message || e); }
@@ -2807,6 +2876,10 @@ export class BotManager {
       // la annunciano due volte.
       if (ev.tipo === 'live' || ev.tipo === 'fine-live') {
         await this._setLiveAltrove(String(ev.channel).toLowerCase(), ev.piattaforma, ev.tipo === 'live', { inizio: Number(ev.inizio) || 0, titolo: ev.titolo || '' }, 'evento');
+        return;
+      }
+      if (ev.tipo === 'tolto') {
+        this.toltoDallaChat(String(ev.channel).toLowerCase(), { piattaforma: ev.piattaforma, tipo: ev.cosa, user: ev.utente, userId: ev.utenteId, durata: ev.durata });
         return;
       }
       if (ev.tipo === 'metadati') {
@@ -3008,14 +3081,13 @@ export class BotManager {
           amici.sincronizzaCommunity(ch, []);
         }
         for (const a of amici.daGuardare(ch)) {
-          const info = await this.helix.getStream(a.login).catch(() => null);
-          const streamId = String(info?.id || '');
-          if (!streamId) {
-            // non è live: se avevamo annunciato la sua diretta, chiudiamola
-            if (a.ultima_live) { await this._chiudiLiveEsterna(ch, a.login); amici.setUltimaLive(ch, a.login, ''); }
-            continue;
-          }
-          if (streamId === a.ultima_live) continue;      // già annunciata
+          let info;
+          try { info = await this.helix.getStream(a.login); } catch { continue; }   // un errore non e' «e' finita»
+          const streamId = String(info?.id || ''), k = ch + '>' + a.login;
+          const d = dopoGiro({ annunciata: !!a.ultima_live, spentaDa: this._amiciSpenti.get(k) || 0 }, { live: !!streamId, ora: Date.now(), attesaMs: Math.max(GRAZIA_MS, rapporto.attesaMs(ch)) });
+          if (d.spentaDa) this._amiciSpenti.set(k, d.spentaDa); else this._amiciSpenti.delete(k);
+          if (d.fai === 'chiudi') { await this._chiudiLiveEsterna(ch, a.login); amici.setUltimaLive(ch, a.login, ''); }
+          if (d.fai !== 'annuncia') continue;
           // La diretta di un amico passa dalla STESSA strada di quella di casa:
           // stesso oggetto, stesso compositore, stessa locandina. Prima aveva un
           // compositore suo, e infatti il testo corto per la locandina sarebbe
@@ -3148,39 +3220,39 @@ export class BotManager {
         const r = await tiktok.isLive(tk.username);
         if (r.sconosciuto) continue;                       // endpoint incerto: non tocchiamo lo stato
         const prev = this._tiktokLive.get(s.login);
-        if (prev === r.live) continue;
-        this._tiktokLive.set(s.login, r.live);
-        if (prev === undefined) continue;                  // primo giro: solo seed, niente avviso
-        if (r.live) this.notificaTikTok(s.login).catch(() => {});
-        else {                                             // live TikTok finita: l'avviso si toglie o si chiude
-          this._chiudiTelegramTikTok(s.login).catch(() => {});
+        const d = prev ? dopoGiro(prev, { live: r.live, ora: Date.now(), attesaMs: rapporto.cfg(s.login).riannuncia ? 0 : Math.max(GRAZIA_MS, rapporto.attesaMs(s.login)) })
+          : { annunciata: r.live, spentaDa: 0, fai: '' };   // primo giro: solo seed, niente avviso
+        this._tiktokLive.set(s.login, d);
+        if (d.fai === 'annuncia') this.notificaTikTok(s.login).catch(() => {});
+        else if (d.fai === 'chiudi') {                     // live TikTok finita: l'avviso si toglie o si chiude
+          this._chiudiTelegramDi(s.login, 'tiktok').catch(() => {});
           this._chiudiDiscord(s.login, s.login, 'tiktok').catch(() => {});
         }
       }
     } catch (e) { log.error('controllaTikTok:', e?.message || e); }
   }
 
-  // Live TikTok spenta: l'avviso si toglie DOVE era stato messo, come quello
-  // della diretta su Twitch (_chiudiAvvisi): in ogni posto che l'aveva fissato,
-  // e solo li'. Decide la spunta «Fissa l'avviso qui» di QUEL posto: quella
-  // della scheda e' solo il valore di base dei posti nuovi. Best-effort, un
-  // tentativo per posto.
-  async _chiudiTelegramTikTok(login) {
+  // Live spenta su Kick o TikTok: l'avviso si toglie DOVE era stato messo, come
+  // quello della diretta su Twitch (_chiudiAvvisi): in ogni posto che l'aveva
+  // fissato, e solo li'. Decide la spunta «Fissa l'avviso qui» di QUEL posto:
+  // quella della scheda e' solo il valore di base dei posti nuovi. Best-effort,
+  // un tentativo per posto.
+  async _chiudiTelegramDi(login, piattaforma) {
     try {
       const conf = tgConf.get(login);
       if (!conf?.token) return;
-      const chiave = chiaveTikTok(login);
+      const chiave = chiaveCasa(piattaforma, login);
       const messi = tgMsg.perStreamer(login, chiave);
       tgMsg.pulisci(login, chiave);   // azzera comunque: un solo tentativo
-      if (conf.msg_id_tk) tgConf.setMsgIdTk(login, '');
+      if (piattaforma === 'tiktok' && conf.msg_id_tk) tgConf.setMsgIdTk(login, '');
       for (const m of messi) {
         const d = tgDest.get(login, m.dest_id);
         if (!d?.pin || !m.msg_id) continue;
         const r = await telegram.eliminaMessaggio(conf.token, d.chat_id, m.msg_id);
-        if (r.ok) log.info(`avviso TikTok Telegram eliminato in ${d.titolo || d.chat_id} (live di #${login} finita)`);
-        else log.warn(`elimina TikTok Telegram ${d.titolo || d.chat_id}: ${r.errore}`);
+        if (r.ok) log.info(`avviso ${piattaforma} Telegram eliminato in ${d.titolo || d.chat_id} (live di #${login} finita)`);
+        else log.warn(`elimina ${piattaforma} Telegram ${d.titolo || d.chat_id}: ${r.errore}`);
       }
-    } catch (e) { log.error(`chiudi TikTok Telegram #${login}:`, e?.message || e); }
+    } catch (e) { log.error(`chiudi ${piattaforma} Telegram #${login}:`, e?.message || e); }
   }
 
   // Auguri di compleanno: per ogni streamer con la funzione accesa e il gruppo
@@ -3719,7 +3791,10 @@ export class BotManager {
               const ultimo = conf?.yt_ultimo || '';
               if (v.videoId !== ultimo) {
                 tgConf.setYtUltimo(s.login, v.videoId);
-                if (ultimo) await this.notificaPost(s.login, { piattaforma: 'youtube', titolo: v.titolo, url: v.url, messaggio: yt.messaggio, annunciaChat: yt.annunciaChat });
+                // una diretta che riparte su YouTube e' un video nuovo con lo stesso titolo: si dice una volta
+                const detto = this._ytDetto.get(s.login), ripartita = detto?.titolo === v.titolo && Date.now() - detto.ts < YT_STESSA_MS;
+                this._ytDetto.set(s.login, { titolo: v.titolo, ts: Date.now() });
+                if (ultimo && !ripartita) await this.notificaPost(s.login, { piattaforma: 'youtube', titolo: v.titolo, url: v.url, messaggio: yt.messaggio, annunciaChat: yt.annunciaChat });
               }
             }
           }

@@ -106,6 +106,7 @@ import { montaAiutoAccesso } from './rotte-aiuto-accesso.js';
 import { montaContatti } from './rotte-contatti.js';
 import { montaApp } from './rotte-app.js';
 import { leggi as leggiApp } from '../features/app-studio.js';
+import { creaRilasci } from '../features/app-rilasci.js';
 import * as perContoDb from '../features/per-conto.js';
 import { ritiraTutto } from '../features/revoca.js';
 import * as storiaImp from '../features/storia-impostazioni.js';
@@ -3871,7 +3872,7 @@ ${abbonamenti.prezziPerAssistenti()}
     recensioniCambiate();
     res.json({ ok: true });
   }));
-  montaBolla(app, { wrap, requireOwner, currentUser, identitaDi, passkeys, streamers });
+  montaBolla(app, { wrap, requireOwner, currentUser, identitaDi, passkeys, streamers, inOnda: (l) => !!manager.inOnda?.(l) });
   app.post('/api/recensione/invito', requireOwner, wrap(async (req, res) => {
     const login = currentUser(req).login;
     const suo = streamers.get(login);
@@ -5032,8 +5033,9 @@ ${abbonamenti.prezziPerAssistenti()}
   app.post('/api/antibot/vendita/prova', requireOwner, (req, res) => {
     const testo = String(req.body?.testo ?? '').slice(0, 500);
     const servizi = normalizzaAntibot({}, { venditaServizi: req.body?.servizi }).venditaServizi;
-    const g = giudicaVendita(testo, { primo: req.body?.primo === true, servizi });
-    res.json({ ok: true, livello: g.livello, motivi: g.motivi });
+    // la stessa frase pesa in un altro modo se la scrive uno sconosciuto
+    const [casa, nuovo] = [false, true].map((primo) => { const g = giudicaVendita(testo, { primo, servizi }); return { livello: g.livello, motivi: g.motivi }; });
+    res.json({ ok: true, ...casa, nuovo });
   });
 
   // ── I TUOI FOLLOWER (docs/FOLLOWER.md) ──────────────────────────────────────
@@ -7592,6 +7594,7 @@ ${abbonamenti.prezziPerAssistenti()}
   // cambiano e' il modo di tenerla giusta.
   app.post('/api/streamer/grafiche/storia-live', requireOwner, wrap(async (req, res) => {
     const login = currentUser(req).login;
+    if (req.body?.ogni !== undefined) { storiaIg.scegliOgni(login, req.body.ogni); return res.json({ ok: true, live: await liveDi(login) }); }
     if (!req.body?.attiva) { storiaIg.spegniLive(login); return res.json({ ok: true, live: await liveDi(login) }); }
     const byte = leggiJpeg(req.body?.immagine);
     if (!byte) return res.status(400).json({ errore: 'La grafica non e\' arrivata intera: riprova.' });
@@ -8434,6 +8437,8 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
         xy: xyOk(c.xy),
         max: clampInt(c.max, 1, 20, 8),
         fadeSec: clampInt(c.fadeSec, 0, 120, 0),
+        attesa: ['nuovi', 'tutti', 'no'].includes(c.attesa) ? c.attesa : 'nuovi',
+        attesaSec: clampInt(c.attesaSec, 1, 15, 3),
         stile: normChatStile(st),
       };
     }
@@ -13457,6 +13462,8 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   });
 
   // L'app per il computer, in beta (docs/DIRETTA.md): rotte in src/web/rotte-app.js.
+  const rilasci = creaRilasci({ partenza: config.appStudio, log });
+  if (process.env.SB_COLLAUDO !== '1') { rilasci.guarda(); setInterval(rilasci.guarda, 20 * 60_000).unref?.(); }
   montaApp(app, {
     wrap, requireOwner, requireAdmin, currentUser, destinazioniPer,
     aperta: () => config.studioBeta || config.studioAttivo,
@@ -13471,7 +13478,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       const s = streamers.get(login);
       if (s && !s.settings?.betaStudio) streamers.setSettings(login, { ...(s.settings || {}), betaStudio: Date.now() });
     },
-    paginaCollega: guscio.pagina('app-collega.html', '/app/collega'), scarichi: () => config.appStudio.scarichi, versioneApp: () => config.appStudio.versione,
+    paginaCollega: guscio.pagina('app-collega.html', '/app/collega'), scarichi: () => rilasci.adesso().scarichi, versioneApp: () => rilasci.adesso().versione,
     avvisaAdmin: (m) => recapito.avvisaAdmin(m), log,
   });
 

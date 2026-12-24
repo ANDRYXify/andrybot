@@ -67,11 +67,22 @@ export function daMessaggioChat(voce, { canale, maniglia = '', canaleBotId = '' 
   };
 }
 
+// Quello che non e' un messaggio ma ne toglie: la lapide di un messaggio
+// cancellato (ha il suo stesso id) e chi e' stato bandito o messo in pausa.
+export function daRimozione(voce) {
+  const s = voce?.snippet || {};
+  if (s.type === 'tombstone') return voce.id ? { piattaforma: 'youtube', tipo: 'cancellato', id: String(voce.id) } : null;
+  if (s.type !== 'userBannedEvent') return null;
+  const d = s.userBannedDetails || {}, uid = String(d.bannedUserDetails?.channelId || '');
+  return uid ? { piattaforma: 'youtube', tipo: d.banType === 'temporary' ? 'timeout' : 'ban', userId: uid, durata: Number(d.banDurationSeconds) || 0 } : null;
+}
+
 // Gli id dei canali di chi ha scritto, per andarsi a prendere le maniglie in un
 // colpo solo invece che uno per messaggio.
 export function canaliDi(voci) {
   const out = [];
   for (const v of voci || []) {
+    if (v?.snippet?.type && v.snippet.type !== 'textMessageEvent') continue;
     const id = String(v?.authorDetails?.channelId || v?.snippet?.authorChannelId || '');
     if (id) out.push(id);
   }

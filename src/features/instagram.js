@@ -161,8 +161,12 @@ export async function pubblicaStoria({ userId, token, url, via = 'facebook' } = 
     await pausa(1500);
   }
   const p = await postJson(`${api}/${encodeURIComponent(uid)}/media_publish`, { creation_id: c.id, access_token: tok });
-  if (p?.errore || !p?.id) return { ok: false, errore: p?.errore || 'Instagram non ha pubblicato la storia', codice: p?.codice || 0 };
-  return { ok: true, id: String(p.id) };
+  if (!p?.errore && p?.id) return { ok: true, id: String(p.id) };
+  // Una risposta persa per strada non vuol dire che la storia non ci sia: lo dice
+  // il contenitore. Senza chiederglielo, chi riprova ne pubblicherebbe due.
+  const s = await getJson(`${api}/${encodeURIComponent(c.id)}?fields=status_code&access_token=${encodeURIComponent(tok)}`);
+  if (s?.status_code === 'PUBLISHED') return { ok: true, id: String(c.id) };
+  return { ok: false, errore: p?.errore || 'Instagram non ha pubblicato la storia', codice: p?.codice || 0 };
 }
 
 // ── Com'e' andata l'ultima volta ─────────────────────────────────────────────

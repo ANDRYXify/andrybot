@@ -95,12 +95,15 @@ const sondaDiSerie = (risorse, ffmpeg) => () => new Promise((ok) => {
 // piena si scarta solo per lei; se cade si ricollega da sola, da un fotogramma
 // chiave, e solo dopo mezzo minuto di tentativi e' caduta davvero.
 export const RIPROVE = 15;
+// Una che accetta e poi tace si lascia dopo dieci secondi: senza, il suo filo non
+// tornerebbe mai, e alla fine ffmpeg non arriverebbe a salutare le altre.
+export const MUTA_S = 10;
 // Si sta riprovando finche' l'ultimo no e' piu' fresco di due tentativi.
 export const RIPROVA_MS = 5_000;
 const CODA_USCITA = `queue_size=2400:drop_pkts_on_overflow=1:attempt_recovery=1:recover_any_error=1:recovery_wait_time=2:max_recovery_attempts=${RIPROVE}:restart_with_keyframe=1`;
 export function argomenti(destinazioni, audioCodec, vod = false) {
   const scelta = (d) => (vod ? `:select=\\'${VOD_DESTINAZIONI.includes(d.id) ? 'v,a' : 'v,a:0'}\\'` : '');
-  const tee = destinazioni.map((d) => `[f=flv:onfail=ignore:flvflags=no_duration_filesize${scelta(d)}]${d.url}`).join('|');
+  const tee = destinazioni.map((d) => `[f=flv:onfail=ignore:flvflags=no_duration_filesize:rw_timeout=${MUTA_S * 1_000_000}${scelta(d)}]${d.url}`).join('|');
   return [
     '-hide_banner', '-loglevel', 'warning', '-nostats',
     '-f', 'matroska', '-i', 'pipe:0',
@@ -162,9 +165,13 @@ const sondaCapacitaDiSerie = (risorse, ffmpeg) => async () => {
 
 const mascherato = (s, destinazioni) => destinazioni.reduce((t, d) => t.split(d.url).join(`[${d.nome || d.id}]`), String(s));
 
-// I motivi per cui una diretta si chiude buttando la coda: chi manda troppo, o
-// un ffmpeg che non c'e' piu'. In tutti gli altri la coda esce prima.
-const SENZA_CODA = new Set(['troppo', 'coda', 'uscita-lenta', 'ffmpeg', 'uscita']);
+// LE FINI VOLUTE (docs/DIRETTA.md, «Finire»): lo streamer preme «Ferma
+// diretta», o non torna nel tempo che si e' dato. La coda esce tutta e le
+// piattaforme lo sentono dire. Le altre fini sono guasti: si taglia, e la
+// piattaforma tiene la diretta accesa per chi riparte.
+const VOLUTE = new Set(['fermata', 'assente']);
+// Quanto ha ffmpeg per salutare tutte, con due mute in mezzo.
+const FFMPEG_CHIUDE_MS = 25_000;
 const CAUSE = ['linea', 'server', 'dispositivo'];
 const TRACCE = ['video', 'audio'];
 
@@ -237,10 +244,14 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
     scrivi(testata({ video, audio, vod }));
     return {
       pacco: (tipo, ms, chiave, dati) => scrivi(blocco(TRACCIA[tipo], ms, chiave, dati)),
-      chiudi() {
+      // Chiuso il suo ingresso, ffmpeg smaltisce la coda e saluta da solo.
+      chiudi: ({ saluta }) => new Promise((ok) => {
+        const basta = () => { try { ff.kill('SIGKILL'); } catch { /* gia' morto */ } ok(); };
+        if (!saluta) { basta(); return; }
+        ff.once('exit', ok);
         try { ff.stdin?.end(); } catch { /* niente */ }
-        setTimeout(() => { try { if (ff.exitCode == null) ff.kill('SIGKILL'); } catch { /* niente */ } }, 3_000).unref?.();
-      },
+        setTimeout(basta, FFMPEG_CHIUDE_MS).unref?.();
+      }),
     };
   }
   // Quello che un'uscita dice delle sue destinazioni.
@@ -407,7 +418,7 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
     for (const tipo of TRACCE) scorri(s, tipo, tutto ? Infinity : tocca(s, tipo), fuori, !tutto);
     // le tracce si intrecciano nei tempi, come le vuole il Matroska
     fuori.sort((a, b) => a.ms - b.ms);
-    for (const u of fuori) if (!s.finita) s.uscita.pacco(u.tipo, u.ms, u.chiave, u.dati);
+    for (const u of fuori) if (!s.finita) s.uscita.pacco(u.tipo, u.ms, u.chiave, u.dati, tutto);
   }
 
   // Chi trasmette lo si dice a chi aspetta per riavviare (src/in-onda.js), nello
@@ -425,14 +436,16 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
   function fine(s, motivo) {
     if (s.finita) return;
     // la coda esce prima di chiudere: chi guarda vede fino all'ultimo secondo
-    if (!SENZA_CODA.has(motivo)) curaTempo(s, { tutto: true });
+    const saluta = VOLUTE.has(motivo);
+    if (saluta) curaTempo(s, { tutto: true });
     if (s.finita) return;
     s.finita = true;
     s.motivo = motivo;
     chiudiEpisodio(s);
     s.coda = { video: [], audio: [] };
     s.codaByte = 0;
-    s.uscita.chiudi();
+    const via = Promise.all([congedi.get(s.login), s.uscita.chiudi({ saluta })]).catch(() => {}).finally(() => { if (congedi.get(s.login) === via) congedi.delete(s.login); });
+    congedi.set(s.login, via);
     s.rendi();
     if (sessioni.get(s.login) === s) { sessioni.delete(s.login); cambiato(); }
     s.ultimaFine = { motivo, alle: ora(), errore: s.errore };
@@ -441,6 +454,8 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
     log?.info?.(`diretta #${s.login} finita: ${motivo}`);
   }
   const finite = new Map();
+  // Le dirette finite che stanno ancora salutando, per canale.
+  const congedi = new Map();
 
   // Una diretta ha un mittente solo: il turno dell'ultimo avvio. Chi riprende
   // con la stessa codifica continua la stessa diretta (le piattaforme non
@@ -475,7 +490,9 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
       log?.info?.(`diretta #${ch} ripresa`);
       return { ok: true, turno: prima.turno, ripresa: true, vod, margineMs: prima.margine };
     }
-    const dest = (destinazioni || []).filter((d) => indirizzoBuono(d.url));
+    // ffmpeg saluta in quest'ordine, e una muta fa aspettare chi le sta dietro.
+    // Twitch per prima: e' quella che a un silenzio crede a una caduta.
+    const dest = (destinazioni || []).filter((d) => indirizzoBuono(d.url)).sort((a, b) => (b.id === 'twitch') - (a.id === 'twitch'));
     if (!dest.length) return { ok: false, motivo: 'destinazioni' };
     // quello che questo ffmpeg non sa fare si dice prima, non dopo
     if (capacita && !capacita.pronta) return { ok: false, motivo: 'ffmpeg', manca: capacita.manca };
@@ -506,7 +523,7 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
     finite.delete(ch);
     cambiato();
     const forma = { video: { ...video, config: s.config.video }, audio: { ...audio, config: audio.config ? Buffer.from(audio.config) : null }, vod };
-    s.uscita = creaUscita ? creaUscita({ destinazioni: dest, ...forma, kbps: k, ora, avvisa: avvisi(s) }) : uscitaFfmpeg(s, forma);
+    s.uscita = creaUscita ? creaUscita({ destinazioni: dest, ...forma, kbps: k, ora, avvisa: avvisi(s), dopo: congedi.get(ch) }) : uscitaFfmpeg(s, forma);
     accendiGiro();
     log?.info?.(`diretta #${ch} partita verso ${dest.map((d) => d.nome || d.id).join(', ')} (margine ${margine / 1000} s)`);
     return { ok: true, turno: s.turno, vod, margineMs: margine };
@@ -628,7 +645,10 @@ export function creaTramite({ risorse = risorseDiSerie, ffmpeg = 'ffmpeg', ora =
     capacita: () => capacita,
     // I canali in diretta dallo Studio, in un formato o nell'altro.
     canali: () => [...new Set([...sessioni.keys()].map((k) => k.replace(/#v$/, '')))],
-    chiudiTutto: () => { for (const s of [...sessioni.values()]) fine(s, 'spegnimento'); },
+    chiudiTutto: (motivo = 'spegnimento') => { for (const s of [...sessioni.values()]) fine(s, motivo); },
+    // Chi sta per uscire aspetta questa: quando si avvera, ogni piattaforma sa
+    // che la diretta e' finita, o non lo puo' piu' sapere.
+    congedo: () => (congedi.size ? Promise.all(congedi.values()) : null),
     curaTempo: (login) => { const s = sessioni.get(String(login || '').toLowerCase()); if (s) curaTempo(s); },
     // un giro del tramite, come lo batte il suo timer (per le prove senza timer)
     battito,

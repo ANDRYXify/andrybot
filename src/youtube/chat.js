@@ -21,7 +21,7 @@
 // risposta e' no.
 import * as vero from './api.js';
 import * as quota from './quota.js';
-import { daMessaggioChat, canaliDi } from './messaggio.js';
+import { daMessaggioChat, daRimozione, canaliDi } from './messaggio.js';
 import { makeLog } from '../logger.js';
 
 const log = makeLog('youtube');
@@ -38,11 +38,12 @@ export class ChatYoutube {
   // YouTube. Il difetto che conta — riprocessare due volte gli stessi messaggi
   // perche' il segnalibro non si tiene — si vede solo provando il GIRO, non le
   // singole chiamate.
-  constructor({ suMessaggio, quandoCambia, api, attesaMinMs, borsa } = {}) {
+  constructor({ suMessaggio, suTolto, quandoCambia, api, attesaMinMs, borsa } = {}) {
     this.api = { ...vero, ...(api || {}) };
     this.borsa = { ...quota, ...(borsa || {}) };
     this.attesaMinMs = Number.isFinite(attesaMinMs) ? attesaMinMs : ATTESA_MIN_MS;
     this.suMessaggio = typeof suMessaggio === 'function' ? suMessaggio : () => {};
+    this.suTolto = typeof suTolto === 'function' ? suTolto : () => {};
     this.quandoCambia = typeof quandoCambia === 'function' ? quandoCambia : () => {};
     this.giri = new Map();               // login → { chatId, pagina, timer, acceso, video, errori }
   }
@@ -151,6 +152,8 @@ export class ChatYoutube {
     if (r.voci.length) {
       try { await this.api.risolviManiglie(chi, canaliDi(r.voci)); } catch (e) { /* si va avanti col nome visibile */ }
       for (const v of r.voci) {
+        const via = daRimozione(v);
+        if (via) { try { this.suTolto(chi, via); } catch (e) { log.debug('tolto:', e?.message || e); } continue; }
         const canaleId = String(v?.authorDetails?.channelId || '');
         const msg = daMessaggioChat(v, { canale: chi, maniglia: this.api.manigliaNota(canaleId) });
         if (!msg) continue;

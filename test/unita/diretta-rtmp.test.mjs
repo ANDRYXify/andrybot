@@ -15,6 +15,7 @@ import { creaUscitaRtmp, creaLettore, messaggio, amf, leggiAmf, smontaIndirizzo 
 import { scriviPacchi } from '../../src/features/diretta-mkv.js';
 import { creaRisorse } from '../../src/risorse.js';
 import { FFMPEG, materiale, pacchetti, sonda } from '../aiuto-diretta.mjs';
+import { piattaforma } from '../aiuto-rtmp.mjs';
 
 const risorse = () => creaRisorse({ misura: () => ({ ritardoMs: 0, cpuPsi: 0, memPsi: 0, memLibera: 0.9, caricoPerCore: 0 }), cacheMs: 0 });
 const tramite = (piu = {}) => creaTramite({ risorse: risorse(), ogniMs: 50, creaUscita: (o) => creaUscitaRtmp({ ...o, riprovaMs: 300, ...piu }), sondaVod: async () => false, sondaCapacita: async () => null });
@@ -101,4 +102,23 @@ test('chi non risponde mai si dice caduto, e se cadono tutte la diretta si chiud
   t.avvia('mario', { destinazioni: dest([await portaLibera()]), ...conf, kbps: 1000 });
   for (let i = 0; i < 60 && t.attiva('mario'); i++) await dormi(50);
   assert.equal(t.stato('mario').ultimaFine?.motivo, 'uscita');
+});
+
+test('la traccia del VOD viaggia accanto alla diretta, e solo verso Twitch', { timeout: 20_000 }, async () => {
+  const [tw, yt, solo] = await Promise.all([piattaforma(), piattaforma(), piattaforma()]);
+  const config = Buffer.from([0x11, 0x90]), video = { codec: 'avc1', config: Buffer.from([1, 77, 0, 31]), larghezza: 320, altezza: 180, fps: 30 }, audio = { codec: 'aac', config, frequenza: 48000, canali: 2 };
+  const d = (id, x) => ({ id, nome: id, url: `rtmp://127.0.0.1:${x.porta}/live/prova` });
+  const con = creaUscitaRtmp({ destinazioni: [d('twitch', tw), d('youtube', yt)], video, audio, vod: true }), senza = creaUscitaRtmp({ destinazioni: [d('twitch', solo)], video, audio });
+  try {
+    for (let i = 0; i < 100 && ![...con.stati(), ...senza.stati()].every((x) => x.pronta); i++) await dormi(20);
+    for (const u of [con, senza]) {
+      u.pacco('video', 0, true, Buffer.alloc(50));
+      for (let n = 0; n < 20; n++) for (const t of ['audio', 'vod']) u.pacco(t, n * 21, true, Buffer.alloc(30, n));
+    }
+    await dormi(200);
+    assert.deepEqual([tw.p.audio, tw.p.vod, yt.p.audio, yt.p.vod, solo.p.audio, solo.p.vod], [20, 20, 20, 0, 20, 0]);
+    assert.deepEqual([tw.p.traccia.codec, tw.p.traccia.numero], ['mp4a', 1]);
+    assert.ok(tw.p.traccia.config.equals(config), 'con la sua intestazione AAC');
+    assert.deepEqual([yt.p.traccia, solo.p.traccia], [null, null]);
+  } finally { con.chiudi(); senza.chiudi(); for (const x of [tw, yt, solo]) x.chiudi(); }
 });

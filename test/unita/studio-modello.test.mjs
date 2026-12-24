@@ -6,7 +6,7 @@
 // che i media sono segnaposto e non file, e che la transizione va da 0 a 1.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizza, nuovaFonte, migraVecchie, impronteUsate, lega, mescola, dispostoRapido, pesa, formatoDi, dirette, escluse, FORMATI, LIMITI, SCENARI, AUDIO, TESTI_PRONTE, scenePronte, applicaPronte, sceneVuote, scenaAccanto, vincoliAudio, overlayDi, inquadra, modoAdatta, spostaCentro, prossimoZoom, orientamentoStorto, nomeCamera, nomeBreveCamera, TAGLIO_MAX, ZOOM_DIGITALE_MAX, INQUADRABILI, microfoniInOnda, scenaProtagonista, scenaDelProtagonista, tallyDi, scenaDiRipiego, copreTutto, AUDIO_SCENA, nelVod, vodServe } from '../../src/web/public/js/studio-modello.js';
+import { normalizza, nuovaFonte, migraVecchie, impronteUsate, lega, mescola, dispostoRapido, pesa, formatoDi, dirette, escluse, FORMATI, LIMITI, SCENARI, AUDIO, TESTI_PRONTE, scenePronte, applicaPronte, sceneVuote, scenaAccanto, vincoliAudio, overlayDi, inquadra, modoAdatta, spostaCentro, prossimoZoom, orientamentoStorto, nomeCamera, nomeBreveCamera, TAGLIO_MAX, ZOOM_DIGITALE_MAX, INQUADRABILI, microfoniInOnda, scenaProtagonista, scenaDelProtagonista, tallyDi, scenaDiRipiego, copreTutto, AUDIO_SCENA, nelVod, vodServe, vaIn, mettiIn, daDiritti, VIE } from '../../src/web/public/js/studio-modello.js';
 
 const IMP = 'a'.repeat(64), IMP2 = 'b'.repeat(64);
 
@@ -377,11 +377,11 @@ test('il nome breve dell\'obiettivo: senza «fotocamera» e senza il lato ripetu
 test('le tracce audio si ricordano pulite, il «Solo live» vale solo per canali che esistono, e i file delle tracce non si cancellano', () => {
   const imp = 'b'.repeat(64);
   const d = normalizza({ scelte: { audio: {
-    canali: [{ id: 'mus', tipo: 'file', file: { impronta: imp, nome: 'Canzone.mp3' } }, { tipo: 'ingresso', dispositivo: 'x1', nome: 'Mixer USB' }, { tipo: 'altro' }, ...Array.from({ length: 12 }, () => ({ tipo: 'ingresso' }))],
+    canali: [{ id: 'mus', tipo: 'file', file: { impronta: imp, nome: 'Canzone.mp3' } }, { tipo: 'ingresso', dispositivo: 'x1', nome: 'Mixer USB' }, { tipo: 'altro' }, ...Array.from({ length: 20 }, () => ({ tipo: 'ingresso' }))],
     vod: { 'aud:mus': false, mic: false, sfx: true, 'aud:sparita': false, '../x': false, 'rem:telefono-1': false },
   } } });
   const a = d.scelte.audio;
-  assert.equal(a.canali.length, 8, 'al piu\' otto tracce');
+  assert.equal(a.canali.length, 12, 'al piu\' dodici tracce');
   assert.deepEqual(a.canali.slice(0, 2).map((c) => [c.tipo, c.nome, c.giro]), [['file', 'Canzone.mp3', true], ['ingresso', 'Mixer USB', true]]);
   assert.deepEqual(Object.keys(a.vod).sort(), ['aud:mus', 'mic', 'rem:telefono-1'], 'si ricordano solo le esclusioni, e solo di canali veri');
   assert.equal(nelVod(d.scelte, 'aud:mus'), false);
@@ -389,4 +389,31 @@ test('le tracce audio si ricordano pulite, il «Solo live» vale solo per canali
   assert.equal(vodServe(d.scelte), true);
   assert.equal(vodServe(normalizza({}).scelte), false, 'senza esclusioni la traccia del VOD non serve');
   assert.ok(impronteUsate(d).has(imp), 'il file della traccia resta nell\'archivio del dispositivo');
+});
+
+test('ogni canale sa dove va: diretta, VOD, registrazione e cuffia, e si ricorda solo quel che si e\' cambiato', () => {
+  const d = normalizza({ scelte: { audio: { canali: [{ id: 'sp', tipo: 'app', nome: 'Spotify', dispositivo: 'spotify.exe' }, { id: 'mus', tipo: 'file', file: { impronta: IMP, nome: 'a.mp3' } }] } } });
+  const dove = (k) => VIE.filter((v) => vaIn(d.scelte, v, k)).join(' ');
+  assert.equal(dove('mic'), 'live vod rec', 'il microfono non torna in cuffia da solo');
+  assert.equal(dove('sfx'), 'live vod rec cuffia', 'gli avvisi li sente anche chi trasmette');
+  assert.equal(dove('aud:sp'), 'live vod rec', 'un\'applicazione si sente gia\' da sola');
+  assert.equal(dove('aud:mus'), 'live vod rec cuffia');
+  mettiIn(d.scelte, 'vod', 'aud:sp', false); mettiIn(d.scelte, 'cuffia', 'mic', true); mettiIn(d.scelte, 'live', 'desk', false);
+  const poi = normalizza(JSON.parse(JSON.stringify(d)));
+  assert.deepEqual([poi.scelte.audio.live, poi.scelte.audio.vod, poi.scelte.audio.rec, poi.scelte.audio.cuffia], [{ desk: false }, { 'aud:sp': false }, {}, { mic: true }]);
+  assert.equal(poi.scelte.audio.canali[0].dispositivo, 'spotify.exe');
+  mettiIn(d.scelte, 'vod', 'aud:sp', true);
+  assert.deepEqual(d.scelte.audio.vod, {}, 'tornare com\'era non lascia segni');
+});
+
+test('i documenti di prima, col solo VOD, valgono ancora', () => {
+  const d = normalizza({ scelte: { audio: { canali: [], vod: { mic: false } } } });
+  assert.equal(vaIn(d.scelte, 'vod', 'mic'), false);
+  assert.equal(vaIn(d.scelte, 'live', 'mic'), true);
+  assert.equal(vaIn(d.scelte, 'rec', 'mic'), true);
+});
+
+test('si riconosce chi suona roba d\'altri, e un gioco o un programma per far musica no', () => {
+  for (const n of ['Spotify.exe', 'com.spotify.client', 'chrome.exe Google Chrome', 'com.apple.Safari', 'com.apple.Music Musica', 'com.operasoftware.Opera', 'YouTube Music', 'vlc.exe', 'company.thebrowser.Browser Arc', 'Plex HTPC.exe']) assert.equal(daDiritti(n), true, n);
+  for (const n of ['Discord.exe', 'cs2.exe Counter-Strike 2', 'ARC Raiders', 'Braveheart.exe', 'Operation Flashpoint', 'Ableton Live 12 com.ableton.live', 'com.apple.garageband10 GarageBand', 'Safarini.exe', 'Minecraft']) assert.equal(daDiritti(n), false, n);
 });

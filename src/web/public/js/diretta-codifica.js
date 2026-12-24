@@ -6,18 +6,70 @@ const attendi = (ms) => new Promise((ok) => setTimeout(ok, ms));
 const copia = (x) => { const b = x instanceof ArrayBuffer ? x : (x.buffer ? x.buffer.slice(x.byteOffset, x.byteOffset + x.byteLength) : x); return new Uint8Array(b.slice(0)); };
 const base64 = (u8) => { let s = ''; for (let i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s); };
 
-export async function supporto({ larghezza, altezza, fps, kbps }) {
-  if (typeof VideoEncoder === 'undefined' || typeof AudioEncoder === 'undefined' || typeof VideoFrame === 'undefined' || typeof AudioData === 'undefined') return { ok: false, motivo: 'webcodecs' };
-  const livello = livelloH264(larghezza, altezza, fps);
-  let video = null;
-  for (const [profilo, vincoli] of [['64', '00'], ['4d', '00'], ['42', 'e0']]) {
-    for (const hw of ['prefer-hardware', 'no-preference']) {
-      const cfg = { codec: `avc1.${profilo}${vincoli}${livello}`, width: larghezza, height: altezza, bitrate: kbps * 1000, framerate: fps, hardwareAcceleration: hw, latencyMode: 'realtime', avc: { format: 'avc' } };
-      try { const r = await VideoEncoder.isConfigSupported(cfg); if (r.supported) { video = { cfg, hardware: hw === 'prefer-hardware' }; break; } } catch { }
+const apple = () => /Mac|iPhone|iPad/.test(globalThis.navigator?.platform || '') || /Mac OS X/.test(globalThis.navigator?.userAgent || '');
+export const MARGINE_PROVA = 1.3;
+
+export async function candidati({ larghezza, altezza, fps, kbps, chi = 'auto', modo = 'auto', mela = apple() }) {
+  const livello = livelloH264(larghezza, altezza, fps), out = [];
+  const lente = (modo === 'auto' ? mela : modo === 'qualita') ? ['quality', 'realtime'] : ['realtime', 'quality'];
+  for (const hw of chi === 'processore' ? ['prefer-software', 'no-preference'] : ['prefer-hardware', 'prefer-software', 'no-preference']) {
+    for (const latencyMode of lente) for (const bitrateMode of ['constant', 'variable']) {
+      for (const [profilo, vincoli] of [['64', '00'], ['4d', '00'], ['42', 'e0']]) {
+        const cfg = { codec: `avc1.${profilo}${vincoli}${livello}`, width: larghezza, height: altezza, bitrate: kbps * 1000, framerate: fps, hardwareAcceleration: hw, latencyMode, bitrateMode, avc: { format: 'avc' } };
+        let r; try { r = await VideoEncoder.isConfigSupported(cfg); } catch { }
+        if (r?.supported) { out.push({ cfg, hardware: hw === 'prefer-hardware' }); break; }
+      }
     }
-    if (video) break;
   }
-  if (!video) return { ok: false, motivo: 'h264' };
+  return out;
+}
+
+const PROVA = 45, CALDI = 10;
+export async function provaVideo(cfg, { tempoMaxMs = 4000 } = {}) {
+  if (typeof OffscreenCanvas === 'undefined') return null;
+  const { width: W, height: H, framerate: fps } = cfg, tela = new OffscreenCanvas(W, H), g = tela.getContext('2d', { alpha: false });
+  const usciti = [];
+  let guasto = null, conta = 0, da = 0, scaduta = false, sveglia = null;
+  const enc = new VideoEncoder({ output: (c, m) => { usciti.push(c.timestamp); if (m?.decoderConfig?.description) conta++; }, error: (e) => { guasto = e; sveglia?.(); } });
+  enc.ondequeue = () => sveglia?.();
+  const limite = new Promise((ok) => setTimeout(() => { scaduta = true; sveglia?.(); ok(); }, tempoMaxMs));
+  try {
+    enc.configure(cfg);
+    for (let i = 0; i < PROVA && !guasto && !scaduta; i++) {
+      if (i === CALDI) da = performance.now();
+      g.fillStyle = `hsl(${i * 8} 60% 40%)`; g.fillRect(0, 0, W, H);
+      for (let k = 0; k < 24; k++) { g.fillStyle = `hsl(${k * 15} 80% 60%)`; g.fillRect((k * 97 + i * (k + 3)) % W, (k * 53 + i * 5) % H, W / 9, H / 7); }
+      const f = new VideoFrame(tela, { timestamp: Math.round(i * 1e6 / fps) });
+      enc.encode(f, { keyFrame: i === 0 }); f.close();
+      while (enc.encodeQueueSize > 2 && !guasto && !scaduta) await new Promise((ok) => { sveglia = ok; });
+    }
+    if (!guasto && !scaduta) await Promise.race([enc.flush(), limite]);
+  } catch (e) { guasto ||= e; }
+  const ms = performance.now() - da;
+  try { enc.close(); } catch { }
+  if (guasto || scaduta || !conta || usciti.length !== PROVA || usciti.some((t, i) => i && t <= usciti[i - 1])) return null;
+  return { velocita: Math.round((PROVA - CALDI) / (ms / 1000)) };
+}
+
+const giaProvati = new Map();
+export async function scegliVideo(richiesta, prova = provaVideo) {
+  const lista = await candidati(richiesta), serve = richiesta.fps * MARGINE_PROVA * (richiesta.insieme || 1);
+  let meglio = null;
+  for (const c of lista) {
+    const p = await prova(c.cfg); if (!p) continue;
+    const v = { ...c, velocita: p.velocita, tiene: p.velocita >= serve };
+    if (v.tiene) return v;
+    if (!meglio || v.velocita > meglio.velocita) meglio = v;
+  }
+  return meglio || (lista[0] ? { ...(lista.find((c) => c.cfg.latencyMode === 'realtime' && c.cfg.bitrateMode === 'variable') || lista[0]), velocita: 0, tiene: true } : null);
+}
+
+export async function supporto(richiesta) {
+  if (typeof VideoEncoder === 'undefined' || typeof AudioEncoder === 'undefined' || typeof VideoFrame === 'undefined' || typeof AudioData === 'undefined') return { ok: false, motivo: 'webcodecs' };
+  const chiave = JSON.stringify(richiesta);
+  if (!giaProvati.has(chiave)) giaProvati.set(chiave, scegliVideo(richiesta));
+  const video = await giaProvati.get(chiave);
+  if (!video) { giaProvati.delete(chiave); return { ok: false, motivo: 'h264' }; }
   let audio = null;
   for (const cfg of [
     { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 160000, aac: { format: 'aac' } },
@@ -110,6 +162,18 @@ export function creaSpedizione({ url = '/api/diretta/pacchi', formato = 'o', ogn
   };
 }
 
+export function creaPuntualita(fps) {
+  let solito = null, minimo = Infinity, tardi = 0;
+  return {
+    batte(us, passo) {
+      minimo = Math.min(minimo, us);
+      if (passo && solito !== null && us - solito > 1.2e6 * passo / fps) tardi++;
+    },
+    secondo() { solito = minimo; minimo = Infinity; return solito; },
+    get tardi() { return tardi; },
+  };
+}
+
 export const ATTESA_GEMELLI = 64;
 
 export function creaCoppie(consegna) {
@@ -130,18 +194,33 @@ export function creaCoppie(consegna) {
 }
 
 export async function creaCodifica({ supporto: sup, canvas, contestoAudio, nodoAudio, nodoVod = null, fps, kbps, riserva, spedizione, quandoCambia, quandoErrore, disegna }) {
-  let configVideo = null, configAudio = null, verso = 'riserva', soloAudio = false, chiaveForzata = true, fermato = false;
+  let configVideo = null, configAudio = null, verso = 'riserva', soloAudio = false, chiaveForzata = true, fermato = false, scarto = 0, rifatti = 0;
   const raccoltaRiserva = [];
-  const consegna = (p) => { if (verso === 'riserva') raccoltaRiserva.push(p); else spedizione.aggiungi(p); };
+  const consegna = (p) => { if (verso === 'riserva') raccoltaRiserva.push(p); else spedizione.aggiungi(scarto ? { ...p, us: Math.round(p.us + scarto) } : p); };
   const accoppia = creaCoppie(consegna);
-  const ve = new VideoEncoder({
-    output: (chunk, meta) => {
-      if (meta && meta.decoderConfig && meta.decoderConfig.description && !configVideo) configVideo = copia(meta.decoderConfig.description);
-      const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d);
-      consegna({ tipo: 'video', chiave: chunk.type === 'key', us: chunk.timestamp, dati: d });
-    },
-    error: (e) => quandoErrore && quandoErrore(e),
-  });
+  const uguali = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  function nuovoVideo(rifatto) {
+    let primo = rifatto, buono = true;
+    const v = new VideoEncoder({
+      output: (chunk, meta) => {
+        if (v !== ve || !buono) return;
+        const nuova = meta && meta.decoderConfig && meta.decoderConfig.description ? copia(meta.decoderConfig.description) : null;
+        if (nuova && !configVideo) configVideo = nuova;
+        if (primo) { primo = false; if (nuova && !uguali(nuova, configVideo)) { buono = false; rotto = true; quandoErrore && quandoErrore(new Error('codificatore-diverso')); return; } }
+        const d = new Uint8Array(chunk.byteLength); chunk.copyTo(d);
+        consegna({ tipo: 'video', chiave: chunk.type === 'key', us: chunk.timestamp, dati: d });
+      },
+      error: (e) => {
+        if (v !== ve || fermato) return;
+        if (verso !== 'diretta' || ++rifatti > 3) { rotto = true; quandoErrore && quandoErrore(e); return; }
+        try { ve = nuovoVideo(true); ve.configure({ ...sup.video.cfg, bitrate: kbpsOra * 1000 }); chiaveForzata = true; quandoCambia && quandoCambia({ kbps: kbpsOra, soloAudio, rifatto: rifatti }); }
+        catch (x) { rotto = true; quandoErrore && quandoErrore(x); }
+      },
+    });
+    return v;
+  }
+  let rotto = false, kbpsOra = kbps, ve = null;
+  ve = nuovoVideo(false);
   ve.configure({ ...sup.video.cfg, bitrate: kbps * 1000 });
   const ae = new AudioEncoder({
     output: (chunk, meta) => {
@@ -178,20 +257,18 @@ export async function creaCodifica({ supporto: sup, canvas, contestoAudio, nodoA
   if (!configVideo) throw new Error('il codificatore video non ha dato la sua configurazione');
 
   const inizioUs = 2_000_000 + 1;
-  let t0 = 0;
-  const ora = () => Math.round(inizioUs + (performance.now() - t0) * 1000);
   let cattura = null, muto = null, unisci = null, separa = [];
   const gop = Math.max(1, Math.round(fps * 2));
-  let daChiave = 0, fotogrammi = 0, saltati = 0;
+  let daChiave = 0, fotogrammi = 0, saltati = 0, passo = 1;
+  const ritmo = creaPuntualita(fps);
 
-  let kbpsOra = kbps, ultimoCambio = performance.now(), calmaDa = performance.now();
+  let ultimoCambio = performance.now(), calmaDa = performance.now();
   async function parti() {
-    t0 = performance.now();
     verso = 'diretta';
     await contestoAudio.audioWorklet.addModule('/js/diretta-cattura.js');
     if (contestoAudio.sampleRate !== 48000) throw new Error('audio-48k');
     const canali = aeVod ? 4 : 2;
-    cattura = new AudioWorkletNode(contestoAudio, 'diretta-cattura', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: canali, channelCountMode: 'explicit', channelInterpretation: 'discrete', processorOptions: { canali } });
+    cattura = new AudioWorkletNode(contestoAudio, 'diretta-cattura', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: canali, channelCountMode: 'explicit', channelInterpretation: 'discrete', processorOptions: { canali, fps } });
     muto = contestoAudio.createGain();
     muto.gain.value = 0;
     if (aeVod) {
@@ -205,47 +282,47 @@ export async function creaCodifica({ supporto: sup, canvas, contestoAudio, nodoA
     } else nodoAudio.connect(cattura);
     cattura.connect(muto);
     muto.connect(contestoAudio.destination);
-    const freq = contestoAudio.sampleRate;
-    let accumulo = Array.from({ length: canali }, () => new Float32Array(1024)), pieni = 0, campioniTotali = 0, inizioAudioUs = null;
+    const freq = contestoAudio.sampleRate, us = (campioni) => Math.round(inizioUs + campioni * 1e6 / freq);
     const blocco = (a, b, ts) => { const dati = new Float32Array(2048); dati.set(a, 0); dati.set(b, 1024); return new AudioData({ format: 'f32-planar', sampleRate: freq, numberOfFrames: 1024, numberOfChannels: 2, timestamp: ts, data: dati }); };
-    let prossimoFotogramma = 0, prossimoGiro = performance.now() + 1000;
-    cattura.port.onmessage = (ev) => {
+    const suona = (pcm) => {
+      const ts = us(campioni), a = blocco(pcm[0], pcm[1], ts);
+      try { ae.encode(a); } catch { }
+      a.close();
+      if (aeVod) { const v = blocco(pcm[2], pcm[3], ts); try { aeVod.encode(v); } catch { } v.close(); }
+      campioni += 1024;
+    };
+    let campioni = 0, t0 = null, prossimoGiro = 0, saltatiPrima = 0, male = 0;
+    cattura.port.onmessage = ({ data }) => {
       if (fermato) return;
-      if (inizioAudioUs === null) inizioAudioUs = ora();
-      const ch = ev.data, lung = ch[0].length;
-      let i = 0;
-      while (i < lung) {
-        const quanti = Math.min(1024 - pieni, lung - i);
-        for (let c = 0; c < canali; c++) accumulo[c].set((ch[c] || ch[c % 2]).subarray(i, i + quanti), pieni);
-        pieni += quanti; i += quanti;
-        if (pieni === 1024) {
-          const ts = Math.round(inizioAudioUs + campioniTotali * 1e6 / freq);
-          const a = blocco(accumulo[0], accumulo[1], ts);
-          try { ae.encode(a); } catch { }
-          a.close();
-          if (aeVod) { const v = blocco(accumulo[2], accumulo[3], ts); try { aeVod.encode(v); } catch { } v.close(); }
-          campioniTotali += 1024; pieni = 0;
-        }
-      }
       const adesso = performance.now();
+      if (data.pcm) suona(data.pcm);
       spedizione.batti?.(adesso);
-      if (adesso >= prossimoFotogramma) {
-        prossimoFotogramma = Math.max(prossimoFotogramma + 1000 / fps, adesso + 500 / fps);
-        if (!soloAudio && ve.encodeQueueSize > 2) saltati++;
-        else if (!soloAudio) {
+      if (data.battito === undefined) return;
+      if (t0 === null) { t0 = adesso; prossimoGiro = adesso + 1000; }
+      const immagine = !soloAudio && !rotto && data.battito % passo === 0;
+      ritmo.batte((adesso - t0) * 1000 - data.a * 1e6 / freq, immagine && passo);
+      if (immagine) {
+        if (ve.encodeQueueSize > 2) saltati++;
+        else {
           if (disegna) disegna();
           const chiave = chiaveForzata || daChiave <= 0;
-          const f = new VideoFrame(canvas, { timestamp: ora() });
+          const f = new VideoFrame(canvas, { timestamp: us(data.battito * freq / fps) });
           try {
             ve.encode(f, { keyFrame: chiave });
             chiaveForzata = false;
-            daChiave = chiave ? gop - 1 : daChiave - 1;
+            daChiave = (chiave ? gop / passo : daChiave) - 1;
             fotogrammi++;
           } catch { }
           f.close();
         }
       }
-      if (adesso >= prossimoGiro) { prossimoGiro = adesso + 1000; qualita(); }
+      if (adesso < prossimoGiro) return;
+      prossimoGiro = adesso + 1000;
+      const manca = ritmo.secondo() - scarto;
+      scarto += manca > 250_000 ? manca : Math.max(-500, Math.min(500, manca));
+      male = saltati - saltatiPrima > fps / passo * 0.15 ? male + 1 : 0; saltatiPrima = saltati;
+      if (male === 5) { if (fps >= 50 && passo === 1) { passo = 2; male = 0; } quandoCambia && quandoCambia({ kbps: kbpsOra, soloAudio, lento: true, fps: fps / passo }); }
+      qualita();
     };
   }
 
@@ -271,7 +348,7 @@ export async function creaCodifica({ supporto: sup, canvas, contestoAudio, nodoA
     riserva: scriviPacchi(raccoltaRiserva),
     parti,
     forzaChiave() { chiaveForzata = true; },
-    stato() { return { kbps: kbpsOra, soloAudio, ritardoMs: spedizione.ritardoMs(), fotogrammi, saltati, gop }; },
+    stato() { return { kbps: kbpsOra, soloAudio, ritardoMs: spedizione.ritardoMs(), fotogrammi, saltati, tardi: ritmo.tardi, gop, fps: fps / passo, rifatti }; },
     async ferma() {
       fermato = true;
       if (cattura) {

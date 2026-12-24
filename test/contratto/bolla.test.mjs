@@ -118,5 +118,63 @@ test('nessun riquadro all\'ingresso, e una diretta non perde un pezzo in silenzi
   assert.match(avvio, /if \(chiuse\.length && !destinazioni\.length\) throw new BollaChiusa\(\);/);
   assert.match(avvio, /await destinazioniPer\(login, scelte, f\);\n\s*if \(con\.errore\) return/);
   const live = app.slice(app.indexOf('async function avviaLive('));
-  assert.match(live.slice(0, live.indexOf('studioDirettePerFormato()')), /await studioPartoSenzaBolla\(riprendo\);[^\n]*\n\s*if \(!vai\) return;/, 'si chiede prima di scegliere dove andare');
+  assert.match(live.slice(0, live.indexOf('studioDirettePerFormato()')), /bollaApriDaSola\([\s\S]*await studioPartoSenzaBolla\(riprendo\);\n\s*\} finally \{ STUDIO\.avvio = false; \}\n\s*if \(!vai\) return;/, 'prova ad aprirsi da sola, poi chiede, e tutto prima di scegliere dove andare');
+});
+
+// Le rotte vere, con un app che tiene solo i gestori.
+const { montaBolla } = await import('../../src/web/rotte-bolla.js');
+function rotte({ live = false } = {}) {
+  const tutte = new Map(), casa = { settings: {} };
+  const app = Object.fromEntries(['get', 'post', 'delete'].map((m) => [m, (via, ...f) => tutte.set(m + ' ' + via, f.at(-1))]));
+  montaBolla(app, { wrap: (f) => f, requireOwner: () => {}, currentUser: () => ({ login: 'dina' }), identitaDi: () => 'dina', passkeys: { byLogin: () => [] }, inOnda: () => live,
+    streamers: { get: () => casa, setSettings: (_l, s) => { casa.settings = s; } } });
+  return async (via, body = {}) => {
+    let stato = 200, dati = null;
+    await tutte.get(via)({ body }, { set() {}, status(n) { stato = n; return this; }, json(d) { dati = d; } });
+    return { stato, dati };
+  };
+}
+const dispositivo = (n) => ({ id: 'dispositivo-prova-' + n, segreto: crypto.randomBytes(32).toString('base64url'), nome: 'Chrome su Windows' });
+
+test('il dispositivo la apre da solo: la sua serratura, e solo la sua', async () => {
+  const via = rotte(), mio = dispositivo(1);
+  bolle.crea('dina', { parola: 'una parola lunga' });
+  bolle.chiudi('dina');
+  assert.equal((await via('post /api/bolla/dispositivo', { dispositivo: mio })).stato, 423, 'a bolla chiusa non se ne aggiungono');
+  bolle.apri('dina', { tipo: 'parola', segreto: 'una parola lunga' });
+  const messo = await via('post /api/bolla/dispositivo', { dispositivo: mio });
+  assert.deepEqual(messo.dati.dispositivi.map((d) => [d.id, d.nome]), [[mio.id, mio.nome]]);
+  assert.ok(!JSON.stringify(messo.dati).includes(mio.segreto), 'il segreto non torna indietro');
+  assert.ok(!db.prepare('SELECT serrature FROM bolle WHERE login=?').get('dina').serrature.includes(mio.segreto));
+  await via('post /api/bolla/chiudi');
+  assert.equal((await via('post /api/bolla/apri', { dispositivo: { ...mio, segreto: dispositivo(1).segreto } })).dati.codice, 'sbagliato');
+  assert.equal((await via('post /api/bolla/apri', { dispositivo: mio })).dati.aperta, true);
+  await via('delete /api/bolla/dispositivo', { id: mio.id });
+  await via('post /api/bolla/chiudi');
+  for (let i = 0; i < 8; i++) assert.equal((await via('post /api/bolla/apri', { dispositivo: mio })).stato, 409, 'un dispositivo tolto non apre');
+  assert.equal((await via('post /api/bolla/apri', { parola: 'una parola lunga' })).dati.aperta, true, 'e i suoi tentativi non chiudono fuori la persona');
+});
+
+test('i dispositivi sono al massimo dieci: esce il più vecchio', async () => {
+  const via = rotte();
+  let ultimo;
+  for (let i = 1; i <= 12; i++) ultimo = await via('post /api/bolla/dispositivo', { dispositivo: dispositivo(100 + i) });
+  assert.equal(ultimo.dati.dispositivi.length, 10);
+  assert.ok(ultimo.dati.dispositivi.some((d) => d.id.endsWith('112')) && !ultimo.dati.dispositivi.some((d) => d.id.endsWith('101')));
+  assert.equal(bolle.di('dina').serrature.filter((s) => s.t !== 'dispositivo').length, 2, 'parola e riserva restano');
+});
+
+test('chiusa apposta in piena live, resta chiusa fino alla fine; a fine live si richiude se lo chiedi', async () => {
+  const fuori = rotte(), live = rotte({ live: true });
+  assert.equal((await fuori('post /api/bolla/chiudi')).dati.apposta, false, 'fuori dalla live non conta: la prossima la apre');
+  bolle.apri('dina', { tipo: 'parola', segreto: 'una parola lunga' });
+  assert.equal((await live('post /api/bolla/chiudi')).dati.apposta, true);
+  bolle.fineLive('dina', false);
+  assert.equal((await live('get /api/bolla')).dati.apposta, false, 'vale solo per quella live');
+  bolle.apri('dina', { tipo: 'parola', segreto: 'una parola lunga' });
+  bolle.fineLive('dina', false);
+  assert.equal(bolle.aperta('dina'), true, 'di serie resta aperta');
+  assert.equal((await live('post /api/bolla/fine', { si: true })).dati.fine, true);
+  bolle.fineLive('dina', true);
+  assert.equal(bolle.aperta('dina'), false);
 });

@@ -2,7 +2,7 @@
 # Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 # L'APP PER IL COMPUTER (docs/DIRETTA.md): si prova e si impacchetta sui sistemi
 # veri. Quando cambia la versione in app/package.json esce una pagina di scarico;
-# il sito la offre solo dopo che src/app-pubblicata.json la nomina.
+# il sito la trova da solo e la offre (src/features/app-rilasci.js).
 name: app
 
 on:

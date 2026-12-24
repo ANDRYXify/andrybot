@@ -29,3 +29,16 @@ export function dopoSegnale(prima, { live, fonte, ora }) {
   if (assenze >= ASSENZE_PER_FINIRE && ora - p.visto >= GRAZIA_MS) return { live: false, visto: p.visto, assenze: 0 };
   return { live: true, visto: p.visto, assenze };
 }
+
+// CHI TORNA NON RICOMINCIA, per chi si guarda solo a giri (gli amici, TikTok).
+// Una diretta caduta si chiude solo se non torna entro `attesaMs`: chi si
+// riattacca prima, anche con un id nuovo, ha ancora su il suo avviso e non ne
+// serve un altro. `prima` e' { annunciata, spentaDa }; torna lo stato nuovo e
+// cosa fare: 'annuncia', 'chiudi' o niente.
+export function dopoGiro(prima, { live, ora, attesaMs }) {
+  const p = prima || { annunciata: false, spentaDa: 0 };
+  if (live) return { annunciata: true, spentaDa: 0, fai: p.annunciata ? '' : 'annuncia' };
+  if (!p.annunciata) return { annunciata: false, spentaDa: 0, fai: '' };
+  const spentaDa = p.spentaDa || ora;
+  return ora - spentaDa >= attesaMs ? { annunciata: false, spentaDa: 0, fai: 'chiudi' } : { annunciata: true, spentaDa, fai: '' };
+}

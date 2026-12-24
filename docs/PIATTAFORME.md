@@ -297,10 +297,14 @@ partito, chiede a Kick a cosa e' iscritto e aggiunge **solo quello che manca**
 (`allineaIscrizioni`): rifare tutto vorrebbe dire iscrizioni doppie. Se non
 riesce si riprova fra un'ora, e un evento rifiutato da Kick si dice per nome.
 
-Non agganciati, e perche': `moderation.banned` (su Twitch nessuno usa il bando
-come evento, e un consumatore solo per Kick sarebbe una cosa diversa);
-`channel.reward.redemption.updated` ha un passo suo, perche' i premi di Kick non
-sono i punti canale.
+`moderation.banned` (ban e pause, chiunque li dia) non e' un evento della serata:
+serve a togliere dagli schermi le righe di chi e' stato mandato via, come su
+Twitch (docs/SCUDO.md, «Tolto dalla chat, tolto dagli schermi»). Con la scadenza
+e' una pausa, senza e' un ban. Di un messaggio cancellato Kick non avvisa: di
+quelli che toglie il bot la notizia parte da noi (`quandoToglie`).
+
+Non agganciato, e perche': `channel.reward.redemption.updated` ha un passo suo,
+perche' i premi di Kick non sono i punti canale.
 
 Collaudi: `test/unita/kick-eventi.test.mjs`.
 

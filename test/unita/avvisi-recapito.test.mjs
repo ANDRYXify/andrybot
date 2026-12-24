@@ -55,8 +55,7 @@ function canale(posti) {
 function bot(helix = {}) {
   const b = Object.create(BotManager.prototype);
   b.helix = { getStream: async () => null, getChannelInfo: async () => null, ...helix };
-  b._liveState = new Map();
-  b._statoDiretta = new Map();
+  for (const m of ['_liveState', '_statoDiretta', '_sveglieAttivita', '_amiciSpenti', '_ytDetto']) b[m] = new Map();
   return b;
 }
 const posta = (k) => chiamate.filter((c) => c.wh === WH(k) && c.metodo === 'POST');

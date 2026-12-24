@@ -1,5 +1,7 @@
 // © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
 // Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
+import { creaMenu } from './studio-menu.js';
+import { creaFinestre } from './studio-finestre.js';
 const DOCK = { scene: 'studio-t-scene', fonti: 'studio-t-fonti', mixer: 'studio-t-mixer', trans: 'studio-t-trans', ctrl: 'studio-t-ctrl', prop: 'studio-t-prop', chat: 'studio-t-chat', remoti: 'studio-t-remoti' };
 const ZONE = ['sx', 'dx', 'giu'];
 const MINIMO = { sx: 200, dx: 200, giu: 150, dock: 110, centro: 240 };
@@ -11,31 +13,56 @@ export const DI_SERIE = {
 const numero = (x, min, max, serie) => (Number.isFinite(Number(x)) && Number(x) > 0 ? Math.min(max, Math.max(min, Math.round(Number(x)))) : serie);
 
 export function normalizza(v) {
-  const s = v && typeof v === 'object' ? v : {}, visti = new Set(), out = { sx: [], dx: [], giu: [], via: [], mis: {}, pesi: {} };
+  const s = v && typeof v === 'object' ? v : {}, visti = new Set(), out = { sx: [], dx: [], giu: [], via: [], mis: {}, pesi: {}, fuori: {} };
   for (const z of [...ZONE, 'via']) for (const d of Array.isArray(s[z]) ? s[z] : []) if (DOCK[d] && !visti.has(d)) { visti.add(d); out[z].push(d); }
   for (const z of [...ZONE, 'via']) for (const d of DI_SERIE[z]) if (!visti.has(d)) { visti.add(d); out[z].push(d); }
   for (const z of ZONE) out.mis[z] = numero(s.mis?.[z], MINIMO[z], 1600, DI_SERIE.mis[z]);
   for (const d of Object.keys(DOCK)) out.pesi[d] = numero(s.pesi?.[d], 10, 4000, DI_SERIE.pesi[d]);
+  for (const d of Object.keys(DOCK)) {
+    const f = s.fuori?.[d]; if (!f || typeof f !== 'object' || out.via.includes(d)) continue;
+    const posto = (n) => (Number.isFinite(Number(n)) ? Math.round(Number(n)) : 80);
+    out.fuori[d] = { x: posto(f.x), y: posto(f.y), w: numero(f.w, 200, 4000, 340), h: numero(f.h, 140, 4000, 420), sopra: f.sopra === true };
+  }
   return out;
 }
 export function sposta(v, dock, zona, posto = Infinity) {
   const s = normalizza(v);
   if (!DOCK[dock] || !s[zona]) return s;
   const da = [...ZONE, 'via'].find((z) => s[z].includes(dock)), i = s[da].indexOf(dock);
-  s[da].splice(i, 1);
+  s[da].splice(i, 1); delete s.fuori[dock];
   s[zona].splice(Math.max(0, Math.min(s[zona].length, da === zona && i < posto ? posto - 1 : posto)), 0, dock);
   return s;
 }
 
 export function creaRegia({ L, esc, ico, chi, app, azioni }) {
   const doc = document, chiave = () => 'andrybot-studio-regia:' + chi();
-  let stato = DI_SERIE, carta = null, corpo = null, zone = {}, div = {}, imp = null, menu = null, scheda = '', tornaA = null, orologio = 0, sezioni = {};
+  let stato = DI_SERIE, carta = null, corpo = null, zone = {}, div = {}, imp = null, scheda = '', tornaA = null, orologio = 0, sezioni = {};
+  const menu = creaMenu({ esc }), apriMenu = (da, voci) => menu.apri({ da, voci, casa: da.closest('.obs-fuori') || carta });
   const el = (tag, classe, dentro = '') => { const e = doc.createElement(tag); e.className = classe; e.innerHTML = dentro; return e; };
   const nomi = () => ({ scene: L('Scene', 'Scenes', 'Escenas'), fonti: L('Fonti', 'Sources', 'Fuentes'), mixer: L('Mixer audio', 'Audio mixer', 'Mezclador de audio'), trans: L('Transizioni', 'Transitions', 'Transiciones'), ctrl: L('Controlli', 'Controls', 'Controles'), prop: L('Proprietà', 'Properties', 'Propiedades'), chat: 'Chat', remoti: L('Dispositivi', 'Devices', 'Dispositivos') });
   const sezione = (d) => sezioni[d] ||= doc.getElementById(DOCK[d])?.closest('section') || null;
   const carica = () => { try { return normalizza(JSON.parse(localStorage.getItem(chiave()) || 'null')); } catch { return normalizza(null); } };
   const salva = () => { try { localStorage.setItem(chiave(), JSON.stringify(stato)); } catch {} };
   const cambia = (nuovo) => { stato = normalizza(nuovo); salva(); posa(); };
+
+  const finestre = creaFinestre({ radice: () => carta, titolo: (d) => nomi()[d] + ' · SocialBot Studio', chiusa: (d, s) => { riposo.append(s); delete stato.fuori[d]; salva(); posa(); } });
+  const conSopra = (d) => app?.sopra?.(finestre.nome(d), !!stato.fuori[d]?.sopra);
+  function stacca(d) {
+    const s = vesti(d); if (!s) return false;
+    const v = stato.fuori[d], r = s.getBoundingClientRect();
+    const dove = v || { x: Math.round(screenX + r.left), y: Math.round(screenY + r.top), w: Math.max(300, Math.round(r.width)), h: Math.max(240, Math.round(r.height)), sopra: false };
+    if (!finestre.apri(d, s, dove)) return false;
+    stato.fuori[d] = dove; salva(); conSopra(d); posa();
+    return true;
+  }
+  function staccaDaMenu(d) { if (!stacca(d)) azioni.avvisa(L('Il browser ha bloccato la finestra: permetti i popup per socialbot.live e riprova.', 'The browser blocked the window: allow pop-ups for socialbot.live and try again.', 'El navegador ha bloqueado la ventana: permite las ventanas emergentes para socialbot.live y vuelve a probar.')); }
+  const riattacca = (d) => { finestre.chiudi(d); };
+  function mostra(d) {
+    if (finestre.ha(d)) return finestre.mostra(d);
+    if (stato.via.includes(d)) commuta(d);
+    const s = sezione(d); s?.scrollIntoView({ block: 'nearest' });
+    s?.classList.add('obs-eccolo'); setTimeout(() => s?.classList.remove('obs-eccolo'), 900);
+  }
 
   function maniglia(classe, verticale, nome, { inizio, muove, torna }) {
     const m = el('div', 'obs-div ' + classe);
@@ -78,9 +105,10 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
       torna: () => { for (const d of stato[z]) stato.pesi[d] = DI_SERIE.pesi[d]; },
     });
   }
+  const qui = (z) => stato[z].filter((d) => !finestre.ha(d));
   const pesi = (z) => { for (const d of stato[z]) { const s = sezione(d); if (s) s.style.flexGrow = stato.pesi[d]; } };
   const misureZone = () => {
-    for (const z of ZONE) corpo.style.setProperty('--z-' + z, (stato[z].length ? stato.mis[z] : 0) + 'px');
+    for (const z of ZONE) corpo.style.setProperty('--z-' + z, (qui(z).length ? stato.mis[z] : 0) + 'px');
   };
   let attesaMisura = 0;
   const misura = () => { cancelAnimationFrame(attesaMisura); attesaMisura = requestAnimationFrame(azioni.misura); };
@@ -91,7 +119,7 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
     const tit = s.querySelector('.studio-dock-tit'); tit.classList.remove('solo-lettori');
     const testa = el('div', 'obs-testa'), corpoDock = el('div', 'obs-dentro'), piede = el('div', 'obs-piede');
     const opz = el('button', 'obs-opz', ico('menu')); opz.type = 'button'; opz.dataset.obsDock = d;
-    opz.setAttribute('aria-haspopup', 'menu'); opz.setAttribute('aria-label', L('Sposta o nascondi: ', 'Move or hide: ', 'Mover u ocultar: ') + nomi()[d]); opz.title = L('Sposta o nascondi', 'Move or hide', 'Mover u ocultar');
+    opz.setAttribute('aria-haspopup', 'menu'); opz.setAttribute('aria-label', L('Sposta, stacca o nascondi: ', 'Move, detach or hide: ', 'Mover, separar u ocultar: ') + nomi()[d]); opz.title = L('Sposta, stacca o nascondi', 'Move, detach or hide', 'Mover, separar u ocultar');
     testa.append(tit, opz);
     for (const x of [...s.children]) (x.matches('.studio-dock-piede, #studio-add-menu') ? piede : corpoDock).append(x);
     if (d === 'fonti') corpoDock.prepend(corpoDock.querySelector('#studio-fonti'));
@@ -101,7 +129,7 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
   }
 
   function trascina(ev, d) {
-    if (ev.button || ev.target.closest('button')) return;
+    if (ev.button || ev.target.closest('button') || finestre.ha(d)) return;
     const x0 = ev.clientX, y0 = ev.clientY; let segno = null, meta = null;
     const muove = (e) => {
       if (!segno && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
@@ -111,14 +139,17 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
       if (meta) Object.assign(segno.style, { left: meta.r.x + 'px', top: meta.r.y + 'px', width: meta.r.w + 'px', height: meta.r.h + 'px' });
     };
     const fine = (e) => {
+      const lontano = e.clientX < -8 || e.clientY < -8 || e.clientX > innerWidth + 8 || e.clientY > innerHeight + 8;
       doc.removeEventListener('pointermove', muove); doc.removeEventListener('pointerup', fine); doc.removeEventListener('pointercancel', fine);
       doc.body.classList.remove('obs-trascina'); segno?.remove();
+      if (segno && lontano && e.type === 'pointerup') { const r = sezione(d).getBoundingClientRect(); stato.fuori[d] = { x: Math.round(e.screenX - 60), y: Math.round(e.screenY - 12), w: Math.max(300, Math.round(r.width)), h: Math.max(240, Math.round(r.height)), sopra: false }; if (!stacca(d)) { delete stato.fuori[d]; staccaDaMenu(d); } return; }
       if (segno && meta && e.type === 'pointerup') cambia(sposta(stato, d, meta.zona, meta.posto));
     };
     doc.addEventListener('pointermove', muove); doc.addEventListener('pointerup', fine); doc.addEventListener('pointercancel', fine);
   }
   function bersaglio(x, y, d) {
     for (const z of ZONE) for (const [i, k] of stato[z].entries()) {
+      if (finestre.ha(k)) continue;
       const r = sezione(k)?.getBoundingClientRect();
       if (!r || x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
       if (k === d) return null;
@@ -131,50 +162,39 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
     return { zona, posto: Infinity, r: zona === 'giu' ? { x: c.left, y: c.bottom - m, w: c.width, h: m } : { x: zona === 'sx' ? c.left : c.right - m, y: c.top, w: m, h: c.height } };
   }
 
-  function chiudiMenu(fuoco) { if (!menu) return; const da = menu.da; menu.e.remove(); menu = null; da.setAttribute('aria-expanded', 'false'); if (fuoco) da.focus(); }
-  function apriMenu(da, voci) {
-    if (menu?.da === da) return chiudiMenu(true);
-    chiudiMenu();
-    const e = el('div', 'obs-menu'); e.setAttribute('role', 'menu');
-    for (const v of voci.filter(Boolean)) {
-      if (v === '-') { e.append(el('hr', '')); continue; }
-      const b = el('button', '', `<span aria-hidden="true">${v.acceso ? '✓' : ''}</span>${esc(v.testo)}`); b.type = 'button';
-      b.setAttribute('role', v.acceso === undefined ? 'menuitem' : 'menuitemcheckbox'); if (v.acceso !== undefined) b.setAttribute('aria-checked', String(v.acceso));
-      b.addEventListener('click', () => { chiudiMenu(true); v.fai(); });
-      e.append(b);
-    }
-    carta.append(e); menu = { e, da }; da.setAttribute('aria-expanded', 'true');
-    const r = da.getBoundingClientRect();
-    e.style.left = Math.max(6, Math.min(innerWidth - e.offsetWidth - 6, r.left)) + 'px';
-    e.style.top = (r.bottom + e.offsetHeight + 6 > innerHeight ? Math.max(6, r.top - e.offsetHeight - 4) : r.bottom + 4) + 'px';
-    e.querySelector('button')?.focus();
-  }
   function menuDock(da, d) {
+    if (finestre.ha(d)) return apriMenu(da, [
+      { testo: L('Rimetti nella finestra principale', 'Put back in the main window', 'Volver a la ventana principal'), fai: () => riattacca(d) },
+      app?.sopra && { testo: L('Sempre in primo piano', 'Always on top', 'Siempre visible'), acceso: !!stato.fuori[d]?.sopra, fai: () => { stato.fuori[d].sopra = !stato.fuori[d].sopra; salva(); conSopra(d); } },
+      '-', ...(azioni.vociDock?.(d) || []), { testo: L('Nascondi', 'Hide', 'Ocultar'), fai: () => commuta(d) },
+    ]);
     const z = ZONE.find((k) => stato[k].includes(d)), i = stato[z]?.indexOf(d) ?? -1, n = stato[z]?.length || 0;
     const va = (zona, testo) => z !== zona && { testo, fai: () => cambia(sposta(stato, d, zona)) };
     apriMenu(da, [
+      { testo: L('Stacca in una finestra', 'Detach into a window', 'Separar en una ventana'), fai: () => staccaDaMenu(d) }, '-',
       i > 0 && { testo: z === 'giu' ? L('Più a sinistra', 'Move left', 'Más a la izquierda') : L('Più in su', 'Move up', 'Más arriba'), fai: () => cambia(sposta(stato, d, z, i - 1)) },
       i < n - 1 && { testo: z === 'giu' ? L('Più a destra', 'Move right', 'Más a la derecha') : L('Più in giù', 'Move down', 'Más abajo'), fai: () => cambia(sposta(stato, d, z, i + 2)) },
       va('sx', L('Nella colonna a sinistra', 'To the left column', 'A la columna izquierda')), va('dx', L('Nella colonna a destra', 'To the right column', 'A la columna derecha')), va('giu', L('In basso', 'To the bottom', 'Abajo')),
-      '-', { testo: L('Nascondi', 'Hide', 'Ocultar'), fai: () => cambia(sposta(stato, d, 'via')) },
+      '-', ...(azioni.vociDock?.(d) || []), { testo: L('Nascondi', 'Hide', 'Ocultar'), fai: () => cambia(sposta(stato, d, 'via')) },
     ]);
   }
   function commuta(d) {
-    if (!stato.via.includes(d)) return cambia(sposta(stato, d, 'via'));
+    if (!stato.via.includes(d)) { finestre.chiudi(d); return cambia(sposta(stato, d, 'via')); }
     cambia(sposta(stato, d, ZONE.find((z) => DI_SERIE[z].includes(d)) || 'dx'));
   }
-  const diSerie = () => cambia(null);
-  const menuPannelli = (da) => apriMenu(da, [...Object.entries(nomi()).map(([d, testo]) => ({ testo, acceso: !stato.via.includes(d), fai: () => commuta(d) })), '-', { testo: L('Rimetti tutto com’era', 'Reset the layout', 'Restablecer la disposición'), fai: diSerie }]);
+  const diSerie = () => { for (const d of Object.keys(DOCK)) finestre.chiudi(d); cambia(null); };
+  const daRiaprire = () => Object.keys(stato.fuori).filter((d) => !finestre.ha(d));
+  const menuPannelli = (da) => apriMenu(da, [...Object.entries(nomi()).map(([d, testo]) => ({ testo, acceso: !stato.via.includes(d), fai: () => commuta(d) })), '-', daRiaprire().length > 0 && { testo: L('Riapri i pannelli staccati', 'Reopen the detached docks', 'Reabrir los paneles separados'), fai: () => daRiaprire().every(stacca) || staccaDaMenu(daRiaprire()[0]) }, { testo: L('Rimetti tutto com’era', 'Reset the layout', 'Restablecer la disposición'), fai: diSerie }]);
 
   function posa() {
     if (!corpo) return;
     for (const z of ZONE) {
       const pezzi = [];
-      for (const d of stato[z]) { const s = vesti(d); if (!s) continue; const prima = pezzi.at(-1)?.dataset.dock; if (prima) pezzi.push(manigliaDock(z, prima, d)); pezzi.push(s); }
+      for (const d of qui(z)) { const s = vesti(d); if (!s) continue; const prima = pezzi.at(-1)?.dataset.dock; if (prima) pezzi.push(manigliaDock(z, prima, d)); pezzi.push(s); }
       zone[z].replaceChildren(...pezzi); zone[z].hidden = div[z].hidden = !pezzi.length;
       pesi(z);
     }
-    for (const d of stato.via) { const s = vesti(d); if (s) riposo.append(s); }
+    for (const d of stato.via) { if (finestre.ha(d)) continue; const s = vesti(d); if (s) riposo.append(s); }
     misureZone(); misura();
   }
   const riposo = el('div', 'obs-riposo'); riposo.hidden = true;
@@ -199,6 +219,7 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
     carta.addEventListener('click', clic);
     new ResizeObserver(misura).observe(centro);
     posa();
+    if (app) for (const d of daRiaprire()) if (!stacca(d)) break;
     clearInterval(orologio); orologio = setInterval(dati, 1000); dati();
   }
   function clic(ev) {
@@ -218,7 +239,7 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
     imp.classList.add('obs-imp'); imp.setAttribute('role', 'dialog'); imp.setAttribute('aria-modal', 'true'); imp.setAttribute('aria-label', L('Impostazioni dello Studio', 'Studio settings', 'Ajustes del Estudio'));
     const fogli = [...imp.children], casa = el('div', 'obs-fogli');
     const aspetto = el('section', 'studio-dock', `<h3 class="studio-dock-tit">${ico('tavolozza')}${esc(L('Aspetto', 'Appearance', 'Aspecto'))}</h3>
-      <p>${esc(L('Trascina un pannello dal suo titolo per spostarlo, e i bordi per allargarlo. I tre puntini fanno lo stesso da tastiera.', 'Drag a dock by its title to move it, and its edges to resize it. The three dots do the same from the keyboard.', 'Arrastra un panel por su título para moverlo y sus bordes para cambiar el tamaño. Los tres puntos hacen lo mismo desde el teclado.'))}</p>
+      <p>${esc(L('Trascina un pannello dal titolo per spostarlo, o fuori dalla finestra per staccarlo: puoi metterlo su un altro schermo. I bordi lo allargano, e i tre puntini fanno tutto da tastiera.', 'Drag a dock by its title to move it, or out of the window to detach it: you can put it on another screen. Edges resize it, and the three dots do it all from the keyboard.', 'Arrastra un panel por el título para moverlo, o fuera de la ventana para separarlo: puedes ponerlo en otra pantalla. Los bordes lo ensanchan y los tres puntos lo hacen todo desde el teclado.'))}</p>
       <div class="obs-spunte"></div><p><button type="button" class="btn secondario mini" data-obs="serie">${esc(L('Rimetti tutto com’era', 'Reset the layout', 'Restablecer la disposición'))}</button></p>
       <label class="campo" for="obs-tema">${esc(L('Colori', 'Colours', 'Colores'))}</label><select id="obs-tema" class="campo-largo">${[['auto', L('Come il computer', 'Same as the computer', 'Como el ordenador')], ['dark', L('Scuri', 'Dark', 'Oscuros')], ['light', L('Chiari', 'Light', 'Claros')]].map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('')}</select>`);
     fogli.push(aspetto);
@@ -253,7 +274,7 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
   }
   function vai(k, fuoco) {
     scheda = k;
-    for (const b of imp.querySelectorAll('.obs-schede button')) { const si = b.dataset.k === k; b.setAttribute('aria-selected', String(si)); b.tabIndex = si ? 0 : -1; doc.getElementById(b.dataset.k).hidden = !si; if (si && fuoco) b.focus(); }
+    for (const b of imp.querySelectorAll('.obs-schede button')) { const si = b.dataset.k === k; b.setAttribute('aria-selected', String(si)); b.tabIndex = si ? 0 : -1; doc.getElementById(b.dataset.k).classList.toggle('qui', si); if (si && fuoco) b.focus(); }
   }
   function impostazioni(aperte) {
     if (!imp) return;
@@ -268,7 +289,8 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
   async function dati() {
     const e = doc.getElementById('obs-dati'); if (!e) return;
     if (app?.misure && giri++ % 3 === 0) { try { carico = await app.misure(); } catch { carico = null; } }
-    const d = azioni.dati(), gb = carico?.libero / 1073741824;
+    for (const [d, m] of finestre.misure()) if (stato.fuori[d] && ['x', 'y', 'w', 'h'].some((k) => stato.fuori[d][k] !== m[k])) { Object.assign(stato.fuori[d], m); salva(); }
+    const d = azioni.dati(), gb = typeof carico?.libero === 'number' ? carico.libero / 1073741824 : NaN;
     e.innerHTML = [
       d.registro && `<span class="obs-rec"><i></i>REC ${esc(d.registro)}</span>`,
       `<span>${esc(d.qualita)}</span>`,
@@ -277,13 +299,5 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
     ].filter(Boolean).join('');
   }
 
-  doc.addEventListener('pointerdown', (ev) => { if (menu && !menu.e.contains(ev.target) && !menu.da.contains(ev.target)) chiudiMenu(); });
-  doc.addEventListener('keydown', (ev) => {
-    if (!menu) return;
-    if (ev.key === 'Escape') { ev.preventDefault(); chiudiMenu(true); return; }
-    const passo = { ArrowDown: 1, ArrowUp: -1 }[ev.key]; if (!passo) return;
-    ev.preventDefault(); const b = [...menu.e.querySelectorAll('button')]; b[(b.indexOf(doc.activeElement) + passo + b.length) % b.length]?.focus();
-  }, true);
-
-  return { monta, impostazioni, commuta, diSerie, dati, foglio: (id) => vai(id, true), vista: () => stato };
+  return { monta, impostazioni, commuta, diSerie, mostra, stacca, riattacca, dati, foglio: (id) => vai(id, true), vista: () => stato, viva: () => finestre.viva(), staccati: () => finestre.misure().length };
 }

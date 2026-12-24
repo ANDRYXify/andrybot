@@ -191,24 +191,16 @@ test('«Metti nella storia»: tre stati che si vedono, e parte sempre la storia'
 // accendi e a ogni salvataggio. Il modulo si prova in test/unita/storia-ig.
 test('la storia della diretta: la prepara il pannello, la pubblica la diretta, e se non parte si dice', () => {
   const BOT = leggi('src/bot.js');
-  const sl = BOT.slice(BOT.indexOf("  _setLive(login, isLive, data, fonte = 'evento', piattaforma = 'twitch') {"), BOT.indexOf('  async _storiaDellaDiretta(login) {'));
-  const primo = sl.indexOf('if (prev === undefined) {');
-  const finePrimo = sl.indexOf('\n    }', primo);
-  const storia = sl.indexOf('this._storiaDellaDiretta(ch)');
-  assert.ok(primo > 0 && storia > finePrimo, 'non al primo sguardo dopo un riavvio: solo quando la diretta comincia davvero');
-  assert.ok(!sl.slice(primo, finePrimo).includes('_storiaDellaDiretta'), 'il primo sguardo puo\' annunciare, ma la storia no');
-  const accesa = sl.indexOf('    if (isLive) {\n', finePrimo);
-  const quando = sl.slice(accesa, sl.indexOf('    } else {', accesa));
-  assert.ok(accesa > 0 && quando.includes('this._storiaDellaDiretta(ch)'), 'e solo quando comincia, non quando finisce');
-  const altrove = sl.slice(sl.indexOf('  async _setLiveAltrove('), sl.indexOf('  async _giroKick() {'));
-  const fermo = altrove.indexOf('if (stato.live === eraLive) {');
-  const storiaAltrove = altrove.indexOf('if (!serataPrima && annuncia) this._storiaDellaDiretta(ch)');
-  assert.ok(fermo > 0 && storiaAltrove > fermo, 'su Kick lo stesso: dopo un riavvio lo stato sul disco non cambia, e la storia non riparte');
-  assert.ok(storiaAltrove < altrove.indexOf("statoVivo.togli(ch, 'diretta:' + piattaforma)"), 'e solo quando comincia');
-  const sd = BOT.slice(BOT.indexOf('  async _storiaDellaDiretta(login) {'), BOT.indexOf('  // A diretta finita, il rapporto in privato'));
-  assert.ok(sd.includes('await storiaIg.storiaDellaDiretta(login)'), 'dal modulo della storia');
-  assert.ok(sd.includes('if (!r.fatto || r.ok) return;') && sd.includes('telegram.inviaMessaggio(conf.token, conf.owner_tg_id'),
-    'se non parte, lo streamer lo sa anche su Telegram');
+  // DOVUTA ALLA DIRETTA: ogni piattaforma la chiede quando parte, il giro la
+  // chiede finche' si e' in onda, e se e' da fare lo sa il modulo da solo. Una
+  // strada sola: chi chiama non decide (test/unita/storia-ig, ripartenze).
+  const chiede = [...BOT.matchAll(/this\._storiaDellaDiretta\(([^)]*)\)/g)].map((m) => m[1]);
+  assert.deepEqual(chiede, ['ch, ripresa && !taci', 'ch, ripresa && annuncia', 'canale']);
+  assert.ok(BOT.includes('_giroStorie() { for (const { canale } of rapporto.inOndaAdesso())') && BOT.includes('setInterval(() => this._giroStorie(), 60_000)'), 'il giro');
+  const sd = BOT.slice(BOT.indexOf('  async _storiaDellaDiretta(login, daCapo = false) {'), BOT.indexOf('  _giroStorie() {'));
+  assert.ok(sd.includes('await storiaIg.storiaDellaDiretta(login, { inizio, daCapo })'), 'dal modulo della storia');
+  assert.ok(sd.includes('if (r.dillo && conf?.token') && sd.includes('telegram.inviaMessaggio(conf.token, conf.owner_tg_id'),
+    'se non parte, lo streamer lo sa anche su Telegram, quando lo dice il modulo');
   const rotta = SRV.slice(SRV.indexOf("app.post('/api/streamer/grafiche/storia-live'"), SRV.indexOf("app.post('/api/streamer/grafiche/storia',"));
   assert.match(rotta, /requireOwner/);
   assert.ok(rotta.includes('storiaIg.spegniLive(login)') && /storiaIg\.accendiLive\(login, byte, \{[^}]*firmaQr/.test(rotta), 'accendere vuol dire mandare la grafica con la firma del suo QR, spegnere la toglie');
@@ -226,7 +218,10 @@ test('la storia della diretta: la prepara il pannello, la pubblica la diretta, e
   assert.ok(rip.includes('if (v.live?.attiva) {') && rip.includes('await livePrepara(v);'), 'e salvando le grafiche, o lo stile del QR, si rifa\'');
   assert.ok(i.includes('const fatte = await ripreparaGrafiche();'), 'salvando le grafiche');
   const html = APP.slice(APP.indexOf('function _grIgLiveHtml(live) {'), APP.indexOf('function _grIgHtml('));
-  assert.ok(html.includes('live.attiva && !live.pronta') && html.includes('live.ultima && !live.ultima.ok'), 'accesa senza grafica, o l\'ultima non partita: si vede');
+  assert.ok(rotta.includes('storiaIg.scegliOgni(login, req.body.ogni)') && html.includes('id="gr-ig-ogni"') && i.includes("body: { ogni: Number(ev.target.value) }"), 'quanto tenerle larghe si sceglie nella carta');
+  const ore = [...html.slice(html.indexOf('const ogni = ['), html.indexOf('.map(([ore, t])')).matchAll(/\[(\d+), L\(/g)].map((m) => Number(m[1]));
+  assert.deepEqual(ore, JSON.parse(leggi('src/features/storia-ig.js').match(/export const OGNI = (\[[\d, ]+\])/)[1]), 'e le misure sono quelle che il server accetta');
+  assert.ok(html.includes('live.attiva && !live.pronta') && html.includes('live.ultima && !live.ultima.ok') && html.includes('live.attiva && live.aspetta'), 'accesa senza grafica, l\'ultima non partita, o quella che aspetta: si vede');
 });
 
 // Il titolo della settimana e quello di «Live ora» sono due: con uno solo, chi

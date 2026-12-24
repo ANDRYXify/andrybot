@@ -144,7 +144,7 @@ test('chiudere di proposito ferma tutto: niente riconnessioni, niente PING', asy
   assert.equal(socks.length, 1);
 });
 
-test('la moderazione dalla chat: timeout, ban e messaggio cancellato diventano un evento; la chat svuotata no', async (t) => {
+test('la moderazione dalla chat: timeout, ban e messaggio cancellato diventano un evento; la chat svuotata anche, senza nessuno da punire', async (t) => {
   const { bot, socks } = banco(t);
   await collega(bot, socks);
   const visti = [];
@@ -155,8 +155,9 @@ test('la moderazione dalla chat: timeout, ban e messaggio cancellato diventano u
   socks[0].riga('@login=lucia;room-id=;target-msg-id=abc-1;tmi-sent-ts=1 :tmi.twitch.tv CLEARMSG #prova :un messaggio : con i due punti');
   await flush();
   assert.deepEqual(visti, [
-    { channel: 'prova', user: 'troll_a', tipo: 'timeout', durata: 600 },
-    { channel: 'prova', user: 'troll_b', tipo: 'ban', durata: 0 },
+    { channel: 'prova', user: 'troll_a', userId: '2', tipo: 'timeout', durata: 600 },
+    { channel: 'prova', user: 'troll_b', userId: '3', tipo: 'ban', durata: 0 },
+    { channel: 'prova', user: '', tipo: 'vuota' },
     { channel: 'prova', user: 'lucia', tipo: 'cancellato', id: 'abc-1' },
   ]);
   bot.disconnect();

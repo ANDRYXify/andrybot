@@ -3251,6 +3251,7 @@ function _risigilla(l) {
   scrivi();
 }
 
+const CON_ID = new Set(['passkey', 'dispositivo']);
 export const bolle = {
   di(login) {
     const r = _bollaDi(String(login).toLowerCase());
@@ -3282,13 +3283,17 @@ export const bolle = {
     const b = this.di(login);
     if (!b) return false;
     const segretoVero = tipo === 'riserva' ? bolla.segretoRiserva(segreto) : segreto;
-    for (const s of b.serrature.filter((x) => x.t === tipo && (tipo !== 'passkey' || x.id === id))) {
+    for (const s of b.serrature.filter((x) => x.t === tipo && (!CON_ID.has(tipo) || x.id === id))) {
       const k = bolla.provaSerratura(b.login, s, segretoVero);
       if (k) { bolla.memoria.metti(b.login, k); return true; }
     }
     return false;
   },
-  chiudi(login) { bolla.memoria.togli(login); },
+  chiudi(login, come) { bolla.memoria.togli(login, come); },
+  chiusaApposta(login) { return bolla.memoria.apposta(login); },
+  // Finita la live: chi l'ha chiesto la ritrova chiusa, e «l'ho chiusa io» vale
+  // solo per la live in cui l'ha detto.
+  fineLive(login, richiudi) { if (richiudi) bolla.memoria.togli(login); else bolla.memoria.dimentica(login); },
   // Cambia i modi di aprirla: serve aperta. `via` toglie le serrature che
   // soddisfano la condizione, `aggiungi` ne mette una nuova.
   serrature(login, { via = () => false, aggiungi = null } = {}) {
@@ -3296,7 +3301,7 @@ export const bolle = {
     const k = b && bolla.memoria.chiave(b.login);
     if (!k) throw new bolla.BollaChiusa();
     const nuove = b.serrature.filter((s) => !via(s));
-    if (aggiungi) nuove.push(bolla.serratura(b.login, k, aggiungi.tipo, aggiungi.segreto, aggiungi.id || ''));
+    if (aggiungi) nuove.push(bolla.serratura(b.login, k, aggiungi.tipo, aggiungi.segreto, aggiungi.id || '', aggiungi.altro));
     this._salva(b.login, { ...b, serrature: nuove });
   },
   nuovaRiserva(login) {

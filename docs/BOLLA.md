@@ -20,6 +20,8 @@ telefono, tablet o computer.
     passato da HKDF;
   - `parola`: la parola della bolla, passata da scrypt (N=2^15);
   - `riserva`: un codice di 100 bit mostrato una volta sola.
+  - `dispositivo`: la chiave di un browser o dell'app, per aprirla da sola
+    (qui sotto, «Si apre da sola»).
   Nessuno di questi segreti si conserva. Senza uno di loro la bolla non si
   apre: nemmeno noi.
 - Aperta, la chiave sta solo in memoria fino al riavvio del processo o finché
@@ -54,3 +56,32 @@ bolla si possa aprire).
 - Creare, cambiare l'extra e togliere la bolla rifanno i sigilli di tutte le
   righe dell'utente in una transazione; servono a bolla aperta.
 - Le prove: `test/contratto/bolla.test.mjs`.
+
+## Si apre da sola
+
+Una live non deve partire senza Twitch perché nessuno ha aperto la bolla.
+Quindi all'inizio della live la apre un dispositivo che lo streamer ha
+scelto, senza chiedere niente.
+
+- **La chiave del dispositivo** (`src/web/public/js/bolla-qui.js`) è una chiave
+  HMAC che il browser crea **non esportabile** e tiene in IndexedDB: nemmeno la
+  pagina la può leggere, la può solo usare. Al server va `HMAC(chiave, login +
+  sale della bolla)`, che apre la serratura `dispositivo` con quell'id e niente
+  altro. Il server tiene la serratura, il nome («Chrome su Windows») e la data.
+- **Si sceglie**: la casella è già spuntata quando si crea o si apre la bolla,
+  e si toglie da «Quando comincia una live». Al massimo dieci dispositivi: l'undicesimo
+  prende il posto del più vecchio. «Togli» lo spegne subito.
+- **Quando apre.** Con «Vai live», dall'app o dal browser, prima di leggere le
+  chiavi delle destinazioni. Se la diretta parte da OBS o da un'altra parte, la
+  apre la prima pagina di SocialBot aperta su un dispositivo scelto, appena
+  sa che il canale è in onda.
+- **Chi l'ha chiusa apposta comanda.** Chiusa a mano durante una live, nessun
+  dispositivo la riapre da solo fino alla live dopo. «Vai live» invece è un gesto
+  della persona, e la apre.
+- **Richiudila quando la live finisce** (`settings.bollaFine`): spenta di
+  serie, la chiude il bot quando il canale va offline.
+- Un dispositivo tolto che riprova non conta fra i tentativi sbagliati: ci
+  proverebbe a ogni live, e chiuderebbe fuori la persona.
+- **Il limite onesto.** Chi ha in mano quel dispositivo, sbloccato e con
+  l'accesso a SocialBot aperto, apre anche la bolla: è il prezzo di non dover
+  fare niente. Per questo si sceglie dispositivo per dispositivo.

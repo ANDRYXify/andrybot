@@ -29,7 +29,7 @@ test('il video si copia e basta: nessun codificatore video, l\'audio si converte
   for (const a of [aac, opus]) assert.ok(!a.some((x) => /libx26|h264_|hevc_|libvpx|libaom|nvenc|vaapi|qsv/.test(x)), a.join(' '));
   assert.deepEqual(aac.slice(aac.indexOf('-c:a'), aac.indexOf('-c:a') + 2), ['-c:a', 'copy']);
   assert.deepEqual(opus.slice(opus.indexOf('-c:a'), opus.indexOf('-c:a') + 2), ['-c:a', 'aac']);
-  assert.match(aac.at(-1), /^\[f=flv:onfail=ignore:flvflags=no_duration_filesize\]rtmp:\/\//, 'una destinazione che cade non ferma le altre');
+  assert.match(aac.at(-1), /^\[f=flv:onfail=ignore:flvflags=no_duration_filesize:rw_timeout=10000000\]rtmp:\/\//, 'una destinazione che cade, o che tace, non ferma le altre');
 });
 
 test('solo indirizzi RTMP puliti: niente che possa rompere l\'elenco delle destinazioni', () => {

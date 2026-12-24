@@ -106,7 +106,7 @@ test('la vista delle automatiche da\' lo stile del QR di adesso, la sua firma e 
   assert.equal(v.rev, 3);
   assert.deepEqual(Object.keys(v.daRifare), automatiche.IMMAGINI, 'una voce per ogni immagine');
   assert.ok(Object.values(v.daRifare).every((x) => x === false), 'nessuna immagine, niente da rifare (da fare, e lo dice «pronte»)');
-  assert.deepEqual(v.live, { attiva: false, pronta: false, daRifare: false, ultima: null });
+  assert.deepEqual(v.live, { attiva: false, pronta: false, daRifare: false, ultima: null, ogni: 1, aspetta: 0, riprova: 0 });
 
   const di = await chiama('GET', '/api/streamer/automatiche', { chi: 'bea' });
   assert.equal(di.corpo.firmaQr, firmaStileQr(undefined), 'chi non ha mai salvato uno stile ha quello di serie');
@@ -170,7 +170,7 @@ test('la storia della diretta: la firma e la versione delle grafiche, il 409, e 
 
   let r = await accendi({ firmaQr: v.firmaQr, rev: v.rev });
   assert.equal(r.stato, 200);
-  assert.deepEqual(r.corpo.live, { attiva: true, pronta: true, daRifare: false, ultima: null });
+  assert.deepEqual(r.corpo.live, { attiva: true, pronta: true, daRifare: false, ultima: null, ogni: 1, aspetta: 0, riprova: 0 });
   assert.equal((await chiama('GET', '/api/streamer/grafiche/storia')).corpo.live.daRifare, false);
 
   CANALI.anna.settings.grafiche.rev = 4;
@@ -192,7 +192,7 @@ test('la storia della diretta: la firma e la versione delle grafiche, il 409, e 
   assert.equal(r.corpo.live.daRifare, true, 'ma resta da rifare');
 
   r = await chiama('POST', '/api/streamer/grafiche/storia-live', { body: { attiva: false } });
-  assert.deepEqual(r.corpo.live, { attiva: false, pronta: false, daRifare: false, ultima: null }, 'spenta, niente da rifare');
+  assert.deepEqual(r.corpo.live, { attiva: false, pronta: false, daRifare: false, ultima: null, ogni: 1, aspetta: 0, riprova: 0 }, 'spenta, niente da rifare');
   CANALI.anna.settings.qr = STILE;
   CANALI.anna.settings.grafiche.rev = 3;
 });

@@ -9,69 +9,27 @@
 // Uso: node scripts/verifica-studio-obs.mjs             (esce 1 se una promessa non tiene)
 //      node scripts/verifica-studio-obs.mjs --selftest  (rimette i difetti e li vuole tutti rossi)
 import './_dati-usa-e-getta.mjs';
-import fs from 'node:fs';
-import path from 'node:path';
-import { apriSito, chromiumQui, PUB } from './_sito.mjs';
+import { apriSito, apriBrowser } from './_sito.mjs';
+import { apriStudio, autoprova, promesse, CON_DISPOSITIVI } from './_studio.mjs';
 
-const CHROMIUM = chromiumQui(), PLAYWRIGHT = process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright/index.mjs';
-if (!CHROMIUM) { console.log('Chromium non c\'e\' su questa macchina: collaudo saltato.'); process.exit(0); }
-let chromium;
-try { ({ chromium } = await import(PLAYWRIGHT)); } catch { console.log('Playwright non c\'e\' su questa macchina: collaudo saltato.'); process.exit(0); }
-
-const SELFTEST = process.argv.includes('--selftest'), ROMPI = process.argv.includes('--rompi');
-// [file, testo buono, testo rotto, cosa si rompe, la promessa che deve accorgersene]
 const DIFETTI = [
   ['/studio-obs.css', 'min(var(--z-giu), 100% - 200px)', '620px', 'i pannelli mangiano la tela', /tela e pannelli stanno/],
   ['/js/studio-obs.js', "e.type === 'pointerup') cambia(sposta(stato, d, meta.zona, meta.posto));", "e.type === 'pointerup') sposta(stato, d, meta.zona, meta.posto);", 'il pannello trascinato non si sposta', /trascinato/],
   ['/js/studio-obs.js', 'localStorage.setItem(chiave(), JSON.stringify(stato))', 'void 0', 'la disposizione non si ricorda', /alla riapertura/],
   ['/js/studio-obs.js', 'muove(inizio(), passo); misura(); salva();', 'misura(); salva();', 'i divisori non si muovono da tastiera', /divisore/],
+  ['/js/studio-obs.js', "doc.getElementById(b.dataset.k).classList.toggle('qui', si);", "doc.getElementById(b.dataset.k).classList.add('qui');", 'le impostazioni mostrano tutte le schede insieme', /una scheda per volta/],
   ['/js/studio-obs.js', "tornaA?.isConnected && tornaA.focus();", '', 'chiuse le impostazioni il fuoco si perde', /fuoco torna/],
-  ['/js/studio-registra.js', 'nodo.connect(orologio);', '', 'la registrazione senza orologio', /quello che si salva/, 'solo-nota'],
   ['/js/studio-registra.js', '.then(() => (guasto ? null : file.scrivi(ev.data)))', '.then(() => null)', 'la registrazione e\' un file vuoto', /quello che si salva/],
   ['/js/studio-tasti.js', "if (DEL_SISTEMA.has(c)) return false;", '', 'Ctrl+C diventa una scorciatoia', /copia e incolla/],
-  ['/app.js', 'if (STUDIO.audio) collegaTracce(); else studioAudioInit();', 'studioAudioInit();', 'andando in diretta la registrazione perde l\'audio', /andando in diretta/],
-].filter((d) => d[5] !== 'solo-nota');
-if (SELFTEST) {
-  const { spawnSync } = await import('node:child_process');
-  const g = spawnSync(process.execPath, [process.argv[1], '--rompi'], { encoding: 'utf8', env: process.env, timeout: 300_000 });
-  const rossi = (g.stdout || '').split('\n').filter((l) => l.trim().startsWith('✗'));
-  const sfuggiti = DIFETTI.filter((d) => !rossi.some((l) => d[4].test(l))).map((d) => d[3]);
-  if (sfuggiti.length) { console.log(`Autoprova ROSSA: non si accorge di: ${sfuggiti.join('; ')}.\n${(g.stdout || '').slice(-1500)}${(g.stderr || '').slice(-500)}`); process.exit(1); }
-  console.log(`Autoprova: tutti e ${DIFETTI.length} i difetti rimessi sono stati visti. ✓`);
-  process.exit(0);
-}
-const rotti = new Map();
-if (ROMPI) for (const [via, da, a] of DIFETTI) {
-  const t = rotti.get(via) ?? fs.readFileSync(path.join(PUB, via.slice(1)), 'utf8');
-  if (t.split(da).length !== 2) { console.log(`Autoprova: «${da}» non si trova una volta sola in ${via}.`); process.exit(1); }
-  rotti.set(via, t.replace(da, () => a));
-}
-
-const { porta, chiudi } = await apriSito();
-const b = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required'] });
-let rossi = 0;
-const ok = (cosa, vero, dett = '') => { if (!vero) rossi++; console.log(`  ${vero ? '✓' : '✗'} ${cosa}${!vero && dett ? ' (' + dett + ')' : ''}`); };
-const errori = [];
-async function apri(ctx, { width, height, app }) {
-  const p = await ctx.newPage();
-  await p.setViewportSize({ width, height });
-  p.setDefaultTimeout(8000);
-  p.on('pageerror', (e) => errori.push(e.message));
-  await p.route((u) => rotti.has(u.pathname), async (r) => r.fulfill({ response: await r.fetch(), body: rotti.get(new URL(r.request().url()).pathname) }));
-  await p.addInitScript((conApp) => {
-    localStorage.setItem('sb-giro', JSON.stringify({ viste: {}, mai: true }));
-    window.showSaveFilePicker = async (o) => { window.__pezzi = []; return { name: o.suggestedName, createWritable: async () => ({ write: async (x) => { window.__pezzi.push(x); }, close: async () => { window.__chiuso = true; } }) }; };
-    if (!conApp) return;
-    const disco = window.__disco = { nomi: [], byte: 0, chiusi: 0, tasti: null };
-    window.socialbotApp = { versione: '9.9.9', diretto: () => true, usaDiretto: async () => true, diretta: async () => ({ stato: 404, dati: {} }), racconta: async () => {}, comando: (f) => { window.__comanda = f; }, tasti: async (m) => { disco.tasti = m; return []; }, misure: async () => ({ cpu: 12.3, libero: 50e9 }),
-      registra: async (c, d) => { if (c === 'apri') { disco.nomi.push(d); return { ok: true, nome: 'prova.' + d }; } if (c === 'pezzo') disco.byte += d.length; if (c === 'chiudi') disco.chiusi++; return { ok: true, cartella: '/video' }; } };
-  }, app);
-  await p.goto(`http://127.0.0.1:${porta}/?demo=1&studio=1&lang=it&finestra=studio`, { waitUntil: 'domcontentloaded' });
-  await p.waitForFunction(() => typeof STUDIO !== 'undefined' && !!STUDIO.doc && !!STUDIO.regia && !!document.querySelector('.obs-corpo'), null, { timeout: 30_000 });
-  await p.evaluate(() => { document.getElementById('cookie-banner')?.remove(); document.querySelectorAll('.toast').forEach((t) => t.remove()); });
-  await p.waitForTimeout(500);
-  return p;
-}
+  ['/app.js', 'if (STUDIO.audio) collegaTracce(); else studioAudioInit();', 'STUDIO.audio = null; studioAudioInit();', 'andando in diretta la registrazione perde l\'audio', /andando in diretta/],
+];
+const rotti = autoprova(DIFETTI);
+const b = await apriBrowser(CON_DISPOSITIVI.slice(0, 1));
+if (!b) { console.log('Chromium o Playwright non ci sono su questa macchina: collaudo saltato.'); process.exit(0); }
+const { base, chiudi } = await apriSito(), { ok, rossi } = promesse(), errori = [];
+// Il file che il browser salverebbe resta in pagina, così si può riaprire.
+const salvaQui = () => { window.showSaveFilePicker = async (o) => { window.__pezzi = []; return { name: o.suggestedName, createWritable: async () => ({ write: async (x) => { window.__pezzi.push(x); }, close: async () => { window.__chiuso = true; } }) }; }; };
+const apri = (ctx, come) => apriStudio(ctx, base, { ...come, rotti, errori, prima: salvaQui });
 const quadro = (p) => p.evaluate(() => {
   const r = (e) => { const x = e.getBoundingClientRect(); return { x: x.left, y: x.top, w: x.width, h: x.height, giu: x.bottom, dx: x.right }; };
   const docks = [...document.querySelectorAll('.obs-corpo .obs-dock')].map((d) => ({ d: d.dataset.dock, z: d.parentElement.className.split('-').pop(), ...r(d) }));
@@ -107,10 +65,12 @@ const zona = async (d) => (await quadro(p)).docks.find((x) => x.d === d)?.z;
 }
 {
   await p.click('[data-obs="impostazioni"]');
+  const aperti = () => p.evaluate(() => ({ aperti: [...document.querySelectorAll('.obs-fogli > section')].filter((s) => s.checkVisibility()).map((s) => s.querySelector('h3').textContent), scelta: document.querySelector('.obs-schede [aria-selected="true"]').textContent }));
+  const appena = await aperti();
   const su = await p.evaluate(() => { const i = document.getElementById('studio-impostazioni'); return !i.hidden && i.contains(document.activeElement) && i.contains(document.elementFromPoint(innerWidth / 2, innerHeight / 2)); });
   await p.keyboard.press('ArrowDown');
-  const uno = await p.evaluate(() => ({ aperti: [...document.querySelectorAll('.obs-fogli > section')].filter((s) => !s.hidden).map((s) => s.querySelector('h3').textContent), scelta: document.querySelector('.obs-schede [aria-selected="true"]').textContent }));
-  ok('le impostazioni si aprono sopra allo Studio, una scheda per volta', su && uno.aperti.length === 1 && uno.aperti[0] === uno.scelta, JSON.stringify(uno));
+  const dopo = await aperti();
+  ok('le impostazioni si aprono sopra allo Studio, una scheda per volta', su && dopo.scelta !== appena.scelta && [appena, dopo].every((x) => x.aperti.length === 1 && x.aperti[0] === x.scelta), JSON.stringify([appena, dopo]));
   await p.keyboard.press('Escape');
   ok('Esc le chiude, e il fuoco torna dov’era', await p.evaluate(() => document.getElementById('studio-impostazioni').hidden && document.activeElement?.dataset.obs === 'impostazioni'));
 }
@@ -130,7 +90,7 @@ const zona = async (d) => (await quadro(p)).docks.find((x) => x.d === d)?.z;
   await p.click('#studio-registra');
   await p.waitForFunction(() => STUDIO.reg && !STUDIO.regInizia, null, { timeout: 15_000 });
   await p.evaluate(async () => {
-    const A = STUDIO.audio, o = A.ac.createOscillator(); o.connect(A.gMaster); o.start(); window.__osc = o;
+    const A = STUDIO.audio, o = A.ac.createOscillator(); o.connect(A.gSfx); o.start(); window.__osc = o;
     await new Promise((ok) => setTimeout(ok, 3000));
   });
   const rec = await p.evaluate(() => document.getElementById('obs-dati').textContent);
@@ -156,26 +116,26 @@ const zona = async (d) => (await quadro(p)).docks.find((x) => x.d === d)?.z;
     await el.play(); await new Promise((ok) => setTimeout(ok, 1200));
     const c = document.createElement('canvas'); c.width = 320; c.height = 180; const x = c.getContext('2d'); x.drawImage(el, 0, 0, 320, 180);
     let pieni = 0; const d = x.getImageData(0, 0, 320, 180).data; for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 200) pieni++;
-    return { byte: blob.size, w: el.videoWidth, h: el.videoHeight, secondi: suono?.duration || 0, picco, pieni, chiuso: window.__chiuso, audioSpento: !STUDIO.audio };
+    return { byte: blob.size, w: el.videoWidth, h: el.videoHeight, secondi: suono?.duration || 0, picco, pieni, chiuso: window.__chiuso, barra: document.getElementById('obs-dati').textContent };
   }).catch((e) => ({ errore: e.message }));
   ok('quello che si salva è un video che si riapre, con la scena e l’audio', v.w === 1280 && v.h === 720 && v.secondi > 2 && v.picco > .1 && v.pieni > 20 && v.chiuso, JSON.stringify(v));
-  ok('la barra in basso lo dice, e a fine registrazione il mixer si spegne', /REC 0/.test(rec) && v.audioSpento !== false, rec);
+  ok('la barra in basso dice da quanto registri, e dopo smette', /REC 0/.test(rec) && !/REC/.test(v.barra), rec + ' / ' + v.barra);
 }
 await ctx.close();
 {
   const cx = await b.newContext({ serviceWorkers: 'block' }), a = await apri(cx, { width: 1280, height: 760, app: true });
-  await a.evaluate(() => window.__comanda('dock:remoti'));
+  await a.evaluate(() => window.__ponte.comanda('dock:remoti'));
   const dopo = await quadro(a);
-  await a.evaluate(() => window.__comanda('azione:registra'));
-  await a.waitForFunction(() => STUDIO.reg && !STUDIO.regInizia, null, { timeout: 15_000 }); await a.waitForTimeout(1600);
-  await a.evaluate(() => window.__comanda('azione:registra'));
-  await a.waitForFunction(() => !STUDIO.reg && window.__disco.chiusi, null, { timeout: 15_000 });
-  const d = await a.evaluate(() => ({ ...window.__disco, dati: document.getElementById('obs-dati').textContent, torna: !!document.querySelector('[data-fin="torna"]'), carta: !!document.querySelector('.obs-fogli #studio-app') }));
-  ok('nell’app il menu comanda lo Studio, e la registrazione va sul disco a pezzi', dopo.docks.some((x) => x.d === 'remoti') && d.nomi.length === 1 && d.byte > 5000 && d.chiusi === 1, JSON.stringify(d));
+  await a.evaluate(() => window.__ponte.comanda('azione:registra'));
+  await a.waitForFunction(() => window.__ponte.byte > 5000, null, { timeout: 15_000 }).catch(() => {});
+  await a.evaluate(() => window.__ponte.comanda('azione:registra'));
+  await a.waitForFunction(() => !STUDIO.reg && window.__ponte.chiusi, null, { timeout: 15_000 });
+  const d = await a.evaluate(() => ({ file: window.__ponte.file, byte: window.__ponte.byte, chiusi: window.__ponte.chiusi, dati: document.getElementById('obs-dati').textContent, torna: !!document.querySelector('[data-fin="torna"]'), carta: !!document.querySelector('.obs-fogli #studio-app') }));
+  ok('nell’app il menu comanda lo Studio, e la registrazione va sul disco a pezzi', dopo.docks.some((x) => x.d === 'remoti') && d.file.length === 1 && d.byte > 5000 && d.chiusi === 1, JSON.stringify(d));
   ok('nell’app si vedono carico e spazio sul disco, e niente «Rimettilo nel sito»', /CPU 12%/.test(d.dati) && /47 GB/.test(d.dati) && !d.torna && d.carta, d.dati);
   await cx.close();
 }
 ok('nessun errore di pagina', !errori.length, errori.join(' | '));
 await b.close(); await chiudi();
-console.log(rossi ? `\n${rossi} promesse non tengono.` : '\nLo Studio nella sua finestra tiene. ✓');
-process.exit(rossi ? 1 : 0);
+console.log(rossi() ? `\n${rossi()} promesse non tengono.` : '\nLo Studio nella sua finestra tiene. ✓');
+process.exit(rossi() ? 1 : 0);

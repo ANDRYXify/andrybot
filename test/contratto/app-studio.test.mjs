@@ -126,7 +126,7 @@ test('com’è andata: si chiede dopo una diretta vera, una volta, anche se l’
   assert.equal((await di({ id: id(1), fase: 'fine' })).stato, 400, 'una fine senza inizio');
   await di({ id: id(1), fase: 'inizio' }); adesso += 20_000; await di({ id: id(1), fase: 'fine' });
   assert.equal((await chiama('/api/app')).daRaccontare, null, 'venti secondi sono una prova');
-  await di({ id: id(2), fase: 'inizio', tecnica: { versione: '0.1.0', gpu: 'x'.repeat(200), saltati: -4, kbps: '6000', chiave: 'live_123', destinazioni: ['twitch', 'Il mio server'], cause: { linea: 2, boh: 9 } }, fatti: [{ s: 12, che: 'caduta', dove: 'Il mio server', perche: 'rete', url: 'rtmp://segreto' }, { che: 'boh' }, { s: 40, che: 'riserva', perche: 'Testo Libero 1.2.3.4', v: 2300 }] });
+  await di({ id: id(2), fase: 'inizio', tecnica: { versione: '0.1.0', gpu: 'x'.repeat(200), saltati: -4, tardi: 120, overlay: 2, parte: 1, foto: 'boh', kbps: '6000', chiave: 'live_123', destinazioni: ['twitch', 'Il mio server'], cause: { linea: 2, boh: 9 } }, fatti: [{ s: 12, che: 'caduta', dove: 'Il mio server', perche: 'rete', url: 'rtmp://segreto' }, { che: 'boh' }, { s: 40, che: 'riserva', perche: 'Testo Libero 1.2.3.4', v: 2300 }] });
   adesso += 30 * 60_000; await di({ id: id(2), fase: 'battito' });
   assert.equal((await chiama('/api/app')).daRaccontare, null, 'è ancora in onda');
   adesso += B.MUTA_MS + 1;
@@ -144,6 +144,7 @@ test('com’è andata: si chiede dopo una diretta vera, una volta, anche se l’
   assert.deepEqual(adm.canali[0].dirette[0].fatti, [{ s: 12, che: 'caduta', dove: 'altra', perche: 'rete' }, { s: 40, che: 'riserva', v: 2300 }], 'solo codici');
   assert.deepEqual(t.destinazioni, ['twitch', 'altra']);
   assert.deepEqual([t.gpu.length, t.saltati, t.kbps, t.chiave, t.cause], [80, 0, 6000, undefined, { linea: 2 }]);
+  assert.deepEqual([t.tardi, t.overlay, t.parte, t.foto], [120, 2, 1, 0], 'gli scatti e il peso dell\'overlay arrivano, coi numeri giusti o niente');
   assert.ok(!JSON.stringify(adm).includes('impronta'));
 });
 

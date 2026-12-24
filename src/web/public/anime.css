@@ -1103,7 +1103,7 @@ body.leggero .vivo::after, body.meno-moto .vivo::after { animation: none; opacit
 
 .bv-velo {
   position: fixed; inset: 0; z-index: 300; display: grid; place-items: center;
-  padding: 20px; overflow-y: auto;
+  padding: 20px; overflow-y: auto; overscroll-behavior: contain;
   transition: background-color .26s var(--an-vel), backdrop-filter .26s var(--an-vel), -webkit-backdrop-filter .26s var(--an-vel);
 }
 .bv-velo.dentro {
@@ -1358,7 +1358,8 @@ body.banco-on .pagina-testata > .guida-scheda .guida-corpo { max-height: 30vh; o
   flex: 1 1 auto; min-height: 0;
   margin: 0; padding: 0; overflow: hidden;
 }
-.carta.ovl-banco h2,
+.carta.ovl-banco > h2:first-child,
+.carta.ovl-banco > .carta-riassunto,
 .carta.ovl-banco .carta-corpo-in > p,
 .carta.ovl-banco .carta-corpo-in > label.campo { display: none; }
 .carta.ovl-banco .carta-corpo-in > .riga-flessibile,
@@ -1481,7 +1482,7 @@ body.banco-on .pagina-testata > .guida-scheda .guida-corpo { max-height: 30vh; o
   position: sticky; top: 0; z-index: 2;
   display: flex; align-items: center; gap: 6px;
   padding: 7px 8px 7px 10px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
   cursor: grab; user-select: none; touch-action: none;
   font-size: .74rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
@@ -2023,7 +2024,7 @@ body.giro-aperto { overflow: hidden; }
 .giro-buco[hidden], .giro-anello[hidden] { display: none; }
 .giro-velo:has(.giro-buco[hidden]) { background: rgba(10, 8, 10, .62); }
 .giro-carta {
-  position: fixed; width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow: auto;
+  position: fixed; width: min(380px, calc(100vw - 24px)); max-height: 70vh; overflow: auto; overscroll-behavior: contain;
   background: var(--surface);
   border: var(--contorno-sp) solid var(--contorno); border-width: var(--tratto-4);
   border-radius: var(--ang-mano-l);
@@ -2213,6 +2214,7 @@ input[type="color"]:hover { box-shadow: var(--alone-contorno), var(--ombra-ink-t
 }
 .carta > h2 .b-ico, .carta > h2 svg,
 details.carta.sez > summary > h3 .b-ico, details.carta.sez > summary > h3 svg { color: currentColor; }
+.carta > h2 .tenue, details.carta.sez > summary > h3 .tenue { color: inherit; opacity: .82; }
 .carta > h2:only-child { margin-bottom: 0; }
 
 .carta.pieghevole > h2 { width: fit-content; max-width: 100%; padding-right: .6em; gap: .55em; }

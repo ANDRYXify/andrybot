@@ -8,9 +8,14 @@
 // suoi tentativi: una che rallenta o cade non tocca le altre.
 //
 // Una connessione comincia sempre da un fotogramma chiave, coi tempi da zero.
+//
+// La traccia del VOD (docs/DIRETTA.md, «Tracce audio e VOD») viaggia accanto
+// all'audio della diretta come seconda traccia dell'RTMP «enhanced», la stessa
+// forma di OBS e di ffmpeg. La riceve solo chi la capisce.
 import net from 'node:net';
 import tls from 'node:tls';
 import { randomBytes } from 'node:crypto';
+import { VOD_DESTINAZIONI } from './diretta.js';
 
 const PEZZO = 4096;
 export const ATTESA_MS = 10_000;
@@ -24,6 +29,9 @@ export const INSISTE_MS = 10 * 60_000;
 export const TUBO_MS = 4_000;
 // Il tubo pieno che non si muove da cosi' tanto e' una connessione morta.
 export const FERMO_MS = 12_000;
+// Chi finisce apposta aspetta che la linea porti via la coda e il saluto: si
+// arrende se per cinque secondi non passa niente, o dopo venti in tutto.
+export const CONGEDO = Object.freeze({ fermoMs: 5_000, maxMs: 20_000 });
 
 // ── AMF0 ─────────────────────────────────────────────────────────────────
 const testo = (s) => { const b = Buffer.from(String(s)), l = Buffer.alloc(2); l.writeUInt16BE(b.length); return Buffer.concat([l, b]); };
@@ -78,6 +86,9 @@ export function messaggio(canale, tipo, flusso, ms, dati) {
   }
   return Buffer.concat(parti);
 }
+// Un pezzo della traccia 1: «audio esteso, a piu' tracce» (0x95), una traccia
+// sola con intestazione (0) o suono (1), il codec, il numero della traccia.
+const daVod = (cosa, dati) => Buffer.concat([Buffer.from([0x95, cosa]), Buffer.from('mp4a'), Buffer.from([1]), dati]);
 const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n >>> 0); return b; };
 
 // Chi legge quello che manda la piattaforma: poco, ma va capito tutto, o ci si
@@ -133,11 +144,25 @@ export function motivoRete(e) {
   return 'altro';
 }
 
+// Si chiude quando l'altro ha avuto tutto: e' lui che, letto il saluto, chiude.
+function congeda(s, { fermoMs, maxMs }) {
+  return new Promise((ok) => {
+    let coda = -1, mosso = 0;
+    const dal = Date.now(), giro = setInterval(() => {
+      const adesso = Date.now();
+      if (s.writableLength !== coda) { coda = s.writableLength; mosso = adesso; }
+      if (adesso - mosso > fermoMs || adesso - dal > maxMs) s.destroy();
+    }, Math.min(200, fermoMs / 4));
+    s.once('close', () => { clearInterval(giro); ok(); });
+    s.end();
+  });
+}
+
 // UNA CONNESSIONE: la stretta di mano, connect, createStream, publish. Poi e'
 // «pronta» e prende i pacchetti.
-function connessione(dest, { video, audio, pronta, caduta, apri }) {
+function connessione(dest, { video, audio, vod, pronta, caduta, apri, congedo }) {
   const a = smontaIndirizzo(dest.url);
-  if (!a) { setImmediate(() => caduta(new Error('indirizzo'))); return { chiudi() {}, manda() {}, pieno: () => 0, passati: () => 0 }; }
+  if (!a) { setImmediate(() => caduta(new Error('indirizzo'))); return { chiudi() {}, abbatti() {}, manda() {}, pieno: () => 0, passati: () => 0 }; }
   let finita = false, fase = 'mano', attesa = Buffer.alloc(0), flusso = 0, ricevuti = 0, detti = 0;
   const giu = (e) => { if (finita) return; finita = true; clearTimeout(scade); s.destroy(); caduta(e); };
   const s = apri ? apri(a) : a.sicura ? tls.connect({ host: a.host, port: a.porta, servername: a.host }) : net.connect({ host: a.host, port: a.porta });
@@ -164,6 +189,7 @@ function connessione(dest, { video, audio, pronta, caduta, apri }) {
         manda(4, 18, flusso, 0, amf('@setDataFrame', 'onMetaData', { width: video.larghezza, height: video.altezza, framerate: video.fps, videocodecid: 7, audiocodecid: 10, audiosamplerate: audio.frequenza, stereo: audio.canali > 1, encoder: 'SocialBot Studio' }));
         manda(6, 9, flusso, 0, Buffer.concat([Buffer.from([0x17, 0, 0, 0, 0]), video.config]));
         manda(4, 8, flusso, 0, Buffer.concat([Buffer.from([0xaf, 0]), audio.config]));
+        if (vod) manda(4, 8, flusso, 0, daVod(0, audio.config));
         pronta();
       } else if (info?.level === 'error') giu(new Error('rifiutata'));
     }
@@ -198,23 +224,27 @@ function connessione(dest, { video, audio, pronta, caduta, apri }) {
     manda(tipo, ms, chiave, dati) {
       if (fase !== 'pronta') return;
       if (tipo === 'video') manda(6, 9, flusso, ms, Buffer.concat([Buffer.from([chiave ? 0x17 : 0x27, 1, 0, 0, 0]), dati]));
-      else manda(4, 8, flusso, ms, Buffer.concat([Buffer.from([0xaf, 1]), dati]));
+      else if (tipo === 'audio') manda(4, 8, flusso, ms, Buffer.concat([Buffer.from([0xaf, 1]), dati]));
+      else if (vod) manda(4, 8, flusso, ms, daVod(1, dati));
     },
     abbatti: giu,
-    chiudi() {
+    // Senza saluto la piattaforma vede una caduta, e tiene il canale acceso per
+    // chi torna (docs/DIRETTA.md, «Finire»).
+    chiudi(saluta) {
       if (finita) return;
-      if (fase === 'pronta') { comando('FCUnpublish', 6, null, a.chiave); comando('deleteStream', 7, null, flusso); }
+      const congedata = saluta && flusso;
+      if (congedata) { comando('FCUnpublish', 6, null, a.chiave); comando('deleteStream', 7, null, flusso); }
       finita = true;
       clearTimeout(scade);
-      s.end();
-      setTimeout(() => s.destroy(), 1500).unref?.();
+      if (congedata) return congeda(s, congedo);
+      s.destroy();
     },
   };
 }
 
 // L'USCITA, con la forma che vuole il tramite (features/diretta.js): riceve i
 // pacchetti nell'ordine e nel tempo giusti, e dice come sta ogni destinazione.
-export function creaUscitaRtmp({ destinazioni, video, audio, kbps = 6000, avvisa = {}, ora = () => Date.now(), apri = null, riprovaMs = RIPROVA_OGNI_MS }) {
+export function creaUscitaRtmp({ destinazioni, video, audio, vod = false, kbps = 6000, avvisa = {}, ora = () => Date.now(), apri = null, riprovaMs = RIPROVA_OGNI_MS, congedo = CONGEDO, dopo = null }) {
   if (audio.codec !== 'aac') throw new Error('audio');
   const conf = { video: { ...video, config: Buffer.from(video.config) }, audio: { ...audio, config: Buffer.from(audio.config) } };
   const tetto = Math.max(1 << 20, kbps * 1000 / 8 * (TUBO_MS / 1000));
@@ -224,7 +254,7 @@ export function creaUscitaRtmp({ destinazioni, video, audio, kbps = 6000, avvisa
     r.collega = () => {
       if (chiusa || r.morta) return;
       r.base = null; r.pronta = false; r.salta = false; r.passati = -1;
-      r.c = connessione(dest, { ...conf, apri,
+      r.c = connessione(dest, { ...conf, vod: vod && VOD_DESTINAZIONI.includes(dest.id), apri, congedo,
         pronta: () => { r.pronta = true; r.riuscita = true; r.prove = 0; r.dal = 0; avvisa.tornata?.(i); avvisa.serveChiave?.(); },
         caduta: (e) => {
           r.pronta = false; r.c = null;
@@ -244,10 +274,13 @@ export function creaUscitaRtmp({ destinazioni, video, audio, kbps = 6000, avvisa
     };
     return r;
   });
-  setImmediate(() => rami.forEach((r) => r.collega()));
+  // Chi riparte subito aspetta che la diretta di prima abbia salutato: la
+  // chiave e' la stessa, e quel saluto spegnerebbe quella nuova.
+  Promise.resolve(dopo).then(() => rami.forEach((r) => r.collega()));
   return {
-    pacco(tipo, ms, chiave, dati) {
-      if (tipo === 'vod') return;
+    // `ultimi`: la coda che esce prima di chiudere. Non entra piu' niente
+    // dietro, quindi non c'e' ritardo da recuperare e non si butta.
+    pacco(tipo, ms, chiave, dati, ultimi = false) {
       for (const r of rami) {
         if (!r.pronta) continue;
         const pieno = r.c.pieno();
@@ -255,15 +288,16 @@ export function creaUscitaRtmp({ destinazioni, video, audio, kbps = 6000, avvisa
         if (!pieno || r.c.passati() !== r.passati) { r.passati = r.c.passati(); r.mossoA = ora(); }
         if (ora() - r.mossoA > FERMO_MS) { r.c.abbatti(new Error('tempo')); continue; }
         if (r.base == null) { if (tipo !== 'video' || !chiave) continue; r.base = ms; }
-        if (pieno > tetto) r.salta = true;
+        if (pieno > tetto && !ultimi) r.salta = true;
         if (r.salta) {
-          if (tipo === 'video' && chiave && pieno < tetto / 2) r.salta = false;
+          if (tipo === 'video' && chiave && (ultimi || pieno < tetto / 2)) r.salta = false;
           else if (tipo === 'video' || pieno > tetto * 2) { r.saltati++; continue; }
         }
         if (ms >= r.base) r.c.manda(tipo, ms - r.base, chiave, dati);
       }
     },
     stati: () => rami.map((r) => ({ pronta: r.pronta, saltati: r.saltati })),
-    chiudi() { chiusa = true; for (const r of rami) { clearTimeout(r.timer); r.c?.chiudi(); } },
+    // Si avvera quando ogni piattaforma ha avuto il saluto, o non lo puo' avere.
+    chiudi({ saluta = true } = {}) { chiusa = true; return Promise.all(rami.map((r) => { clearTimeout(r.timer); return r.c?.chiudi(saluta); })); },
   };
 }

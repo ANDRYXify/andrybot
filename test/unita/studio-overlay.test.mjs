@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { selettore, kebab, emoteDi, quadroAl, CARATTERI, LATINO } from '../../src/web/public/js/studio-overlay.js';
+import { selettore, servono, basta, kebab, emoteDi, quadroAl, CARATTERI, LATINO } from '../../src/web/public/js/studio-overlay.js';
 
 const leggi = (p) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 
@@ -19,6 +19,20 @@ test('nella fotografia la pagina e\' un riquadro: html, body e :root diventano l
   assert.equal(selettore('body.scuro > #alert .body'), '.sbf-body.scuro > #alert .body');
   assert.equal(selettore('#html-box, [data-x="body"], .tbody'), '#html-box, [data-x="body"], .tbody');
   assert.equal(selettore(':is(html) body'), ':is(.sbf-html) .sbf-body');
+});
+
+test('nella fotografia entrano solo le regole che possono servire: nel dubbio, la regola resta', () => {
+  const c = (...x) => new Set(['sbf-html', 'sbf-body', ...x]);
+  const entra = (sel, ...classi) => basta(servono(sel), c(...classi));
+  assert.equal(entra('.muro .riga', 'chat'), false);
+  assert.equal(entra('.muro .riga', 'muro'), false, 'servono tutte e due');
+  assert.equal(entra('.muro .riga', 'muro', 'riga'), true);
+  assert.equal(entra('.muro, .chat', 'chat'), true, 'basta un caso della lista');
+  assert.equal(entra('.chat::before', 'chat'), true);
+  assert.equal(entra('.riga.nuova:not(.via) > b', 'riga', 'nuova'), true, 'quello che un :not esclude non si pretende');
+  assert.equal(entra(':is(.muro, .chat) b', 'chat'), true, 'dentro le parentesi non si giudica');
+  assert.equal(entra(':is(.a, :not(.b, .c)) .muro'), false);
+  for (const sel of ['#ovl b', '[data-x=".muro"] b', 'b', '*', ':where(.muro)', '.sbf-html', '.w-1\\.5']) assert.equal(entra(sel), true, sel);
 });
 
 test('le proprieta\' animate si scrivono come nel CSS', () => {

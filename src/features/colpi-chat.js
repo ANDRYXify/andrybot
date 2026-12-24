@@ -8,6 +8,8 @@
 //
 // Le righe stanno solo in memoria, poche per canale, e solo per i canali coi
 // colpi accesi: un riavvio le perde, e la pagina riparte dai messaggi nuovi.
+import { riguarda } from './tolto.js';
+
 export const RIGHE_TENUTE = 40;
 export const PER_CANALE = 300;
 export const IN_TUTTO = 3000;
@@ -20,7 +22,7 @@ export function rigaDi(msg, { colore = '', emote = {} } = {}) {
   if (!testo) return null;
   const usate = {};
   for (const parola of testo.split(/\s+/)) if (Object.prototype.hasOwnProperty.call(emote, parola) && /^https:\/\//.test(String(emote[parola]))) usate[parola] = emote[parola];
-  return { id: String(msg?.id || ''), chi: String(msg?.display || msg?.user || '').slice(0, 40), colore: /^#[0-9a-f]{6}$/i.test(colore) ? colore : '', testo, emote: usate };
+  return { id: String(msg?.id || ''), u: String(msg?.user || '').toLowerCase(), chi: String(msg?.display || msg?.user || '').slice(0, 40), colore: /^#[0-9a-f]{6}$/i.test(colore) ? colore : '', testo, emote: usate };
 }
 
 export function creaChatColpi({ ora = () => Date.now() } = {}) {
@@ -38,6 +40,14 @@ export function creaChatColpi({ ora = () => Date.now() } = {}) {
     if (lista.length > RIGHE_TENUTE) lista.splice(0, lista.length - RIGHE_TENUTE);
     righe.set(l, lista);
     for (const res of ascolta.get(l) || []) scrivi(res, r);
+  }
+
+  // Tolto dalla chat (features/tolto.js): via dalle righe tenute, e chi ha la
+  // pagina aperta lo sa subito.
+  function togli(login, t) {
+    const l = String(login || '').toLowerCase(), lista = righe.get(l);
+    if (lista) righe.set(l, lista.filter((r) => !riguarda(t, { mid: r.id, chi: r.u })));
+    for (const res of ascolta.get(l) || []) scrivi(res, t);
   }
 
   // Un lettore nuovo: le ultime righe, poi quelle che arrivano. Torna false se
@@ -64,5 +74,5 @@ export function creaChatColpi({ ora = () => Date.now() } = {}) {
   const dimentica = (login) => { righe.delete(String(login || '').toLowerCase()); };
   const quanti = (login) => ascolta.get(String(login || '').toLowerCase())?.size || 0;
 
-  return { messaggio, apri, chiudi, battito, dimentica, quanti, ultime: (login) => [...(righe.get(String(login || '').toLowerCase()) || [])] };
+  return { messaggio, togli, apri, chiudi, battito, dimentica, quanti, ultime: (login) => [...(righe.get(String(login || '').toLowerCase()) || [])] };
 }

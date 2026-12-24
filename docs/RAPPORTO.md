@@ -84,6 +84,14 @@ piattaforma per `pausaMin` minuti.** Tutto il resto ne discende.
   sessione: il buco va in `pause`, e non si rimandano l'«è live», la storia e
   il «come ti senti?», salvo `riannuncia`. Gli avvisi restano su durante la
   pausa, per chi arriva.
+- **Una piattaforma sola che cade**, con le altre ancora in onda, segue la
+  stessa attesa (`_piattaformaFerma`, `_piattaformaRiparte`): il suo avviso resta
+  su, e se torna in tempo non ne parte un altro. Il messaggio in privato e la
+  storia partono una volta per attività, qualunque piattaforma cominci. Così una
+  linea che va e viene non riempie il gruppo di «è live».
+- Le dirette degli amici e quella su TikTok si guardano a giri, e la regola è la
+  stessa (`dopoGiro`, in `stream/stato-diretta.js`), con almeno cinque minuti di
+  attesa. Un errore di Twitch non vale «è finita».
 - La durata del rapporto è il tempo in onda, senza le pause; la `fine` è
   l'ultima volta in onda, non lo scadere dell'attesa. Il rapporto porta
   `pause`, e testo, mail e carta dicono le riprese e quanto sono durate.

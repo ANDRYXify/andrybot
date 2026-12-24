@@ -14,6 +14,7 @@
 // Tutto in memoria e per canale: le ultime righe, le domande rimaste aperte,
 // l'episodio di silenzio gia' rilanciato, l'ultima esplosione.
 import { gravita, PAUSA_BASE } from '../ai/momento-serio.js';
+import { riguarda } from './tolto.js';
 
 const RIGHE_MAX = 80;
 export const DOMANDA_ATTESA_MS = 75_000;    // una domanda e' «lasciata sola» dopo 75 secondi senza nessun altro
@@ -108,6 +109,16 @@ export class Momenti {
     if (!riga.isSelf && !riga.dalBot && eDomanda(riga)) {
       st.domande.set(riga.id || String(riga.ts), { ts: riga.ts, user: riga.user, display: riga.display, testo: riga.testo, id: riga.id });
     }
+  }
+
+  // Quello che e' stato tolto dalla chat non si riprende: ne' come aggancio, ne'
+  // come domanda rimasta senza risposta.
+  togli(login, t) {
+    const st = this._canali.get(norm(login));
+    if (!st) return;
+    const via = (r) => !r.dalBot && riguarda(t, { mid: r.id, chi: r.user });
+    st.righe = st.righe.filter((r) => !via(r));
+    for (const [k, d] of st.domande) if (via(d)) st.domande.delete(k);
   }
 
   // I momenti buoni ADESSO, in ordine di importanza. `saQualcosa(testo)` dice se

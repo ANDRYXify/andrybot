@@ -58,6 +58,7 @@ export class EffectsEngine {
     // per mille, cosi' cresce anche fra un riavvio e l'altro: una pagina rimasta
     // aperta non scambia i numeri del processo nuovo per numeri vecchi.
     this._seq = Date.now() * 1000;
+    this._durature = new Map();        // canale → [{ fino, payload }]: vedi emitDuraturo
   }
 
   seqOra() { return this._seq; }
@@ -94,7 +95,24 @@ export class EffectsEngine {
     if (!set) { set = new Set(); this._clients.set(ch, set); }
     this._tettoCanale(set, MAX_SSE_CANALE);
     set.add(res);
+    this._raccontaAChiTorna(ch, res);
     log.debug(`overlay collegato a #${ch} (ora ${set.size})`);
+  }
+
+  // UNA NOTIZIA CHE CHI TORNA DEVE SAPERE. Un overlay che perde la linea tiene a
+  // schermo quello che c'era: se intanto un messaggio e' stato tolto dalla chat,
+  // al ritorno lo si toglie anche li'. Si ricorda per poco e in poche.
+  emitDuraturo(channel, payload, { ora = Date.now(), perMs = 10 * 60_000, max = 40 } = {}) {
+    const ch = norm(channel);
+    const vive = (this._durature.get(ch) || []).filter((x) => x.fino > ora);
+    vive.push({ fino: ora + perMs, payload });
+    this._durature.set(ch, vive.slice(-max));
+    this.emit(ch, payload);
+  }
+  _raccontaAChiTorna(ch, res) {
+    const ora = Date.now(), vive = (this._durature.get(ch) || []).filter((x) => x.fino > ora);
+    if (vive.length) this._durature.set(ch, vive); else this._durature.delete(ch);
+    for (const x of vive) { try { res.write(`data: ${JSON.stringify(x.payload)}\n\n`); } catch { /* gia' chiuso */ } }
   }
 
   // Rimuove una connessione SSE (chiamata alla chiusura della richiesta).

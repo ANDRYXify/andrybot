@@ -91,6 +91,7 @@ const DIFETTI = [
   ['pagina-colpo.js', "var strato = $('cp-mira');", "var strato = $('cp-mira'); strato.classList.add('attiva');", 'strato di mira che prende sempre i clic'],
   ['pagina-colpo.js', 'dati.live ? riempi(T.nonRiceve) : T.spenta', 'dati.live ? T.inOnda : T.spenta', 'pillola «In onda» senza overlay'],
   ['pagina-colpo.js', 'if (pz.euro > 0 && (dati.mezzi || []).length) return prezzo(pz.euro);', 'if (pz.bit > 0) return riempi(T.bitN, { n: numero(pz.bit) });', 'prezzo che salta gli euro'],
+  ['pagina-colpo.js', 'if (window.SB_FLUSSO.tolta(m, li.dataset)) li.remove();', '', 'riga tolta dalla chat che resta sulla pagina'],
   ['pagina-colpo.js', 'function protetto(x, y) {', 'function protetto(x, y) { return false;', 'zone che la pagina non guarda'],
   ['pagina-colpo.js', '    if (p) return p;\n', "    if (p) return '';\n", 'tasto spento senza perche\''],
   ['pagina-colpo.js', 'if (!dati.live) return riempi((T.motivi || {}).offline);', 'if (!dati.live) return (T.motivi || {}).offline;', 'perche\' con la parola non riempita'],
@@ -105,7 +106,7 @@ const DIFETTI = [
   ['pagina-colpo.js', "compra.setAttribute('aria-selected', scheda === 'compra' ? 'true' : 'false');", "compra.setAttribute('aria-selected', 'false');", 'scheda aperta senza l\'accento'],
   ['pagina-colpo.js', 'else li.appendChild(document.createTextNode(p));', "else li.insertAdjacentHTML('beforeend', p);", 'chat che scrive HTML'],
   ['pagina-colpo.js', "$('cp-scrivi').hidden = !io;", "$('cp-scrivi').hidden = false;", 'modulo per scrivere a chi non ha l\'accesso'],
-  ['pagina-colpo.js', 'if (viste[m.id]) return;', 'if (false) return;', 'righe doppie dopo una riapertura'],
+  ['pagina-colpo.js', "lista.querySelectorAll('li[data-mid]').forEach(function (li) { li.remove(); });", ';', 'righe doppie dopo una riapertura'],
   ['pagina-colpo.js', 'elenco = dati.voci.filter(function (v) { return !filtro || v.categoria === filtro; });', 'elenco = dati.voci;', 'categoria che non filtra'],
   ['pagina-colpo.js', "box.hidden = cat.length < 2 || scheda !== 'compra';", 'box.hidden = cat.length < 2;', 'categorie anche in «I tuoi»'],
   ['lanci.js', 'var px = pos ? tra(Number(pos.x), 0, 100) / 100 * W', 'var px = pos ? 40 + tra(Number(pos.x), 0, 100) / 100 * W', 'lancio spostato'],
@@ -182,6 +183,7 @@ const { creaPortaColpi } = await import('../src/features/colpi-porta.js');
 const { htmlPaginaColpo } = await import('../src/features/colpi-pagina.js');
 const { EffectsEngine } = await import('../src/features/effects.js');
 const { creaChatColpi, rigaDi } = await import('../src/features/colpi-chat.js');
+const { tolto } = await import('../src/features/tolto.js');
 
 const LOGIN = 'prova';
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 400 200"><rect width="400" height="200" rx="40" fill="#e5484d"/></svg>';
@@ -523,6 +525,13 @@ try {
   chat.messaggio(LOGIN, rigaDi({ id: 'r2', display: 'Luca', text: 'di nuovo qui' }));
   await p.waitForFunction(() => /di nuovo qui/.test(document.getElementById('cp-righe').textContent), null, { timeout: 8000 }).catch(() => {});
   const dopo = await p.evaluate(() => [...document.querySelectorAll('#cp-righe li')].map((li) => li.textContent));
+  chat.messaggio(LOGIN, rigaDi({ id: 'r3', user: 'spammone', display: 'Spammone', text: 'compra viewer' }));
+  await p.waitForFunction(() => /compra viewer/.test(document.getElementById('cp-righe').textContent), null, { timeout: 5000 }).catch(() => {});
+  const cEra = await p.evaluate(() => /compra viewer/.test(document.getElementById('cp-righe').textContent));
+  chat.togli(LOGIN, tolto({ tipo: 'ban', user: 'spammone' }));
+  await p.waitForFunction(() => !/compra viewer/.test(document.getElementById('cp-righe').textContent), null, { timeout: 5000 }).catch(() => {});
+  const resta = await p.evaluate(() => document.getElementById('cp-righe').textContent);
+  dice(cEra && !/compra viewer/.test(resta) && /di nuovo qui/.test(resta), 'un messaggio tolto dalla chat sparisce anche dalla pagina: ' + resta.slice(0, 160));
   dice(dopo.filter((x) => x.includes('iniettata')).length === 1 && dopo.some((x) => x.includes('di nuovo qui')),
     `la chat caduta si riapre da sola, e le righe rimandate non si vedono due volte (${dopo.length} righe)`);
   mondo.io = { id: '777', login: 'marta', nome: 'Marta' };

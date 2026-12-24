@@ -211,25 +211,38 @@ automatiche, nella carta «In automatico» (`docs/AUTOMATICHE.md`).
   la firma del QR e la versione delle grafiche da cui è nata) fino al momento
   giusto. Accendere senza mandare la grafica non si può: sarebbe un
   interruttore acceso su niente.
-- **Quando parte.** Al passaggio in diretta, lo stesso momento dell'avviso «sono
-  live», su qualunque piattaforma apra la serata: Twitch, Kick o YouTube. Se
-  sei già in onda su una e parti anche sull'altra, la serata è la stessa e la
-  storia non riparte. Non al primo sguardo dopo un riavvio del bot a diretta già
-  in corso: quello non è un inizio. E al più una ogni tre ore: se la diretta
-  cade e riparte, la storia c'è già.
+- **Quando parte.** La storia è *dovuta* alla diretta: finché sei in onda la si
+  deve, e una volta uscita non si deve più. Parte al passaggio in diretta, su
+  Twitch o su Kick, insieme all'avviso «sono live»; e un
+  giro ogni minuto guarda chi è in onda e la fa se manca ancora. Quindi:
+  - su due piattaforme insieme, o con la linea che cade e torna, ne esce una:
+    la diretta è l'attività (`docs/RAPPORTO.md`), e la storia le sta attaccata;
+  - un riavvio del bot non la perde. Prima «non è un inizio» valeva anche qui, e
+    una storia mancata per un aggiornamento restava mancata per tutta la sera;
+  - accesa a diretta già cominciata vale dalla prossima: chi muove una levetta
+    non si aspetta di pubblicare in quell'istante.
+- **Due dirette vicine.** Quanto tenerle larghe lo sceglie lo streamer, accanto
+  alla spunta: una a ogni diretta, almeno un'ora (di serie), 3 ore, 12 ore. Se è
+  presto la storia non salta, aspetta: esce quando l'attesa è finita, se si è
+  ancora in onda, e la carta dice da che ora. Prima erano tre ore fisse e in
+  silenzio, e chi apriva due volte nella stessa sera non capiva perché mancasse.
 - **Cosa c'è sopra.** La grafica «Live ora» come l'hai salvata, col QR del tuo
   stile. Si disegna dalle impostazioni salvate, non da quello che c'è a
   schermo: le modifiche non salvate non partono, perché versione delle
   grafiche e firma del QR devono essere quelle che il server conosce. Il gioco
   scritto resta quello (il server non può ridisegnarlo): chi cambia gioco ogni
   volta lo lascia vuoto, e il pannello lo dice accanto alla spunta.
-- **Se non parte.** L'esito dell'ultima resta accanto alla spunta, col rimedio;
-  e se Telegram è collegato, arriva anche un messaggio in privato. Una storia
-  automatica che non esce, e nessuno lo sa, è peggio di nessuna storia. Un
-  fallimento non conta come storia fatta: alla diretta dopo si riprova. Per una
-  grafica che manca il rimedio è «apri le Grafiche, si prepara da sola». Prima
-  diceva di spegnerla e riaccenderla: riaccenderla rifaceva la stessa foto col
-  QR senza logo, cioè ripeteva il difetto.
+- **Se non parte.** Si riprova finché si è in onda: dopo 1, 4 e 15 minuti, poi
+  ogni mezz'ora. L'esito resta accanto alla spunta, col rimedio e con l'ora
+  della prossima prova. Su Telegram, se è collegato, lo si dice una volta per
+  diretta: subito se tocca allo streamer (account scollegato, permesso, grafica
+  che manca), se no solo quando le prove ravvicinate sono finite, perché un
+  «servizio occupato» di solito passa da solo. Ricollegato l'account, o rifatta
+  la grafica, si riprova subito. Per una grafica che manca il rimedio è «apri le
+  Grafiche, si prepara da sola».
+- **Mai due per una risposta persa.** Se la rete cade mentre Instagram pubblica,
+  la storia può essere uscita lo stesso. Prima di dire che è andata male si
+  chiede al contenitore, che lo sa (`status_code: PUBLISHED`).
 - **Da rifare.** Una grafica pronta ma nata da uno stile del QR di prima, o
   da grafiche salvate dopo, è «da rifare»: se vai in diretta parte lei (il QR
   funziona e porta allo stesso posto), e intanto il pannello la rifà. Accanto
@@ -239,8 +252,9 @@ automatiche, nella carta «In automatico» (`docs/AUTOMATICHE.md`).
 
 `test/unita/storia-ig.test.mjs` prova il modulo senza Instagram: il file
 pubblico che c'è solo mentre Meta lo scarica, la storia spenta, una per diretta,
-il fallimento che si riprova, la grafica che manca, il nome storto che non esce
-dalla cartella.
+due dirette vicine, le prove a tempi larghi, cosa si dice allo streamer e quando,
+la risposta persa, la grafica che manca, il nome storto che non esce dalla
+cartella.
 
 ### Due titoli, uno per grafica
 

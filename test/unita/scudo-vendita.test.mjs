@@ -16,6 +16,7 @@ import { cartellaUsaEGetta } from '../aiuto.mjs';
 const casa = cartellaUsaEGetta('scudo-vendita-');
 const { streamers } = await import('../../src/db.js');
 const ab = await import('../../src/features/antibot.js');
+const esordienti = await import('../../src/features/esordienti.js');
 test.after(async () => { await ab.spegniScudo(); casa.pulisci(); });
 
 const SPAM = 'Wanna become famous? Buy followers, primes and viewers on dogehype (.) com';
@@ -162,4 +163,52 @@ test('su Kick: con le mani di Kick, mai con quelle di Twitch', async () => {
   assert.equal(await io.controllaChat(m), true);
   assert.ok(await aspetta(() => kick.length >= 2));
   assert.deepEqual([kick, twitch], [[['cancella', m.id], ['ban', '4242']], []]);
+});
+
+// Il caso vero: un bot appena arrivato, quattro messaggi in fila, il nome del
+// servizio nel secondo e la disdetta nel terzo (features/esordienti.js).
+const A_RATE = ['Yo legend, hope your day is going great. Keep being the GOAT 🐐', '@andryxify Make your stream fire with "Bot Liva com" @3496ba',
+  'With our AI service, your chat stays online 24/7. To stop receiving messages, simply type **!noads**.'];
+async function aRate(ch, io, extra = {}, testi = A_RATE) {
+  const righe = testi.map((t, i) => msg(ch, t, { isFirst: i === 0, ...extra })), fermate = [];
+  for (const m of righe) { m.esordio = esordienti.segna(m, { scriveva: () => false }); fermate.push(await io.controllaChat(m)); }
+  return { righe, fermate };
+}
+
+test('la pubblicita\' a rate si ferma al secondo messaggio; chi e\' di casa puo\' scriverla uguale', async () => {
+  canale('vend13');
+  const { io, chiamate, detti } = scudo();
+  const { fermate } = await aRate('vend13', io);
+  assert.deepEqual(fermate, [false, true, true]);
+  assert.ok(await aspetta(() => chiamate.some((c) => c[0] === 'ban')));
+  assert.equal(detti[0], '🛡️ @spammone: niente pubblicità di bot qui (bannato).');
+  const casa2 = scudo();
+  for (const t of A_RATE) assert.equal(await casa2.io.controllaChat(msg('vend13', t, { user: 'habitue', userId: 'h1' })), false);
+  assert.deepEqual(casa2.chiamate, []);
+});
+
+test('una frase che da sola sarebbe solo sospetta, dopo le altre e\' certa', async () => {
+  const testi = ['hey there', 'our new bot keeps your viewers talking', 'type !unsub to opt out'];
+  canale('vend16'); canale('vend17');
+  const sola = scudo(), insieme = scudo();
+  await aRate('vend17', sola.io, {}, [testi[2]]);
+  assert.ok(await aspetta(() => sola.chiamate.length));
+  await aRate('vend16', insieme.io, {}, testi);
+  assert.ok(await aspetta(() => insieme.chiamate.some((c) => c[0] === 'ban')));
+  assert.ok(!sola.chiamate.some((c) => c[0] === 'ban'), 'da sola si toglie e basta');
+});
+
+test('se si toglie soltanto, vanno via anche le sue righe di prima; col ban di Twitch ci pensa Twitch', async () => {
+  canale('vend14', { venditaAzione: 'cancella' });
+  let s = scudo();
+  const { righe } = await aRate('vend14', s.io);
+  const tolti = () => [...new Set(s.chiamate.filter((c) => c[0] === 'cancella').map((c) => c[1]))].sort();
+  assert.ok(await aspetta(() => tolti().length >= 3));
+  assert.deepEqual(tolti(), righe.map((m) => m.id).sort(), 'anche il saluto, che da solo era innocuo');
+  assert.ok(!s.chiamate.some((c) => c[0] === 'ban'));
+  canale('vend15');
+  s = scudo();
+  const altre = (await aRate('vend15', s.io)).righe;
+  assert.ok(await aspetta(() => s.chiamate.some((c) => c[0] === 'ban')));
+  assert.ok(!tolti().includes(altre[0].id));
 });

@@ -102,6 +102,8 @@ const CACCIA = `(() => {
     ? '.' + String(e.className).split(/\\s+/).filter(Boolean).slice(0, 2).join('.') : '')).slice(0, 46);
   const fuori = [];
   for (const e of document.querySelectorAll(RADICE + ' *')) {
+    // il contenuto di un riquadro chiuso ha una scatola, ma non si disegna
+    if (!e.checkVisibility()) continue;
     const s = getComputedStyle(e);
     if (s.visibility === 'hidden' || s.display === 'none') continue;
     const r = e.getBoundingClientRect();
@@ -291,6 +293,12 @@ if (SELFTEST) {
     + '.carta:hover, .carta:focus-within, .btn:hover, .btn:focus-visible { z-index: auto !important; }' });
 }
 
+// Si misura a cose ferme. Con la macchina carica 160 millisecondi non bastano a
+// una scheda per finire di entrare, e un riquadro a mezza strada sembra tagliato.
+const ferme = async () => {
+  await p.waitForTimeout(160);
+  await p.waitForFunction(() => !document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity), null, { timeout: 5000 }).catch(() => {});
+};
 const rasati = [];
 const scoperti = [];
 const storte = [];
@@ -300,7 +308,7 @@ let visitate = 0;
 let passate = 0;
 for (const id of schede) {
   try { await p.evaluate((x) => window.SB_APP.vai(x), id); } catch { continue; }
-  await p.waitForTimeout(160);
+  await ferme();
   visitate++;
   rasati.push(...(await p.evaluate(new Function('return ' + sonda('.pannello-scheda.visibile')))).map((x) => ({ dove: id, ...x })));
 

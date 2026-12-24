@@ -275,6 +275,79 @@ dello scudo, a scudo spento, sono spenti):
 La sola osservazione dello scudo vale anche qui, ma solo a scudo acceso, dove
 quel comando si vede.
 
+### La pubblicità a rate
+
+Un bot entra, segue, e scrive quattro messaggi: un complimento, «Make your stream
+fire with "Bot Tale com"», «With our AI service, your chat stays online 24/7. To
+stop receiving messages, simply type !noads», un altro complimento. Non vende
+viewer e nessuna riga, da sola, è una vendita: il modello di sopra non lo vedeva.
+
+**Chi è appena arrivato si legge intero** (`features/esordienti.js`). È nuovo chi
+ha scritto la prima riga in questo canale da meno di un giorno e finché non ne ha
+scritte dieci. Su Twitch la prima riga la dichiara Twitch (`first-msg`); altrove
+lo dice la memoria della chat, chiesta una volta sola a persona. Così un riavvio
+non trasforma chi è di casa in uno sconosciuto. Mod, VIP, abbonati e lo streamer
+non sono mai nuovi.
+
+Gli indizi, che contano solo da lui e si cercano riga per riga:
+- **la disdetta** («per non ricevere più messaggi scrivi…»): la scrive chi manda
+  messaggi in serie, mai chi chiacchiera;
+- **l'annuncio**: «il nostro servizio… la tua chat», «rendi la tua live … con X»;
+- **l'indirizzo senza punto**: «"Bot Tale com"»;
+- «sempre acceso, 24/7» e l'etichetta da macchina (`@3496ba`): li scrive chiunque,
+  quindi valgono solo nella stessa riga dell'annuncio.
+
+È certo l'annuncio con un indirizzo o con la disdetta, è probabile la disdetta da
+sola. A far scattare è sempre una riga che porta un indizio, mai quella innocua
+scritta dopo. Se il castigo non cancella da solo i suoi messaggi (Kick, o l'azione
+«togliere solo il messaggio»), si tolgono anche le righe di prima.
+
+**Le stesse frasi da chi è di casa non contano niente**: di un servizio si può
+parlare, citarlo e riderci su. «Prova una frase» dice tutte e due le risposte
+quando sono diverse.
+
+## Tolto dalla chat, tolto dagli schermi
+
+Segnalato così: lo scudo aveva bannato quel bot in un secondo, e i suoi quattro
+messaggi erano ancora sull'overlay, davanti a chi guardava, col suo nome come
+«Ultimo follower». Il ban era arrivato alla chat e a nessun altro.
+
+**Una notizia sola, una regola sola.** Un messaggio cancellato, una pausa, un ban
+o la chat svuotata, da qualunque parte arrivi e chiunque abbia moderato, diventa
+la stessa notizia (`features/tolto.js`) e passa da un punto solo
+(`bot.js`, `toltoDallaChat`). Ogni riga, quando esce, porta il segno di chi l'ha
+scritta (`mid`, `chi`, `uid`): la notizia la ritrova con la stessa regola sul
+server (`riguarda`) e nelle pagine (`flusso.js`, `SB_FLUSSO.tolta`), e una prova
+le tiene uguali.
+
+| Dove | Cosa succede |
+|---|---|
+| overlay | la riga sparisce; se è un ban, spariscono anche i suoi avvisi, in fila o a schermo |
+| «Ultimo follower», «Ultimo abbonato» | col ban torna il nome di prima (se ne tengono cinque) |
+| chat dello Studio | la riga resta barrata e dice cosa è successo; dal menu del pannello si sceglie di non vederla |
+| regia a schermo intero, telefono collegato | la riga sparisce, e la voce che legge la chat salta il messaggio |
+| pagina Pew | sparisce da chi la guarda e dalle righe per chi arriva dopo |
+| il bot | non la riprende: né come aggancio, né come domanda rimasta sola |
+
+**Da dove arriva.** Twitch lo racconta in chat (`CLEARCHAT`, `CLEARMSG`). Kick
+avvisa di ban e pause (`moderation.banned`) ma non dei messaggi tolti: quelli
+tolti da SocialBot li raccontiamo noi, quelli tolti a mano su Kick no, e a schermo
+restano finché non svaniscono. YouTube li manda nella stessa lista della chat
+(`tombstone`, `userBannedEvent`).
+
+**Chi torna dopo una caduta** riceve quello che è stato tolto negli ultimi dieci
+minuti (`emitDuraturo`), altrimenti terrebbe a schermo righe che non ci sono più.
+
+**Prima di comparire.** Togliere una riga dall'overlay non la toglie dal video che
+è già partito. Per questo chi è appena arrivato aspetta tre secondi prima di
+comparire a schermo: è il tempo in cui lo scudo e i mod intervengono. Lo sceglie
+lo streamer nell'elemento Chat dell'overlay (`chatOverlay.attesa`: chi è nuovo,
+tutti, nessuno; `attesaSec`, da 1 a 15). Nello Studio non aspetta nessuno.
+
+Collaudi: `test/unita/{esordienti,tolto-dagli-schermi,vendita,scudo-vendita}.test.mjs`
+e, nel browser, `scripts/verifica-tolto.mjs` (overlay e Studio),
+`verifica-studio-dispositivi` (telefono), `verifica-colpi` (pagina Pew).
+
 ## Nati insieme
 
 Un attacco sceglie il passo, i nomi e le frasi. Non sceglie quando sono nati i

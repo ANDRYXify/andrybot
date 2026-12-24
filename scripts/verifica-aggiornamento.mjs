@@ -47,7 +47,7 @@ const DIFETTI = {
     ['  window.SB_VERSIONE?.registra({ inUso: () => occupato || alertOccupato || codaVisiva.length > 0 || codaAlert.length > 0 });\n', '', 'l\'overlay aspetta che l\'alert finisca', 7, /con un alert in scena/],
   ],
   '/app.js': [
-    ['  if (STUDIO.live || STUDIO.avvio || STUDIO.reg) return true;\n  for (const v of STUDIO.rem', '  for (const v of STUDIO.rem', 'in diretta il pannello non si ricarica', 8, /in diretta il pannello non si ricarica/],
+    ['  if (STUDIO.live || STUDIO.avvio || STUDIO.reg || STUDIO.regia?.staccati?.()) return true;\n  for (const v of STUDIO.rem', '  for (const v of STUDIO.rem', 'in diretta il pannello non si ricarica', 8, /in diretta il pannello non si ricarica/],
     ["  if (d.live) { _aggiornataInDiretta = { cam: !!d.cam, mic: !!d.mic, scr: !!d.scr }; if (schedaAttiva !== 'studio') vaiAScheda('studio'); }", '  if (false) {}', 'dopo, lo Studio dice come riprendere', 8, /lo Studio e' aperto/],
     ['  if (window.SB_VERSIONE?.momentoBuono({ hash: id })) return;\n', '', 'il pannello usa il cambio di scheda', 3, /al cambio di scheda si aggiorna/],
   ],

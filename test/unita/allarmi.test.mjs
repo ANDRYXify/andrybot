@@ -119,7 +119,7 @@ test('ROSSA: il primo sguardo a una diretta gia\' in corso la annuncia, ma solo 
     _scriviInOnda() {}, syncChannels: async () => {}, _dispatchEvent() { chiamate.push('evento'); },
     _annunciaTwitch: async (ch, data, opz) => { chiamate.push(['annuncia', ch, opz]); return {}; },
     _storiaDellaDiretta: async () => { chiamate.push('storia'); },
-    _reagisciAllaDiretta() {}, _setLiveAltrove() {},
+    _reagisciAllaDiretta() {}, _setLiveAltrove() {}, _inOndaAltrove: () => [], _attivitaRiparte: () => false,
   };
   BotManager.prototype._setLive.call(finto, 'ripartito', true, { started_at: new Date().toISOString(), id: 's1' }, 'giro');
   assert.deepEqual(chiamate, [['annuncia', 'ripartito', { soloConId: true }]], 'l\'avviso si', 'ma niente eventi, alert o storia rifatti');

@@ -17,7 +17,7 @@ export function creaDirettaQui({ creaTramite, creaUscita, normalizzaMargine, chi
     altrove: () => L('La diretta è passata a un’altra finestra.', 'The stream moved to another window.', 'El directo pasó a otra ventana.'),
     troppo: () => L('Stai mandando più di quanto hai dichiarato: la diretta è stata fermata.', 'You are sending more than declared: the stream was stopped.', 'Envías más de lo declarado: el directo se ha parado.'),
   };
-  const tramite = creaTramite({ creaUscita, risorse: { prova: () => () => {} }, sondaVod: async () => false, sondaCapacita: async () => null, bandaMbps: 1000, alCambio, ...(ora ? { ora } : {}) });
+  const tramite = creaTramite({ creaUscita, risorse: { prova: () => () => {} }, sondaVod: async () => true, sondaCapacita: async () => null, bandaMbps: 1000, alCambio, ...(ora ? { ora } : {}) });
   const chiave = (f) => (f === 'v' ? 'qui#v' : 'qui');
   const no = (motivo, stato = 400) => ({ stato, dati: { errore: (MOTIVI[motivo] || (() => L('La diretta non è partita.', 'The stream did not start.', 'El directo no ha empezado.')))(), motivo } });
   const esito = (r) => (r.ok ? { stato: 200, dati: r.chiave ? { ok: true, chiave: true } : { ok: true } } : no(r.motivo, r.motivo === 'nessuna' || r.motivo === 'altrove' ? 409 : 400));
@@ -35,10 +35,10 @@ export function creaDirettaQui({ creaTramite, creaUscita, normalizzaMargine, chi
       video: { codec: String(v.codec || ''), config: b64(v.config), larghezza: Number(v.larghezza) || 0, altezza: Number(v.altezza) || 0, fps: Number(v.fps) || 0 },
       audio: { codec: 'aac', config: a.config ? b64(a.config) : null, frequenza: Number(a.frequenza) || 0, canali: Number(a.canali) || 0 },
       kbps: Number(b.kbps) || 0, assenzaMaxMs: Math.min(30, Math.max(1, Number(b.assenzaMin) || 10)) * 60_000,
-      margineMs: normalizzaMargine(b.margine), riprendi: b.riprendi === true, vod: false,
+      margineMs: normalizzaMargine(b.margine), riprendi: b.riprendi === true, vod: b.vod === true,
     });
     if (!r.ok) return no(r.motivo);
-    return { stato: 200, dati: { ok: true, turno: r.turno, ripresa: !!r.ripresa, vod: false, margine: Math.round((r.margineMs || 0) / 1000), destinazioni: k.dati.destinazioni.map((d) => d.nome), chiuse: k.dati.chiuse || [] } };
+    return { stato: 200, dati: { ok: true, turno: r.turno, ripresa: !!r.ripresa, vod: !!r.vod, margine: Math.round((r.margineMs || 0) / 1000), destinazioni: k.dati.destinazioni.map((d) => d.nome), chiuse: k.dati.chiuse || [] } };
   }
 
   return {
@@ -55,6 +55,8 @@ export function creaDirettaQui({ creaTramite, creaUscita, normalizzaMargine, chi
       return { stato: 200, dati: { ok: true, fermata: tramite.ferma(chiave(b.formato), 'fermata', b.turno ? String(b.turno) : null) } };
     },
     inOnda: () => ['o', 'v'].some((f) => tramite.attiva(chiave(f))),
-    chiudiTutto: () => tramite.chiudiTutto(),
+    // Chiudere l'app e' una fine voluta: le piattaforme lo devono sapere.
+    chiudiTutto: () => tramite.chiudiTutto('fermata'),
+    congedo: () => tramite.congedo(),
   };
 }
