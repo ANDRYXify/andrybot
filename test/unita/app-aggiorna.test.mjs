@@ -153,3 +153,13 @@ test('si scarica solo dai nostri rilasci, e della versione detta', () => {
   for (const [x, v] of [[u, '0.6.0'], [u.replace('https', 'http'), '0.5.0'], [u.replace('github.com', 'github.com.altro.it'), '0.5.0'], [u.replace('ANDRYXify', 'altri'), '0.5.0'], [u + '?x', '0.5.0'], [undefined, '0.5.0']]) assert.equal(nostra(x, v), false, x);
   assert.deepEqual(['0.10.0', '0.9.9', '1.0', '', null].map(numero), [10000, 9009, 0, 0, 0]);
 });
+
+// Su Linux la prova vera si salta: almeno il nome e la versione che le servono
+// ci sono, o si scopre soltanto sui sistemi di GitHub.
+test('la prova dello scambio trova nome e versione dell\'app', async () => {
+  const { spawnSync } = await import('node:child_process');
+  if (process.platform !== 'linux') return;
+  const p = spawnSync(process.execPath, [new URL('../../app/prova-aggiorna.mjs', import.meta.url).pathname, 'x'], { encoding: 'utf8' });
+  assert.equal(p.status, 0, p.stderr);
+  assert.match(p.stdout, /qui salto/);
+});
