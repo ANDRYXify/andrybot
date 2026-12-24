@@ -1106,6 +1106,28 @@ input[type="file"]::file-selector-button:hover { background: var(--acc-600); }
 .badge.viola  { color: var(--acc);   border-color: var(--acc-bordo); background: var(--acc-soft); }
 .badge.giallo { color: var(--ambra); border-color: var(--ambra-bordo); background: var(--ambra-soft); }
 
+.bv-carta.pm-carta { width: min(680px, 100%); max-height: calc(100dvh - 2.5rem); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0; text-align: left; }
+.pm-pronti { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0 .8rem; }
+.pm-pronti [aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: var(--su-acc); }
+.pm-area { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; align-items: center; border: 0; border-top: 1px solid var(--border); margin: 0; padding: .7rem 0; min-width: 0; }
+.pm-area legend { float: left; font-weight: 700; padding: 0; }
+.pm-area[data-grado="0"] legend, .pm-area[data-grado="0"] .suggerimento { color: var(--testo-3); }
+.pm-area .suggerimento { grid-column: 1 / -1; margin: 0; }
+.pm-gradi { display: flex; border: 1px solid var(--border-2); border-radius: 999px; overflow: hidden; }
+.pm-gradi label { position: relative; cursor: pointer; }
+.pm-gradi input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.pm-gradi span { display: block; padding: .4rem .8rem; font-size: .88rem; font-weight: 600; min-width: 3rem; text-align: center; }
+.pm-gradi input:checked + span { background: var(--acc); color: var(--su-acc); }
+.pm-gradi input:focus-visible + span { outline: 3px solid var(--acc); outline-offset: -5px; outline-color: var(--testo); }
+.pm-carta .bv-azioni { position: sticky; bottom: 0; z-index: 1; background: var(--surface); margin-top: .8rem; padding: .8rem 0 1.4rem; }
+@media (max-width: 560px) {
+  .pm-area { grid-template-columns: 1fr; }
+  .pm-gradi span { padding: .6rem .4rem; }
+  .pm-gradi label { flex: 1; }
+  .pm-pronti .btn.mini { flex: 1; min-height: 44px; padding-inline: .4rem; white-space: nowrap; }
+  .pm-carta .bv-azioni { flex-direction: row; }
+  .pm-carta .bv-azioni .btn { flex: 1; width: auto; }
+}
 .lista-voci { list-style: none; margin-top: .6rem; }
 .lista-voci li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-m); padding: .65rem .85rem; margin-bottom: .5rem; display: flex; gap: .7rem; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; transition: border-color var(--molla), background var(--molla); }
 @media (hover: hover) {

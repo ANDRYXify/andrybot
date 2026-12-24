@@ -36,7 +36,7 @@ export function montaApp(app, d) {
     const login = mio(req), nuovo = !beta.leggi(login).iscritto;
     beta.iscrivi(login, iscritto);
     apriStudio(login);
-    if (nuovo) avvisaAdmin({ chiave: 'app-' + login, oggetto: 'Un iscritto alla beta dell\'app', testo: `#${login} vuole provare l'app su ${iscritto.sistemi.join(' e ')}.${iscritto.note ? '\n\n' + iscritto.note : ''}` }).catch((e) => log?.warn?.('beta app, avviso non partito:', e?.message || e));
+    if (nuovo) avvisaAdmin({ chiave: 'app-' + login, oggetto: 'Un iscritto alla beta di SocialBot Studio', testo: `#${login} vuole provare SocialBot Studio su ${iscritto.sistemi.join(' e ')}.${iscritto.note ? '\n\n' + iscritto.note : ''}` }).catch((e) => log?.warn?.('beta app, avviso non partito:', e?.message || e));
     res.json(vesti(login));
   }));
   app.post('/api/app/esci', requireOwner, (req, res) => { beta.esci(mio(req)); res.json(vesti(mio(req))); });

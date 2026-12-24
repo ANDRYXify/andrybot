@@ -106,7 +106,8 @@ import { normWalkon } from '../features/walkon.js';
 import * as walkonFile from '../features/walkon-file.js';
 import { montaWalkon } from './rotte-walkon.js';
 import { montaIngresso } from './rotte-ingresso.js';
-import { salvabile, ripristinabile } from './chi-decide.js';
+import { normalizza as normPermessiMod, ripristinabile, vietate } from '../features/permessi-mod.js';
+import { creaGuardie } from './guardie-permessi.js';
 import { montaAiutoAccesso } from './rotte-aiuto-accesso.js';
 import { montaContatti } from './rotte-contatti.js';
 import { montaApp } from './rotte-app.js';
@@ -1282,20 +1283,12 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
     res.sendFile(join(cartaLive.CARTELLA_CARATTERI, f), { maxAge: '30d' }, (err) => { if (err) notFound(res); });
   });
 
-  function requireLogin(req, res, next) {
-    if (!currentUser(req)) return res.status(401).json({ errore: 'non autenticato' });
-    next();
-  }
+  const { permessiMod, puoFare, requireLogin, requireOwner } = creaGuardie({ currentUser, identitaDi, managers });
   // è il PROPRIETARIO del canale (non un moderatore delegato)? Serve per le
   // azioni riservate: permessi Twitch, lista moderatori, disconnessione.
   const isOwner = (req) => { const u = currentUser(req); return !!u && u.role !== 'moderatore'; };
   // la prova recente per cambiare come si entra (docs/ACCESSO-SICURO.md)
   const fresca = (req, res, next) => (ingresso.provaFresca(req) ? next() : res.status(403).json({ errore: 'conferma prima che sei tu', codice: 'riprova' }));
-  function requireOwner(req, res, next) {
-    if (!currentUser(req)) return res.status(401).json({ errore: 'non autenticato' });
-    if (!isOwner(req)) return res.status(403).json({ errore: 'solo il proprietario del canale può farlo' });
-    next();
-  }
   function requireAdmin(req, res, next) {
     const u = currentUser(req);
     if (!u) return res.status(401).json({ errore: 'non autenticato' });
@@ -4268,7 +4261,7 @@ ${abbonamenti.prezziPerAssistenti()}
     last_seen: m.last_seen, created_at: m.created_at,
     chiesto: m.chiesto_at || 0, nota: m.nota || '', verificata: !!m.verificata,
     invito: m.status === 'invitato' && !invitoScaduto(m) ? { url: MOD_INVITE_URL(m.invite_token), scade: m.invite_expires } : null,
-    scaduto: invitoScaduto(m),
+    scaduto: invitoScaduto(m), permessi: normPermessiMod(m.permessi),
   });
 
   app.get('/api/moderatori', requireOwner, wrap(async (req, res) => {
@@ -4315,6 +4308,7 @@ ${abbonamenti.prezziPerAssistenti()}
     if (managers.contaPosti(ch) >= maxMod) {
       return res.status(400).json({ errore: maxMod === 0 ? 'Il tuo piano non include i moderatori.' : 'hai raggiunto il massimo di moderatori del tuo piano.' });
     }
+    if (req.body?.permessi) managers.mettiPermessi(ch, m.id, normPermessiMod(req.body.permessi));
     managers.attiva(ch, m.login, m.display || '');
     log.info(`@${ch}: accettata la richiesta di @${m.login}`);
     res.json({ ok: true, moderatore: vestiModeratore(managers.get(ch, m.login)) });
@@ -4356,8 +4350,19 @@ ${abbonamenti.prezziPerAssistenti()}
     }
     const token = crypto.randomBytes(32).toString('base64url');
     const scade = Date.now() + MOD_INVITE_TTL;
-    managers.invita(ch, login, { invitedBy: ch, token, expires: scade });
+    const m = managers.invita(ch, login, { invitedBy: ch, token, expires: scade });
+    if (req.body?.permessi) managers.mettiPermessi(ch, m.id, normPermessiMod(req.body.permessi));
     res.json({ ok: true, invito: { url: MOD_INVITE_URL(token), login, scade } });
+  }));
+
+  app.post('/api/moderatori/:id/permessi', requireOwner, wrap(async (req, res) => {
+    const ch = currentUser(req).login, id = parseInt(req.params.id, 10) || 0;
+    const m = managers.byId(ch, id);
+    if (!m) return res.status(404).json({ errore: 'moderatore sconosciuto' });
+    // quello che non arriva resta com'e'
+    managers.mettiPermessi(ch, id, normPermessiMod(req.body?.permessi, normPermessiMod(m.permessi)));
+    log.info(`@${ch}: cambiati i permessi di @${m.login}`);
+    res.json({ ok: true, moderatore: vestiModeratore(managers.byId(ch, id)) });
   }));
 
   app.post('/api/moderatori/:id/reinvita', requireOwner, wrap(async (req, res) => {
@@ -4804,6 +4809,11 @@ ${abbonamenti.prezziPerAssistenti()}
 
   // l'esito di una porta andata male (Kick, YouTube, Discord): una volta sola
   const prendiAvvisoPorta = (req) => { const a = req.session?.avvisoPorta || null; if (a && req.session) delete req.session.avvisoPorta; return a; };
+  // A chi modera non arrivano le impostazioni delle aree che non gli toccano.
+  const soloSue = (s, permessi) => {
+    const via = new Set(s?.settings ? vietate(s.settings, permessi) : []);
+    return via.size ? { ...s, settings: Object.fromEntries(Object.entries(s.settings).filter(([k]) => !via.has(k))) } : s;
+  };
   app.get('/api/me', wrap(async (req, res) => {
     const user = currentUser(req);
     const avvisoPorta = prendiAvvisoPorta(req);
@@ -4827,6 +4837,8 @@ ${abbonamenti.prezziPerAssistenti()}
       avvisoAccesso: avvisoPer(ingresso, ingressoDb, ident, posta.attiva()),
       isAdmin: isAdmin(user),
       ruolo: user?.role || null,
+      // le aree, per chi modera: cosa puo' vedere e cosa puo' fare qui dentro
+      permessi: permessiMod(req),
       identita: ident,
       identitaDisplay: user.identitaDisplay || user.modDisplay || user.display || ident,
       // il menu su misura di chi e' entrato (docs/MENU.md): della persona, non
@@ -4852,7 +4864,7 @@ ${abbonamenti.prezziPerAssistenti()}
       status: manager.status(),
       // il bot e' nella chat del canale, sulla piattaforma del canale (null: non ha una chat)
       inChat: manager.inChat ? manager.inChat(user.login) : null,
-      streamer: user ? streamerSicuro(user.login) : null,
+      streamer: user ? soloSue(streamerSicuro(user.login), permessiMod(req)) : null,
       // La lingua della chat, letta dal posto solo: le anteprime del pannello
       // scrivono come scrivera' il bot, non come e' scritto il pannello.
       linguaChat: user ? linguaChat(user.login) : 'it',
@@ -6425,7 +6437,7 @@ ${abbonamenti.prezziPerAssistenti()}
   // stesso token). Il collegamento/scollegamento dell'account resta al proprietario.
   // Un token che 7TV non accetta piu' si rimedia ricollegando, e ricollegare e'
   // del proprietario: il moderatore legge di chiederlo a lui.
-  const ricollega7tv = (req, r) => (r.scaduto ? seventv.RICOLLEGA[isOwner(req) ? 'proprietario' : 'moderatore'] : r.motivo);
+  const ricollega7tv = (req, r) => (r.scaduto ? seventv.RICOLLEGA[puoFare(req, 'servizi', 2) ? 'proprietario' : 'moderatore'] : r.motivo);
   app.post('/api/seventv/aggiungi', requireLogin, g7tv, wrap(async (req, res) => {
     const login = currentUser(req).login;
     if (!seventv.collegato(login)) return res.status(400).json({ errore: 'Collega prima il tuo account 7TV.' });
@@ -8143,7 +8155,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   // chat con le stesse parole dei comandi (partite.FRASI).
   const partitaChi = (req) => {
     const u = currentUser(req);
-    return { login: u.login, owner: isOwner(req) };
+    return { login: u.login, owner: puoFare(req, 'gioco', 2) };
   };
   const partitaPorta = (req, res) => {
     const c = partitaChi(req);
@@ -8341,7 +8353,9 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     if (!s) return res.status(404).json({ errore: 'streamer sconosciuto' });
 
     const b = req.body || {};
-    if (!salvabile(b, { proprietario: isOwner(req), come: req.comeImpostazioni })) return res.status(403).json({ errore: 'le donazioni le cambia solo chi ha il canale', codice: 'proprietario' });
+    const no = vietate(b, permessiMod(req));
+    if (no.length && req.comeImpostazioni !== 'importato') return res.status(403).json({ errore: 'questo permesso te lo dà chi ha il canale', codice: 'permesso', voci: no });
+    for (const k of no) delete b[k];
     const out = { ...s.settings };
 
     if (b.tono !== undefined) {
@@ -8979,7 +8993,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     const s = streamers.get(user.login);
     const voce = storiaImp.elenco(user.login).find((v) => v.id === String(req.body?.id || ''));
     if (!s || !voce) return res.status(404).json({ errore: 'Questo salvataggio non è più in storia.' });
-    const nuove = ripristinabile(storiaImp.comeEra(s.settings || {}, voce), s.settings || {}, { proprietario: isOwner(req) });
+    const nuove = ripristinabile(storiaImp.comeEra(s.settings || {}, voce), s.settings || {}, permessiMod(req));
     storiaImp.annota(user.login, s.settings || {}, nuove, { chi: identitaDi(user), come: 'ripristinato' });
     streamers.setSettings(user.login, nuove);
     try { effects.emit(user.login, { tipo: 'tema' }); } catch { /* l'overlay si aggiorna alla prossima */ }
@@ -10041,11 +10055,11 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   // la chat in solo emote. Un moderatore non vede le donazioni.
   app.get('/api/streamer/attivita', requireLogin, (req, res) => {
     res.set('Cache-Control', 'private, no-store');
-    res.json({ voci: attivita.elenco(currentUser(req).login, { donazioni: isOwner(req) }) });
+    res.json({ voci: attivita.elenco(currentUser(req).login, { donazioni: puoFare(req, 'soldi', 2) }) });
   });
   app.post('/api/streamer/attivita/rimanda', requireLogin, wrap(async (req, res) => {
     const login = currentUser(req).login, id = String(req.body?.id || '');
-    const dono = id.startsWith('d') && isOwner(req) ? registroDonazioni.getDi(login, id.slice(1)) : null;
+    const dono = id.startsWith('d') && puoFare(req, 'soldi', 2) ? registroDonazioni.getDi(login, id.slice(1)) : null;
     const e = attivita.evento(login, id);
     if (!e && dono?.stato !== 'pagata') return res.status(404).json({ errore: 'non c\'è più' });
     if (!effects.hasClients(login)) return res.json({ ok: false, motivo: 'overlay' });
@@ -11525,7 +11539,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     if (_seInCorso.has(login)) return res.status(429).json({ errore: 'Sto già leggendo da StreamElements: un momento.' });
     _seInCorso.add(login);
     try {
-      const r = await streamelements.leggi({ login, twitchId: streamers.get(login)?.user_id, punti: isOwner(req) });
+      const r = await streamelements.leggi({ login, twitchId: streamers.get(login)?.user_id, punti: puoFare(req, 'gioco', 2) });
       if (r.errore) return res.status(r.stato || 502).json({ errore: r.errore });
       const se = { canale: r.canale, conti: r.conti, firma: r.firma };
       log.info(`#${login}: letti da StreamElements ${r.conti.comandi} comandi, ${r.conti.contatori} contatori, ${r.conti.punti} saldi`);
@@ -11574,7 +11588,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     // I punti sono monete che si muovono senza che la chat lo veda: come quelle
     // aggiustate a mano, li porta solo il proprietario. Un moderatore vede
     // l'anteprima, e il pannello gli dice perché non li importa.
-    const proprietario = isOwner(req);
+    const proprietario = puoFare(req, 'gioco', 2);
     const s = streamers.get(login);
     const vista = anteprimaImport(testo, {
       esistenti: gia, posti, tasso: req.body?.tasso, escludi: BOT_ESCLUSI,

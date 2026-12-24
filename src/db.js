@@ -1683,6 +1683,7 @@ aggiungiColonna('donazioni', 'media_stato', "TEXT NOT NULL DEFAULT ''");
 aggiungiColonna('donazioni', 'media_at', 'INTEGER NOT NULL DEFAULT 0');
 // quando la persona ha dato l'ultima prova di essere lei (docs/ACCESSO-SICURO.md, «Cambiare come si entra»)
 aggiungiColonna('ingresso_sessioni', 'prova_ts', 'INTEGER NOT NULL DEFAULT 0');
+aggiungiColonna('managers', 'permessi', "TEXT NOT NULL DEFAULT ''");
 
 // Migrazione dominio dei LINK PROFILO: chi ha dati vecchi (moduli/conoscenza)
 // aveva "andryxify.it/u/<canale>" scritto nei testi; lo portiamo al dominio
@@ -4495,6 +4496,10 @@ export const arenaEmote = {
 // pieno accesso di gestione TRANNE le azioni da proprietario (permessi, lista
 // moderatori, disconnessione). Uno stesso moderatore può gestire più canali.
 export const managers = {
+  // Cosa puo' fare, area per area (features/permessi-mod.js). Vuoto = com'e' di serie.
+  mettiPermessi(channel, id, permessi) {
+    return db.prepare('UPDATE managers SET permessi=? WHERE channel=? AND id=?').run(JSON.stringify(permessi), String(channel).toLowerCase(), id).changes === 1;
+  },
   invita(channel, login, { display = '', invitedBy = '', token, expires, role = 'moderatore' }) {
     const ch = String(channel).toLowerCase(), l = String(login).toLowerCase();
     db.prepare(`INSERT INTO managers (channel, login, display, role, status, invite_token, invite_expires, invited_by, created_at)

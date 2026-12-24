@@ -172,6 +172,18 @@ comandi diversi da quelli della riga italiana.
 - I feed, le citazioni da un link e i webhook passano da un controllo unico e più severo. Per te non cambia niente.
   en: Feeds, quotes from a link and webhooks now go through one stricter check. Nothing changes for you.
   es: Los feeds, las citas desde un enlace y los webhooks pasan por un control único y más estricto. Para ti no cambia nada.
+- [importante] [vai: account] Adesso decidi tu, moderatore per moderatore, cosa può fare nel pannello.
+  > Permessi su misura per i moderatori
+  > Da «Account», alla voce Moderatori, scegli per ognuno quali parti di SocialBot vede e quali gestisce, fino a tutto. Chi c'era già resta com'era.
+  en: Now you decide, moderator by moderator, what they can do in the panel.
+  en> Tailored permissions for moderators
+  en> From “Account”, under Moderators, choose which parts of SocialBot each one sees and which they run, up to everything. Anyone already in stays as they were.
+  es: Ahora decides tú, moderador por moderador, qué puede hacer en el panel.
+  es> Permisos a medida para los moderadores
+  es> Desde «Cuenta», en Moderadores, eliges qué partes de SocialBot ve cada uno y cuáles gestiona, hasta todo. Quien ya estaba sigue como antes.
+- [vai: account] Collegare o scollegare gli account del canale, compreso il bot di Telegram, da moderatore si può solo se chi ha il canale lo permette.
+  en: Moderators can link or unlink the channel's accounts, the Telegram bot included, only if the channel owner allows it.
+  es: Un moderador puede conectar o desconectar las cuentas del canal, incluido el bot de Telegram, solo si quien tiene el canal lo permite.
 
 ## 2026-12-23
 

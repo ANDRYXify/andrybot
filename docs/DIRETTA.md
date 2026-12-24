@@ -417,7 +417,7 @@ Il server non si fida di quello che arriva: i fatti sono solo codici da un elenc
 le piattaforme diventano `twitch`, `kick` o `altra` (il nome di una destinazione
 lo sceglie lo streamer), il testo libero si butta. Niente video, audio, chat,
 titoli, chiavi o indirizzi. Dopo 90 giorni sparisce (`pulisci`). Lo legge l'admin
-in «Dirette dallo Studio e beta dell'app».
+in «SocialBot Studio: dirette e beta».
 
 Finita una diretta di almeno un minuto si chiede «Com'è andata?»: un tocco, e due
 parole se è andata male. Chi non risponde se lo ritrova prima della diretta dopo;

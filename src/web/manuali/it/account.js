@@ -81,14 +81,14 @@ export default {
     { h3: 'Moderatori' },
     { p: [
       'Solo il proprietario vede questa carta. Qui fai entrare nel pannello chi ti aiuta a gestire il canale.',
-      'Un moderatore si occupa di comandi, moduli, effetti, giochi, notifiche, regole e memoria. Non vede e non tocca le cose da proprietario: i permessi Twitch, questo elenco, le donazioni, i codici delle mail, la recensione, gli avvisi, i tuoi dati e i pagamenti.',
+      'Cosa può fare un moderatore lo decidi tu, uno per uno, col tasto «Cosa può fare». Per ogni parte di SocialBot scegli «No», «In parte» o «Tutto», oppure parti da «Aiutante», «Solo chat» o «Tutto». Nel suo menù trova solo quello che gli hai dato, e se cambi idea vale subito. Restano sempre tuoi l\'elenco dei moderatori, i pagamenti, i permessi del canale e i tuoi dati.',
       'Quanti moderatori puoi avere dipende dal piano: nessuno con l\'Essenziale, uno con il Base, fino a 10 con l\'extra «Squadra», fino a 20 con il piano Community.',
       'Se il piano non li comprende, in cima alla carta leggi «Avere dei moderatori sul pannello non è nel tuo piano.». Quando i pagamenti dal pannello sono aperti accanto c\'è il tasto «Sblocca con «Base»», altrimenti il collegamento «Vedi i piani». Con un posto solo e i pagamenti aperti, la carta dice «Il tuo piano ha un posto. Con «Squadra» arrivi a dieci.» e propone «Aggiungi «Squadra»».',
       'I posti li occupano i moderatori attivi e gli inviti in attesa, anche quelli scaduti, finché non li annulli. Le richieste non occupano posti finché non le accetti.',
     ] },
     { p: ['Le strade per far entrare qualcuno sono due, e vanno in versi opposti.'] },
     { passi: [
-      { t: 'L\'invito. ', d: 'In «Dove sta il moderatore» scegli Twitch, Kick o YouTube, scrivi il suo nome utente dopo la @ e premi «Crea invito». Sotto compare il link con la scadenza e il tasto «Copia». Mandaglielo come vuoi.' },
+      { t: 'L\'invito. ', d: 'In «Dove sta il moderatore» scegli Twitch, Kick o YouTube, scrivi il suo nome utente dopo la @ e premi «Crea invito». Scegli cosa potrà fare e conferma: sotto compare il link con la scadenza e il tasto «Copia». Mandaglielo come vuoi.' },
       { t: 'La richiesta. ', d: 'Chi ti modera già sul canale può chiedere lui l\'accesso dal suo pannello. La richiesta compare in «Chi ha chiesto di aiutarti», e decidi tu.' },
     ] },
     { p: [
@@ -102,7 +102,7 @@ export default {
       '«da controllare tu»: la conferma automatica non è stata possibile. Succede sempre su Kick, che non pubblica l\'elenco dei moderatori, e su YouTube, che lo mostra solo durante una diretta. Succede anche quando chi chiede ha un account su una piattaforma diversa dalla tua, o quando Twitch in quel momento non risponde. Guarda il nome e la nota prima di accettare.',
     ] },
     { p: [
-      '«Accetta» lo fa entrare: da quel momento vede il tuo canale dal suo pannello, e leggi «Adesso può gestire SocialBot con te.». Il posto si controlla quando premi: se sono tutti occupati, leggi «hai raggiunto il massimo di moderatori del tuo piano.».',
+      '«Accetta» ti chiede cosa potrà fare e lo fa entrare: da quel momento vede il tuo canale dal suo pannello, e leggi «Adesso può gestire SocialBot con te.». Il posto si controlla quando premi: se sono tutti occupati, leggi «hai raggiunto il massimo di moderatori del tuo piano.».',
       '«Rifiuta» chiede conferma. Chi riceve un no non può richiederti di nuovo per 30 giorni.',
       'Una richiesta in attesa <strong>non è un moderatore</strong>: non vede niente e non tocca niente finché non dici di sì.',
     ] },

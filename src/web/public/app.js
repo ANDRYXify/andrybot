@@ -1117,7 +1117,7 @@ function statoDemo() {
     user: { login: ctx.canale, display: ctx.display, role: ctx.role, avatar: '',
       identita: 'andryx_demo', identitaDisplay: 'Andryx',
       ...(mod ? { modLogin: 'andryx_demo', modDisplay: 'Andryx' } : {}) },
-    ruolo: ctx.role,
+    ruolo: ctx.role, permessi: mod ? _permessiPronti('serie') : null,
     identita: 'andryx_demo', identitaDisplay: 'Andryx',
     tier: 'community', stripeAttivo: false,
     linguaChat: L('it', 'en', 'es'),
@@ -1955,6 +1955,7 @@ function apiDemo(percorso, opzioni = {}) {
   }
 
   if (via === '/api/me') return Promise.resolve(statoDemo());
+  if (/^\/api\/moderatori\/\d+\/permessi$/.test(via)) { _demoScritture.permessiMod = opzioni.body.permessi; return Promise.resolve({ ok: true }); }
   if (via === '/api/moderatori') return Promise.resolve({ invito: 'https://socialbot.live/mod?token=demo' });
   if (via === '/api/streamer/apikey') return Promise.resolve({ apikey: 'demo_' + 'x'.repeat(24) });
   if (via === '/api/cambia-canale' || via === '/api/mod/cambia-canale') {
@@ -2976,7 +2977,7 @@ function _demoGet(via) {
         { id: 'p3', title: 'Airhorn', cost: 200, richiedeTesto: false },
       ],
     },
-    '/api/moderatori': [ { id: 1, login: 'lucaplays', display: 'lucaplays', status: 'attivo', piattaforma: 'twitch', nome: 'lucaplays' } ],
+    '/api/moderatori': [ { id: 1, login: 'lucaplays', display: 'lucaplays', status: 'attivo', piattaforma: 'twitch', nome: 'lucaplays', permessi: _demoScritture.permessiMod || _permessiPronti('serie') } ],
     '/api/streamer/recapiti': { recapiti: [
       { trasporto: 'telegram', posto: 'Andryx community', stato: 'mandato', errore: '', tentativi: 0, ts: Date.now() - 3_600_000, streamer: 'andryx_demo' },
       { trasporto: 'discord', posto: 'annunci', stato: 'mandato', errore: '', tentativi: 1, ts: Date.now() - 3_600_000, streamer: 'andryx_demo' },
@@ -5056,8 +5057,23 @@ const GRUPPO_ADMIN = { id: 'admin', nome: 'Admin', schede: [
 ] };
 const SOLO_ADMIN = new Set(GRUPPO_ADMIN.schede.map(([id]) => id));
 
+const SCHEDA_PERMESSO = {
+  moduli: ['chat', 1], negozio: ['chat', 1], regole: ['moderazione', 1], scudo: ['moderazione', 1], registro: ['moderazione', 1], attacchi: ['moderazione', 2], follower: ['moderazione', 2],
+  personalita: ['bot', 1], conoscenza: ['bot', 1], memoria: ['bot', 1], ascolto: ['bot', 1],
+  presenza: ['gioco', 1], monete: ['gioco', 1], giochi: ['gioco', 1], partite: ['gioco', 1], penitenze: ['gioco', 1], sondaggi: ['gioco', 2], giveaway: ['gioco', 2],
+  regia: ['diretta', 1], clip: ['diretta', 1], musica: ['diretta', 1], subathon: ['diretta', 1], walkon: ['diretta', 1], consolify: ['diretta', 1], studio: ['studio', 1],
+  alert: ['scena', 1], effetti: ['scena', 1], emote: ['scena', 1], colpi: ['scena', 1],
+  statistiche: ['numeri', 1], dirette: ['numeri', 1],
+  pagina: ['vetrina', 2], settimana: ['vetrina', 2], grafiche: ['vetrina', 1], notifiche: ['vetrina', 1], donazioni: ['soldi', 2],
+  telegram: ['community', 1], ruoli: ['community', 2], dcavvisi: ['community', 2], dcserver: ['community', 2], dcentra: ['community', 2], dcfiltro: ['community', 2],
+  qr: ['strumenti', 1], misure: ['strumenti', 1], kit: ['strumenti', 1], pannelli: ['strumenti', 1],
+  sottoscrizione: ['streamer', 1],
+};
+const puoFare = (area, livello = 1) => !stato?.permessi || Number(stato.permessi[area] || 0) >= livello;
+const schedaPermessa = (id) => !stato?.permessi || !SCHEDA_PERMESSO[id] || puoFare(...SCHEDA_PERMESSO[id]);
+
 function schedaValida(id) {
-  if (!id) return false;
+  if (!id || !schedaPermessa(id)) return false;
   if (SOLO_ADMIN.has(id)) return true;
   if (FAMIGLIE.some((f) => f.parti.includes(id))) return true;
   return GRUPPI.some((g) => g.schede.some(([sid]) => sid === id));
@@ -5156,7 +5172,8 @@ const SOLO_DISCORD = new Set(['ruoli', 'dcavvisi', 'dcserver', 'dcentra', 'dcfil
 const senzaDiretta = () => stato?.piattaforma === 'discord' || stato?.piattaforma === 'mail';
 
 function elencoGruppi() {
-  const base = stato.isAdmin ? GRUPPI.concat([GRUPPO_ADMIN]) : GRUPPI;
+  let base = stato.isAdmin ? GRUPPI.concat([GRUPPO_ADMIN]) : GRUPPI;
+  if (stato.permessi) base = base.map((g) => ({ ...g, schede: g.schede.filter(([id]) => schedaPermessa(id)) })).filter((g) => g.schede.length);
   if (!senzaDiretta()) return base;
   return base
     .map((g) => ({ ...g, schede: g.schede.filter(([id]) => SOLO_DISCORD.has(id) || SOLO_ADMIN.has(id)) }))
@@ -7824,7 +7841,7 @@ async function caricaSettimana() {
 async function _settAuto() {
   const box = _g('sett-auto');
   if (!box) return;
-  if (stato?.ruolo === 'moderatore') { box.innerHTML = `<p class="suggerimento">${L('Le uscite automatiche le gestisce chi ha il canale.', 'Automatic posts are managed by the channel owner.', 'Las publicaciones automáticas las gestiona quien tiene el canal.')}</p>`; return; }
+  if (!puoFare('vetrina', 2)) { box.innerHTML = `<p class="suggerimento">${L('Le uscite automatiche le gestisce chi ha il canale.', 'Automatic posts are managed by the channel owner.', 'Las publicaciones automáticas las gestiona quien tiene el canal.')}</p>`; return; }
   let v = null;
   try { v = await api('/api/streamer/automatiche'); } catch { v = null; }
   if (!v || _g('sett-auto') !== box) return;
@@ -9018,7 +9035,7 @@ const _grSoloChiHaIlCanale = () => `<p class="suggerimento">${L('Le storie di In
 async function caricaStoriaIg() {
   const box = _g('gr-ig');
   if (!box) return;
-  if (stato?.ruolo === 'moderatore') { box.innerHTML = _grSoloChiHaIlCanale(); return; }
+  if (!puoFare('vetrina', 2)) { box.innerHTML = _grSoloChiHaIlCanale(); return; }
   let d = null;
   try { d = await api('/api/streamer/grafiche/storia'); } catch { d = null; }
   _grIgLive = d?.live || null;
@@ -9109,7 +9126,7 @@ function _grAutoHtml(v) {
 async function caricaAuto() {
   const box = _g('gr-auto');
   if (!box) return null;
-  if (stato?.ruolo === 'moderatore') { box.innerHTML = ''; box.hidden = true; return null; }
+  if (!puoFare('vetrina', 2)) { box.innerHTML = ''; box.hidden = true; return null; }
   let v = null;
   try { v = await api('/api/streamer/automatiche'); } catch { v = null; }
   _grAuto = v;
@@ -9253,7 +9270,7 @@ async function qrSalvaERiprepara() {
   await salvaImpostazioni({ qr: qrStileDalModulo() }, '');
   qrRifaiPresto();
   const salvato = L('Stile del QR salvato ✓', 'QR style saved ✓', 'Estilo del QR guardado ✓');
-  if (stato?.ruolo === 'moderatore') {
+  if (!puoFare('vetrina', 2)) {
     toast(salvato + ' ' + L('Le storie che escono da sole le prepara di nuovo il pannello di chi ha il canale.', 'The stories that go out by themselves get prepared again by the channel owner’s panel.', 'Las historias que salen solas las vuelve a preparar el panel de quien tiene el canal.'));
     return;
   }
@@ -9908,7 +9925,7 @@ function initGrafiche() {
   });
   document.getElementById('gr-salva')?.addEventListener('click', () => conErrore(async () => {
     await salvaImpostazioni({ grafiche: c }, L('Grafica salvata ✓', 'Graphic saved ✓', 'Gráfica guardada ✓'));
-    if (stato?.ruolo === 'moderatore') return;
+    if (!puoFare('vetrina', 2)) return;
     const fatte = await ripreparaGrafiche();
     if (fatte.length) toast(L('Rifatte con le grafiche nuove: ', 'Redone with the new graphics: ', 'Rehechas con las gráficas nuevas: ') + _elenco(fatte) + '.');
     await caricaAuto();
@@ -13022,6 +13039,14 @@ function pannelloAvatar() {
     </div>`);
 }
 
+function _permessiMiei() {
+  const mie = PERMESSI_AREE.filter(([id]) => puoFare(id)).map(([, t]) => t());
+  const chi = '@' + esc(stato.gestisce?.streamer || stato.user.login);
+  if (!mie.length) return L(`per adesso ${chi} non ti ha dato nessun permesso qui.`, `for now ${chi} hasn’t given you any permission here.`, `por ahora ${chi} no te ha dado ningún permiso aquí.`);
+  if (mie.length === PERMESSI_AREE.length) return L(`${chi} ti fa gestire tutto, tranne moderatori, pagamenti e i suoi dati.`, `${chi} lets you handle everything except moderators, payments and their data.`, `${chi} te deja gestionar todo, salvo moderadores, pagos y sus datos.`);
+  return L(`puoi occuparti di: ${esc(_elenco(mie))}. Il resto lo decide ${chi}.`, `you can handle: ${esc(_elenco(mie))}. ${chi} decides the rest.`, `puedes ocuparte de: ${esc(_elenco(mie))}. El resto lo decide ${chi}.`);
+}
+
 function pannelloStato() {
   const login = stato.user.login;
 
@@ -13033,7 +13058,7 @@ function pannelloStato() {
   const bannerMod = proprietario ? '' : `
     <div class="carta evidenziata">
       <h2>${_hIco(ICO.utenti)}${L('Stai gestendo il canale di', 'You’re managing the channel of', 'Estás gestionando el canal de')} @${esc(stato.gestisce?.streamer || login)}</h2>
-      <p>${L('Sei entrato come', 'You’re signed in as a', 'Has entrado como')} <strong class="primo-piano">${L('moderatore', 'moderator', 'moderador')}</strong>: ${L('puoi occuparti di comandi, moduli, effetti, giochi, notifiche, regole e memoria. Le cose da proprietario — permessi Twitch, donazioni ed elenco dei moderatori — restano a chi possiede il canale.', 'you can handle commands, modules, effects, games, notifications, rules and memory. Owner-only things — Twitch permissions, donations and the moderator list — stay with the channel owner.', 'puedes ocuparte de comandos, módulos, efectos, juegos, notificaciones, reglas y memoria. Lo de propietario — permisos de Twitch, donaciones y la lista de moderadores — es del dueño del canal.')}</p>
+      <p>${L('Sei entrato come', 'You’re signed in as a', 'Has entrado como')} <strong class="primo-piano">${L('moderatore', 'moderator', 'moderador')}</strong>: ${_permessiMiei()}</p>
     </div>`;
 
   const cardPermessi = (!proprietario || !suTwitch || stato.permessiOk) ? '' : `
@@ -13194,7 +13219,7 @@ function pannelloAccount() {
       <h2>${_hIco(ICO.utenti)}${L('Moderatori', 'Moderators', 'Moderadores')}</h2>
       ${muroPacchetto('moderatori', L('Avere dei moderatori sul pannello', 'Having moderators on the panel', 'Tener moderadores en el panel'))}
       ${!funzioneChiusa('moderatori') && stato?.funzioni?.moderatori === 1 && stato?.stripeAttivo ? `<p class="suggerimento">${L('Il tuo piano ha un posto. Con «Squadra» arrivi a dieci.', 'Your plan has one seat. With «Squadra» you get ten.', 'Tu plan tiene un puesto. Con «Squadra» llegas a diez.')} <button type="button" class="btn secondario" data-sblocca="squadra">${L('Aggiungi «Squadra»', 'Add «Squadra»', 'Añadir «Squadra»')}</button></p>` : ''}
-      <p>${L('Fai aiutare qualcuno di cui ti fidi a gestire SocialBot. Gli mandi un', 'Let someone you trust help run SocialBot. You send them an', 'Deja que alguien de confianza te ayude con SocialBot. Le mandas un')} <strong class="primo-piano">${L('link d\'invito', 'invite link', 'enlace de invitación')}</strong>: ${L('accede con il suo account su quella piattaforma (così sappiamo che è davvero lui) e può occuparsi di tutto,', 'they sign in with their own account on that platform (so we know it’s really them) and can handle everything,', 'entra con su cuenta en esa plataforma (así sabemos que es él de verdad) y puede ocuparse de todo,')} <strong class="primo-piano">${L('tranne', 'except', 'excepto')}</strong> ${L('le cose da proprietario, come i permessi Twitch, questo elenco e i pagamenti.', 'owner-only things, like Twitch permissions, this list and payments.', 'lo de propietario, como los permisos de Twitch, esta lista y los pagos.')}</p>
+      <p>${L('Fai aiutare qualcuno di cui ti fidi a gestire SocialBot. Gli mandi un', 'Let someone you trust help run SocialBot. You send them an', 'Deja que alguien de confianza te ayude con SocialBot. Le mandas un')} <strong class="primo-piano">${L('link d\'invito', 'invite link', 'enlace de invitación')}</strong>: ${L('entra col suo account su quella piattaforma, così sappiamo che è davvero chi hai invitato.', 'they sign in with their own account on that platform, so we know it’s really who you invited.', 'entra con su cuenta en esa plataforma, así sabemos que es de verdad quien has invitado.')} <strong class="primo-piano">${L('Cosa può fare lo decidi tu', 'You decide what they can do', 'Qué puede hacer lo decides tú')}</strong>${L(', persona per persona, e lo cambi quando vuoi.', ', person by person, and you can change it any time.', ', persona por persona, y lo cambias cuando quieras.')}</p>
       <label class="campo" for="sel-mod-piattaforma">${L('Dove sta il moderatore', 'Where the moderator is', 'Dónde está el moderador')}</label>
       <div class="riga-flessibile">
         <select id="sel-mod-piattaforma">
@@ -13425,7 +13450,7 @@ function _adessoInOnda(d) {
 
 function _adessoFuoriOnda(d) {
   const p = d.prossima, u = d.ultima;
-  const proprietario = stato.ruolo !== 'moderatore';
+  const proprietario = puoFare('vetrina', 2);
   let prossima;
   if (p) {
     const q = _quandoProssima(p);
@@ -14651,7 +14676,7 @@ async function caricaSpotify() {
   const q = new URLSearchParams(location.search);
   if (q.get('spotify') === 'ok') toast(L('Spotify collegato!', 'Spotify connected!', '¡Spotify conectado!'));
   else if (q.get('spotify') === 'errore') toast(L('Collegamento Spotify non riuscito.', 'Spotify connection failed.', 'Conexión con Spotify fallida.'), 'errore');
-  const proprietario = stato?.ruolo !== 'moderatore';
+  const proprietario = puoFare('servizi', 2);
   if (!proprietario) { box.innerHTML = `<p>${L('Solo il proprietario del canale può collegare Spotify.', 'Only the channel owner can connect Spotify.', 'Solo el dueño del canal puede conectar Spotify.')}</p>`; return; }
   let d;
   try { d = await api('/api/spotify/stato'); } catch { box.innerHTML = `<p>${L('Impossibile caricare lo stato.', 'Couldn’t load the status.', 'No se pudo cargar el estado.')}</p>`; return; }
@@ -14695,7 +14720,7 @@ async function caricaTikTok() {
   if (q.get('tiktok') === 'ok') toast(L('Account TikTok collegato.', 'TikTok account connected.', 'Cuenta de TikTok conectada.'));
   else if (q.get('tiktok') === 'errore') toast(L('Collegamento TikTok non riuscito.', 'TikTok connection failed.', 'Conexión con TikTok fallida.'), 'errore');
   if (q.get('tiktok')) { try { history.replaceState(null, '', location.pathname + '#notifiche'); } catch {  } }
-  const proprietario = stato?.ruolo !== 'moderatore';
+  const proprietario = puoFare('servizi', 2);
   if (!proprietario) { box.innerHTML = `<p class="suggerimento">${L('Lo collega chi ha il canale.', 'The channel owner connects it.', 'Lo conecta quien tiene el canal.')}</p>`; return; }
   let d;
   try { d = await api('/api/tiktok/stato'); } catch { box.innerHTML = problemaHtml({ titolo: L('Non riesco a sapere se TikTok è collegato', 'I cannot tell whether TikTok is connected', 'No consigo saber si TikTok está conectado'), testo: L('Ricarica la pagina tra poco.', 'Reload the page in a moment.', 'Recarga la página dentro de un rato.') }); return; }
@@ -14748,7 +14773,7 @@ async function caricaInstagram() {
     try { history.replaceState(null, '', location.pathname + '#notifiche'); } catch {  }
     requestAnimationFrame(() => document.getElementById('social-account')?.scrollIntoView({ block: 'start' }));
   }
-  const proprietario = stato?.ruolo !== 'moderatore';
+  const proprietario = puoFare('servizi', 2);
   let d = null;
   try { d = await api('/api/instagram/stato'); } catch {  }
   if (!d?.appAttiva) {
@@ -14886,7 +14911,7 @@ async function caricaTgLogin() {
   try { d = await api('/api/tgapp/login-stato'); } catch { box.hidden = true; return; }
   if (!d.attiva) { box.hidden = true; return; }
   box.hidden = false;
-  const proprietario = stato?.ruolo !== 'moderatore';
+  const proprietario = puoFare('servizi', 2);
   const linkBot = d.bot ? `https://t.me/${esc(d.bot)}` : '';
 
   const testa = `<h2>${_hIco(ICO.chat)}${L('Accedi e gestisci da Telegram', 'Log in & manage from Telegram', 'Accede y gestiona desde Telegram')}</h2>
@@ -17094,7 +17119,7 @@ function pannelloAlert() {
           <input type="password" id="inp-overlay-url" class="ovl-url" readonly autocomplete="off" tabindex="-1" aria-label="${esc(L('Link di questo overlay (nascosto)', 'Link for this overlay (hidden)', 'Enlace de este overlay (oculto)'))}" data-aiuto="${esc(L('Sta nascosto apposta: chi ha questo link può mandare roba sul tuo schermo in diretta.', 'Hidden on purpose: anyone with this link can push things onto your screen while you are live.', 'Esta oculto a proposito: quien tenga este enlace puede mandar cosas a tu pantalla en directo.'))}" value="">
           <button type="button" class="ovl-tasto ico-sola" id="btn-copia-overlay" data-aiuto="${esc(L('Copia il link, poi incollalo in OBS come Browser Source.', 'Copies the link, then paste it into OBS as a Browser Source.', 'Copia el enlace y pegalo en OBS como Browser Source.'))}" aria-label="${esc(L('Copia il link', 'Copy the link', 'Copiar el enlace'))}">${_bIco('<rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>')}</button>
           <button type="button" class="ovl-tasto ico-sola" id="btn-apri-overlay" data-aiuto="${esc(L('Lo apre in una scheda per vedere com\'e\'. Per OBS serve il link copiato, non questo.', 'Opens it in a tab so you can see it. For OBS use the copied link, not this.', 'Lo abre en una pestana para verlo. Para OBS usa el enlace copiado, no esto.'))}" aria-label="${esc(L('Apri l\'overlay in una scheda', 'Open the overlay in a tab', 'Abrir el overlay en una pestaña'))}">${_bIco(ICO.occhio)}</button>
-          ${stato?.ruolo !== 'moderatore' ? `<button type="button" class="ovl-tasto ico-sola" id="btn-nuovo-link-overlay" data-aiuto="${esc(L('Fa un link nuovo e spegne quello vecchio, per tutti i tuoi overlay. Serve se il link è finito in un video, in uno screenshot o in una chat. Poi lo rimetti nelle sorgenti del programma con cui mandi in onda.', 'Makes a new link and kills the old one, for all your overlays. Use it if the link ended up in a video, a screenshot or a chat. Then put it back into your broadcast program’s sources.', 'Hace un enlace nuevo y apaga el viejo, para todos tus overlays. Sirve si el enlace acabó en un vídeo, una captura o un chat. Luego lo vuelves a poner en las fuentes del programa con el que emites.'))}" aria-label="${esc(L('Link nuovo', 'New link', 'Enlace nuevo'))}">${_bIco('<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>')}</button>` : ''}
+          ${puoFare('scena', 2) ? `<button type="button" class="ovl-tasto ico-sola" id="btn-nuovo-link-overlay" data-aiuto="${esc(L('Fa un link nuovo e spegne quello vecchio, per tutti i tuoi overlay. Serve se il link è finito in un video, in uno screenshot o in una chat. Poi lo rimetti nelle sorgenti del programma con cui mandi in onda.', 'Makes a new link and kills the old one, for all your overlays. Use it if the link ended up in a video, a screenshot or a chat. Then put it back into your broadcast program’s sources.', 'Hace un enlace nuevo y apaga el viejo, para todos tus overlays. Sirve si el enlace acabó en un vídeo, una captura o un chat. Luego lo vuelves a poner en las fuentes del programa con el que emites.'))}" aria-label="${esc(L('Link nuovo', 'New link', 'Enlace nuevo'))}">${_bIco('<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>')}</button>` : ''}
         </span>
         <span class="ovl-testa-az">
           <button class="btn secondario mini" id="ovl-nuovo-da" type="button" data-aiuto="${esc(L('Parti da un modello già fatto invece che da zero.', 'Start from a ready-made preset instead of from scratch.', 'Empieza desde una plantilla ya hecha en vez de cero.'))}">${L('Nuovo…', 'New…', 'Nuevo…')}</button>
@@ -22086,7 +22111,7 @@ const GENERI_NOTIFICA = () => [
   ['canale', L('Se qualcosa nel canale non va', 'If something in your channel breaks', 'Si algo del canal no va')],
   ['novita', L('Le novità importanti', 'Important news', 'Las novedades importantes')],
   ['piccole', L('Le piccole cose cambiate', 'Small changes', 'Los pequeños cambios')],
-  ['studio', L('SocialBot Studio e la sua app', 'SocialBot Studio and its app', 'SocialBot Studio y su app')],
+  ['studio', L('SocialBot Studio', 'SocialBot Studio', 'SocialBot Studio')],
   ...(stato?.isAdmin ? [['server', L('Il server e il sito', 'The server and the site', 'El servidor y el sitio')]] : []),
 ];
 function scelteNotificheHtml() {
@@ -22105,15 +22130,15 @@ const bollaCalmaHtml = (a) => (a.tipo === 'bolla'
     <p>${L('Facoltativa: chiude le chiavi delle tue dirette con la tua passkey o una parola tua, che sul server non resta mai.', 'Optional: it locks your stream keys with your passkey or a passphrase of yours, which is never kept on the server.', 'Opcional: cierra las claves de tus directos con tu passkey o una frase tuya, que nunca se queda en el servidor.')}</p>
     <p class="ntf-piede"><button type="button" class="btn secondario mini" data-nov-vai="account" data-nov-a="bolla-carta">${L('Guardala', 'Have a look', 'Mírala')}</button> <button type="button" class="btn testo mini" data-ntf-bolla-mai>${L('Non mi interessa', 'Not interested', 'No me interesa')}</button></p></div></li>`);
 
-const ntfAppHtml = () => { const s = appAggVoce(); if (!s) return ''; const [testo, fai, nome] = appAggiornaDice(s); return `<li class="ntf"><div><p class="ntf-tit">${L('App', 'App', 'App')} ${esc(s.nuova)}</p><p>${testo}</p><p class="ntf-piede"><button type="button" class="btn mini" data-app-agg="${fai}"${fai === 'riavvia' && (STUDIO.live || STUDIO.reg) ? ' disabled' : ''}>${nome}</button></p></div></li>`; };
+const ntfAppHtml = () => { const s = appAggVoce(); if (!s) return ''; const [testo, fai, nome] = appAggiornaDice(s); return `<li class="ntf"><div><p class="ntf-tit">SocialBot Studio ${esc(s.nuova)}</p><p>${testo}</p><p class="ntf-piede"><button type="button" class="btn mini" data-app-agg="${fai}"${fai === 'riavvia' && (STUDIO.live || STUDIO.reg) ? ' disabled' : ''}>${nome}</button></p></div></li>`; };
 
 function ntfStudioHtml() {
   const righe = CAMPANA.nov?.studio || [];
   if (!righe.length || !schedaValida('studio')) return '';
   const dentro = CAMPANA.d?.studio?.iscritto;
   return `<details class="ntf-altre" id="ntf-studio"><summary>${L('SocialBot Studio, in beta', 'SocialBot Studio, in beta', 'SocialBot Studio, en beta')}</summary>
-    <p class="spazio-sopra">${dentro ? L('Sei iscritto alla beta: ti manca solo l’app.', 'You joined the beta: all you need now is the app.', 'Ya estás en la beta: solo te falta la app.') : L('Vai in diretta senza OBS, dal sito o con l’app per Windows e macOS. Qui sotto cosa sta cambiando.', 'Go live without OBS, from the site or with the app for Windows and macOS. Here is what is changing.', 'Emite sin OBS, desde el sitio o con la app para Windows y macOS. Aquí ves qué va cambiando.')}</p>
-    <p><button type="button" class="btn secondario mini" data-nov-vai="studio" data-nov-a="studio-app">${dentro ? L('Scarica l’app', 'Get the app', 'Descargar la app') : L('Provalo', 'Try it', 'Pruébalo')}</button></p>
+    <p class="spazio-sopra">${dentro ? L('Sei nella beta di SocialBot Studio: ti manca solo installarlo.', 'You are in the SocialBot Studio beta: all that’s left is installing it.', 'Estás en la beta de SocialBot Studio: solo te falta instalarlo.') : L('Vai in diretta senza OBS, su Windows, su macOS o dal browser. Qui sotto cosa sta cambiando.', 'Go live without OBS, on Windows, on macOS or in the browser. Here is what is changing.', 'Emite sin OBS, en Windows, en macOS o en el navegador. Aquí ves qué va cambiando.')}</p>
+    <p><button type="button" class="btn secondario mini" data-nov-vai="studio" data-nov-a="studio-app">${dentro ? L('Scarica SocialBot Studio', 'Get SocialBot Studio', 'Descargar SocialBot Studio') : L('Provalo', 'Try it', 'Pruébalo')}</button></p>
     ${righe.map((g) => `<section class="nov-giorno"><h4 class="nov-data">${esc(novGiorno(g.data))}</h4><ul>${g.voci.map((v) => `<li>${esc(v.titolo || v.testo)}</li>`).join('')}</ul></section>`).join('')}</details>`;
 }
 
@@ -25233,7 +25258,7 @@ async function studioChatMenu(riga, { da = null, x, y } = {}) {
   };
   const casa = riga.closest('.tel, .obs-fuori') || document.getElementById('studio-carta');
   STUDIO.menu.apri({ da, x, y, casa, titolo: nome, voci: MO.vociRiga({
-    L, riga: d, nome, puo: (DEMO || stato?.user?.role === 'proprietario') && ['twitch', 'kick'].includes(d.da), mia: d.chi === studioChi(), pausa,
+    L, riga: d, nome, puo: (DEMO || puoFare('studio', 2)) && ['twitch', 'kick'].includes(d.da), mia: d.chi === studioChi(), pausa,
     fai: (c, a) => conErrore(() => fai(c, a)), chiediPausa: () => conErrore(chiediPausa), chiediBan: () => conErrore(chiediBan),
     copia: () => copiaTesto(MO.testoDi(riga), L('Copiato.', 'Copied.', 'Copiado.')),
     profilo: d.chi && { twitch: 1, kick: 1 }[d.da] && (() => window.open(`https://${d.da === 'kick' ? 'kick.com' : 'www.twitch.tv'}/${encodeURIComponent(d.chi)}`, '_blank', 'noopener')),
@@ -26989,7 +27014,7 @@ function studioRenderRipresa() {
       : L(`La tua diretta su ${dove} sta andando da un’altra finestra.`, `Your stream on ${dove} is running from another window.`, `Tu directo en ${dove} va desde otra ventana.`);
   }).join(' ');
   el.innerHTML = `<span class="badge viola">${L('In onda', 'On air', 'En el aire')}</span> ${righe} ${L('«Vai live» la riprende qui senza interruzioni sul canale, se non cambi qualità.', '«Go live» resumes it here with no break on the channel, if you keep the same quality.', '«Emitir» lo reanuda aquí sin cortes en el canal, si no cambias la calidad.')}`
-    + (stato?.ruolo !== 'moderatore' ? ` <button type="button" class="btn mini" id="studio-ripresa-vai">${L('Riprendi la diretta', 'Resume the stream', 'Reanudar el directo')}</button>` : '')
+    + (puoFare('studio', 2) ? ` <button type="button" class="btn mini" id="studio-ripresa-vai">${L('Riprendi la diretta', 'Resume the stream', 'Reanudar el directo')}</button>` : '')
     + ` <button type="button" class="btn secondario mini" id="studio-ripresa-chiudi">${L('Chiudila', 'End it', 'Ciérralo')}</button>`;
   if (STUDIO.tel?.aperta) studioTelAvviso(studioTestoRipresaTel(), 0);
 }
@@ -27252,7 +27277,7 @@ async function studioPannelliAvvia() {
   STUDIO.pannelli = creaPannelli({ L, esc, api: (...a) => api(...a), avvisa: toast, soldi: _soldi, numero: (n) => Number(n || 0).toLocaleString(localePannello()), ico: (k) => _bIco(ICO[k]),
     scegli: ({ scelte, ...d }) => chiediScelta({ ...d, azioni: [...scelte.map((x) => ({ id: x.id, testo: x.nome, tono: 'secondario' })), { id: '', testo: L('Annulla', 'Cancel', 'Cancelar'), tono: 'testo' }] }),
     chiedi: chiediTesto, conferma: (nome) => chiediSe({ titolo: L(`Faccio partire «${nome}»?`, `Run “${nome}”?`, `¿Lanzo «${nome}»?`), si: L('Fallo partire', 'Run it', 'Lánzala') }),
-    vai: vaiAScheda, nuovo: (d) => STUDIO.regia?.avvisa(d), scelte: () => STUDIO.doc?.scelte, salva: studioSporco, proprietario: () => stato?.ruolo !== 'moderatore',
+    vai: vaiAScheda, nuovo: (d) => STUDIO.regia?.avvisa(d), scelte: () => STUDIO.doc?.scelte, salva: studioSporco, proprietario: () => puoFare('studio', 2),
     tasti: { plancia: () => (_cons.letta ? _cons.plancia : null), leggi: consLeggi, premi: premiTasto, nome: (t) => consNome(t, consAzione(t)), icona: (t) => consIcona(t, consAzione(t)) } });
   window.addEventListener('focus', () => { if (studioDavanti()) STUDIO.pannelli.rileggi(); });
   setInterval(() => { if (!document.hidden && studioDavanti()) { STUDIO.pannelli.rileggi('numeri'); STUDIO.pannelli.tic(); } }, 60000);
@@ -27266,7 +27291,7 @@ function studioCanaleApri() {
 async function avviaLive({ ripresa: riprendo = false } = {}) {
   if (!riprendo && !STUDIO.live && !STUDIO.avvio) await chiediComeAndata();
   if (STUDIO.live || STUDIO.avvio || !STUDIO.doc) return;
-  if (stato?.ruolo === 'moderatore') { toast(L('Solo il proprietario del canale può andare in diretta.', 'Only the channel owner can go live.', 'Solo el propietario del canal puede emitir.'), 'errore'); return; }
+  if (!puoFare('studio', 2)) { toast(L('Per andare in diretta serve il permesso di chi ha il canale.', 'You need the channel owner’s permission to go live.', 'Para emitir necesitas el permiso de quien tiene el canal.'), 'errore'); return; }
   const s = studioScena(STUDIO.doc.inOnda);
   if (!s || !s.fonti.some((f) => f.pos.o.vis || f.pos.v.vis)) { toast(L('Aggiungi almeno una fonte visibile alla scena in onda.', 'Add at least one visible source to the scene on air.', 'Añade al menos una fuente visible a la escena en el aire.'), 'errore'); return; }
   if (!riprendo && !(await studioCanaleConferma())) return;
@@ -27545,8 +27570,8 @@ function appModuloHtml(i) {
     <label class="campo spazio-sopra" for="app-note">${L('Cosa porti in diretta, e cosa ti serve? (facoltativo)', 'What do you stream, and what do you need? (optional)', '¿Qué emites y qué necesitas? (opcional)')}</label>
     <textarea id="app-note" class="campo-largo" name="note" rows="3" maxlength="500">${esc(i?.note || '')}</textarea>
     <label class="riga-check spazio-sopra"><input type="checkbox" name="impegno"${i ? ' checked' : ''}> ${L('Dopo ogni diretta dico se è andato tutto bene: un tocco, e se qualcosa non va due parole.', 'After each stream I say whether it went well: one tap, and a few words if something was off.', 'Después de cada directo digo si ha ido bien: un toque, y dos palabras si algo falla.')}</label>
-    <p class="suggerimento">${L('Insieme alla risposta l’app manda le misure della diretta: durata, qualità, fotogrammi saltati o in ritardo, peso dell’overlay, ricollegamenti, scheda video e sistema. Mai immagini, audio, chat o chiavi.', 'With your answer the app sends the stream’s measurements: length, quality, skipped or late frames, overlay weight, reconnections, graphics card and system. Never video, audio, chat or keys.', 'Con la respuesta la app envía las medidas del directo: duración, calidad, fotogramas perdidos o con retraso, peso del overlay, reconexiones, tarjeta gráfica y sistema. Nunca imágenes, audio, chat ni claves.')}</p>
-    <p class="riga-flessibile spazio-sopra"><button type="submit" class="btn">${i ? L('Salva', 'Save', 'Guardar') : L('Iscrivimi alla beta', 'Join the beta', 'Apúntame a la beta')}</button>${i ? `<button type="button" class="btn secondario" data-app="chiudi">${L('Annulla', 'Cancel', 'Cancelar')}</button>` : ''}</p>
+    <p class="suggerimento">${L('Insieme alla risposta SocialBot Studio manda le misure della diretta: durata, qualità, fotogrammi saltati o in ritardo, peso dell’overlay, ricollegamenti, scheda video e sistema. Mai immagini, audio, chat o chiavi.', 'With your answer SocialBot Studio sends the stream’s measurements: length, quality, skipped or late frames, overlay weight, reconnections, graphics card and system. Never video, audio, chat or keys.', 'Con la respuesta la app envía las medidas del directo: duración, calidad, fotogramas perdidos o con retraso, peso del overlay, reconexiones, tarjeta gráfica y sistema. Nunca imágenes, audio, chat ni claves.')}</p>
+    <p class="riga-flessibile spazio-sopra"><button type="submit" class="btn">${i ? L('Salva', 'Save', 'Guardar') : L('Entra nella beta di SocialBot Studio', 'Join the SocialBot Studio beta', 'Entrar en la beta de SocialBot Studio')}</button>${i ? `<button type="button" class="btn secondario" data-app="chiudi">${L('Annulla', 'Cancel', 'Cancelar')}</button>` : ''}</p>
   </form>`;
 }
 
@@ -27559,20 +27584,20 @@ function renderApp() {
   const pronti = i && !APP_PC ? i.sistemi.filter((x) => a.scarichi.includes(x)) : [];
   const attesa = i && !APP_PC ? i.sistemi.filter((x) => !a.scarichi.includes(x)) : [];
   box.innerHTML = `${APP_PC ? appVersioneHtml(a) : `<p><span class="badge viola">Beta</span></p>
-    <h2 class="spazio-sopra">${_hIco(ICO.onda)}${L('SocialBot Studio per il computer', 'SocialBot Studio for your computer', 'SocialBot Studio para el ordenador')}</h2>`}
+    <h2 class="spazio-sopra">${_hIco(ICO.onda)}${'SocialBot Studio'}</h2>`}
     ${manca ? `<div class="spazio-sopra" id="app-manca"><p><strong>${L(`Com’è andata la diretta di ${quandoDetto(manca.da)}?`, `How did the stream go (${quandoDetto(manca.da)})?`, `¿Qué tal fue el directo (${quandoDetto(manca.da)})?`)}</strong></p>${appVotiHtml()}</div>` : ''}
     ${APP_PC ? appQuiHtml() : ''}
-    ${!i && APP_PC ? `<p class="spazio-sopra">${L('L’app è in beta. Dicci che computer usi e com’è andata dopo ogni diretta: è così che troviamo i difetti.', 'The app is in beta. Tell us which computer you use and how each stream went: that is how we find the faults.', 'La app está en beta. Dinos qué ordenador usas y cómo fue cada directo: así encontramos los fallos.')}</p>${appModuloHtml(null)}`
-    : !i ? `<p>${L('Lo stesso Studio, in un’app da installare. Il video va dal tuo computer dritto a Twitch, Kick e YouTube, senza passare da noi: meno strada, meno cose che si bloccano.', 'The same Studio, as an app you install. Video goes straight from your computer to Twitch, Kick and YouTube without passing through us: shorter path, fewer things that can freeze.', 'El mismo Estudio, en una app para instalar. El vídeo va de tu ordenador directo a Twitch, Kick y YouTube, sin pasar por nosotros: menos camino, menos cosas que se congelan.')}</p>
-      <p class="suggerimento spazio-sopra">${L('È una beta: può avere difetti. Serve una linea che regga una copia del video per ogni piattaforma, e se salta internet a casa salta anche la diretta. Dall’app puoi sempre tornare a passare dal server.', 'It is a beta and may have faults. Your line must carry one copy of the video per platform, and if your home internet drops, so does the stream. From the app you can always switch back to going through the server.', 'Es una beta: puede tener fallos. Tu línea tiene que aguantar una copia del vídeo por plataforma, y si se cae internet en casa se cae el directo. Desde la app siempre puedes volver a pasar por el servidor.')}</p>${appModuloHtml(null)}`
+    ${!i && APP_PC ? `<p class="spazio-sopra">${L('SocialBot Studio è in beta. Dicci che computer usi e com’è andata dopo ogni diretta: è così che troviamo i difetti.', 'SocialBot Studio is in beta. Tell us which computer you use and how each stream went: that is how we find the faults.', 'SocialBot Studio está en beta. Dinos qué ordenador usas y cómo fue cada directo: así encontramos los fallos.')}</p>${appModuloHtml(null)}`
+    : !i ? `<p>${L('Si installa sul computer e ci trovi tutto: la diretta, le scene e ogni sezione di SocialBot. Il video va dal tuo computer dritto a Twitch, Kick e YouTube, senza passare da noi: meno strada, meno cose che si bloccano.', 'It installs on your computer and has it all: the stream, your scenes and every part of SocialBot. Video goes straight from your computer to Twitch, Kick and YouTube without passing through us: shorter path, fewer things that can freeze.', 'Se instala en el ordenador y lo tiene todo: el directo, las escenas y cada sección de SocialBot. El vídeo va de tu ordenador directo a Twitch, Kick y YouTube, sin pasar por nosotros: menos camino, menos cosas que se congelan.')}</p>
+      <p class="suggerimento spazio-sopra">${L('È una beta: può avere difetti. Serve una linea che regga una copia del video per ogni piattaforma, e se salta internet a casa salta anche la diretta. Dalle impostazioni puoi sempre tornare a passare dal server.', 'It is a beta and may have faults. Your line must carry one copy of the video per platform, and if your home internet drops, so does the stream. From the app you can always switch back to going through the server.', 'Es una beta: puede tener fallos. Tu línea tiene que aguantar una copia del vídeo por plataforma, y si se cae internet en casa se cae el directo. Desde la app siempre puedes volver a pasar por el servidor.')}</p>${appModuloHtml(null)}`
     : STUDIO.appModifica ? appModuloHtml(i)
-    : `${APP_PC ? '' : `<p class="spazio-sopra">${L('Sei nella beta.', 'You are in the beta.', 'Estás en la beta.')} ${pronti.length ? L('Installa l’app, aprila e collegala al tuo canale.', 'Install the app, open it and link it to your channel.', 'Instala la app, ábrela y vincúlala a tu canal.') : ''}</p>`}
+    : `${APP_PC ? '' : `<p class="spazio-sopra">${L('Sei nella beta di SocialBot Studio.', 'You are in the SocialBot Studio beta.', 'Estás en la beta de SocialBot Studio.')} ${pronti.length ? L('Installalo, aprilo e collegalo al tuo canale.', 'Install it, open it and link it to your channel.', 'Instálalo, ábrelo y vincúlalo a tu canal.') : ''}</p>`}
       ${pronti.length ? `<p class="riga-flessibile spazio-sopra">${pronti.map((x) => `<a class="btn" href="/app/scarica/${x}">${L('Scarica per', 'Download for', 'Descargar para')} ${APP_SISTEMI[x]}</a>`).join('')}</p>
-      <details class="spazio-sopra"><summary>${L('Il computer dice che non conosce l’app?', 'Does your computer say it doesn’t know the app?', '¿El ordenador dice que no conoce la app?')}</summary>
+      <details class="spazio-sopra"><summary>${L('Il computer dice che non lo conosce?', 'Does your computer say it doesn’t recognise it?', '¿El ordenador dice que no lo conoce?')}</summary>
         ${pronti.includes('windows') ? `<p>${L('<strong>Windows</strong>: premi «Ulteriori informazioni», poi «Esegui comunque».', '<strong>Windows</strong>: click “More info”, then “Run anyway”.', '<strong>Windows</strong>: pulsa «Más información» y luego «Ejecutar de todas formas».')}</p>` : ''}
-        ${pronti.includes('macos') ? `<p>${L('<strong>macOS</strong>: prova ad aprirla, poi vai in Impostazioni di Sistema → Privacy e sicurezza, in fondo, e premi «Apri comunque».', '<strong>macOS</strong>: try to open it, then go to System Settings → Privacy & Security, at the bottom, and press “Open Anyway”.', '<strong>macOS</strong>: intenta abrirla, ve a Ajustes del Sistema → Privacidad y seguridad, abajo del todo, y pulsa «Abrir igualmente».')}</p>` : ''}
-        <p class="suggerimento">${L('Succede perché durante la beta l’app non ha ancora la firma a pagamento di Microsoft e Apple. Scaricala solo da qui.', 'It happens because during the beta the app does not have Microsoft’s and Apple’s paid signature yet. Only download it from here.', 'Pasa porque durante la beta la app todavía no tiene la firma de pago de Microsoft y Apple. Descárgala solo desde aquí.')}</p></details>` : ''}
-      ${attesa.length ? `<p class="suggerimento spazio-sopra">${L(`Per ${attesa.map((x) => APP_SISTEMI[x]).join(' e ')} non è ancora pronta: appena c’è, il tasto per scaricarla compare qui.`, `Not ready for ${attesa.map((x) => APP_SISTEMI[x]).join(' and ')} yet: as soon as it is, the download button shows up here.`, `Para ${attesa.map((x) => APP_SISTEMI[x]).join(' y ')} todavía no está lista: en cuanto lo esté, el botón para descargarla aparece aquí.`)}</p>` : ''}
+        ${pronti.includes('macos') ? `<p>${L('<strong>macOS</strong>: prova ad aprirlo, poi vai in Impostazioni di Sistema → Privacy e sicurezza, in fondo, e premi «Apri comunque».', '<strong>macOS</strong>: try to open it, then go to System Settings → Privacy & Security, at the bottom, and press “Open Anyway”.', '<strong>macOS</strong>: intenta abrirlo, ve a Ajustes del Sistema → Privacidad y seguridad, abajo del todo, y pulsa «Abrir igualmente».')}</p>` : ''}
+        <p class="suggerimento">${L('Succede perché durante la beta SocialBot Studio non ha ancora la firma a pagamento di Microsoft e Apple. Scaricalo solo da qui.', 'It happens because during the beta SocialBot Studio does not have Microsoft’s and Apple’s paid signature yet. Only download it from here.', 'Pasa porque durante la beta SocialBot Studio todavía no tiene la firma de pago de Microsoft y Apple. Descárgalo solo desde aquí.')}</p></details>` : ''}
+      ${attesa.length ? `<p class="suggerimento spazio-sopra">${L(`Per ${attesa.map((x) => APP_SISTEMI[x]).join(' e ')} non è ancora pronto: appena c’è, il tasto per scaricarlo compare qui.`, `Not ready for ${attesa.map((x) => APP_SISTEMI[x]).join(' and ')} yet: as soon as it is, the download button shows up here.`, `Para ${attesa.map((x) => APP_SISTEMI[x]).join(' y ')} todavía no está listo: en cuanto lo esté, el botón para descargarlo aparece aquí.`)}</p>` : ''}
       ${a.dispositivi.length ? `<h3>${L('Computer collegati', 'Linked computers', 'Ordenadores vinculados')}</h3><ul class="lista-voci">${a.dispositivi.map((d) => `<li><div class="testo-voce"><span class="domanda">${esc(d.nome)}${APP_SISTEMI[d.sistema] ? ' · ' + APP_SISTEMI[d.sistema] : ''}</span> <span class="meta">${L('visto', 'seen', 'visto')} ${esc(quandoDetto(d.visto))}</span></div><button type="button" class="btn secondario mini" data-app-togli="${esc(d.id)}">${L('Scollega', 'Unlink', 'Desvincular')}</button></li>`).join('')}</ul>` : ''}
       <p class="riga-flessibile spazio-sopra"><button type="button" class="btn secondario mini" data-app="modifica">${L('Cambia le risposte', 'Change my answers', 'Cambiar mis respuestas')}</button><button type="button" class="btn testo mini" data-app="esci">${L('Esci dalla beta', 'Leave the beta', 'Salir de la beta')}</button></p>`}`;
   if (box.dataset.collegato) return;
@@ -27601,7 +27626,7 @@ function renderApp() {
     if (t.dataset.app === 'modifica' || t.dataset.app === 'chiudi') { STUDIO.appModifica = t.dataset.app === 'modifica'; renderApp(); return; }
     conErrore(async () => {
       if (t.dataset.app === 'esci') {
-        const si = await chiediScelta({ titolo: L('Esci dalla beta?', 'Leave the beta?', '¿Salir de la beta?'), testo: L('L’app smette di funzionare su tutti i tuoi computer. Lo Studio dal browser resta com’è, e puoi rientrare quando vuoi.', 'The app stops working on all your computers. The browser Studio stays as it is, and you can rejoin whenever you like.', 'La app deja de funcionar en todos tus ordenadores. El Estudio del navegador sigue igual y puedes volver cuando quieras.'), azioni: [{ id: 'si', testo: L('Esci', 'Leave', 'Salir'), tono: 'pericolo' }, { id: 'no', testo: L('Resta', 'Stay', 'Quedarme'), tono: 'secondario' }], fuoco: 'no' });
+        const si = await chiediScelta({ titolo: L('Esci dalla beta di SocialBot Studio?', 'Leave the SocialBot Studio beta?', '¿Salir de la beta de SocialBot Studio?'), testo: L('SocialBot Studio smette di funzionare su tutti i tuoi computer. Lo Studio dal browser resta com’è, e puoi rientrare quando vuoi.', 'SocialBot Studio stops working on all your computers. The browser Studio stays as it is, and you can rejoin whenever you like.', 'SocialBot Studio deja de funcionar en todos tus ordenadores. El Estudio del navegador sigue igual y puedes volver cuando quieras.'), azioni: [{ id: 'si', testo: L('Esci', 'Leave', 'Salir'), tono: 'pericolo' }, { id: 'no', testo: L('Resta', 'Stay', 'Quedarme'), tono: 'secondario' }], fuoco: 'no' });
         if (si !== 'si') return;
         STUDIO.app = await api('/api/app/esci', { method: 'POST' });
       } else STUDIO.app = await api(`/api/app/dispositivi/${encodeURIComponent(t.dataset.appTogli)}/togli`, { method: 'POST' });
@@ -27666,7 +27691,7 @@ function appVersioneHtml(a) {
   const qui = APP_PC.versione, sistema = _dispositivo.apple ? 'macos' : 'windows', nuova = _nVersione(a.versione) > _nVersione(qui) && a.scarichi.includes(sistema);
   return `<p><strong>SocialBot Studio ${esc(qui)}</strong> <span class="badge viola">Beta</span> ${nuova ? '' : L('È l’ultima versione.', 'It is the latest version.', 'Es la última versión.')}</p>
     ${nuova ? `<p>${L(`È pronta la ${esc(a.versione)}. La installi sopra questa: canale, scene e impostazioni restano.`, `Version ${esc(a.versione)} is ready. Install it over this one: channel, scenes and settings stay.`, `Ya está la ${esc(a.versione)}. Se instala sobre esta: canal, escenas y ajustes se quedan.`)}</p>
-    <p><a class="btn" href="/app/scarica/${sistema}">${L('Aggiorna l’app', 'Update the app', 'Actualizar la app')}</a></p>` : ''}`;
+    <p><a class="btn" href="/app/scarica/${sistema}">${L('Aggiorna SocialBot Studio', 'Update SocialBot Studio', 'Actualizar SocialBot Studio')}</a></p>` : ''}`;
 }
 
 function appQuiHtml() {
@@ -27844,10 +27869,10 @@ async function caricaStudio() {
     if (scheda) { STUDIO.misuraOss = new ResizeObserver(() => requestAnimationFrame(studioMisuraTela)); STUDIO.misuraOss.observe(scheda); }
   }
 
-  const modStudio = stato?.ruolo === 'moderatore';
+  const modStudio = !puoFare('studio', 2);
   const btnLive = document.getElementById('studio-live');
-  if (btnLive) { btnLive.disabled = modStudio; if (modStudio) btnLive.title = L('Solo il proprietario del canale può andare in diretta.', 'Only the channel owner can go live.', 'Solo el propietario del canal puede emitir.'); }
-  if (modStudio) studioLog(L('Come moderatore prepari scene, fonti e overlay, e si salvano sul canale; la diretta la avvia solo il proprietario.', 'As a moderator you set up scenes, sources and overlays, and they save to the channel; only the owner starts the stream.', 'Como moderador preparas escenas, fuentes y overlays, y se guardan en el canal; solo el propietario inicia el directo.'));
+  if (btnLive) { btnLive.disabled = modStudio; if (modStudio) btnLive.title = L('Per andare in diretta serve il permesso di chi ha il canale.', 'You need the channel owner’s permission to go live.', 'Para emitir necesitas el permiso de quien tiene el canal.'); }
+  if (modStudio) studioLog(L('Come moderatore prepari scene, fonti e overlay, e si salvano sul canale; per avviare la diretta serve il permesso di chi ha il canale.', 'As a moderator you set up scenes, sources and overlays, and they save to the channel; only the owner starts the stream.', 'Como moderador preparas escenas, fuentes y overlays, y se guardan en el canal; solo el propietario inicia el directo.'));
   if (studioTelefono() && !modStudio && !studioTelStato().chiusa && !STUDIO.tel.aperta) studioTelApri();
   studioCanaleMonta().catch(() => {}); studioPannelliMonta(); studioPonte();
   if (DEMO) { studioCaricaOverlays(); if (!modStudio) studioLog(L('Anteprima demo: qui componi le scene, le mandi in onda e vai in diretta senza OBS.', 'Demo preview: here you compose scenes, put them on air and go live without OBS.', 'Vista previa demo: aquí compones escenas, las pones en el aire y emites sin OBS.')); return; }
@@ -27859,7 +27884,7 @@ async function caricaStudio() {
   studioRiportaMedia();
   STUDIO.MD.chiediDiTenere();
   await studioRiaccendi();
-  if (FIN.subentra && studioSessioniAltrove().length && stato?.ruolo !== 'moderatore') { FIN.subentra = false; await conErrore(() => studioRiprendiDiretta()); }
+  if (FIN.subentra && studioSessioniAltrove().length && puoFare('studio', 2)) { FIN.subentra = false; await conErrore(() => studioRiprendiDiretta()); }
   FIN.subentra = false;
 }
 
@@ -29598,7 +29623,7 @@ async function studioPrendiQui() {
   FIN.prendi = true; FIN.ceduto = false;
   if (schedaAttiva !== 'studio') vaiAScheda('studio');
   await caricaStudio();
-  if (live && !STUDIO.live && studioSessioniAltrove().length && stato?.ruolo !== 'moderatore') await conErrore(() => studioRiprendiDiretta());
+  if (live && !STUDIO.live && studioSessioniAltrove().length && puoFare('studio', 2)) await conErrore(() => studioRiprendiDiretta());
 }
 
 function studioFinestraFuori(id) {
@@ -31942,7 +31967,7 @@ let _svtvCollegato = false;
 async function caricaEmote7TV() {
   const conn = document.getElementById('svtv-conn');
   if (!conn) return;
-  const proprietario = stato?.ruolo !== 'moderatore';
+  const proprietario = puoFare('servizi', 2);
   let d;
   try { d = await api('/api/seventv/stato'); }
   catch { conn.innerHTML = `<p class="suggerimento">${L('Impossibile caricare lo stato di 7TV.', 'Could not load 7TV status.', 'No se pudo cargar el estado de 7TV.')}</p>`; return; }
@@ -32086,7 +32111,7 @@ async function _svtvCaricaSet() {
   const cap = set.capienza ? ` <span class="suggerimento">${set.usate}/${set.capienza}</span>` : ` <span class="suggerimento">${emotes.length}</span>`;
   const testa = `<p><strong>${esc(set.nome || L('Set attivo', 'Active set', 'Set activo'))}</strong>${cap}</p>`;
   if (!emotes.length) { box.innerHTML = testa + `<p class="vuoto">${L('Nessuna emote nel set. Aggiungine qui sotto!', 'No emotes in the set. Add some below!', '¡No hay emotes en el set. Añade algunas abajo!')}</p>`; return; }
-  const proprietario = stato?.ruolo !== 'moderatore';
+  const proprietario = puoFare('servizi', 2);
   const puoModificare = _svtvCollegato;
   const avviso = (proprietario && !_svtvCollegato)
     ? `<p class="suggerimento">${L('Queste sono le emote del tuo canale (sola lettura). Collega il tuo account 7TV qui sopra per aggiungerne, toglierne o rinominarle.', 'These are your channel emotes (read-only). Connect your 7TV account above to add, remove or rename them.', 'Estas son las emotes de tu canal (solo lectura). Conecta tu cuenta 7TV arriba para añadir, quitar o renombrar.')}</p>`
@@ -33080,7 +33105,7 @@ const _lpVia = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stro
 
 function pannelloPaginaLink() {
   const sImp = impostazioni();
-  const proprietario = stato.ruolo !== 'moderatore';
+  const proprietario = puoFare('vetrina', 2);
   return pannello('pagina', `
     <div class="carta">
       <h2>${_hIco(ICO.condividi)}${L('La tua pagina link', 'Your link page', 'Tu página de enlaces')}</h2>
@@ -33108,7 +33133,7 @@ function pannelloPaginaLink() {
 }
 
 function pannelloDonazioni() {
-  if (stato?.ruolo === 'moderatore') return pannello('donazioni', `<div class="carta"><h2>${_hIco(ICO.cuore)}${L('Donazioni', 'Donations', 'Donaciones')}</h2>
+  if (!puoFare('soldi', 2)) return pannello('donazioni', `<div class="carta"><h2>${_hIco(ICO.cuore)}${L('Donazioni', 'Donations', 'Donaciones')}</h2>
       <p>${L('Dove arrivano le donazioni lo decide solo chi ha il canale.', 'Only the channel owner decides where donations go.', 'Solo quien tiene el canal decide adónde van las donaciones.')}</p></div>`);
   return pannello('donazioni', `
     <div class="carta" id="dona-conto-carta">
@@ -35693,7 +35718,7 @@ function pannelloMonete() {
       <p class="suggerimento">${L('Puoi darlo anche', 'You can also give it', 'También puedes darlo')}
       <strong class="primo-piano">${L('a voce', 'by voice', 'por voz')}</strong> ${L(`(«vip a nome», dalla scheda «${tScheda('ascolto')}») o in chat con`, `(«vip a» and the name, in Italian like every voice command, from the «${tScheda('ascolto')}» tab) or in chat with`, `(«vip a nombre», desde la pestaña «${tScheda('ascolto')}») o en el chat con`)} <code>!vip @${L('nome', 'name', 'nombre')}</code>${L(': quelli durano un tempo, non delle dirette.', ': those last a length of time, not a number of streams.', ': esos duran un tiempo, no directos.')}</p>
       <p class="spazio-sopra"><button class="btn" id="btn-salva-premio">${L('Salva premio', 'Save reward', 'Guardar premio')}</button></p>
-      ${stato.ruolo === 'moderatore' ? '' : `<div class="riga-flessibile spazio-sopra">
+      ${!puoFare('gioco', 2) ? '' : `<div class="riga-flessibile spazio-sopra">
         <input aria-label="${esc(L('nome utente', 'username', 'nombre de usuario'))}" type="text" id="pt-utente" placeholder="${L('nome utente', 'username', 'nombre de usuario')}" style="max-width:14rem">
         <input aria-label="${esc(L('es. 100 o -50', 'e.g. 100 or -50', 'p. ej. 100 o -50'))}" type="number" id="pt-delta" placeholder="${L('es. 100 o -50', 'e.g. 100 or -50', 'p. ej. 100 o -50')}" style="max-width:10rem">
         <button type="button" class="btn secondario" id="btn-punti-manuale">${L('Aggiusta', 'Adjust', 'Ajustar')} ${esc(s.nomeMonete)}</button>
@@ -36063,7 +36088,7 @@ function _dcDici(id, testo, tono) {
 }
 
 function _dcSoloProprietario() {
-  if (stato?.ruolo !== 'moderatore') return false;
+  if (puoFare('community', 2)) return false;
   const testo = L('Le schede di Discord le usa solo il proprietario del canale: da moderatore le vedi, ma non le puoi usare.', 'The Discord tabs are for the channel owner only: as a moderator you can see them, but not use them.', 'Las pestañas de Discord solo las usa el propietario del canal: como moderador las ves, pero no puedes usarlas.');
   for (const id of ['dc-stato', 'dcs-stato']) _dcDici(id, testo, 'guaio');
   for (const id of ['dca-box', 'dcev', 'dce-verifica', 'dcf-conto']) {
@@ -40682,7 +40707,7 @@ function pannelloMemoria() {
       <p>${L('Le "lezioni" che ha imparato osservando la tua chat e i fatti stabili che ricorda sul canale.', 'The “lessons” it learned watching your chat and the stable facts it remembers about the channel.', 'Las «lecciones» que aprendió observando tu chat y los datos estables que recuerda sobre el canal.')}</p>
       <p class="spazio-sopra"><button class="btn secondario" id="btn-carica-memoria" title="${esc(L("Mostra cosa il bot si ricorda di te e da dove l'ha preso", 'Shows what the bot remembers about you and where it got it from', 'Muestra qué recuerda el bot de ti y de dónde lo sacó'))}">${L('Mostra la memoria', 'Show the memory', 'Mostrar la memoria')}</button></p>
       <div id="contenitore-memoria"></div>
-      ${stato?.ruolo !== 'moderatore' ? `
+      ${puoFare('bot', 2) ? `
       <hr class="separatore">
       <p><strong class="primo-piano">${L('Zona pericolosa.', 'Danger zone.', 'Zona peligrosa.')}</strong> ${L('Azzera lezioni, ricordi sugli utenti, fatti e conoscenza imparata dalla chat. La conoscenza dal sito e quella scritta da te restano.', 'Wipes lessons, user memories, facts and knowledge learned from chat. Knowledge from the site and what you wrote stays.', 'Borra lecciones, recuerdos de usuarios, datos y conocimiento aprendido del chat. El conocimiento de la web y el escrito por ti se mantiene.')}</p>
       <p class="spazio-sopra"><button class="btn pericolo" id="btn-reset" title="${esc(L('Butta via tutto quello che il bot ha imparato di te e riparte da zero. Le impostazioni restano', 'Throws away everything the bot learned about you and starts over. Your settings stay', 'Tira todo lo que el bot aprendió de ti y empieza de cero. Los ajustes se quedan'))}">${L('Azzera ciò che ha imparato', 'Wipe what it learned', 'Borra lo que ha aprendido')}</button></p>
@@ -40989,7 +41014,9 @@ function attivaPiattaforma() {
     const nome = (document.getElementById('inp-mod-login').value || '').trim().replace(/^@/, '');
     const piattaforma = document.getElementById('sel-mod-piattaforma')?.value || 'twitch';
     if (!nome) { toast(L('Scrivi il nome utente del moderatore.', 'Type the moderator\'s username.', 'Escribe el nombre de usuario del moderador.'), 'errore'); return; }
-    const r = await api('/api/moderatori', { method: 'POST', body: { piattaforma, nome } });
+    const permessi = await chiediPermessi({ nome: '@' + nome, si: L('Crea invito', 'Create invite', 'Crear invitación') });
+    if (!permessi) return;
+    const r = await api('/api/moderatori', { method: 'POST', body: { piattaforma, nome, permessi } });
     document.getElementById('inp-mod-login').value = '';
     mostraInvito(r.invito);
     toast(L('Invito creato: copia il link e mandaglielo', 'Invite created: copy the link and send it to them', 'Invitación creada: copia el enlace y envíaselo'));
@@ -43042,7 +43069,7 @@ function caricaDatiScheda(id) {
   if (id === 'dcentra') { collegaChiEntra(); caricaDcServer(); }
   if (id === 'dcfiltro') { collegaFiltro(); caricaDcServer(); }
   if (id === 'pagina') { caricaPaginaLink(false, 'link'); collegaVetrinaLive(); collegaIaPagine(); }
-  if (id === 'donazioni' && stato?.ruolo !== 'moderatore') { riempiDonazioni(); caricaStatoDonazioni(true); caricaPaginaLink(false, 'dona'); }
+  if (id === 'donazioni' && puoFare('soldi', 2)) { riempiDonazioni(); caricaStatoDonazioni(true); caricaPaginaLink(false, 'dona'); }
   if (id === 'grafiche') initGrafiche();
   if (id === 'settimana') caricaSettimana();
   modSincronizza();
@@ -47466,7 +47493,7 @@ function vistaAdminContenuto() {
       <div id="adm-contatti" data-non-salva>${attesaHtml()}</div>
     </div>
     <div class="carta">
-      <h2>${_hIco(ICO.onda)}${L('Dirette dallo Studio e beta dell’app', 'Studio streams and app beta', 'Directos del Estudio y beta de la app')}</h2>
+      <h2>${_hIco(ICO.onda)}${L('SocialBot Studio: dirette e beta', 'SocialBot Studio: streams and beta', 'SocialBot Studio: directos y beta')}</h2>
       <div id="adm-app">${attesaHtml()}</div>
     </div>
     <div class="carta">
@@ -48835,7 +48862,7 @@ async function caricaRichiesteMod() {
           ${m.nota ? `<span class="meta">«${esc(m.nota)}»</span>` : ''}
         </div>
         <div class="azioni-voce">
-          <button class="btn mini" data-mod-si="${m.id}">${L('Accetta', 'Accept', 'Aceptar')}</button>
+          <button class="btn mini" data-mod-si="${m.id}" data-mod-nome="${esc(m.display || m.nome)}">${L('Accetta', 'Accept', 'Aceptar')}</button>
           <button class="btn secondario mini" data-mod-no="${m.id}">${L('Rifiuta', 'Decline', 'Rechazar')}</button>
         </div>
       </li>`;
@@ -48844,7 +48871,9 @@ async function caricaRichiesteMod() {
       const b = ev.target.closest('[data-mod-si],[data-mod-no]');
       if (!b) return;
       if (b.dataset.modSi) return conErrore(async () => {
-        await api('/api/moderatori/' + b.dataset.modSi + '/accetta', { method: 'POST', body: {} });
+        const permessi = await chiediPermessi({ nome: b.dataset.modNome, si: L('Accetta', 'Accept', 'Aceptar') });
+        if (!permessi) return;
+        await api('/api/moderatori/' + b.dataset.modSi + '/accetta', { method: 'POST', body: { permessi } });
         toast(L('Adesso può gestire SocialBot con te.', 'They can now run SocialBot with you.', 'Ahora puede gestionar SocialBot contigo.'));
         caricaRichiesteMod(); caricaModeratori();
       });
@@ -48894,6 +48923,122 @@ async function caricaMieRichieste() {
   } catch (e) { ul.innerHTML = `<li class="vuoto">${L('Errore', 'Error', 'Error')}: ${esc(e.message)}</li>`; }
 }
 
+const PERMESSI_AREE = [
+  ['chat', () => L('Chat e comandi', 'Chat and commands', 'Chat y comandos'),
+    () => L('Comandi, moduli, timer, citazioni, contatori, premi e negozio.', 'Commands, modules, timers, quotes, counters, rewards and shop.', 'Comandos, módulos, temporizadores, citas, contadores, recompensas y tienda.'),
+    () => L('In più: premi della musica e dei contatori, e cosa il bot ha fatto per conto di chi scrive.', 'Plus: music and counter rewards, and what the bot did on viewers’ behalf.', 'Además: recompensas de música y contadores, y lo que el bot hizo en nombre de quien escribe.')],
+  ['moderazione', () => L('Moderazione', 'Moderation', 'Moderación'),
+    () => L('Antispam, parole vietate, impostazioni dello scudo e registro.', 'Antispam, banned words, shield settings and log.', 'Antispam, palabras prohibidas, ajustes del escudo y registro.'),
+    () => L('In più: attacchi, elenco dei follower, ban ed elenchi condivisi.', 'Plus: attacks, follower list, bans and shared lists.', 'Además: ataques, lista de seguidores, baneos y listas compartidas.')],
+  ['bot', () => L('Il bot', 'The bot', 'El bot'),
+    () => L('Accenderlo e spegnerlo, carattere, conoscenza, memoria e voce.', 'Turning it on and off, personality, knowledge, memory and voice.', 'Encenderlo y apagarlo, carácter, conocimiento, memoria y voz.'),
+    () => L('In più: azzerare quello che ha imparato.', 'Plus: wiping what it has learned.', 'Además: borrar lo que ha aprendido.')],
+  ['gioco', () => L('Giochi e monete', 'Games and coins', 'Juegos y monedas'),
+    () => L('Presenza, monete, giochi, partite con la chat e penitenze.', 'Check-ins, coins, games, matches with chat and forfeits.', 'Presencia, monedas, juegos, partidas con el chat y prendas.'),
+    () => L('In più: sondaggi, predizioni, giveaway, dare e togliere monete.', 'Plus: polls, predictions, giveaways, giving and taking coins.', 'Además: encuestas, predicciones, sorteos, dar y quitar monedas.')],
+  ['scena', () => L('Overlay ed effetti', 'Overlays and effects', 'Overlays y efectos'),
+    () => L('Overlay Studio, alert, effetti, suoni, emote 7TV e Pew.', 'Overlay Studio, alerts, effects, sounds, 7TV emotes and Pew.', 'Overlay Studio, alertas, efectos, sonidos, emotes 7TV y Pew.'),
+    () => L('In più: prove dal vivo e link nuovo degli overlay, che spegne quello vecchio.', 'Plus: live tests and a new overlay link, which turns the old one off.', 'Además: pruebas en vivo y enlace nuevo de los overlays, que apaga el viejo.')],
+  ['diretta', () => L('Regia della diretta', 'Running the stream', 'Realización del directo'), null,
+    () => L('Titolo, categoria, raid, pubblicità, clip, musica, subathon, walk-on e CONSOLify.', 'Title, category, raids, ads, clips, music, subathon, walk-ons and CONSOLify.', 'Título, categoría, raids, anuncios, clips, música, subathon, walk-ons y CONSOLify.')],
+  ['studio', () => L('Studio', 'Studio', 'Studio'),
+    () => L('Prepara scene e fonti, ma non va in onda.', 'Prepares scenes and sources, but can’t go live.', 'Prepara escenas y fuentes, pero no emite.'),
+    () => L('In più: avvia e chiude la diretta sul tuo canale.', 'Plus: starts and ends the stream on your channel.', 'Además: inicia y cierra el directo en tu canal.')],
+  ['vetrina', () => L('Vetrina e social', 'Showcase and social', 'Escaparate y redes'),
+    () => L('Grafiche e avvisi sui social.', 'Graphics and social announcements.', 'Gráficas y avisos en redes.'),
+    () => L('In più: pagina link, settimana, storie e uscite automatiche.', 'Plus: link page, weekly schedule, stories and automatic posts.', 'Además: página de enlaces, semana, historias y publicaciones automáticas.')],
+  ['community', () => L('Telegram e Discord', 'Telegram and Discord', 'Telegram y Discord'),
+    () => L('Telegram: gruppo, avvisi, compleanni e richieste d’ingresso.', 'Telegram: group, announcements, birthdays and join requests.', 'Telegram: grupo, avisos, cumpleaños y solicitudes de entrada.'),
+    () => L('In più: tutto Discord, cioè ruoli, server, avvisi ed eventi.', 'Plus: all of Discord, meaning roles, server, announcements and events.', 'Además: todo Discord, es decir roles, servidor, avisos y eventos.')],
+  ['numeri', () => L('Numeri', 'Numbers', 'Números'), null,
+    () => L('Statistiche del canale e resoconti delle dirette.', 'Channel statistics and stream reports.', 'Estadísticas del canal e informes de los directos.')],
+  ['strumenti', () => L('Strumenti', 'Tools', 'Herramientas'),
+    () => L('QR, media kit e pannelli del canale.', 'QR codes, media kit and channel panels.', 'QR, media kit y paneles del canal.'),
+    () => L('In più: pubblicare le pagine dei pannelli.', 'Plus: publishing panel pages.', 'Además: publicar las páginas de los paneles.')],
+  ['servizi', () => L('Account collegati', 'Connected accounts', 'Cuentas conectadas'), null,
+    () => L('Collegare e scollegare Spotify, Instagram, TikTok, 7TV, Discord e il bot di Telegram.', 'Connecting and disconnecting Spotify, Instagram, TikTok, 7TV, Discord and the Telegram bot.', 'Conectar y desconectar Spotify, Instagram, TikTok, 7TV, Discord y el bot de Telegram.')],
+  ['soldi', () => L('Donazioni', 'Donations', 'Donaciones'), null,
+    () => L('Dove arrivano, la loro pagina e l’elenco con i nomi di chi dona.', 'Where they go, their page and the list with donors’ names.', 'Adónde van, su página y la lista con los nombres de quienes donan.')],
+];
+const PERMESSI_DELICATI = {
+  studio: () => L('Potrà trasmettere sul tuo canale.', 'They will be able to broadcast on your channel.', 'Podrá emitir en tu canal.'),
+  servizi: () => L('Potrà cambiare gli account collegati al canale.', 'They will be able to change the accounts linked to the channel.', 'Podrá cambiar las cuentas conectadas al canal.'),
+  soldi: () => L('Potrà cambiare dove arrivano i soldi.', 'They will be able to change where the money goes.', 'Podrá cambiar adónde va el dinero.'),
+};
+const PERMESSI_PRONTI = [
+  ['serie', () => L('Aiutante', 'Helper', 'Ayudante'), (id, solo) => (id === 'servizi' || id === 'soldi' ? 0 : solo ? 2 : 1)],
+  ['chat', () => L('Solo chat', 'Chat only', 'Solo chat'), (id) => (id === 'moderazione' ? 2 : id === 'chat' ? 1 : 0)],
+  ['tutto', () => L('Tutto', 'Everything', 'Todo'), () => 2],
+];
+const _permessiPronti = (quale) => { const f = PERMESSI_PRONTI.find(([k]) => k === quale)[2]; return Object.fromEntries(PERMESSI_AREE.map(([id, , usa]) => [id, f(id, !usa)])); };
+const _permessiUguali = (a, b) => PERMESSI_AREE.every(([id]) => a[id] === b[id]);
+function permessiInBreve(p) {
+  const pronto = PERMESSI_PRONTI.find(([k]) => _permessiUguali(p, _permessiPronti(k)));
+  if (pronto) return pronto[1]();
+  const n = PERMESSI_AREE.filter(([id]) => p[id] > 0).length;
+  return n === 0 ? L('niente, per ora', 'nothing for now', 'nada por ahora') : L(`su misura: ${n} aree su ${PERMESSI_AREE.length}`, `custom: ${n} areas out of ${PERMESSI_AREE.length}`, `a medida: ${n} áreas de ${PERMESSI_AREE.length}`);
+}
+
+function chiediPermessi({ nome, permessi = null, si } = {}) {
+  const p = { ..._permessiPronti('serie'), ...(permessi || {}) };
+  return new Promise((risolvi) => {
+    const prima = document.activeElement;
+    const el = document.createElement('div');
+    el.className = 'bv-velo mdl-chiedi';
+    const grado = (id, v, testo) => `<label><input type="radio" name="pm-${id}" value="${v}"${p[id] === v ? ' checked' : ''}><span>${esc(testo)}</span></label>`;
+    el.innerHTML = `<div class="bv-carta mdl-carta pm-carta" role="dialog" aria-modal="true" aria-labelledby="pm-titolo">
+      <h2 id="pm-titolo">${esc(L(`Cosa può fare ${nome}`, `What ${nome} can do`, `Qué puede hacer ${nome}`))}</h2>
+      <div class="pm-pronti" role="group" aria-label="${esc(L('Scelte pronte', 'Ready-made choices', 'Opciones listas'))}">${PERMESSI_PRONTI.map(([k, t]) => `<button type="button" class="btn secondario mini" data-pm-pronto="${k}" aria-pressed="false">${esc(t())}</button>`).join('')}</div>
+      <div class="pm-aree">${PERMESSI_AREE.map(([id, t, usa]) => `<fieldset class="pm-area" data-pm-area="${id}">
+        <legend>${esc(t())}</legend>
+        <div class="pm-gradi">${grado(id, 0, L('No', 'No', 'No'))}${usa ? grado(id, 1, L('In parte', 'In part', 'En parte')) : ''}${grado(id, 2, usa ? L('Tutto', 'All', 'Todo') : L('Sì', 'Yes', 'Sí'))}</div>
+        <p class="suggerimento" data-pm-cosa></p>
+      </fieldset>`).join('')}</div>
+      <p class="suggerimento">${L('Restano sempre tuoi: l’elenco dei moderatori, i pagamenti, i permessi del canale e i tuoi dati. Quello che cambi vale subito.', 'Always yours: the moderator list, payments, channel permissions and your data. Changes apply right away.', 'Siempre tuyos: la lista de moderadores, los pagos, los permisos del canal y tus datos. Lo que cambias vale al momento.')}</p>
+      <div class="bv-azioni">
+        <button type="button" class="btn grande" data-pm-fine="si">${esc(si || L('Salva', 'Save', 'Guardar'))}</button>
+        <button type="button" class="btn grande secondario" data-pm-fine="no">${esc(L('Lascia stare', 'Never mind', 'Déjalo'))}</button>
+      </div>
+    </div>`;
+    const dipingi = () => {
+      for (const [id, , usa, gestisce] of PERMESSI_AREE) {
+        const area = el.querySelector(`[data-pm-area="${id}"]`);
+        area.dataset.grado = p[id];
+        const cosa = !usa ? gestisce() : p[id] === 2 ? usa() + ' ' + gestisce() : usa();
+        area.querySelector('[data-pm-cosa]').innerHTML = esc(cosa) + (p[id] === 2 && PERMESSI_DELICATI[id] ? ` <strong class="primo-piano">${esc(PERMESSI_DELICATI[id]())}</strong>` : '');
+        for (const r of area.querySelectorAll('input')) r.checked = Number(r.value) === p[id];
+      }
+      for (const b of el.querySelectorAll('[data-pm-pronto]')) b.setAttribute('aria-pressed', String(_permessiUguali(p, _permessiPronti(b.dataset.pmPronto))));
+    };
+    dipingi();
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('dentro'));
+    el.querySelector('[data-pm-pronto]').focus();
+    let chiuso = false;
+    const via = (v) => {
+      if (chiuso) return; chiuso = true;
+      document.removeEventListener('keydown', tasti, true);
+      el.classList.remove('dentro');
+      setTimeout(() => el.remove(), _duraUscita() + 20);
+      if (prima?.isConnected) prima.focus({ preventScroll: true });
+      risolvi(v);
+    };
+    const tasti = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); via(null); } };
+    document.addEventListener('keydown', tasti, true);
+    el.addEventListener('change', (ev) => {
+      const area = ev.target.closest('[data-pm-area]');
+      if (area) { p[area.dataset.pmArea] = Number(ev.target.value); dipingi(); }
+    });
+    el.addEventListener('click', (ev) => {
+      const pronto = ev.target.closest('[data-pm-pronto]');
+      if (pronto) { Object.assign(p, _permessiPronti(pronto.dataset.pmPronto)); return dipingi(); }
+      const fine = ev.target.closest('[data-pm-fine]');
+      if (fine) return via(fine.dataset.pmFine === 'si' ? p : null);
+      if (ev.target === el) via(null);
+    });
+  });
+}
+
 async function caricaModeratori() {
   const ul = document.getElementById('lista-moderatori');
   if (!ul) return;
@@ -48919,13 +49064,21 @@ async function caricaModeratori() {
         <div class="testo-voce">
           <span class="domanda">${esc(m.display || m.login)} ${stato}</span>
           <span class="meta">@${esc(m.login)} · ${meta}</span>
+          <span class="meta">${L('Può fare', 'Can do', 'Puede hacer')}: <strong class="primo-piano">${esc(permessiInBreve(m.permessi))}</strong></span>
         </div>
-        <div class="azioni-voce">${azioni}</div>
+        <div class="azioni-voce"><button class="btn mini" data-mod-permessi="${m.id}">${L('Cosa può fare', 'What they can do', 'Qué puede hacer')}</button>${azioni}</div>
       </li>`;
     }).join('');
     ul.onclick = (ev) => {
-      const b = ev.target.closest('[data-mod-rimuovi],[data-mod-reinvita],[data-mod-link]');
+      const b = ev.target.closest('[data-mod-rimuovi],[data-mod-reinvita],[data-mod-link],[data-mod-permessi]');
       if (!b) return;
+      if (b.dataset.modPermessi) return conErrore(async () => {
+        const m = lista.find((x) => String(x.id) === b.dataset.modPermessi);
+        const permessi = await chiediPermessi({ nome: m.display || m.login, permessi: m.permessi });
+        if (!permessi) return;
+        await api('/api/moderatori/' + m.id + '/permessi', { method: 'POST', body: { permessi } });
+        toast(L('Permessi salvati: valgono da adesso.', 'Permissions saved: they apply from now.', 'Permisos guardados: valen desde ahora.')); caricaModeratori();
+      });
       if (b.dataset.modLink) { if (links[b.dataset.modLink]) copiaTesto(links[b.dataset.modLink], L('Link d’invito copiato', 'Invite link copied', 'Enlace de invitación copiado')); return; }
       if (b.dataset.modReinvita) return conErrore(async () => {
         const r = await api('/api/moderatori/' + b.dataset.modReinvita + '/reinvita', { method: 'POST', body: {} });
@@ -49360,6 +49513,10 @@ function _riarmaBarraSalva(id) {
 function vaiAScheda(id) {
   if (STUDIO_FINESTRA && !APP_SEZIONI && id !== 'studio') { if (studioSonoRegia()) studioFinestraFuori(id); return; }
   if (senzaDiretta() && id && !SOLO_DISCORD.has(id) && !SOLO_ADMIN.has(id)) id = 'ruoli';
+  if (id && !schedaPermessa(id)) {
+    toast(L(`«${tScheda(id, id)}» si apre solo se te lo permette chi ha il canale.`, `“${tScheda(id, id)}” opens only if the channel owner lets you.`, `«${tScheda(id, id)}» solo se abre si te lo permite quien tiene el canal.`));
+    id = 'stato';
+  }
   const insieme = scriveLaStessaCosa(schedaAttiva, id);
   const sporcoPrima = _ciSonoModifiche();
   if (id !== schedaAttiva && sporcoPrima && !_uscitaInCorso && !insieme) {

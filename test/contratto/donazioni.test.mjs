@@ -153,7 +153,7 @@ test('il motore: una donazione fa crescere l\'obiettivo, spara l\'alert sopra la
 test('la scheda «Donazioni» esiste nel pannello, negli aiuti, nella vetrina e nelle novita\'', () => {
   assert.match(APP, /\['donazioni', 'Donazioni'\],/, 'e\' una scheda del pannello');
   assert.match(APP, /\$\{pannelloDonazioni\(\)\}/, 'e si compone con le altre');
-  assert.match(APP, /if \(id === 'donazioni' && stato\?\.ruolo !== 'moderatore'\) \{ riempiDonazioni\(\); caricaStatoDonazioni\(true\); caricaPaginaLink\(false, 'dona'\); \}/, 'aprendola si legge lo stato del conto, e si apre la sua pagina');
+  assert.match(APP, /if \(id === 'donazioni' && puoFare\('soldi', 2\)\) \{ riempiDonazioni\(\); caricaStatoDonazioni\(true\); caricaPaginaLink\(false, 'dona'\); \}/, 'aprendola si legge lo stato del conto, e si apre la sua pagina');
   assert.ok(!APP.includes("if (id === 'pagina') { caricaPaginaLink(); riempiDonazioni(); }"), 'la pagina link non la carica piu\'');
   const pagina = APP.slice(APP.indexOf('function pannelloPaginaLink() {'), APP.indexOf('function pannelloDonazioni() {'));
   assert.ok(!pagina.includes('dona-carta'), 'la carta non sta piu\' nella pagina link');
@@ -393,7 +393,7 @@ test('la pagina delle donazioni: stessa forma, altro tavolo, stesso editor; le o
     && APP.includes('const _lpCasa = () => LP_CASA[LP.quale] || LP_CASA.link;'), 'ogni pagina ha la sua casa per l\'editor');
   const pannelloDona = APP.slice(APP.indexOf("return pannello('donazioni', `"), APP.indexOf('\n}\n', APP.indexOf("return pannello('donazioni', `")));
   assert.ok(pannelloDona.includes("${lpCasaHtml('dona')}"), 'e quella delle donazioni sta nella scheda Donazioni');
-  assert.match(APP, /if \(id === 'donazioni' && stato\?\.ruolo !== 'moderatore'\) \{ riempiDonazioni\(\); caricaStatoDonazioni\(true\); caricaPaginaLink\(false, 'dona'\); \}/, 'e li\' si apre');
+  assert.match(APP, /if \(id === 'donazioni' && puoFare\('soldi', 2\)\) \{ riempiDonazioni\(\); caricaStatoDonazioni\(true\); caricaPaginaLink\(false, 'dona'\); \}/, 'e li\' si apre');
   assert.ok(!/data-lpquale/.test(APP), 'niente interruttore fra le due pagine: ognuna si modifica da un posto solo');
   assert.match(APP, /id="dona-livelli"/); assert.match(APP, /class="dl-effetto"/, 'le offerte si compongono nel pannello, con l\'effetto dalla libreria');
   assert.match(AL, /const liv = !soloAvviso && stessa \? livelloPer\(cfgD\.livelli, importo\) : null;[\s\S]{0,200}offerta: liv\?\.effetto \|\| null/, 'l\'offerta raggiunta accende il suo effetto, dall\'importo pagato');

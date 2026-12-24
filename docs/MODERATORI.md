@@ -100,10 +100,37 @@ davvero, e che ogni punto in cui una persona entra passi di lì. Si prova a
 romperlo con `--selftest`, che rompe una cosa per volta — sempre una rottura che
 qualcuno potrebbe fare davvero — e pretende che il cancello diventi rosso.
 
-## Cosa un moderatore non decide
+## I permessi
 
-Dove arrivano i soldi. Le impostazioni si salvano da una porta sola, aperta anche
-ai moderatori: le donazioni (pagina, Ko-fi, soglie) lì dentro le cambia solo chi
-ha il canale. Vale anche caricando un file (si prende il resto) e tornando a un
-salvataggio di prima (le donazioni restano quelle di adesso). La regola sta in
-`src/web/chi-decide.js`: una voce nuova che tocca i soldi si aggiunge lì.
+Cosa può fare un moderatore lo decide **chi ha il canale**, persona per persona,
+dal suo pannello: Account → Moderatori → «Cosa può fare». La finestra esce anche
+creando un invito e accettando una richiesta, così nessuno entra senza che lo
+streamer abbia scelto. Chi modera due canali ha permessi separati per ognuno.
+
+Le aree sono tredici (`src/features/permessi-mod.js`), con tre gradini:
+
+| | Cosa vede | Cosa gli risponde il server |
+|---|---|---|
+| **No** | la scheda non c'è | niente |
+| **In parte** | le cose di tutti i giorni | le rotte con `requireLogin` |
+| **Tutto** | anche quelle nate per lo streamer | anche le rotte con `requireOwner` |
+
+Regia, numeri, account collegati e donazioni non hanno la via di mezzo.
+
+- **Chi c'era già resta com'era**: senza una scelta scritta valgono i permessi di
+  serie, che sono quelli di prima. Una cosa sola cambia: il gettone del bot di
+  Telegram e il collegamento di un account adesso vanno dati apposta («Account
+  collegati»).
+- **Mai, nemmeno con «Tutto»**: l'elenco dei moderatori e i loro permessi (se no
+  chi li ha se ne dà altri), i pagamenti, i permessi del canale, l'esportazione e
+  la cancellazione dei dati, la bolla, i computer collegati.
+- **Valgono subito**: si leggono a ogni richiesta, non quando si entra.
+- **Una porta nuova nasce chiusa.** Ogni rotta e ogni impostazione hanno la loro
+  area in una mappa sola; una che manca è chiusa ai moderatori, e
+  `test/contratto/permessi-mod.test.mjs` diventa rosso finché non la si mette.
+- **Le impostazioni** si salvano da una porta sola, quindi lì si guarda voce per
+  voce. Dal pannello si risponde di no; caricando un file si prende il resto;
+  tornando a un salvataggio di prima, le voci degli altri restano come sono.
+
+`scripts/verifica-permessi.mjs` guarda il pannello: chi modera vede solo le schede
+che può aprire, e nessuna di quelle chiama una porta che gli risponderebbe di no.
