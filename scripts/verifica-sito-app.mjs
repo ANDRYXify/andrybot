@@ -22,9 +22,10 @@ const DIFETTI = [
   ['/app.js', "id === 'studio' && stato?.studio?.attivo !== false", "id === 'studio'", 'chi non è nella prova trova lo Studio spoglio', /non è nella prova/, 4],
   ['/app.js', 'const sitoLargo = () => !STUDIO_FINESTRA && document', 'const sitoLargo = () => !STUDIO_FINESTRA && !studioTelefono() && document', 'sul telefono girato resta il menù di prima', /largo quanto un computer/, 4],
   ['/app-guscio.css', '  body.sito-app .area-principale { margin-left: var(--rail); }', '', 'sul telefono girato la barra copre la pagina', /telefono piccolo girato/, 5],
+  ['/app.js', 'if (ev.matches) chiudiMenuMobile(); guscioSito();', 'guscioSito();', 'girando il telefono il menu resta aperto sotto la barra', /col menu aperto/, 6],
   ['/vetrina.css', '.vt-mappa { position: fixed; inset: auto 0 0;', '.vt-mappa {', 'sulla home da telefono la barra in basso non c’è', /pagina iniziale, telefono/, 4],
   ['/vetrina.css', 'position: fixed; inset: 0 0 auto; z-index: 60; height: 58px;', 'height: 58px;', 'la barra della home scappa scorrendo', /pagina iniziale, computer/, 4],
-  ['/app.js', "  window.matchMedia(BARRA_DI_LATO).addEventListener('change', () => guscioSito());\n", '', 'stringendo la finestra resta la barra', /finestra stretta/, 3],
+  ['/app.js', "  window.matchMedia(BARRA_DI_LATO).addEventListener('change', (ev) => { if (ev.matches) chiudiMenuMobile(); guscioSito(); });\n", '', 'stringendo la finestra resta la barra', /finestra stretta/, 3],
 ];
 const rotti = autoprova(DIFETTI);
 const b = await apriBrowser(CON_DISPOSITIVI);
@@ -149,6 +150,7 @@ async function forme() {
   await q.context().close();
 }
 
+const GIRANDO = 'girando il telefono col menu aperto arriva la barra e il menu si chiude';
 async function telefono() {
   const p = await apri({ w: 390, h: 800, tel: true }), v = await visti(p);
   ok('sul telefono resta la barra in basso', v.sotto && v.alto && !v.barra, JSON.stringify(v));
@@ -161,6 +163,9 @@ async function telefono() {
   ok('dalla striscia si passa alle altre schede del gruppo', m.schede.includes('monete') && m.schede.length > 3 && m.alti && m.acceso && m.largo, JSON.stringify(m));
   await scatta(p, 'telefono');
   if (m.schede.includes('monete')) { await p.click('.pt-gruppo [data-scheda="monete"]'); ok('e ci si arriva con un tocco', await finche(p, () => schedaAttiva === 'monete' && document.getElementById('bt-sezione').textContent === 'Monete')); }
+  await p.evaluate(() => document.body.classList.add('menu-aperto'));
+  await p.setViewportSize({ width: 832, height: 340 });
+  ok(GIRANDO, await finche(p, () => document.body.classList.contains('app-sezioni') && !document.body.classList.contains('menu-aperto')), await p.evaluate(() => document.body.className));
   await p.context().close();
 
   const GIRATO = 'su uno schermo da toccare largo quanto un computer c’è la barra di icone, con voci da dito';

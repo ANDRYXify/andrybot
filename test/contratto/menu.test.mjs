@@ -56,8 +56,10 @@ test('la soglia del menu di lato e\' la stessa per lo stile e per il codice', ()
   const css = /@media \(min-width: ([0-9.]+rem)\) \{\n {2}body\.con-nav \{ --largo-menu: 15rem; --lato: var\(--largo-menu\); \}/.exec(CSS);
   assert.ok(css, 'lo stile mette il menu di lato');
   assert.equal(js[1], css[1], 'una soglia sola: se divergono, fra le due il cassetto resta aperto di lato');
-  assert.ok(APP.includes("window.matchMedia(MENU_DI_LATO).addEventListener('change', (ev) => {\n    const b = document.body.classList;\n    guscioSito();\n    if (ev.matches) { chiudiMenuMobile(); return; }"),
+  assert.ok(APP.includes("window.matchMedia(MENU_DI_LATO).addEventListener('change', (ev) => {\n    const b = document.body.classList;\n    if (ev.matches) { chiudiMenuMobile(); return; }"),
     'allargando la finestra il cassetto aperto si chiude');
+  assert.ok(APP.includes("window.matchMedia(BARRA_DI_LATO).addEventListener('change', (ev) => { if (ev.matches) chiudiMenuMobile(); guscioSito(); });"),
+    'e anche girando il telefono, quando arriva la barra di icone');
 });
 
 test('di lato non c\'e\' niente che serva solo al cassetto; a tutto schermo il menu torna cassetto', () => {

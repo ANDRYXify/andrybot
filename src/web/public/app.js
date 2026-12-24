@@ -3164,7 +3164,7 @@ function render() {
 const MENU_DI_LATO = '(min-width: 64rem)';
 const BARRA_DI_LATO = MENU_DI_LATO + ', (min-width: 721px) and (max-height: 560px) and (orientation: landscape)';
 try {
-  window.matchMedia(BARRA_DI_LATO).addEventListener('change', () => guscioSito());
+  window.matchMedia(BARRA_DI_LATO).addEventListener('change', (ev) => { if (ev.matches) chiudiMenuMobile(); guscioSito(); });
   window.matchMedia(MENU_DI_LATO).addEventListener('change', (ev) => {
     const b = document.body.classList;
     if (ev.matches) { chiudiMenuMobile(); return; }
