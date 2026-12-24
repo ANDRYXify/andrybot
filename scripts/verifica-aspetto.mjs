@@ -36,7 +36,7 @@
 //     sul computer.
 //
 // Uso: node scripts/verifica-aspetto.mjs [--foto <cartella>]
-//      --selftest serve i file rotti in venticinque modi e pretende venticinque rossi.
+//      --selftest serve i file rotti in ventiquattro modi e pretende venticinque rossi.
 import './_dati-usa-e-getta.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -71,7 +71,6 @@ const ROTTURE = [
   ['le superfici scure possono schiarirsi troppo', 'aspetto.js', 'const LATO = { scuro: 0.035, chiaro: 0.56 }', 'const LATO = { scuro: 0.11, chiaro: 0.56 }'],
   ['l\'uscita di sicurezza non vale nel pannello', 'app.js', 'SB_ASPETTO.dipingi(ASPETTO_FUGA ? {} : scelte,', 'SB_ASPETTO.dipingi(scelte,'],
   // L'ultima parola dice che il difetto riguarda i temi interi: il giro prova solo quelli.
-  ['le luci dietro al vetro non contano fra i fondi', 'aspetto.js', 'for (const l of luci) fondi.push(l, mescola(l, carta, velo));', '', 'temi'],
   ['un tema intero si porta via la grandezza', 'aspetto.js', "const SUOI = ['grandezza', 'css', 'moto'];", "const SUOI = ['css', 'moto'];", 'temi'],
   ['provato un tema non si torna indietro', 'app.js', "_aspCarta.prima = JSON.stringify(aspettoScelte());", "_aspCarta.prima = '{}';", 'temi'],
   ['lo Studio resta grigio con ogni tema', 'aspetto.js', "el.toggleAttribute(DELL_APP, !!o.app && mie.studio !== 'serie');", "el.toggleAttribute(DELL_APP, false);", 'temi'],

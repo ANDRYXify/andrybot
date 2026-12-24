@@ -1230,6 +1230,28 @@ input[type="file"]::file-selector-button:hover { background: var(--acc-600); }
 .regia-gioco-cur { font-size: .9rem; color: var(--testo-2); margin-bottom: .35rem; }
 .cat-cerca { position: relative; }
 .cat-cerca input { width: 100%; }
+.can-barra { min-width: 0; max-width: 34rem; overflow: hidden; white-space: nowrap; }
+.can-barra svg { flex: none; }
+.can-b-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.can-b-c { flex: none; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; margin-left: .3rem; padding-left: .5rem; border-left: 1px solid var(--border-2); font-weight: 400; color: var(--testo-2); }
+.can textarea, .can input { width: 100%; }
+.can textarea { min-height: 0; resize: vertical; }
+.can-campi { display: flex; flex-direction: column; gap: .25rem; }
+.can-campi[hidden], .can-piede[hidden] { display: none; }
+.can-campi .campo { display: flex; justify-content: space-between; margin: .4rem 0 0; }
+.can-conta { font-weight: 400; font-variant-numeric: tabular-nums; color: var(--testo-3); }
+.can .cat-lista { position: static; max-height: 190px; }
+.can-note p { margin: .4rem 0 0; }
+.can-usate ul { list-style: none; margin: .25rem 0 0; padding: 0; }
+.can-usate li { display: flex; align-items: center; gap: .25rem; border-top: 1px solid var(--border); }
+.can-usa { flex: 1; min-width: 0; min-height: 34px; display: flex; align-items: baseline; gap: .5rem; padding: .3rem .25rem; border: 0; background: none; color: var(--testo); font: inherit; text-align: left; cursor: pointer; }
+.can-usa:hover { color: var(--acc); }
+.can-usa span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.can-usa small { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--testo-2); }
+.can-piede { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.can-finestra { width: min(32rem, calc(100vw - 1.5rem)); }
+.can-intro { margin: .6rem 0 0; color: var(--testo-2); }
+.can-finestra .riga-check { margin-top: .9rem; }
 .cat-lista { position: absolute; z-index: 30; left: 0; right: 0; margin-top: 4px; max-height: 280px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--r-s); box-shadow: 0 12px 30px #0006; }
 .cat-opt { display: flex; align-items: center; gap: .6rem; width: 100%; text-align: left; padding: .4rem .6rem; background: none; border: 0; border-bottom: 1px solid var(--border); color: inherit; cursor: pointer; font-size: .9rem; }
 .cat-opt.attiva { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--acc); }

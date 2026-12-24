@@ -1296,6 +1296,27 @@ Dal telefono ci si arriva dalla regia: «Altro», «Filtri della voce». Gli eff
 della fotocamera stanno in «Fotocamera». Ascoltarsi in cuffia lì non c'è: il telefono
 suonerebbe dalla cassa e il microfono lo riprenderebbe.
 
+### Titolo e categoria
+
+Nella barra in alto c'è sempre scritto cosa vede chi arriva sul canale: titolo e
+categoria. Un tocco e si cambiano, prima e durante la diretta; chi li vuole
+sempre aperti accende il pannello omonimo. Sono la stessa bozza: quello che
+scrivi nel pannello lo ritrovi nella finestra.
+
+- Si manda solo quello che è cambiato, alla porta della Regia
+  (`/api/streamer/regia/canale`), che aggiorna Twitch e Kick ciascuna col suo
+  permesso. Se Kick ha un altro titolo lo si dice, e si allinea solo se lo chiedi.
+- Prima di «Vai live» si ricontrolla: titolo e categoria dell'ultima diretta,
+  da confermare o cambiare lì. Non lo chiede se li hai cambiati nell'ultima ora,
+  se la diretta va solo dove il titolo non arriva, se manca il permesso, o se
+  l'hai spento (nella finestra stessa, o in Impostazioni → Dove va la diretta).
+- **Non può impedire di partire**: se la piattaforma non risponde entro quattro
+  secondi, o rifiuta il titolo, la diretta parte lo stesso e lo Studio lo dice.
+- Gli ultimi sei usati stanno col documento dello Studio, quindi seguono il
+  canale su ogni computer.
+
+`js/studio-canale.js`; lo prova `scripts/verifica-studio-canale.mjs`.
+
 ### Registrare
 
 «Avvia registrazione» salva sul computer quello che è in onda, con o senza una

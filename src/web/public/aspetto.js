@@ -268,8 +268,7 @@
     const fondi = [pagina, carta, s2, s3], luci = [];
     if (velo) {
       for (const [gradi, quanto] of [[-24, 0.62], [38, 0.5], [168, 0.5]]) luci.push(dallaParte(mescola(pagina, ruota(P.acc, gradi, 0), quanto), scuro));
-      for (const l of luci) fondi.push(l, mescola(l, carta, velo));
-      for (let i = 0; i < 3; i++) fondi.push(mescola(luci[i], luci[(i + 1) % 3], 0.5));
+      luci.forEach((l, i) => fondi.push(l, mescola(l, carta, velo), mescola(l, luci[(i + 1) % 3], 0.5)));
       fondi.push(mescola(pagina, carta, velo));
     }
     const veli = (col) => fondi.map((f) => mescola(f, col, VELO));

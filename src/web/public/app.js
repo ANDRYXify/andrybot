@@ -1622,6 +1622,16 @@ function _demoSubathon(via, metodo, body) {
   return { ok: true, esito: 'ok', detto: _sbTesto(detto, { resta, quanto, per: riga.quanti, totale: '' }), ...tutto() };
 }
 
+const _demoInfo = {};
+function _demoRegia() {
+  return { permessi: { broadcast: true, raid: true, commercial: true, ads: true, annunci: true }, live: { online: false },
+    canale: { title: _demoInfo.titolo || L('Ranked fino al Diamante, poi si chiacchiera', 'Ranked to Diamond, then we chat', 'Ranked hasta Diamante y luego charlamos'), gameId: '', gameName: _demoInfo.giocoNome || 'VALORANT', tags: _demoInfo.tags || [L('italiano', 'english', 'español'), 'chill'], language: LINGUA },
+    piattaforme: { twitch: { collegato: true }, kick: null } };
+}
+function _demoRegiaCambia(b) {
+  Object.assign(_demoInfo, b);
+  return { ok: true, esiti: [b.titolo && 'titolo', b.giocoNome && 'categoria', b.tags && 'tag'].filter(Boolean).map((cosa) => ({ dove: 'twitch', cosa, ok: true })) };
+}
 function apiDemo(percorso, opzioni = {}) {
   const metodo = (opzioni.method || 'GET').toUpperCase();
   const via = percorso.split('?')[0];
@@ -1635,6 +1645,8 @@ function apiDemo(percorso, opzioni = {}) {
   }
   if (via.startsWith('/api/streamer/automatiche')) return Promise.resolve().then(() => _demoAuto(via, opzioni.body));
   if (metodo === 'GET' && via === '/api/streamer/grafiche/storia') return Promise.resolve({ ig: { puo: true }, live: _demoLive() });
+  if (metodo === 'GET' && via === '/api/streamer/regia') return Promise.resolve(_demoRegia());
+  if (via === '/api/streamer/regia/canale') return Promise.resolve(_demoRegiaCambia(opzioni.body || {}));
   if (metodo === 'GET' && via === '/api/streamer/regia/giochi') return Promise.resolve({ giochi: _demoGiochi(domanda) });
   if (via === '/api/streamer/giochi/regole') {
     if (metodo === 'POST') _demoScritture.regole = opzioni.body?.giochiConf || {};
@@ -24277,6 +24289,7 @@ function pannelloStudio() {
       <div class="studio-testa">
         <h2>${_hIco(ICO.onda)}${L('Studio Web', 'Web Studio', 'Estudio Web')}</h2>
         <details class="studio-prealpha" id="studio-prealpha"><summary><span class="badge giallo">Pre-alpha</span> ${L('può bloccarsi', 'it can freeze', 'puede congelarse')}</summary>${prealphaHtml()}</details>
+        <button type="button" class="btn secondario mini can-barra" id="studio-canale" aria-haspopup="dialog" hidden></button>
         <div class="studio-lavoro" id="studio-lavoro"></div>
         <span class="studio-salvato" id="studio-salvato" aria-live="polite"></span>
         ${APP_PC ? '' : STUDIO_FINESTRA ? `<button type="button" class="btn secondario mini studio-stacca" data-fin="torna" title="${esc(L('Lo Studio torna nella scheda del sito; in diretta passa senza interruzioni', 'The Studio goes back into the site tab; when live it moves with no break', 'El Estudio vuelve a la pestaña del sitio; en directo pasa sin cortes'))}">${_bIco(ICO.freccia)}${L('Rimettilo nel sito', 'Put it back in the site', 'Devolverlo al sitio')}</button>`
@@ -24365,6 +24378,10 @@ function pannelloStudio() {
           <h3 class="studio-dock-tit" id="studio-t-remoti">${_bIco(ICO.telefono)}${L('Dispositivi', 'Devices', 'Dispositivos')}</h3>
           <div id="studio-remoti"></div>
         </section>
+        <section class="studio-dock studio-dock-canale" aria-labelledby="studio-t-canale">
+          <h3 class="studio-dock-tit" id="studio-t-canale">${_bIco(ICO.scrivi)}${L('Titolo e categoria', 'Title and category', 'Título y categoría')}</h3>
+          <div id="studio-canale-box"></div>
+        </section>
         <section class="studio-dock studio-dock-chat" aria-labelledby="studio-t-chat">
           <h3 class="studio-dock-tit" id="studio-t-chat">${_bIco(ICO.moduli)}${L('Chat live', 'Live chat', 'Chat en directo')}</h3>
           <div id="studio-chat" class="studio-chat" role="log" aria-labelledby="studio-t-chat" data-vuota="${esc(L('Qui arriva la chat. Premi un nome per togliere un messaggio, mettere in pausa o bannare.', 'Your chat shows up here. Press a name to remove a message, time out or ban.', 'Aquí llega el chat. Pulsa un nombre para quitar un mensaje, poner en pausa o banear.'))}"></div>
@@ -24407,6 +24424,7 @@ function pannelloStudio() {
           <h3 class="studio-dock-tit" id="studio-t-dest">${_bIco(ICO.onda)}${L('Dove va la diretta', 'Where the stream goes', 'Adónde va el directo')}</h3>
           <p class="suggerimento" id="studio-osify" hidden></p>
           <div id="studio-dest"></div>
+          <label class="riga-check spazio-sopra"><input type="checkbox" id="studio-chiedi-canale" checked> ${L('Prima di andare live fammi ricontrollare titolo e categoria', 'Let me double-check title and category before going live', 'Antes de salir en directo, déjame revisar título y categoría')}</label>
           <details class="spazio-sopra" id="studio-dest-nuova">
             <summary>${L('Aggiungi una destinazione', 'Add a destination', 'Añade un destino')}</summary>
             <label class="campo" for="studio-dest-tipo">${L('Servizio', 'Service', 'Servicio')}</label>
@@ -26930,12 +26948,39 @@ async function studioAvvioPaziente(chiama) {
   }
 }
 
+async function studioCanaleMonta() {
+  const box = document.getElementById('studio-canale-box'); if (!box) return;
+  if (!STUDIO.canale) {
+    const { creaCanale } = await import('/js/studio-canale.js');
+    STUDIO.canale = creaCanale({ L, esc, api, ico: (k) => _bIco(ICO[k]), cercaCategorie: _cercaCategorie, esiti: _regiaEsiti, avvisa: toast,
+      scelte: () => STUDIO.doc?.scelte, salva: () => { studioSporco(); renderStudioChiedi(); } });
+    window.addEventListener('focus', () => { if (STUDIO.doc) STUDIO.canale.leggi(); });
+    setInterval(() => { if (STUDIO.doc && !document.hidden) STUDIO.canale.leggi(); }, 120000);
+  }
+  if (!box.firstElementChild) STUDIO.canale.monta(box);
+  STUDIO.canale.barra(); renderStudioChiedi();
+}
+function renderStudioChiedi() {
+  const c = document.getElementById('studio-chiedi-canale'); if (c) c.checked = STUDIO.doc?.scelte.chiediCanale !== false;
+}
+async function studioCanaleConferma() {
+  if (!STUDIO.canale || STUDIO.tel?.aperta) return true;
+  return STUDIO.canale.primaDiAndare(Object.values(studioDirettePerFormato()).flat());
+}
+function studioCanaleApri() {
+  const campo = document.querySelector('#studio-canale-box textarea');
+  if (!campo?.offsetParent) return STUDIO.canale?.apri(false);
+  STUDIO.regia?.mostra('canale'); campo.focus(); campo.select();
+}
+
 async function avviaLive({ ripresa: riprendo = false } = {}) {
   if (!riprendo && !STUDIO.live && !STUDIO.avvio) await chiediComeAndata();
   if (STUDIO.live || STUDIO.avvio || !STUDIO.doc) return;
   if (stato?.ruolo === 'moderatore') { toast(L('Solo il proprietario del canale può andare in diretta.', 'Only the channel owner can go live.', 'Solo el propietario del canal puede emitir.'), 'errore'); return; }
   const s = studioScena(STUDIO.doc.inOnda);
   if (!s || !s.fonti.some((f) => f.pos.o.vis || f.pos.v.vis)) { toast(L('Aggiungi almeno una fonte visibile alla scena in onda.', 'Add at least one visible source to the scene on air.', 'Añade al menos una fuente visible a la escena en el aire.'), 'errore'); return; }
+  if (!riprendo && !(await studioCanaleConferma())) return;
+  if (STUDIO.live || STUDIO.avvio) return;
   let vai = true;
   STUDIO.avvio = true;
   try {
@@ -27514,6 +27559,7 @@ async function caricaStudio() {
   if (btnLive) { btnLive.disabled = modStudio; if (modStudio) btnLive.title = L('Solo il proprietario del canale può andare in diretta.', 'Only the channel owner can go live.', 'Solo el propietario del canal puede emitir.'); }
   if (modStudio) studioLog(L('Come moderatore prepari scene, fonti e overlay, e si salvano sul canale; la diretta la avvia solo il proprietario.', 'As a moderator you set up scenes, sources and overlays, and they save to the channel; only the owner starts the stream.', 'Como moderador preparas escenas, fuentes y overlays, y se guardan en el canal; solo el propietario inicia el directo.'));
   if (studioTelefono() && !modStudio && !studioTelStato().chiusa && !STUDIO.tel.aperta) studioTelApri();
+  studioCanaleMonta().catch(() => {});
   if (DEMO) { studioCaricaOverlays(); if (!modStudio) studioLog(L('Anteprima demo: qui componi le scene, le mandi in onda e vai in diretta senza OBS.', 'Demo preview: here you compose scenes, put them on air and go live without OBS.', 'Vista previa demo: aquí compones escenas, las pones en el aire y emites sin OBS.')); return; }
   if (!modStudio) { try { await caricaDiretta(); } catch (e) {  } }
   try { await studioPopolaDispositivi(); } catch (e) {  }
@@ -28803,6 +28849,7 @@ async function onStudioClick(ev) {
   const mute = t.closest('[data-mute]'); if (mute) { const k = mute.dataset.mute; if (STUDIO.mix[k]) { STUDIO.mix[k].mute = !STUDIO.mix[k].mute; studioMixRicorda(); applicaMix(); renderStudioMixer(); } return; }
   const io = t.closest('[data-io]'); if (io) { if (io.dataset.io === 'aggiorna') return conErrore(() => studioPopolaDispositivi()); return; }
   if (t.closest('#studio-live')) return conErrore(() => avviaLive());
+  if (t.closest('#studio-canale')) return studioCanaleApri();
   if (t.closest('#studio-ferma')) return conErrore(() => fermaLive());
   if (t.closest('#studio-registra')) return conErrore(() => studioRegistra());
   const rg = t.closest('[data-reg]'); if (rg) return conErrore(() => studioRegCartella(rg.dataset.reg));
@@ -29029,6 +29076,7 @@ function studioRileggiOpzioni() {
 
 function onStudioChange(ev) {
   const t = ev.target;
+  if (t.id === 'studio-chiedi-canale') { if (STUDIO.doc) { STUDIO.doc.scelte.chiediCanale = t.checked; studioSporco(); } return; }
   if (t.id === 'studio-riserva-testo' || t.id === 'studio-assenza' || t.id === 'studio-margine') { studioRicordaOpzioni(); return; }
   if (t.dataset.regOpz) { studioRegCambia({ [t.dataset.regOpz]: t.type === 'checkbox' ? t.checked : t.value }); return; }
   if (t.id === 'sp-grass') { const f = studioTrovaFonte(STUDIO.sel); if (f) { f.grassetto = t.checked; studioSporco(); } return; }

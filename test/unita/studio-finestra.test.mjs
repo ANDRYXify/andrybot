@@ -25,7 +25,7 @@ test('spostare un pannello non ne perde e non ne tocca altri', () => {
   assert.deepEqual(s.giu.slice(0, 2), ['fonti', 'scene']);
   for (const z of ZONE) for (const n of [0, 1, 99]) assert.deepEqual(tutti(sposta(DI_SERIE, 'mixer', z, n)), tutti(DI_SERIE));
   assert.deepEqual(sposta(DI_SERIE, 'finto', 'dx'), normalizza(DI_SERIE));
-  assert.deepEqual(DI_SERIE.via, ['remoti'], 'quella di serie resta com\'è');
+  assert.deepEqual(DI_SERIE.via, ['remoti', 'canale'], 'quella di serie resta com\'è');
 });
 
 test('un tasto globale non ruba le lettere ne\' il copia e incolla, e ne comanda una sola', () => {

@@ -118,6 +118,12 @@ comandi diversi da quelli della riga italiana.
 - [Studio] L'app e lo Studio hanno un tema loro, staccato da quello del sito: nove da scegliere, tutti compatti e senza disegni.
   en: [Studio] The app and the Studio have a theme of their own, separate from the website's: nine to choose from, all compact and with no drawings.
   es: [Studio] La app y el Estudio tienen un tema propio, separado del de la web: nueve para elegir, todos compactos y sin dibujos.
+- [Studio] Titolo e categoria stanno in alto nello Studio: un tocco e li cambi su Twitch e Kick, anche in diretta. Quelli che hai usato di recente li ritrovi già scritti.
+  en: [Studio] Title and category sit at the top of the Studio: one tap and you change them on Twitch and Kick, even while live. The ones you used recently are ready to pick.
+  es: [Studio] El título y la categoría están arriba en el Estudio: un toque y los cambias en Twitch y Kick, también en directo. Los que usaste hace poco ya están escritos.
+- [Studio] Prima di andare live ti chiede se vuoi partire col titolo e la categoria dell'ultima diretta, e li cambi lì. Se non ti serve, lo spegni.
+  en: [Studio] Before you go live it asks whether to start with the title and category of your last stream, and you can change them right there. Turn it off if you don't need it.
+  es: [Studio] Antes de salir en directo te pregunta si quieres empezar con el título y la categoría del último directo, y los cambias ahí. Si no lo necesitas, lo apagas.
 
 ## 2026-12-23
 

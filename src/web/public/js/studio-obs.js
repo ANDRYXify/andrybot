@@ -2,13 +2,13 @@
 // Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 import { creaMenu } from './studio-menu.js';
 import { creaFinestre } from './studio-finestre.js';
-const DOCK = { scene: 'studio-t-scene', fonti: 'studio-t-fonti', mixer: 'studio-t-mixer', trans: 'studio-t-trans', ctrl: 'studio-t-ctrl', prop: 'studio-t-prop', chat: 'studio-t-chat', remoti: 'studio-t-remoti' };
+const DOCK = { scene: 'studio-t-scene', fonti: 'studio-t-fonti', mixer: 'studio-t-mixer', trans: 'studio-t-trans', ctrl: 'studio-t-ctrl', prop: 'studio-t-prop', chat: 'studio-t-chat', remoti: 'studio-t-remoti', canale: 'studio-t-canale' };
 const ZONE = ['sx', 'dx', 'giu'];
 const MINIMO = { sx: 200, dx: 200, giu: 150, dock: 110, centro: 240 };
 export const DI_SERIE = {
-  sx: [], dx: ['prop', 'chat'], giu: ['scene', 'fonti', 'mixer', 'trans', 'ctrl'], via: ['remoti'],
+  sx: [], dx: ['prop', 'chat'], giu: ['scene', 'fonti', 'mixer', 'trans', 'ctrl'], via: ['remoti', 'canale'],
   mis: { sx: 280, dx: 290, giu: 300 },
-  pesi: { scene: 100, fonti: 130, mixer: 170, trans: 80, ctrl: 95, prop: 100, chat: 120, remoti: 100 },
+  pesi: { scene: 100, fonti: 130, mixer: 170, trans: 80, ctrl: 95, prop: 100, chat: 120, remoti: 100, canale: 120 },
 };
 const numero = (x, min, max, serie) => (Number.isFinite(Number(x)) && Number(x) > 0 ? Math.min(max, Math.max(min, Math.round(Number(x)))) : serie);
 
@@ -39,7 +39,7 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
   let stato = DI_SERIE, carta = null, corpo = null, zone = {}, div = {}, imp = null, scheda = '', tornaA = null, orologio = 0, sezioni = {};
   const menu = creaMenu({ esc }), apriMenu = (da, voci) => menu.apri({ da, voci, casa: da.closest('.obs-fuori') || carta });
   const el = (tag, classe, dentro = '') => { const e = doc.createElement(tag); e.className = classe; e.innerHTML = dentro; return e; };
-  const nomi = () => ({ scene: L('Scene', 'Scenes', 'Escenas'), fonti: L('Fonti', 'Sources', 'Fuentes'), mixer: L('Mixer audio', 'Audio mixer', 'Mezclador de audio'), trans: L('Transizioni', 'Transitions', 'Transiciones'), ctrl: L('Controlli', 'Controls', 'Controles'), prop: L('Proprietà', 'Properties', 'Propiedades'), chat: 'Chat', remoti: L('Dispositivi', 'Devices', 'Dispositivos') });
+  const nomi = () => ({ scene: L('Scene', 'Scenes', 'Escenas'), canale: L('Titolo e categoria', 'Title and category', 'Título y categoría'), fonti: L('Fonti', 'Sources', 'Fuentes'), mixer: L('Mixer audio', 'Audio mixer', 'Mezclador de audio'), trans: L('Transizioni', 'Transitions', 'Transiciones'), ctrl: L('Controlli', 'Controls', 'Controles'), prop: L('Proprietà', 'Properties', 'Propiedades'), chat: 'Chat', remoti: L('Dispositivi', 'Devices', 'Dispositivos') });
   const sezione = (d) => sezioni[d] ||= doc.getElementById(DOCK[d])?.closest('section') || null;
   const carica = () => { try { return normalizza(JSON.parse(localStorage.getItem(chiave()) || 'null')); } catch { return normalizza(null); } };
   const salva = () => { try { localStorage.setItem(chiave(), JSON.stringify(stato)); } catch {} };
