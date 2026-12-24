@@ -237,15 +237,48 @@ sua ragione.
 |---|---|
 | **certo** | un indizio forte dentro un discorso di vendita; chi *vende* qualcosa e lascia il contatto, col copione o al primo messaggio; chi *spinge* a crescere, lascia il contatto e recita il copione |
 | **probabile** | due indizi forti senza discorso (un servizio noto col dominio travestito è una pubblicità); chi vende e lascia il contatto; chi spinge e lascia il contatto al primo messaggio; contatto e copione con un pezzo di discorso |
+| **certo** o **probabile** | il cartello, qui sotto |
 | niente | un indizio forte da solo («lol. com si fa?» è scritto male, non è vendita); ogni domanda («come faccio a crescere di follower?», «quanti viewer fai?»); «comprare follower è da sfigati» |
+
+**Il cartello.** Su Kick passavano le insegne più semplici: «Cheap viewers on
+u.to/abc», «vendo visualizzazioni kick», «500 viewers = 10$». Il modello cercava
+un discorso (offerta *e* contatto) o un indirizzo travestito, e chi spamma non fa
+né l'uno né l'altro: scrive un'insegna, spesso con un link vero. Adesso si guarda
+**come stanno vicine le parole**:
+- **l'insegna**: l'aggettivo o il verbo attaccato alla merce («cheap viewers»,
+  «vendo follower», «servizio visualizzazioni», «prova gratuita»), o la quantità
+  col prezzo accanto;
+- **dove manda**: un link che non sia di tutti (le piattaforme e chi conta gli
+  spettatori non valgono), un link accorciato, un negozio che si chiama come
+  quello che vende («kickviews», «smm…»), «streamhub .shop»;
+- **l'esca** («hai bisogno di viewer? scrivimi»), il **per chi** («per kick»,
+  «for your channel»), l'affiliazione promessa;
+- le parole storte si raddrizzano solo se sotto c'è una di quelle della merce
+  («v1ewers», «f0llowers», «v.i.e.w.e.r.s», ᴠɪᴇᴡᴇʀꜱ, 🆅🅸🅴🆆🅴🆁🆂).
+
+Il castigo vuole **due segni diversi** da chi è appena arrivato; uno solo toglie
+il messaggio e basta. Da chi è di casa il cartello non è mai un ban. E **chi ne
+parla non vende**: un raid, una risata, «che truffa», «mi hanno scritto», una
+scommessa («se arrivi a 1000 follower ti offro una pizza»), la partita da giocare
+insieme. Vale anche per i servizi noti: «streamboo vende viewer finti» detto da
+chi è di casa resta in chat. «Viewbot» non è un servizio, è la parola di tutti.
+
+**Chi ci riprova.** Il probabile si perdona una volta: chi lo rifà entro un giorno
+prende l'azione scelta, e chi è di casa al massimo una pausa (`venditaInsiste`,
+acceso di serie, si spegne dal pannello).
+
+**Chi è nuovo su Kick.** Kick non dice chi scrive la prima riga. Finché bastava
+aver scritto una volta per essere di casa, chi vende e torna ogni sera con una riga
+sola lo diventava alla seconda. Qui è di casa chi ha almeno dieci righe nella
+memoria della chat, chiesta solo quando la riga è già sospetta.
 
 **Cosa fa.** Il **certo** prende l'azione scelta dallo streamer, di serie il
 **ban** (su Twitch toglie anche i messaggi già scritti), e il messaggio si toglie
-comunque. Il **probabile** non è mai castigato: il messaggio si toglie, o si
+comunque. Il **probabile** da solo non è castigato: il messaggio si toglie, o si
 segnala soltanto se lo streamer ha scelto di solo segnalare (il probabile non è
 mai più duro del certo). In chat si dice solo quello che è successo davvero
-(«bannato», «in pausa», «messaggio tolto»). Su Twitch un ban riuscito va anche
-alla rete degli scudi. Su Kick si agisce con le mani di Kick, se il bot ha il
+(«bannato», «in pausa», «messaggio tolto»). Alla rete degli scudi non va niente:
+lì entrano solo ondate e cori (docs/RETE.md). Su Kick si agisce con le mani di Kick, se il bot ha il
 permesso di moderazione.
 
 Togliere un messaggio riguarda **quel messaggio**: la protezione dai doppioni
@@ -344,7 +377,7 @@ comparire a schermo: è il tempo in cui lo scudo e i mod intervengono. Lo scegli
 lo streamer nell'elemento Chat dell'overlay (`chatOverlay.attesa`: chi è nuovo,
 tutti, nessuno; `attesaSec`, da 1 a 15). Nello Studio non aspetta nessuno.
 
-Collaudi: `test/unita/{esordienti,tolto-dagli-schermi,vendita,scudo-vendita}.test.mjs`
+Collaudi: `test/unita/{esordienti,tolto-dagli-schermi,vendita,vendita-cartello,scudo-vendita}.test.mjs`
 e, nel browser, `scripts/verifica-tolto.mjs` (overlay e Studio),
 `verifica-studio-dispositivi` (telefono), `verifica-colpi` (pagina Pew).
 

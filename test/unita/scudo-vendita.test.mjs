@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { cartellaUsaEGetta } from '../aiuto.mjs';
 
 const casa = cartellaUsaEGetta('scudo-vendita-');
-const { streamers } = await import('../../src/db.js');
+const { streamers, memory } = await import('../../src/db.js');
 const ab = await import('../../src/features/antibot.js');
 const esordienti = await import('../../src/features/esordienti.js');
 test.after(async () => { await ab.spegniScudo(); casa.pulisci(); });
@@ -79,7 +79,44 @@ test('due messaggi dello stesso bot: si tolgono tutti e due', async () => {
   const a = msg(ch, MEZZO), b = msg(ch, MEZZO + '!!');
   await io.controllaChat(a);
   await io.controllaChat(b);
-  assert.deepEqual(chiamate.map((c) => c[1]), [a.id, b.id]);
+  assert.deepEqual(chiamate.filter((c) => c[0] === 'cancella').map((c) => c[1]), [a.id, b.id]);
+});
+
+test('il dubbio si perdona una volta: chi ci riprova entro un giorno si ferma', async () => {
+  canale('ins1');
+  const ORA = Date.UTC(2026, 0, 1, 20), GIORNO = 24 * 3600_000;
+  let s = scudo();
+  await s.io.controllaChat(msg('ins1', MEZZO, { ts: ORA }));
+  assert.deepEqual(s.chiamate.map((c) => c[0]), ['cancella']);
+  await s.io.controllaChat(msg('ins1', MEZZO + '!', { ts: ORA + 60_000 }));
+  assert.ok(await aspetta(() => s.chiamate.length >= 3));
+  assert.deepEqual(s.chiamate[2], ['pausa', 'u7', 600], 'chi e\' di casa al massimo in pausa, mai bannato');
+
+  s = scudo();
+  await s.io.controllaChat(msg('ins1', MEZZO, { user: 'lento', userId: 'u8', ts: ORA }));
+  await s.io.controllaChat(msg('ins1', MEZZO, { user: 'lento', userId: 'u8', ts: ORA + GIORNO + 1 }));
+  assert.deepEqual(s.chiamate.map((c) => c[0]), ['cancella', 'cancella'], 'il giorno dopo si riparte');
+
+  canale('ins2', { venditaInsiste: false });
+  s = scudo();
+  for (let i = 0; i < 3; i++) await s.io.controllaChat(msg('ins2', MEZZO + i, { ts: ORA + i * 60_000 }));
+  assert.deepEqual([...new Set(s.chiamate.map((c) => c[0]))], ['cancella'], 'lo decide lo streamer');
+});
+
+test('su Kick chi torna ogni sera con una riga sola non diventa di casa', async () => {
+  canale('ins3');
+  const riga = 'Cheap viewers on u.to/abCd', kick = [];
+  const mani = { deleteMessage: async (c, id) => { kick.push(['cancella', id]); return { ok: true }; }, timeoutUser: async (c, u, sec) => { kick.push([sec ? 'pausa' : 'ban', u]); return { ok: true }; } };
+  const io = new ab.AntiBot({ helix: mani, kick: mani, say: () => {} });
+  const manda = async (user, userId, righe) => {
+    for (let i = 0; i < righe; i++) memory.logMessage('ins3', user, user, 'riga ' + i);
+    kick.length = 0;
+    await io.controllaChat(msg('ins3', riga, { piattaforma: 'kick', user, userId, esordio: { nuovo: false, prima: [] } }));
+    await new Promise((r) => setTimeout(r, 60));
+    return kick.map((c) => c[0]);
+  };
+  assert.deepEqual(await manda('tornato', '71', 3), ['cancella', 'ban']);
+  assert.deepEqual(await manda('affezionato', '72', 10), ['cancella'], 'dieci righe sono una persona di casa');
 });
 
 test('l\'azione e la frase sono dello streamer', async () => {

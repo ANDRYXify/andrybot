@@ -131,6 +131,7 @@ export function normalizzaAntibot(vecchio = {}, arrivato = {}) {
     venditaPausaSec: num(a.venditaPausaSec, 60, 1209600, 600),
     venditaTesto: frase(a.venditaTesto),
     venditaAvvisa: a.venditaAvvisa !== false,
+    venditaInsiste: a.venditaInsiste !== false,
     venditaServizi: [...new Set((Array.isArray(a.venditaServizi) ? a.venditaServizi : []).map(nomeServizio).filter(servizioValido))].slice(0, 50),
     // un oggetto arrivato a meta' si completa con quello che c'era
     avvisiScudo: avvisiDi({ avvisiScudo: { ...(vecchio?.avvisiScudo || {}), ...(arrivato?.avvisiScudo || {}) } }),

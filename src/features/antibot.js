@@ -44,6 +44,7 @@ import { config } from '../config.js';
 import { diInerme } from './inerme.js';
 import { nomeIn } from './comandi-registro.js';
 import { giudicaVendita, senzaTravestimento } from './vendita.js';
+import { DI_CASA } from './esordienti.js';
 
 const log = makeLog('antibot');
 
@@ -100,6 +101,7 @@ export const ANTIBOT_DEFAULT = {
   venditaPausaSec: 600,        // la pausa, se l'azione e' 'timeout' (non i 14 giorni della quarantena)
   venditaTesto: '',            // la frase in chat; vuota: quella di serie ({nome}, {cosa})
   venditaAvvisa: true,         // dirlo in chat (suo: lavora anche a scudo spento)
+  venditaInsiste: true,        // chi ci riprova entro un giorno dopo un probabile prende il castigo
   venditaServizi: [],          // i nomi di servizi in piu', dello streamer
 };
 
@@ -277,6 +279,9 @@ const nascita = new Map();           // userId → { creato: ms|0 }
 // A chi l'avviso del trattenimento e' gia' stato detto: una volta per persona.
 // Ripeterlo a ogni messaggio e' spam per la chat e gogna per chi scrive.
 const avvisati = new Map();          // channel → Set(userId)
+// A chi il bot dei consigli ha gia' tolto un messaggio, e quando.
+const dubbi = new Map();             // 'finestra|login' → ts
+const INSISTE_MS = 24 * 3600_000;
 const giornate = new Map();          // finestra → i follow dell'ultimo giorno, col profilo quando si sa
 const esordi = new Map();            // finestra → chi ha scritto qui per la prima volta da poco
 const GIORNATA_MS = 24 * 3600 * 1000, GIORNATA_MAX = 1000;
@@ -1826,8 +1831,15 @@ export class AntiBot {
     // Chi e' nuovo si legge intero: un bot spezza l'annuncio in quattro messaggi,
     // e nessuno dei quattro, da solo, e' una pubblicita' (features/esordienti.js).
     const { nuovo, prima } = msg.esordio || { nuovo: !!msg.isFirst, prima: [] };
-    const g = giudicaVendita(msg.text || msg.message || '', { primo: nuovo, servizi: cfg.venditaServizi, prima: prima.map((r) => r.testo) });
-    return g.livello ? { login, p, prima, g } : null;
+    const leggi = (primo) => giudicaVendita(msg.text || msg.message || '', { primo, servizi: cfg.venditaServizi, prima: prima.map((r) => r.testo) });
+    let g = leggi(true), primo = nuovo;
+    if (!g.livello) return null;
+    // Kick non dice chi e' alla prima riga, e chi vende torna ogni sera: la riga
+    // di ieri non basta a farne uno di casa, dieci si'. La memoria della chat si
+    // interroga solo qui, su una riga gia' sospetta.
+    if (!primo && p === 'kick') primo = memory.storiaDi(norm(msg.channel), login).quanti < DI_CASA;
+    if (!primo) g = leggi(false);
+    return g.livello ? { login, p, prima, primo, g } : null;
   }
   // Dove il permesso di moderare manca (Kick), lo scudo non tocca nessuno, ma
   // chi vende visualizzazioni lo riconosce lo stesso: lo streamer deve sapere
@@ -1841,18 +1853,25 @@ export class AntiBot {
   async _vendita(msg, cfg) {
     const letto = this._leggeVendita(msg, cfg);
     if (!letto) return false;
-    const { login, p, prima, g } = letto;
+    const { login, p, prima, primo, g } = letto;
     const viewer = g.tipo === 'viewer';
     const channel = msg.channel;
-    const certo = g.livello === 'certo';
-    const scelta = String(cfg.venditaAzione || 'ban');
-    const motivi = [viewer ? 'vende viewer e follower' : 'pubblicità da bot', ...g.motivi];
+    // Il dubbio si perdona una volta. Chi ci riprova entro un giorno prende
+    // l'azione del certo; se non e' un nuovo arrivato, al massimo una pausa.
+    const chi = finestraDi(channel, p) + '|' + login, ora = Number.isFinite(msg.ts) ? Number(msg.ts) : Date.now();
+    const insiste = cfg.venditaInsiste !== false && g.livello !== 'certo' && ora - (dubbi.get(chi) ?? -Infinity) < INSISTE_MS;
+    const certo = g.livello === 'certo' || insiste;
+    let scelta = String(cfg.venditaAzione || 'ban');
+    if (insiste && scelta === 'ban' && !primo) scelta = 'timeout';
+    const motivi = [viewer ? 'vende viewer e follower' : 'pubblicità da bot', ...g.motivi, ...(insiste ? ['ci riprova'] : [])];
     log.warn(`#${channel} bot dei consigli${p === 'kick' ? ' su Kick' : ''}: @${login} (${g.livello}, ${g.punti}: ${g.motivi.join(', ')})`);
     if (scelta === 'segnala') {
       registra(channel, { login, userId: msg.userId, azione: 'chat-segnala', motivo: motivi.join(', '), esito: 'in-attesa', stato: 'aperto' });
       if (cfg.venditaAvvisa !== false) this.say?.(channel, `👀 @${login} sembra un bot che ${viewer ? 'vende viewer e follower' : 'fa pubblicità'}: occhio, mod.`);
       return false;
     }
+    dubbi.delete(chi); dubbi.set(chi, ora);
+    if (dubbi.size > 4000) { let n = 800; for (const k of dubbi.keys()) { dubbi.delete(k); if (--n <= 0) break; } }
     const base = { canale: channel, login, userId: msg.userId, piattaforma: p, messaggio: msg.id, motivi, origine: 'vendita', confidenza: certo ? 0.95 : 0.7, aVuoto: !!cfg.attivo && this._aVuoto(cfg) };
     const tolto = await this.esecutore.esegui(verdetto({ ...base, azione: AZIONI.CANCELLA }));
     // Le sue righe di prima vanno via con lui. Su Twitch ci pensa il castigo.
@@ -1862,7 +1881,6 @@ export class AntiBot {
     let castigo = null;
     if (certo && (scelta === 'ban' || scelta === 'timeout')) {
       castigo = await this.esecutore.esegui(verdetto({ ...base, azione: scelta === 'ban' ? AZIONI.BAN : AZIONI.TIMEOUT, durata: scelta === 'timeout' ? Number(cfg.venditaPausaSec) || 600 : 0 }));
-      if (p === 'twitch' && castigo?.ok && !castigo.aVuoto && !castigo.doppione) { try { rete.segnala(channel, login, 'vendita'); } catch (e) { /* la rete e' un di piu' */ } }
     }
     const fatto = castigo?.ok ? (scelta === 'ban' ? 'bannato' : 'in pausa') : tolto?.ok ? 'messaggio tolto' : '';
     if (tolto?.ok === false && !fatto && ![FERMATA, CANCELLATO].includes(tolto.motivo)) diInerme(channel, p, tolto.motivo || castigo?.motivo || '');

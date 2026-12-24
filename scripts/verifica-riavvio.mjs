@@ -88,6 +88,7 @@ const DECISO = [
   ['features/instagram.js', '_controlli', 'volatile', 'com\'e\' andato l\'ultimo controllo dei post nuovi e l\'ultimo avviso, per canale, da mostrare nel pannello. Il segno di cosa e\' gia\' stato annunciato sta nel database (segnoInstagram): un riavvio perde solo il racconto, che il giro dopo dieci minuti, o «Controlla adesso», riscrive'],
   ['features/instagram.js', '_rinnovo', 'volatile', 'l\'ultimo errore del rinnovo del token, per canale, per dirlo nel pannello prima della scadenza. Il giro del rinnovo riparte 150 secondi dopo l\'avvio e lo riscrive: un riavvio lo perde per due minuti e mezzo, non lo falsa'],
   ['features/gsi.js', '_colpi', 'volatile', 'lo stesso tetto, per i messaggi che mandano i giochi: riparte da zero e regala un minuto. Tenerlo fuori dal processo costerebbe una scrittura ogni mezzo secondo per ogni gioco acceso, per difendere un contatore da un minuto di troppo'],
+  ['features/antibot.js', 'dubbi', 'volatile', 'a chi si e\' tolto un messaggio di vendita in un giorno: dopo un riavvio il primo dubbio si perdona un\'altra volta'],
   ['features/antibot.js', 'listaEsterna', 'volatile', 'lista di bot conosciuti, si riscarica da sola'],
   ['features/antibot.js', 'giornate', 'volatile', 'i follow di un giorno, col profilo: tenerli su disco vorrebbe dire archiviare persone; dopo un riavvio si ricomincia a contare'],
   ['features/antibot.js', 'esordi', 'volatile', 'chi ha scritto per la prima volta negli ultimi dieci minuti'],

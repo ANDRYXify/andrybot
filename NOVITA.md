@@ -220,6 +220,9 @@ comandi diversi da quelli della riga italiana.
 - Basta con l'avviso «C'è una versione nuova del bot» che tornava di continuo: adesso il pannello si aggiorna in silenzio.
   en: No more “A new version of the bot is ready” notice coming back all the time: the panel now updates itself quietly.
   es: Se acabó el aviso «Hay una versión nueva del bot» que volvía una y otra vez: ahora el panel se actualiza solo, sin avisar.
+- Lo scudo ora ferma anche gli annunci più semplici di chi vende viewer e follower, quelli con un link vero o un prezzo e basta. Vale su Twitch e su Kick, e chi ci riprova viene fermato. [vai: scudo]
+  en: The shield now also stops the plainest ads from viewer and follower sellers, the ones with just a real link or a price. It works on Twitch and Kick, and whoever tries again gets stopped.
+  es: El escudo ahora también para los anuncios más simples de quien vende viewers y seguidores, los que solo llevan un enlace o un precio. Vale en Twitch y Kick, y a quien insiste se le para.
 
 ## 2026-12-23
 
