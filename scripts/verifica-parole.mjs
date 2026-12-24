@@ -35,6 +35,7 @@ const ROTTURE = [
   ['la parola resta appesa', 'parole.js', 'box.remove(); if (vive.get(el) === una)', 'if (vive.get(el) === una)'],
   ['il tasto non sente la botta', 'parole.js', 'if (!s.textContent.trim()) return;', 'return;'],
   ['il tasto resta storto', 'parole.js', '{ ...a(0.13), offset: 0.68 }, a(0)],\n      { duration: 420, delay,', "{ ...a(0.13), offset: 0.68 }, a(1)],\n      { duration: 420, delay, fill: 'forwards',"],
+  ['la parola esce dallo schermo', 'parole.js', 'r.width / 2 - w / 2, 8, Math.max(8, innerWidth - w - 8))', 'r.width / 2 - w / 2, -999, 9999)'],
   ['la parola cade lontano dal tasto', 'parole.js', 'r.top - h * 0.86', 'r.top - h * 2.4'],
   ['il volume ha una parola di misura fissa', 'parole.js', 'lunga.repeat(quante)', 'lunga'],
   ['ogni salvataggio pesa uguale', 'app.js', 'Math.min(1, (f.quante || 1) / 8)', '.4'],
@@ -177,7 +178,7 @@ async function giro(rottura, dice) {
   const male = await salva(3, false); await pg.evaluate(() => __fine());
   chiedi(!male.testo, 'un salvataggio andato male tace');
 
-  const con = (s) => pg.evaluate(async (s) => { SB_PAROLE.imposta(SB_ASPETTO.pulisci(s)); SB_PAROLE.di('salva', document.getElementById('barra-top'), .4); const t = document.querySelector('.parola-viva')?.textContent || ''; await __fine(); return t; }, s);
+  const con = (s) => pg.evaluate(async (s) => { SB_PAROLE.imposta(SB_ASPETTO.pulisci(s)); SB_PAROLE.di('salva', document.getElementById('contenuto'), .4); const t = document.querySelector('.parola-viva')?.textContent || ''; await __fine(); return t; }, s);
   chiedi(await con({ parole: 'spente' }) === '', '«Spente» tace');
   chiedi(await con({ scritte: 'nostre' }) === 'TUM!', '«Lettere nostre» cambia scrittura');
   chiedi(await con({ dette: { salva: 'GOAL!' } }) === 'GOAL!', 'le parole tue valgono');
@@ -192,6 +193,17 @@ async function giro(rottura, dice) {
   });
   chiedi(s.lettere.length > 0 && s.lettere.every((x) => x === 'none') && ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(s.barra), 'con «riduci movimento» si legge ma non si muove niente');
   chiedi(s.largo <= 0, 'sul telefono la pagina non scorre di lato');
+  const orli = await calmo.evaluate(async () => {
+    const o = [];
+    for (const lato of ['left', 'right']) {
+      const t = Object.assign(document.createElement('button'), { type: 'button' });
+      t.style.cssText = `position:fixed;top:300px;${lato}:0;width:16px;height:16px`; document.body.append(t);
+      SB_PAROLE.di('avviso', t, 1); const r = [...document.querySelectorAll('.parola-viva > span')].map((x) => x.getBoundingClientRect());
+      o.push(r.length && Math.min(...r.map((x) => x.left), ...r.map((x) => innerWidth - x.right))); await __fine(); t.remove();
+    }
+    return o;
+  });
+  chiedi(orli.every((x) => x > 0), `accanto al bordo la parola resta tutta nello schermo (${orli.map((x) => Math.round(x)).join(', ')} px)`);
   await calmo.context().close(); await sito.chiudi?.();
   return guai;
 }

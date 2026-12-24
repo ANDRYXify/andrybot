@@ -199,6 +199,12 @@ comandi diversi da quelli della riga italiana.
 - [Studio] Aprendo lo Studio dal sito trovi la stessa regia dell'app, a tutta finestra: anteprima, scene, fonti, mixer e chat insieme, coi pannelli da spostare o staccare.
   en: Open the Studio on the site and you get the same control room as the app, full window: preview, scenes, sources, mixer and chat together, with panels to move or detach.
   es: Al abrir el Studio en la web tienes la misma mesa de control que en la app, a toda ventana: vista previa, escenas, fuentes, mezclador y chat juntos, con paneles para mover o separar.
+- Anche la pagina iniziale ha la sua barra: resta in alto mentre scorri, e dal telefono guide, novità, demo e accesso stanno in basso, sotto il pollice.
+  en: The home page has its own bar too: it stays on top while you scroll, and on a phone guides, news, demo and log in sit at the bottom, under your thumb.
+  es: La página de inicio también tiene su barra: se queda arriba al deslizar, y en el móvil guías, novedades, demo y acceso están abajo, bajo el pulgar.
+- Guide, manuali e novità hanno la stessa barra della pagina iniziale: passando da una all'altra non cambi più sito.
+  en: On the English home, Guides and Manuals led to a page that did not exist. Now the bar only shows what is there, and it is the same on every page.
+  es: En la página en español, Guías y Manuales llevaban a una página que no existía. Ahora la barra solo muestra lo que hay, y es igual en todas partes.
 
 ## 2026-12-23
 

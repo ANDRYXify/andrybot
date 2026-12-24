@@ -30,6 +30,8 @@ import { DENTRO as DENTRI } from './guide/comune.js';
 import { GUIDE_IT } from './guide/it.js';
 import { GUIDE_EN } from './guide/en.js';
 import { GUIDE_ES } from './guide/es.js';
+import MANUALI_EN from './manuali/en/index.js';
+import MANUALI_ES from './manuali/es/index.js';
 import { viaLegale } from './legali.js';
 import { diStudio } from './novita.js';
 
@@ -78,18 +80,30 @@ const CSS = `
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;${TAV.scuro}}}
 :root[data-theme="dark"]{color-scheme:dark;${TAV.scuro}}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:74px}
 body{position:relative;isolation:isolate;overflow-x:clip;margin:0;background:var(--bg);color:var(--testo);font:16px/1.7 var(--testo-font);font-synthesis-weight:none}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:calc(var(--retino-forza,1) * .5);background-image:var(--retino);background-size:var(--retino-passo)}
-.g-testata{border-bottom:var(--contorno-sp) solid var(--contorno);background:var(--surface)}
-.g-testata div{max-width:760px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.g-testata{position:sticky;top:0;z-index:60;border-bottom:var(--contorno-sp) solid var(--contorno);background:var(--bg)}
+.g-testata div{max-width:1180px;height:56px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:14px}
 .g-marchio{display:flex;align-items:center;text-decoration:none}
 .g-marchio img{display:block;height:30px;width:auto}
 ${REGOLA_MARCHIO}
 ${REGOLE_SCRITTURA}
-.g-testata nav{margin-left:auto;display:flex;gap:4px;font-size:.95rem}
-.g-testata nav a{padding:.55rem .4rem;color:var(--testo-2);text-decoration:none}
-.g-testata nav a:hover{color:var(--acc)}
+.vt-mappa{flex:1;display:flex;align-items:center;gap:clamp(.5rem,1.6vw,1.3rem);font:600 .95rem var(--mano)}
+.vt-mappa a{padding:.6rem .1rem;border-bottom:2px solid transparent;color:var(--testo-2);text-decoration:none}
+@media(hover:hover){.vt-mappa a:hover{color:var(--testo);border-bottom-color:var(--acc)}}
+.vt-mappa a[aria-current]{color:var(--testo);border-bottom-color:var(--acc)}
+.vt-mappa a:last-child{margin-left:auto;color:var(--acc);font-weight:700}
+.vt-mappa svg{display:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:720px){
+.g-testata div{justify-content:space-between}
+.vt-mappa{position:fixed;inset:auto 0 0;z-index:60;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;padding-bottom:env(safe-area-inset-bottom,0px);border-top:var(--contorno-sp) solid var(--contorno);background:var(--bg)}
+.vt-mappa a,.vt-mappa a:last-child{display:grid;justify-items:center;align-content:center;gap:3px;min-height:58px;margin:0;padding:4px 2px;border:0;font-size:.82rem}
+.vt-mappa a[aria-current]{box-shadow:inset 0 3px var(--acc);color:var(--testo)}
+.vt-mappa svg{display:block}
+.g-piede{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+}
+.g-lingue{display:flex}
 .g-testata .g-lingue{margin-left:0;gap:2px;font-size:.88rem;font-weight:700}
 .g-testata .g-lingue a{padding:.5rem .6rem;border-radius:var(--ang-mano-l)}
 .g-lingue a[aria-current]{color:var(--acc);background:var(--acc-soft)}
@@ -188,7 +202,7 @@ export const VIE = {
 };
 export const T = {
   it: {
-    locale: 'it-IT', og: 'it_IT', guide: 'Guide', manuali: 'Manuali', novita: 'Novità', ilBot: 'Il bot',
+    locale: 'it-IT', og: 'it_IT', guide: 'Guide', manuali: 'Manuali', novita: 'Novità', accedi: 'Accedi', ilSito: 'Il sito',
     privacy: 'Privacy', termini: 'Termini', lingua: 'Lingua', inPagina: 'In questa pagina', domande: 'Domande frequenti',
     altre: 'Altre guide', aggiornata: 'Aggiornata il', aggiornato: 'Aggiornato il',
     invitoTit: 'Il bot di cui parla questa guida',
@@ -209,7 +223,7 @@ export const T = {
     novitaNome: 'Novità di SocialBot', novitaBreve: 'Cosa è cambiato nel bot, in ordine di tempo.', novitaProva: 'Da provare',
   },
   en: {
-    locale: 'en-GB', og: 'en_GB', guide: 'Guides', manuali: 'Manuals', novita: 'What’s new', ilBot: 'The bot',
+    locale: 'en-GB', og: 'en_GB', guide: 'Guides', manuali: 'Manuals', novita: 'What’s new', accedi: 'Log in', ilSito: 'The site',
     privacy: 'Privacy', termini: 'Terms', lingua: 'Language', inPagina: 'On this page', domande: 'Frequently asked questions',
     altre: 'More guides', aggiornata: 'Updated on', aggiornato: 'Updated on',
     invitoTit: 'The bot this guide talks about',
@@ -230,7 +244,7 @@ export const T = {
     novitaNome: 'What’s new in SocialBot', novitaBreve: 'What changed in the bot, newest first.', novitaProva: 'Try these',
   },
   es: {
-    locale: 'es-ES', og: 'es_ES', guide: 'Guías', manuali: 'Manuales', novita: 'Novedades', ilBot: 'El bot',
+    locale: 'es-ES', og: 'es_ES', guide: 'Guías', manuali: 'Manuales', novita: 'Novedades', accedi: 'Entrar', ilSito: 'El sitio',
     privacy: 'Privacidad', termini: 'Términos', lingua: 'Idioma', inPagina: 'En esta página', domande: 'Preguntas frecuentes',
     altre: 'Más guías', aggiornata: 'Actualizada el', aggiornato: 'Actualizado el',
     invitoTit: 'El bot del que habla esta guía',
@@ -287,12 +301,29 @@ function selettoreLingue(l, alt) {
     `<a href="${esc(soloVia(alt[x]))}" hreflang="${x}" lang="${x}"${x === l ? ' aria-current="true"' : ''}>${x.toUpperCase()}</a>`).join('')}</nav>`;
 }
 
-function testata(attiva, l = 'it', alt = null) {
+export const demoVia = (l) => `/?demo=1&amp;lang=${lin(l)}`;
+
+// La mappa del sito, uguale in ogni pagina pubblica: in alto sul computer, in
+// basso sotto il pollice sul telefono. Una voce c'è solo se in quella lingua ha
+// una pagina: guide e manuali non tradotti portavano a un 404.
+const MANUALI_DI = { it: true, en: MANUALI_EN.length > 0, es: MANUALI_ES.length > 0 };
+export function mappaSito(l, attiva = '') {
   const t = T[lin(l)], v = VIE[lin(l)];
-  const qui = (x) => (attiva === x ? ' aria-current="page"' : '');
+  const manca = { indice: !guideIn(l).length, manuali: !MANUALI_DI[lin(l)] };
+  return `<nav class="vt-mappa" aria-label="${esc(t.ilSito)}">${[
+    ['indice', v.guide, t.guide, 'M12 7v14M3 18V4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v14h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z'],
+    ['manuali', v.manuali, t.manuali, 'M6 3h12v18H6zM9 8h6M9 12h6'],
+    ['novita', v.novita, t.novita, 'M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20h4'],
+    ['demo', demoVia(l), 'Demo', 'M7 4v16l13-8z'],
+    ['accedi', '/ingresso', t.accedi, 'M8 8a4 4 0 1 0 8 0 4 4 0 0 0-8 0M5 21a7 7 0 0 1 14 0'],
+  ].filter(([id]) => !manca[id]).map(([id, via, nome, d]) => `<a href="${via}"${id === attiva ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${nome}</a>`).join('')}</nav>`;
+}
+
+function testata(attiva, l = 'it', alt = null) {
+  const v = VIE[lin(l)];
   return `<header class="g-testata"><div>
 <a class="g-marchio" href="${v.home}"><img src="/icons/logo-barra.png?v=10" alt="SocialBot" width="80" height="30"></a>
-<nav><a href="${v.guide}"${qui('indice')}>${t.guide}</a><a href="${v.manuali}"${qui('manuali')}>${t.manuali}</a><a href="${v.novita}"${qui('novita')}>${t.novita}</a><a href="${v.home}">${t.ilBot}</a></nav>${selettoreLingue(lin(l), alt)}
+${mappaSito(l, attiva)}${selettoreLingue(lin(l), alt)}
 </div></header>`;
 }
 
@@ -464,7 +495,7 @@ export function paginaGuida(slug, l = 'it') {
   const url = urlGuida(x, g.slug);
   const alt = alternativeGuida(g.id);
   const data = new Date(g.aggiornata).toLocaleDateString(t.locale, { day: 'numeric', month: 'long', year: 'numeric' });
-  const corpo = `${testata('', x, alt)}
+  const corpo = `${testata('indice', x, alt)}
 <main><p class="g-briciole"><a href="${v.home}">SocialBot</a> › <a href="${v.guide}">${t.guide}</a> › ${esc(g.h1)}</p>
 <article><h1>${esc(g.h1)}</h1>
 <p class="g-data">${t.aggiornata} ${data}</p>

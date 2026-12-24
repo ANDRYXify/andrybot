@@ -21,7 +21,9 @@
 // (che e' uno script classico e non puo' importare): un contratto li confronta
 // uno per uno, perche' due copie non sorvegliate vanno alla deriva in silenzio.
 
-import { guideIn, urlGuida, VIE, INSTAGRAM } from './guide.js';
+import { guideIn, urlGuida, mappaSito, demoVia, VIE, INSTAGRAM } from './guide.js';
+
+export { demoVia };
 import { manualiIn } from './manuali.js';
 import './public/spunta-forma.js';
 // LA SPUNTA A MANO, la stessa del pannello (docs/DISEGNO.md, «Le spunte»). La
@@ -101,7 +103,6 @@ export function indirizzoHome(percorso, cerca = '') {
 
 // La demo nella lingua della pagina da cui la si apre: chi arriva in inglese
 // non deve ritrovarsi il pannello in italiano.
-export const demoVia = (l) => `/?demo=1&amp;lang=${LINGUE.includes(l) ? l : 'it'}`;
 
 // La testa della pagina iniziale, lingua per lingua: titolo, descrizione,
 // anteprime per i social. La leggono il server che compone i gusci e i dati
@@ -668,18 +669,12 @@ function corpo(L, l, kick, youtube, dirette, piani, recensioni) {
   return `
     ${avvisiHtml(L)}
     ${porteHtml(L, porteAperte(kick, youtube))}
+    <header class="vt-barra">
+      <a class="vt-marchio" href="/" aria-label="SocialBot"><img src="/icons/logo-barra.png?v=10" alt="SocialBot" width="80" height="30"></a>
+      ${mappaSito(l)}
+      <div class="vt-strumenti">${selettoreLingua(l, L)}</div>
+    </header>
     <section class="vt-scena">
-      <header class="vt-barra">
-        <a class="vt-marchio" href="/" aria-label="SocialBot"><img src="/icons/logo-barra.png?v=10" alt="SocialBot" width="80" height="30"></a>
-        <nav class="vt-mappa" aria-label="${L('Il sito', 'The site', 'El sitio')}">
-          <a href="${VIE[l].guide}">${L('Guide', 'Guides', 'Guías')}</a>
-          <a href="${VIE[l].manuali}">${L('Manuali', 'Manuals', 'Manuales')}</a>
-          <a href="${VIE[l].novita}">${L('Novità', 'What’s new', 'Novedades')}</a>
-          <a href="${demoVia(l)}">${L('Demo', 'Demo', 'Demo')}</a>
-          <a href="/ingresso">${L('Accedi', 'Log in', 'Entrar')}</a>
-        </nav>
-        <div class="vt-strumenti">${selettoreLingua(l, L)}</div>
-      </header>
       <p class="vt-occhiello">${L('Per ', 'For ', 'Para ')}${porteAParole(porteAperte(kick, youtube), L)}${youtube ? '' : L(', presto anche YouTube', ', YouTube coming soon', ', pronto también YouTube')}</p>
       <h1 class="vt-titolo">${L('Il bot che in chat scrive', 'The bot that writes in chat', 'El bot que en el chat escribe')} <em>${L('con il tuo nome', 'under your own name', 'con tu nombre')}</em></h1>
       <p class="vt-frase">${L('Chat, alert, donazioni e pagina link in un posto solo, con un accesso solo.', 'Chat, alerts, donations and your link page in one place, with one login.', 'Chat, avisos, donaciones y página de enlaces en un solo sitio, con un solo acceso.')}</p>
@@ -1008,14 +1003,14 @@ function pieDi(l) {
   const a = (href, testo) => `<a href="${href}">${testo}</a>`;
   const guide = guideIn(l), manuali = manualiIn(l);
   const colonna = (titolo, voci) => `<div><strong>${titolo}</strong>${voci.join('')}</div>`;
-  const lette = [a(v.guide, t.tutte)], daLeggere = [a(v.novita, t.novita)];
+  const lette = guide.length ? [a(v.guide, t.tutte)] : [], daLeggere = [a(v.novita, t.novita)];
   for (const g of PIE_GUIDE) { const x = guide.find((y) => y.id === g[0]); if (x) lette.push(a(new URL(urlGuida(l, x.slug)).pathname, g[k])); }
   if (manuali.length) daLeggere.push(a(v.manuali, t.manuali));
   for (const m of PIE_MANUALI) { const x = manuali.find((y) => y.id === m[0]); if (x) daLeggere.push(a(`${v.manuali}/${x.slug}`, m[k])); }
   const casa = [a(v.privacy, t.privacy), a(v.termini, t.termini), a('/contatti', t.contatti), `<a href="${INSTAGRAM}" rel="noopener">Instagram</a>`, '<a href="https://andryxify.it" rel="noopener">andryxify.it</a>'];
   return {
     mano: `<aside class="pie-mano">\n${t.mano}\n</aside>`,
-    pie: `<footer class="pie">\n${t.voce}\n<nav class="pie-guide" aria-label="SocialBot">${colonna(t.guide, lette)}${colonna(t.leggere, daLeggere)}${colonna('SocialBot', casa)}</nav>\n</footer>`,
+    pie: `<footer class="pie">\n${t.voce}\n<nav class="pie-guide" aria-label="SocialBot">${lette.length ? colonna(t.guide, lette) : ''}${colonna(t.leggere, daLeggere)}${colonna('SocialBot', casa)}</nav>\n</footer>`,
     cookie: `<p>${t.cookie} <a href="${v.privacy}">${t.dettagli}</a></p>\n<button type="button" id="cookie-ok" class="btn">${t.ok}</button>`,
   };
 }
@@ -1036,6 +1031,9 @@ export function guscioVetrina(guscio, lingua, opzioni = {}) {
     h = h.replace(da, a);
   };
   cambia('<body>', '<body class="vetrina">');
+  // Il menù del pannello, dalla barra al cassetto, resta al pannello: qui era
+  // vuoto e nascosto, e si pagava lo stesso.
+  for (const re of [/<header class="barra-top"[\s\S]*?<aside class="drawer"[\s\S]*?<\/aside>/, /<header class="pagina-testata"[^>]*><\/header>/]) cambia((h.match(re) || [String(re)])[0], '');
   if (l !== 'it') {
     const p = pieDi(l);
     const blocco = (re, a) => { const m = h.match(re); if (!m) throw new Error(`guscio ${l}: non trovo in index.html → ${re}`); h = h.replace(m[0], () => a(m)); };

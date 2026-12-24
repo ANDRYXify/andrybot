@@ -20,6 +20,8 @@ const DIFETTI = [
   ['/js/app-guscio.js', '    if (!sito) {\n', '    {\n', 'il sito si prende le scorciatoie del browser', /scorciatoie/, 2],
   ['/app.js', "&& (menuMio().forma === 'barra' || studioVero())", "&& menuMio().forma === 'barra'", 'con l’elenco lo Studio resta spoglio', /con l’elenco lo Studio/, 3],
   ['/app.js', "id === 'studio' && stato?.studio?.attivo !== false", "id === 'studio'", 'chi non è nella prova trova lo Studio spoglio', /non è nella prova/, 4],
+  ['/vetrina.css', '.vt-mappa { position: fixed; inset: auto 0 0;', '.vt-mappa {', 'sulla home da telefono la barra in basso non c’è', /pagina iniziale, telefono/, 4],
+  ['/vetrina.css', 'position: fixed; inset: 0 0 auto; z-index: 60; height: 58px;', 'height: 58px;', 'la barra della home scappa scorrendo', /pagina iniziale, computer/, 4],
   ['/app.js', '    guscioSito();\n    if (ev.matches)', '    if (ev.matches)', 'stringendo la finestra resta la barra', /finestra stretta/, 3],
 ];
 const rotti = autoprova(DIFETTI);
@@ -160,7 +162,22 @@ async function telefono() {
   await p.context().close();
 }
 
-await Promise.all([computer(), forme(), telefono()]);
+async function casa() {
+  for (const [nome, w, h, tel] of [['computer', 1280, 800, false], ['telefono', 390, 800, true]]) {
+    const COSA = `pagina iniziale, ${nome}: la barra resta a portata mentre si scorre, e alla fine non copre niente`;
+    if (!rotti.serve(COSA)) continue;
+    const ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: w, height: h }, isMobile: tel, hasTouch: tel, reducedMotion: 'reduce' });
+    if (rotti.size) await ctx.route((u) => rotti.has(u.pathname), async (r) => r.fulfill({ response: await r.fetch(), body: rotti.get(new URL(r.request().url()).pathname) }));
+    const p = await ctx.newPage(); p.on('pageerror', (e) => errori.push(e.message));
+    await p.goto(`${base}/?lang=it`, { waitUntil: 'load' });
+    await p.evaluate(() => { document.getElementById('cookie-banner')?.remove(); scrollTo(0, document.documentElement.scrollHeight); }); await p.waitForTimeout(300);
+    const m = await p.evaluate(() => { const r = (q) => { const x = document.querySelector(q).getBoundingClientRect(); return [x.top, x.bottom].map(Math.round); }; const pie = [...document.querySelectorAll('.pie a')].filter((x) => x.getClientRects().length).at(-1).getBoundingClientRect(); return { alto: r('.vt-barra'), mappa: r('.vt-mappa'), pie: Math.round(pie.bottom), voci: [...document.querySelectorAll('.vt-mappa a')].map((x) => Math.round(x.getBoundingClientRect().height)), h: innerHeight, largo: document.documentElement.scrollWidth - innerWidth }; });
+    ok(COSA, m.alto[0] === 0 && m.largo <= 0 && m.voci.length === 5 && (tel ? m.mappa[1] === m.h && m.mappa[0] > m.h - 90 && m.pie <= m.mappa[0] && m.voci.every((x) => x >= 44) : m.mappa[1] <= m.alto[1]), JSON.stringify(m));
+    await scatta(p, 'casa-' + nome); await ctx.close();
+  }
+}
+
+await Promise.all([computer(), forme(), telefono(), casa()]);
 ok('nessun errore in pagina', !errori.length, errori.slice(0, 3).join(' | '));
 await b.close(); await chiudi?.();
 console.log(rossi() ? `\n${rossi()} cose non tornano.` : '\nIl sito fa l’app: tutto torna.');

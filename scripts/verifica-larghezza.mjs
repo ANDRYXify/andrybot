@@ -127,7 +127,10 @@ const TAGLIATI = `(() => {
   // testo che finisce coi tre puntini nella sua riga, una scritta che scorre.
   // Per un testo la scatola che lo contiene conta; per un elemento, no: il suo
   // overflow ritaglia quello che ha dentro, non lui.
+  // Le parole da fumetto a fine scena volano via lettera per lettera, anche
+  // fuori: che si leggano intere accanto al bordo lo prova verifica-parole.
   const escluso = (el, testo) => {
+    if (el.closest('.parola-viva')) return true;
     for (let a = el; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
       const s = getComputedStyle(a);
       if (s.display === 'none' || s.visibility === 'hidden' || s.opacity === '0') return true;

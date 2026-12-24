@@ -64,3 +64,18 @@ test('il guscio del pannello porta il piede nelle altre lingue, e il pannello lo
   const cambia = app.slice(app.indexOf('function cambiaLingua('), app.indexOf('\n}\n', app.indexOf('function cambiaLingua(')));
   assert.ok(cambia.includes('pieInLingua()'), 'e a ogni cambio di lingua');
 });
+
+test('la mappa del sito e il piede portano solo a pagine che esistono in quella lingua', async () => {
+  const g = await import('../../src/web/guide.js');
+  const { manualiIn } = await import('../../src/web/manuali.js');
+  for (const l of ['it', 'en', 'es']) {
+    const h = guscioVetrina(GUSCIO, l, { kick: true, piani: [] });
+    const mappa = (h.match(/<nav class="vt-mappa"[\s\S]*?<\/nav>/) || [''])[0];
+    assert.equal(mappa, g.mappaSito(l), `${l}: la home ha una mappa sua`);
+    const c = { guide: g.guideIn(l).length > 0, manuali: manualiIn(l).length > 0, novita: true };
+    for (const [k, esiste] of Object.entries(c)) {
+      assert.equal(mappa.includes(`href="${VIE[l][k]}"`), esiste, `${l}: ${k} nella mappa`);
+      if (!esiste) assert.ok(!h.includes(`<a href="${VIE[l][k]}`), `${l}: un collegamento a ${VIE[l][k]}, che non esiste`);
+    }
+  }
+});
