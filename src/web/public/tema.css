@@ -35,6 +35,14 @@
   --rampa: linear-gradient(100deg, var(--acc-vivo), var(--acc) 42%, var(--acc-caldo) 74%, var(--acc-vino));
 
   --contorno: #150910;
+  --carta-fondo: var(--surface);
+  --orlo-carta: var(--contorno);
+  --luce-carta: 0 0 0 0 transparent;
+  --sfoca: none;
+  --app-lettere: var(--semplice);
+  --scena: var(--bg);
+  --menu-fondo: var(--tono-carta) 0 0 / var(--tono-passo), var(--bg);
+  --piede-fondo: var(--menu-fondo);
   --contorno-sp: 2px;
   --salto: 10px;
   --posto-inchiostro: var(--salto);

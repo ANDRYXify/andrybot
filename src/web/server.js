@@ -84,6 +84,8 @@ import * as arriviRegola from '../features/arrivi-regola.js';
 import { htmlAnteprima, anteprimaDemo } from './anteprima-pagine.js';
 import * as statistiche from '../features/statistiche.js';
 import * as rapporto from '../features/rapporto.js';
+import * as attivita from '../features/attivita.js';
+import { goalDi, contiGoal } from '../features/alerts.js';
 import * as bitFeat from '../features/bit.js';
 import * as premio from '../features/premio.js';
 import * as morti from '../features/morti.js';
@@ -9998,6 +10000,33 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   // funzione che scrivera' il rapporto alla fine; la prossima viene dalla
   // settimana, l'ultima dai rapporti salvati. Cosi' la Home non puo' dire una
   // cosa e la scheda Dirette un'altra.
+  // I PANNELLI DI CHI STA IN ONDA (docs/DIRETTA.md): l'attivita', gli obiettivi,
+  // la chat in solo emote. Un moderatore non vede le donazioni.
+  app.get('/api/streamer/attivita', requireLogin, (req, res) => {
+    res.set('Cache-Control', 'private, no-store');
+    res.json({ voci: attivita.elenco(currentUser(req).login, { donazioni: isOwner(req) }) });
+  });
+  app.post('/api/streamer/attivita/rimanda', requireLogin, wrap(async (req, res) => {
+    const login = currentUser(req).login, id = String(req.body?.id || '');
+    const dono = id.startsWith('d') && isOwner(req) ? registroDonazioni.getDi(login, id.slice(1)) : null;
+    const e = attivita.evento(login, id);
+    if (!e && dono?.stato !== 'pagata') return res.status(404).json({ errore: 'non c\'è più' });
+    if (!effects.hasClients(login)) return res.json({ ok: false, motivo: 'overlay' });
+    const ok = e ? manager.alerts?.rimanda(login, e.tipo, e.dati)
+      : manager.alerts?.donazione(login, { user: dono.nome || 'qualcuno', importo: dono.importo / 100, valuta: dono.valuta, messaggio: dono.messaggio }, { soloAvviso: true });
+    res.json(ok ? { ok: true } : { ok: false, motivo: 'spento' });
+  }));
+  app.get('/api/streamer/obiettivi', requireLogin, (req, res) => {
+    const sett = streamers.get(currentUser(req).login)?.settings;
+    res.set('Cache-Control', 'private, no-store');
+    res.json({ goals: goalDi(sett), conti: contiGoal(sett) });
+  });
+  app.post('/api/streamer/regia/solo-emote', requireLogin, wrap(async (req, res) => {
+    const r = await manager.modalita.accendiPer(currentUser(req).login, 'emote', Number(req.body?.secondi) || undefined);
+    if (!r.ok) return res.status(400).json({ errore: r.motivo || 'non riuscito' });
+    res.json(r);
+  }));
+
   app.get('/api/streamer/adesso', requireLogin, wrap(async (req, res) => {
     const login = currentUser(req).login;
     const ora = Date.now();

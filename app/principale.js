@@ -431,7 +431,7 @@ ipcMain.handle('app:benvenuto', async (e, cosa, dato) => {
 
 function menu() {
   const voce = (label, x, accelerator) => ({ label, accelerator, click: () => comanda(x) });
-  const PANNELLI = { scene: L('Scene', 'Scenes', 'Escenas'), fonti: L('Fonti', 'Sources', 'Fuentes'), mixer: L('Mixer audio', 'Audio mixer', 'Mezclador de audio'), trans: L('Transizioni', 'Transitions', 'Transiciones'), ctrl: L('Controlli', 'Controls', 'Controles'), prop: L('Proprietà', 'Properties', 'Propiedades'), chat: 'Chat', remoti: L('Dispositivi', 'Devices', 'Dispositivos') };
+  const PANNELLI = { scene: L('Scene', 'Scenes', 'Escenas'), fonti: L('Fonti', 'Sources', 'Fuentes'), mixer: L('Mixer audio', 'Audio mixer', 'Mezclador de audio'), trans: L('Transizioni', 'Transitions', 'Transiciones'), ctrl: L('Controlli', 'Controls', 'Controles'), prop: L('Proprietà', 'Properties', 'Propiedades'), chat: 'Chat', canale: L('Titolo e categoria', 'Title and category', 'Título y categoría'), attivita: L('Attività', 'Activity', 'Actividad'), tasti: L('Tasti', 'Buttons', 'Botones'), azioni: L('Azioni rapide', 'Quick actions', 'Acciones rápidas'), numeri: L('Come va', 'How it’s going', 'Cómo va'), obiettivi: L('Obiettivi', 'Goals', 'Objetivos'), remoti: L('Dispositivi', 'Devices', 'Dispositivos') };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: process.platform === 'darwin' ? 'SocialBot Studio' : 'File', submenu: [
       { label: L('Apri le registrazioni', 'Show recordings', 'Ver las grabaciones'), click: () => registra('mostra') },

@@ -385,7 +385,7 @@ test('il contenuto dello streamer non si disegna: e\' suo', () => {
   // La tela dello Studio, l'anteprima di un effetto e quella del file caricato
   // mostrano l'overlay com'e' in onda, con le sue entrate e uscite.
   for (const x of ['<div class="ap-stage" id="ap-stage" data-dg-no>', '<div class="ap-riferimento" id="ap-riferimento" hidden data-dg-no>', '<div class="eff-prima-scena" data-dg-no>', '<div class="ant-scena" aria-hidden="true" data-dg-no>']) assert.ok(APP.includes(x), x);
-  assert.match(corpoDi(DG, 'fermo'), /return !!\(el\.closest && el\.closest\('\[data-dg-no\]'\)\);/);
+  assert.match(corpoDi(DG, 'fermo'), /return !!\(el\.closest && el\.closest\('\[data-dg-no\], \[data-contorni-morbidi\]'\)\);/, 'e coi contorni morbidi, che non sono disegnati, non si disegna niente');
 });
 
 test('una carta che si ripiega si disfa prima, e riaprendola si disegna', () => {

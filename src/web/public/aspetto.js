@@ -69,6 +69,9 @@
     tratto: ['serie', 'sottile', 'marcato'],
     ombre: ['serie', 'corte', 'nessuna'],
     trama: ['serie', 'liscia'],
+    contorni: ['serie', 'morbidi'],
+    materia: ['serie', 'vetro', 'limpido'],
+    studio: ['serie', 'pulito', 'vetro', 'notte', 'lavagna', 'cabinato', 'terminale', 'contrasto', 'sito'],
     puntatore: ['serie', 'sistema'],
     moto: ['serie', 'leggero', 'pieno'],
   };
@@ -77,6 +80,45 @@
   const SOGLIE = { testo: 12, tenue: 6, minimo: 4.5, rampa: 3 };
   const BIANCO = '#ffffff', NERO = '#000000', INCHIOSTRO_SCURO = '#150910';
   const LATO = { scuro: 0.035, chiaro: 0.56 }, VELO = 0.14;
+
+  const tinta = (pagina, carta, testo, tenue, bordo, acc, inchiostro) => ({ pagina, carta, testo, tenue, bordo, acc, inchiostro: inchiostro || '' });
+  const LISCI = { carattere: 'system', titoli: 'testo', angoli: 'tondi', tratto: 'sottile', ombre: 'nessuna', trama: 'liscia', contorni: 'morbidi', puntatore: 'sistema' };
+  const COMPLETI = {
+    pulito: Object.assign({}, LISCI, {
+      chiaro: tinta('#f6f5f7', '#ffffff', '#1c1a1f', '#5a5660', '#e0dde4', '#ba007a'),
+      scuro: tinta('#131215', '#1c1b1f', '#efedf2', '#aaa6b0', '#312f36', '#f72fa7'),
+    }),
+    vetro: Object.assign({}, LISCI, { materia: 'vetro',
+      chiaro: tinta('#e8edf0', '#ffffff', '#14202a', '#44525e', '#c9d3da', '#00697d'),
+      scuro: tinta('#0b1418', '#1b2a31', '#eef6f8', '#a9bcc4', '#33464f', '#5fd0e2'),
+    }),
+    regia: Object.assign({}, LISCI, { angoli: 'vivi',
+      chiaro: tinta('#e4e6e9', '#ffffff', '#1b1d21', '#474c55', '#cdd1d7', '#1f5fbf'),
+      scuro: tinta('#17181c', '#24262c', '#eceef1', '#b4b9c2', '#3a3e47', '#6ea8ff'),
+    }),
+    notte: Object.assign({}, LISCI, {
+      chiaro: tinta('#e8dfd2', '#f1eae0', '#2a2118', '#5b4d3d', '#d3c6b4', '#8a4b0f'),
+      scuro: tinta('#000000', '#0c0a08', '#efe4d6', '#a89a8a', '#2a241d', '#f0a35a'),
+    }),
+    lavagna: { carattere: 'system', titoli: 'serie', trama: 'liscia', ombre: 'corte',
+      chiaro: tinta('#eef2f4', '#ffffff', '#14233a', '#44546a', '#cbd6df', '#1549c4', '#14233a'),
+      scuro: tinta('#16241e', '#1b2c25', '#f6f3e6', '#b5c4b9', '#3a5247', '#ffd866', '#f0ede0'),
+    },
+    cabinato: { carattere: 'system', titoli: 'mono', angoli: 'vivi', tratto: 'marcato', trama: 'liscia',
+      chiaro: tinta('#d5deb0', '#e3eac6', '#18260f', '#3c4d2b', '#aebb84', '#2f5a14', '#24381a'),
+      scuro: tinta('#0c0920', '#150f33', '#f3efff', '#b3a8dc', '#3a2f6b', '#2fe6ff', '#ff5fd2'),
+    },
+    terminale: Object.assign({}, LISCI, { carattere: 'mono', angoli: 'vivi',
+      chiaro: tinta('#eef1ec', '#f8faf6', '#16211a', '#465349', '#ccd4cc', '#17653a'),
+      scuro: tinta('#050906', '#0a110c', '#d3f5d6', '#8fb598', '#223328', '#58f08f'),
+    }),
+    contrasto: { carattere: 'system', titoli: 'testo', angoli: 'vivi', tratto: 'marcato', ombre: 'nessuna', trama: 'liscia', puntatore: 'sistema',
+      chiaro: tinta('#ffffff', '#ffffff', '#000000', '#262626', '#000000', '#0033c4', '#000000'),
+      scuro: tinta('#000000', '#000000', '#ffffff', '#dedede', '#ffffff', '#ffe03d', '#ffffff'),
+    },
+  };
+  const DELL_APP = 'data-studio-mio', MORBIDI = 'data-contorni-morbidi';
+  const SUOI = ['grandezza', 'css', 'moto', 'studio'];
 
   const oggetto = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
   const suo = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
@@ -196,8 +238,25 @@
       && p.grandezza === GRANDEZZA.serie && !p.css;
   }
 
+  function completo(id, scelte) {
+    const mie = pulisci(scelte), out = pulisci(suo(COMPLETI, id) ? COMPLETI[id] : {});
+    for (const k of SUOI) out[k] = mie[k];
+    return out;
+  }
+  function perApp(scelte) {
+    const mie = pulisci(scelte), base = mie.studio === 'sito' ? mie : completo(suo(COMPLETI, mie.studio) ? mie.studio : '', mie);
+    if (mie.studio === 'serie') return base;
+    return Object.assign({}, base, { titoli: 'testo', tratto: 'sottile', ombre: 'nessuna', trama: 'liscia', contorni: 'morbidi', puntatore: 'sistema' });
+  }
+  function qualeCompleto(scelte) {
+    const mie = JSON.stringify(pulisci(scelte));
+    for (const id of [''].concat(Object.keys(COMPLETI))) if (JSON.stringify(completo(id, scelte)) === mie) return id;
+    return null;
+  }
+
   function colori(t) {
-    if (temaVuoto(t.scelte)) return null;
+    const velo = VETRO[t.materia];
+    if (temaVuoto(t.scelte) && !velo) return null;
     const s = t.scelte, pre = s.preset ? ruoliDi(PRESET[s.preset]) : {}, fab = FABBRICA[t.posto];
     const P = {};
     for (const r of RUOLI) P[r] = s[r] || pre[r] || fab[r];
@@ -206,7 +265,12 @@
     const pagina = dallaParte(P.pagina, scuro), carta = dallaParte(P.carta, scuro);
     const s2 = dallaParte(ruota(carta, 0, scuro ? 0.035 : -0.04), scuro);
     const s3 = dallaParte(ruota(carta, 0, scuro ? 0.075 : -0.085), scuro);
-    const fondi = [pagina, carta, s2, s3];
+    const fondi = [pagina, carta, s2, s3], luci = [];
+    if (velo) {
+      for (const [gradi, quanto] of [[-24, 0.62], [38, 0.5], [168, 0.5]]) luci.push(dallaParte(mescola(pagina, ruota(P.acc, gradi, 0), quanto), scuro));
+      luci.forEach((l, i) => fondi.push(l, mescola(l, carta, velo), mescola(l, luci[(i + 1) % 3], 0.5)));
+      fondi.push(mescola(pagina, carta, velo));
+    }
     const veli = (col) => fondi.map((f) => mescola(f, col, VELO));
     const colVelo = (c) => {
       let col = leggibile(c, fondi, SOGLIE.minimo);
@@ -236,11 +300,23 @@
       vars['--' + k + '-bordo'] = mescola(carta, col, 0.28);
     }
     vars['--su-rosso'] = sopra(vars['--rosso']);
+    if (velo) {
+      const c = leggi(carta).slice(0, 3).join(', ');
+      vars['--scena'] = `radial-gradient(60% 55% at 12% 4%, ${luci[0]}, transparent 72%), radial-gradient(52% 60% at 96% 30%, ${luci[1]}, transparent 72%), radial-gradient(70% 55% at 44% 108%, ${luci[2]}, transparent 74%), ${pagina}`;
+      vars['--menu-fondo'] = `rgba(${c}, ${velo})`;
+      vars['--piede-fondo'] = `linear-gradient(transparent, ${carta} 1.2rem)`;
+      vars['--carta-fondo'] = `rgba(${c}, ${velo})`;
+      vars['--sfoca'] = 'blur(22px) saturate(1.5)';
+      vars['--orlo-carta'] = scuro ? 'rgba(255, 255, 255, .2)' : 'rgba(255, 255, 255, .95)';
+      vars['--luce-carta'] = scuro ? 'inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 -1px 0 rgba(255, 255, 255, .06), 0 14px 34px -14px rgba(0, 0, 0, .7)'
+        : 'inset 0 1px 0 #ffffff, inset 0 -1px 0 rgba(255, 255, 255, .5), 0 0 0 1px rgba(30, 40, 60, .1), 0 16px 34px -18px rgba(30, 40, 60, .4)';
+    }
     for (const g of ['def', 'bot', 'pubblico', 'diretta', 'scena', 'vetrina', 'account']) vars['--g-' + g] = tenue;
     const ruoli = { pagina, carta, testo, tenue, bordo: P.bordo, acc, inchiostro };
-    return { scuro, vars, ruoli, corretti: RUOLI.filter((r) => s[r] && ruoli[r] !== s[r]) };
+    return { scuro, vars, ruoli, fondi, corretti: RUOLI.filter((r) => s[r] && ruoli[r] !== s[r]) };
   }
 
+  const VETRO = { vetro: 0.66, limpido: 0.4 };
   const FORME = {
     angoli: {
       vivi: { '--r-xs': '0px', '--r-s': '0px', '--r-m': '0px', '--r-l': '0px', '--ang-mano': '0px', '--ang-mano-l': '0px' },
@@ -255,7 +331,7 @@
       nessuna: { '--ombra-ink': '0 0 0 transparent', '--ombra-ink-alta': '0 0 0 transparent', '--ombra-ink-timbro': '0 0 0 transparent', '--salto': '0px' },
     },
     trama: {
-      liscia: { '--tono-carta': 'linear-gradient(transparent, transparent)', '--retino-forza': '0', '--cinetiche-forza': '0' },
+      liscia: { '--tono-carta': 'linear-gradient(transparent, transparent)', '--tono-10': 'none', '--retino-forza': '0', '--cinetiche-forza': '0' },
     },
     puntatore: {
       sistema: { '--cursore': 'auto', '--cursore-mano': 'pointer' },
@@ -263,7 +339,7 @@
   };
   function forma(p) {
     const vars = {};
-    if (p.carattere !== 'serie') vars['--testo-font'] = pilaTesto(p.carattere);
+    if (p.carattere !== 'serie') vars['--testo-font'] = vars['--app-lettere'] = pilaTesto(p.carattere);
     if (p.titoli === 'testo') vars['--mano'] = 'var(--testo-font)';
     else if (p.titoli !== 'serie') vars['--mano'] = PILE[p.titoli].d;
     for (const k of Object.keys(FORME)) Object.assign(vars, FORME[k][p[k]] || {});
@@ -272,19 +348,23 @@
 
   function veste(scelte, posto) {
     const p = pulisci(scelte), dove = posto === 'scuro' ? 'scuro' : 'chiaro';
-    const c = colori({ scelte: p[dove], posto: dove });
-    const ruoli = {};
+    const c = colori({ scelte: p[dove], posto: dove, materia: p.materia });
+    const ruoli = {}, vars = Object.assign({}, c ? c.vars : {}, forma(p));
     for (const r of RUOLI) ruoli[r] = c ? c.ruoli[r] : FABBRICA[dove][r];
+    if (p.contorni === 'morbidi') {
+      const fondi = c ? c.fondi : [ruoli.pagina, ruoli.carta], orlo = leggibile(mescola(ruoli.carta, ruoli.inchiostro, 0.42), fondi, SOGLIE.rampa);
+      Object.assign(vars, { '--contorno': orlo, '--didascalia-fondo': ruoli.inchiostro, '--didascalia-testo': sopra(ruoli.inchiostro), '--alone-contorno': '0 0 0 0 transparent' });
+      if (!vars['--orlo-carta']) vars['--orlo-carta'] = ruoli.bordo;
+    }
     return {
       tema: (c ? c.scuro : dove === 'scuro') ? 'dark' : 'light',
-      vars: Object.assign({}, c ? c.vars : {}, forma(p)),
-      grandezza: p.grandezza, ruoli, corretti: c ? c.corretti : [], vestita: !!c,
+      vars, grandezza: p.grandezza, ruoli, contorni: p.contorni, corretti: c ? c.corretti : [], vestita: !!c,
     };
   }
 
   const NOMI = (function () {
     const tutti = {};
-    const pieno = { chiaro: { preset: 'minimal' }, scuro: { preset: 'neon' }, carattere: 'system', titoli: 'system' };
+    const pieno = { chiaro: { preset: 'minimal' }, scuro: { preset: 'neon' }, carattere: 'system', titoli: 'system', contorni: 'morbidi', materia: 'vetro' };
     for (const n of Object.keys(veste(pieno, 'chiaro').vars)) tutti[n] = 1;
     for (const k of Object.keys(FORME)) for (const v of Object.keys(FORME[k])) for (const n of Object.keys(FORME[k][v])) tutti[n] = 1;
     return Object.keys(tutti);
@@ -293,7 +373,9 @@
   function copia(scelte) {
     if (diSerie(scelte)) return null;
     const pulite = pulisci(scelte), out = { v: 1, grandezza: pulite.grandezza, scelte: pulite };
-    for (const t of TEMI) { const v = veste(scelte, t); out[t] = { tema: v.tema, vars: v.vars }; }
+    const copie = (s, segni) => { const x = {}; for (const t of TEMI) { const v = veste(s, t); x[t] = { tema: v.tema, vars: v.vars }; if (segni.length) x[t].segni = segni; } return x; };
+    Object.assign(out, copie(scelte, pulite.contorni === 'morbidi' ? [MORBIDI] : []));
+    if (pulite.studio !== 'serie') out.app = copie(perApp(scelte), [DELL_APP, MORBIDI]);
     return out;
   }
 
@@ -318,12 +400,14 @@
     }
   }
   function dipingi(scelte, posto, opzioni) {
-    const o = oggetto(opzioni), el = document.documentElement, v = veste(scelte, posto);
+    const o = oggetto(opzioni), el = document.documentElement, mie = o.app ? perApp(scelte) : scelte, v = veste(mie, posto);
     for (const n of NOMI) if (!suo(v.vars, n)) el.style.removeProperty(n);
     for (const n of Object.keys(v.vars)) el.style.setProperty(n, v.vars[n]);
     el.setAttribute('data-theme', v.tema);
     const firma = Object.keys(v.vars).length ? v.tema + ':' + cifra(JSON.stringify(v.vars)) : '';
     if (firma) el.setAttribute(FIRMA, firma); else el.removeAttribute(FIRMA);
+    el.toggleAttribute(DELL_APP, !!o.app && mie.studio !== 'serie');
+    el.toggleAttribute(MORBIDI, v.contorni === 'morbidi');
     el.style.fontSize = v.grandezza === GRANDEZZA.serie ? '' : v.grandezza + '%';
     const barre = document.querySelectorAll('meta[name="theme-color"]');
     for (let i = 0; i < barre.length; i++) {
@@ -343,8 +427,8 @@
   }
 
   const ASPETTO = {
-    PRESET, PILE, FABBRICA, TEMI, RUOLI, MANOPOLE, GRANDEZZA, CSS_MAX, SOGLIE, LATO, NOMI, CHIAVE, FIRMA,
-    pulisci, diSerie, veste, copia, cssSicuro, contrasto, luce, mescola, ruoliDi, dipingi, conserva,
+    PRESET, COMPLETI, PILE, FABBRICA, TEMI, RUOLI, MANOPOLE, GRANDEZZA, CSS_MAX, SOGLIE, LATO, NOMI, CHIAVE, FIRMA,
+    pulisci, diSerie, completo, qualeCompleto, perApp, veste, copia, cssSicuro, contrasto, luce, mescola, ruoliDi, dipingi, conserva,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = ASPETTO;
   else radice.SB_ASPETTO = ASPETTO;

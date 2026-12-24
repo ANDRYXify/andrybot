@@ -19,13 +19,13 @@ body.app-sobria, .ga {
   --ang-mano: 5px; --ang-mano-l: 6px;
   --didascalia-fondo: transparent; --didascalia-testo: var(--testo); --orlo-scritta: transparent;
 }
-body.app-sobria { background: var(--bg); color: var(--testo); font: 14px/1.5 var(--semplice); }
+body.app-sobria { background: var(--scena); color: var(--testo); font: 14px/1.5 var(--testo-font); }
 body.app-sobria .carta > h2, body.app-sobria details.carta.sez > summary > h3 { margin: 0 0 .7rem; padding: 0; border-radius: 0; background: none; }
 body.app-sobria .tendina-btn, body.app-sobria .tendina-btn:hover, body.app-sobria .tendina-btn[aria-expanded="true"] { translate: none; box-shadow: none; }
 body.app-sobria .tendina-btn { background-image: linear-gradient(45deg, transparent 50%, var(--testo-2) 50%), linear-gradient(135deg, var(--testo-2) 50%, transparent 50%); }
 body.app-sobria::before, body.app-sobria::after, body.app-sobria #anime-sfondo { display: none !important; }
 
-.ga { font: 13px/1.3 var(--semplice); color: var(--testo); user-select: none; }
+.ga { font: 13px/1.3 var(--testo-font); color: var(--testo); user-select: none; }
 .ga button { font: inherit; color: inherit; cursor: pointer; }
 .ga button:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
 

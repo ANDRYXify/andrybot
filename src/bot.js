@@ -2134,6 +2134,8 @@ export class BotManager {
     this.brain?.onEvent?.(ev, (text) => dire(text));
     // alert overlay (follow/sub/cheer/raid): notifica animata + suono
     try { this.alerts?.onEvent(ev); } catch (e) { log.debug(`#${channel} alert evento:`, e?.message || e); }
+    // lo Studio rilegge l'attivita': qui passa solo il cenno, senza nomi
+    this.effects?.emit?.(channel, { tipo: 'attivita' });
     // il muro delle emote esplode per gli eventi che lo streamer ha scelto
     this.muro?.suEvento(ev).catch((e) => log.debug(`#${channel} muro evento:`, e?.message || e));
     // clip automatiche: sub/bit/raid sono momenti forti (le clip li "sentono")

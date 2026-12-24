@@ -1622,11 +1622,27 @@ function _demoSubathon(via, metodo, body) {
   return { ok: true, esito: 'ok', detto: _sbTesto(detto, { resta, quanto, per: riga.quanti, totale: '' }), ...tutto() };
 }
 
+const _demoInfo = {};
+function _demoAttivita() {
+  const ora = Date.now(), v = (min, cosa, chi, quanto = 0, extra = {}) => ({ id: 'e' + (900 - min), ts: ora - min * 60000, cosa, chi, quanto, ...extra });
+  return { voci: [v(0, 'follow', 'giada_ttv'), v(3, 'bit', 'lucaplays', 200, { testo: L('questa la rivedo in clip', 'that one is going in a clip', 'esta la quiero en clip') }), v(8, 'sub', 'marco99', 7), v(14, 'raid', 'nottambula', 23), v(15, 'follow', 'pixel_ale'), v(21, 'dono', 'Sere', 5, { id: 'dstripe:demo', valuta: 'EUR', testo: L('grande serata!', 'great stream!', '¡gran noche!') }), v(34, 'regalo', 'tommy_b', 5)] };
+}
+function _demoRegia() {
+  return { permessi: { broadcast: true, raid: true, commercial: true, ads: true, annunci: true }, live: { online: false },
+    canale: { title: _demoInfo.titolo || L('Ranked fino al Diamante, poi si chiacchiera', 'Ranked to Diamond, then we chat', 'Ranked hasta Diamante y luego charlamos'), gameId: '', gameName: _demoInfo.giocoNome || 'VALORANT', tags: _demoInfo.tags || [L('italiano', 'english', 'español'), 'chill'], language: LINGUA },
+    piattaforme: { twitch: { collegato: true }, kick: null } };
+}
+function _demoRegiaCambia(b) {
+  Object.assign(_demoInfo, b);
+  return { ok: true, esiti: [b.titolo && 'titolo', b.giocoNome && 'categoria', b.tags && 'tag'].filter(Boolean).map((cosa) => ({ dove: 'twitch', cosa, ok: true })) };
+}
 function apiDemo(percorso, opzioni = {}) {
   const metodo = (opzioni.method || 'GET').toUpperCase();
   const via = percorso.split('?')[0];
   const domanda = new URLSearchParams(percorso.split('?')[1] || '').get('q') || '';
   if (metodo === 'GET' && via === '/api/streamer/adesso') return Promise.resolve(_demoAdesso());
+  if (metodo === 'GET' && via === '/api/streamer/attivita') return Promise.resolve(_demoAttivita());
+  if (metodo === 'GET' && via === '/api/streamer/obiettivi') return Promise.resolve({ goals: [{ id: 'g1', attivo: true, tipo: 'follower', obiettivo: 500, partenza: 380, titolo: '' }, { id: 'g2', attivo: true, tipo: 'sub', obiettivo: 20, partenza: 0, titolo: L('Serata horror', 'Horror night', 'Noche de terror') }], conti: { g1: 32, g2: 14 } });
   if (via === '/api/paginacarta') return Promise.resolve(_demoGet('/api/paginacarta?quale=' + (new URLSearchParams(percorso.split('?')[1] || '').get('quale') || 'link')));
   if (via === '/api/streamer/knowledge/prova') {
     const t = String(opzioni.body?.testo || '').toLowerCase();
@@ -1635,6 +1651,8 @@ function apiDemo(percorso, opzioni = {}) {
   }
   if (via.startsWith('/api/streamer/automatiche')) return Promise.resolve().then(() => _demoAuto(via, opzioni.body));
   if (metodo === 'GET' && via === '/api/streamer/grafiche/storia') return Promise.resolve({ ig: { puo: true }, live: _demoLive() });
+  if (metodo === 'GET' && via === '/api/streamer/regia') return Promise.resolve(_demoRegia());
+  if (via === '/api/streamer/regia/canale') return Promise.resolve(_demoRegiaCambia(opzioni.body || {}));
   if (metodo === 'GET' && via === '/api/streamer/regia/giochi') return Promise.resolve({ giochi: _demoGiochi(domanda) });
   if (via === '/api/streamer/giochi/regole') {
     if (metodo === 'POST') _demoScritture.regole = opzioni.body?.giochiConf || {};
@@ -6152,8 +6170,10 @@ function apriMenuMisura(idCarta = 'carta-menu') {
 const ASPETTO_LOCALE = 'aspetto:scelte';
 const ASPETTO_FUGA = /[?&]aspetto=serie(&|$)/.test(location.search);
 let _aspScelte = null, _aspDi = null, _aspDemo = null, _aspUltima = null, _aspCoda = Promise.resolve();
-const _aspCarta = { incolla: false, incollaTesto: '', css: false, tolto: false, chiedi: false };
-function _aspLeggi(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+const _aspToken = { pagina: '--bg', carta: '--surface', testo: '--testo', tenue: '--testo-2', bordo: '--border', acc: '--acc', inchiostro: '--contorno' };
+const _aspLeggiTesto = (t) => { try { return JSON.parse(t || 'null'); } catch (e) { return null; } };
+const _aspCarta = { prima: '', sito: false, incolla: false, incollaTesto: '', css: false, tolto: false, chiedi: false };
+function _aspLeggi(k) { try { return _aspLeggiTesto(localStorage.getItem(k)); } catch (e) { return null; } }
 function aspettoScelte() {
   if (_aspScelte && _aspDi === stato) return _aspScelte;
   const grezze = DEMO ? _aspDemo
@@ -6178,9 +6198,12 @@ function aspettoMoto(m) {
   } catch (e) {  }
 }
 
+const aspettoInApp = () => /(^| )(app-sobria|studio-obs)( |$)/.test(document.body.className);
+let _aspLuogo = false;
+function aspettoLuogo() { if (_aspLuogo !== aspettoInApp()) { _aspLuogo = !_aspLuogo; applicaTema(); } }
 function aspettoDipingi() {
   const scelte = aspettoScelte(), dentro = !!(stato && stato.user);
-  const v = SB_ASPETTO.dipingi(ASPETTO_FUGA ? {} : scelte, aspettoPosto(), { css: dentro });
+  const v = SB_ASPETTO.dipingi(ASPETTO_FUGA ? {} : scelte, aspettoPosto(), { css: dentro, app: aspettoInApp() });
   if (stato && !DEMO) SB_ASPETTO.conserva(scelte);
   if (dentro) aspettoMoto(scelte.moto);
   return v;
@@ -6203,6 +6226,24 @@ function aspettoCambia(cambia, { salva = true, carta = true } = {}) {
     .catch(() => { tieniQui(); toast(L('Non sono riuscito a salvare l’aspetto sul server: per ora resta su questo dispositivo.', 'I could not save the look on the server: for now it stays on this device.', 'No he podido guardar el aspecto en el servidor: por ahora se queda en este dispositivo.')); });
 }
 
+const _aspCompleti = () => ({
+  '': [L('Disegnato', 'Hand-drawn', 'Dibujado'), L('Quello di SocialBot: carta, pennarello e inchiostro.', 'SocialBot’s own: paper, marker and ink.', 'El de SocialBot: papel, rotulador y tinta.')],
+  pulito: [L('Pulito', 'Clean', 'Limpio'), L('Niente disegni né ombre: solo quello che serve.', 'No drawings, no shadows: just what you need.', 'Sin dibujos ni sombras: solo lo necesario.')],
+  vetro: ['Liquid glass', L('Lastre di vetro su una luce colorata.', 'Panes of glass over coloured light.', 'Láminas de cristal sobre una luz de color.')],
+  regia: [L('Regia', 'Control room', 'Control'), L('Grigio e squadrato, come i programmi per andare in onda.', 'Grey and squared, like broadcasting software.', 'Gris y recto, como los programas para emitir.')],
+  notte: [L('Notte fonda', 'Late night', 'Madrugada'), L('Nero pieno e luce calda, per chi trasmette al buio.', 'True black and warm light, for streaming in the dark.', 'Negro puro y luz cálida, para emitir a oscuras.')],
+  lavagna: [L('Lavagna', 'Chalkboard', 'Pizarra'), L('Il disegno resta, col gesso o col pennarello blu.', 'The drawing stays, in chalk or blue marker.', 'El dibujo sigue, con tiza o rotulador azul.')],
+  cabinato: [L('Sala giochi', 'Arcade', 'Recreativos'), L('Cabinato al buio, console tascabile alla luce.', 'An arcade cabinet in the dark, a handheld in the light.', 'Una recreativa a oscuras, una consola portátil a la luz.')],
+  terminale: [L('Terminale', 'Terminal', 'Terminal'), L('Lettere a passo fisso, fosforo verde o tabulato.', 'Fixed-width letters, green phosphor or printout.', 'Letras de ancho fijo, fósforo verde o listado.')],
+  contrasto: [L('Massimo contrasto', 'High contrast', 'Máximo contraste'), L('Bianco, nero e tratti spessi, per leggere senza fatica.', 'White, black and thick lines, for effortless reading.', 'Blanco, negro y trazos gruesos, para leer sin esfuerzo.')],
+});
+function aspettoVesti(id) {
+  _aspCarta.prima = JSON.stringify(aspettoScelte());
+  aspettoCambia((s) => { const nuova = SB_ASPETTO.completo(id, s); for (const k of Object.keys(s)) delete s[k]; Object.assign(s, nuova); });
+}
+function aspettoVestiApp(id) {
+  aspettoCambia((s) => { s.studio = id; });
+}
 const _aspNomi = () => ({
   preset: { '': L('Di serie', 'Standard', 'De serie'), minimal: 'Minimal', neon: 'Neon', retro: 'Retro', sunset: 'Sunset', glass: 'Glass', brutal: 'Brutal', pastello: L('Pastello', 'Pastel', 'Pastel'), cyber: 'Cyberpunk', vapor: 'Vaporwave', oro: L('Oro', 'Gold', 'Oro'), oceano: L('Oceano', 'Ocean', 'Océano'), foresta: L('Foresta', 'Forest', 'Bosque'), ghiaccio: L('Ghiaccio', 'Ice', 'Hielo'), lava: 'Lava', bubblegum: 'Bubblegum' },
   ruoli: {
@@ -6213,7 +6254,7 @@ const _aspNomi = () => ({
   manopole: {
     carattere: L('Il carattere', 'The typeface', 'La tipografía'), titoli: L('I titoli', 'The headings', 'Los títulos'),
     angoli: L('Gli angoli', 'The corners', 'Las esquinas'), tratto: L('Il tratto', 'The stroke', 'El trazo'), ombre: L('Le ombre', 'The shadows', 'Las sombras'),
-    trama: L('La trama', 'The texture', 'La trama'), puntatore: L('Il puntatore', 'The pointer', 'El puntero'), moto: L('Il movimento', 'The motion', 'El movimiento'),
+    trama: L('La trama', 'The texture', 'La trama'), puntatore: L('Il puntatore', 'The pointer', 'El puntero'), contorni: L('I contorni', 'The outlines', 'Los contornos'), materia: L('Il materiale delle carte', 'What the cards are made of', 'El material de las tarjetas'), studio: L('L’app e lo Studio', 'The app and the Studio', 'La app y el Estudio'), moto: L('Il movimento', 'The motion', 'El movimiento'),
   },
   valori: {
     carattere: { serie: L('Di serie (Archivo)', 'Standard (Archivo)', 'De serie (Archivo)') },
@@ -6223,6 +6264,9 @@ const _aspNomi = () => ({
     tratto: { serie: L('Di serie', 'Standard', 'De serie'), sottile: L('Sottile', 'Thin', 'Fino'), marcato: L('Marcato', 'Bold', 'Marcado') },
     ombre: { serie: L('Di serie', 'Standard', 'De serie'), corte: L('Corte', 'Short', 'Cortas'), nessuna: L('Nessuna', 'None', 'Ninguna') },
     trama: { serie: L('Di serie (puntinata)', 'Standard (dotted)', 'De serie (punteada)'), liscia: L('Liscia', 'Plain', 'Lisa') },
+    contorni: { serie: L('Di serie (inchiostro)', 'Standard (ink)', 'De serie (tinta)'), morbidi: L('Morbidi', 'Soft', 'Suaves') },
+    materia: { serie: L('Di serie (carta)', 'Standard (paper)', 'De serie (papel)'), vetro: L('Vetro velato', 'Frosted glass', 'Cristal esmerilado'), limpido: L('Vetro limpido', 'Clear glass', 'Cristal transparente') },
+    studio: Object.fromEntries(SB_ASPETTO.MANOPOLE.studio.map((k) => [k, k === 'serie' ? L('Regia (di serie)', 'Control room (standard)', 'Control (de serie)') : k === 'sito' ? L('I miei colori del sito', 'My website colours', 'Mis colores de la web') : _aspCompleti()[k][0]])),
     puntatore: { serie: L('Di serie (disegnato)', 'Standard (drawn)', 'De serie (dibujado)'), sistema: L('Quello del sistema', 'The system one', 'El del sistema') },
     moto: { serie: L('Di serie (decide il dispositivo)', 'Standard (the device decides)', 'De serie (decide el dispositivo)'), leggero: L('Leggero', 'Light', 'Ligero'), pieno: L('Pieno', 'Full', 'Completo') },
   },
@@ -6287,7 +6331,7 @@ function disegnaAspetto() {
   const A = SB_ASPETTO, s = aspettoScelte(), posto = aspettoPosto(), mia = s[posto], v = A.veste(s, posto), N = _aspNomi();
   const att = document.activeElement, dentro = att && box.contains(att);
   const chi = !dentro ? '' : att.id ? '#' + att.id
-    : ['asTema', 'asPreset', 'asVia'].map((k) => (att.dataset[k] === undefined ? '' : `[data-${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${att.dataset[k]}"]`)).find(Boolean) || '';
+    : ['asTema', 'asApp', 'asIntero', 'asPreset', 'asVia'].map((k) => (att.dataset[k] === undefined ? '' : `[data-${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${att.dataset[k]}"]`)).find(Boolean) || '';
   const cssAperto = _aspCarta.css || !!box.querySelector('details.as-css')?.open;
   const op = (val, attuale, testo) => `<option value="${esc(val)}"${val === attuale ? ' selected' : ''}>${esc(testo)}</option>`;
 
@@ -6296,6 +6340,22 @@ function disegnaAspetto() {
     return `<button type="button" class="as-preset" data-as-preset="${esc(id)}" aria-pressed="${mia.preset === id && (id !== '' || !v.vestita) ? 'true' : 'false'}">
       <span class="as-campione" style="background:${r.pagina};border-color:${r.inchiostro}"><span class="as-c-carta" style="background:${r.carta};border-color:${r.bordo};color:${r.testo}">Aa<i style="background:${r.acc}"></i></span></span>
       <span class="as-preset-nome">${esc(N.preset[id] || id)}</span></button>`;
+  };
+  const qui = A.qualeCompleto(s);
+  const interoApp = (id) => {
+    const w = A.veste(id === 'serie' ? A.COMPLETI.regia : A.perApp({ ...s, studio: id }), posto), c = { ...A.FABBRICA[posto], ...w.ruoli };
+    const stile = Object.entries(c).map(([r, x]) => [_aspToken[r], x]).filter(([k]) => k).concat(Object.entries(w.vars)).map(([k, x]) => `${k}:${x}`).join(';');
+    const lastra = (x) => `<i class="as-lastra ${x}"></i>`;
+    return `<button type="button" class="as-intero" data-as-app="${id}" aria-pressed="${s.studio === id}">
+      <span class="as-scena as-regia" aria-hidden="true" style="${esc(stile)}">${['lato', 'tela', 'destra', 'uno', 'due', 'tre'].map(lastra).join('')}</span>
+      <span class="as-intero-nome">${esc(N.valori.studio[id])}</span></button>`;
+  };
+  const intero = ([id, [nome, dice]]) => {
+    const w = A.veste(A.completo(id, s), posto), fab = Object.entries(A.FABBRICA[posto]).map(([r, c]) => [_aspToken[r], c]).filter(([k]) => k);
+    const stile = fab.concat(Object.entries(w.vars)).map(([k, c]) => `${k}:${c}`).join(';');
+    return `<button type="button" class="as-intero" data-as-intero="${id}" aria-pressed="${qui === id}">
+      <span class="as-scena" aria-hidden="true" style="${esc(stile)}"><span class="as-finta"><b>${esc(nome)}</b><i></i><i></i><span class="as-finto-tasto">${L('In onda', 'On air', 'En directo')}</span></span></span>
+      <span class="as-intero-nome">${esc(nome)}</span><small>${esc(dice)}</small></button>`;
   };
   const colore = (r) => {
     const n = _aspNota(r, s, v, posto);
@@ -6308,6 +6368,11 @@ function disegnaAspetto() {
   const scelta = (k) => `<div><label class="campo" for="as-${k}">${esc(N.manopole[k])}</label>
     <select id="as-${k}" data-as-manopola="${k}">${A.MANOPOLE[k].map((val) => op(val, s[k], (N.valori[k] && N.valori[k][val]) || N.valori.pile[val] || val)).join('')}</select></div>`;
 
+  _aspCarta.sito = !!box.querySelector('details.as-del-sito')?.open;
+  const temiApp = `<h3>${L('L’app e lo Studio', 'The app and the Studio', 'La app y el Estudio')}</h3>
+    <p class="suggerimento">${L('Hanno un tema loro, che non segue quello del sito: compatto, senza disegni, fatto per stare aperto ore accanto al gioco.', 'They have a theme of their own that doesn’t follow the website’s: compact, no drawings, made to stay open for hours next to the game.', 'Tienen un tema propio que no sigue el de la web: compacto, sin dibujos, hecho para estar abierto horas junto al juego.')}</p>
+    <div class="as-interi">${A.MANOPOLE.studio.map(interoApp).join('')}</div>`;
+
   box.innerHTML = `
     ${ASPETTO_FUGA ? `<p class="riquadro-info">${L('Stai guardando SocialBot con l’aspetto di serie, perché l’indirizzo lo chiede. Le tue scelte sono ancora qui sotto: sistemale, poi', 'You are seeing SocialBot with the standard look, because the address asks for it. Your choices are still below: fix them, then', 'Estás viendo SocialBot con el aspecto de serie, porque la dirección lo pide. Tus elecciones siguen aquí abajo: arréglalas y luego')} <a href="/">${L('torna alla tua veste', 'go back to your look', 'vuelve a tu aspecto')}</a>.</p>` : ''}
     <div class="as-temi" role="group" aria-label="${esc(L('Quale tema stai vestendo', 'Which theme you are dressing', 'Qué tema estás vistiendo'))}">
@@ -6315,7 +6380,13 @@ function disegnaAspetto() {
       <button type="button" class="btn${posto === 'scuro' ? '' : ' secondario'} mini" data-as-tema="scuro" aria-pressed="${posto === 'scuro'}">${L('Tema scuro', 'Dark theme', 'Tema oscuro')}</button>
     </div>
     <p class="suggerimento">${L('Ogni tema ha la sua veste: scegli qui quale stai vestendo. Il tasto col sole e la luna, in alto, passa dall’una all’altra.', 'Each theme has its own look: choose here which one you are dressing. The sun and moon button at the top switches between them.', 'Cada tema tiene su aspecto: elige aquí cuál estás vistiendo. El botón del sol y la luna, arriba, pasa de uno a otro.')}</p>
-    <h3>${L('Parti da una veste pronta', 'Start from a ready-made look', 'Parte de un aspecto ya hecho')}</h3>
+    ${APP_SEZIONI ? temiApp + `<details class="as-del-sito spazio-sopra"${_aspCarta.sito ? ' open' : ''}><summary>${L('L’aspetto del sito', 'The website’s look', 'El aspecto de la web')}</summary>` : ''}
+    <h3>${L('Scegli un tema', 'Choose a theme', 'Elige un tema')}</h3>
+    <p class="suggerimento">${L('Cambia tutto insieme: colori, scrittura e forme, di giorno e di notte. Da lì ritocchi quello che vuoi qui sotto. La grandezza, il movimento e il tuo CSS restano i tuoi.', 'It changes everything at once: colours, writing and shapes, day and night. Then adjust whatever you like below. Size, motion and your CSS stay yours.', 'Lo cambia todo a la vez: colores, escritura y formas, de día y de noche. Después retoca lo que quieras aquí abajo. El tamaño, el movimiento y tu CSS siguen siendo tuyos.')}</p>
+    <div class="as-interi">${Object.entries(_aspCompleti()).map(intero).join('')}</div>
+    <p class="as-qui">${qui === null ? L('Adesso hai una veste tutta tua.', 'You are wearing a look of your own.', 'Ahora llevas un aspecto propio.') : ''}
+      <button type="button" class="btn secondario mini" id="as-prima"${_aspCarta.prima ? '' : ' hidden'}>${L('Torna a com’era prima', 'Go back to how it was', 'Vuelve a como estaba')}</button></p>
+    <h3>${L('Solo i colori', 'Just the colours', 'Solo los colores')}</h3>
     <div class="as-preset-griglia">${[''].concat(Object.keys(A.PRESET)).map(campione).join('')}</div>
     <h3>${L('I colori, uno per uno', 'The colours, one by one', 'Los colores, uno a uno')}</h3>
     <p class="suggerimento">${L('Se un colore non si leggerebbe lo ritocco quel tanto che basta, e te lo dico qui accanto. Una scritta che non si legge non è un gusto: è un guasto.', 'If a colour would not be readable I adjust it just enough, and tell you right here. Unreadable text is not a taste: it is a fault.', 'Si un color no se leería lo retoco lo justo, y te lo digo aquí al lado. Un texto que no se lee no es un gusto: es una avería.')}</p>
@@ -6326,8 +6397,9 @@ function disegnaAspetto() {
         <input type="range" id="as-grandezza" min="${A.GRANDEZZA.min}" max="${A.GRANDEZZA.max}" step="${A.GRANDEZZA.passo}" value="${s.grandezza}"></div>
     </div>
     <h3>${L('La forma', 'The shape', 'La forma')}</h3>
-    <div class="mm-campi">${['angoli', 'tratto', 'ombre', 'trama', 'puntatore', 'moto'].map(scelta).join('')}</div>
+    <div class="mm-campi">${['angoli', 'tratto', 'contorni', 'ombre', 'materia', 'trama', 'puntatore', 'moto'].map(scelta).join('')}</div>
     <p class="suggerimento">${L('Il movimento cambia del tutto alla prossima apertura.', 'Motion changes fully the next time you open it.', 'El movimiento cambia del todo la próxima vez que abras.')}</p>
+    ${APP_SEZIONI ? '</details>' : temiApp}
     <details class="as-css spazio-sopra"${cssAperto ? ' open' : ''}>
       <summary>${L('Il tuo CSS, per quello che le manopole non fanno', 'Your own CSS, for what the knobs don’t do', 'Tu CSS, para lo que los mandos no hacen')}</summary>
       <label class="campo" for="as-css">${L('Arriva per ultimo e vale solo qui dentro, solo per te', 'It comes last and applies only in here, only for you', 'Llega el último y vale solo aquí dentro, solo para ti')}</label>
@@ -6362,6 +6434,13 @@ function aspettoClic(ev) {
     TEMA = t.dataset.asTema === 'scuro' ? 'dark' : 'light';
     try { localStorage.setItem('tema', TEMA); } catch (e) {  }
     applicaTema(); disegnaAspetto();
+    return;
+  }
+  if (t.dataset.asApp !== undefined) { aspettoVestiApp(t.dataset.asApp); return; }
+  if (t.dataset.asIntero !== undefined) { aspettoVesti(t.dataset.asIntero); return; }
+  if (t.id === 'as-prima') {
+    const prima = _aspLeggiTesto(_aspCarta.prima); _aspCarta.prima = '';
+    if (prima) aspettoCambia((s) => { for (const k of Object.keys(s)) delete s[k]; Object.assign(s, prima); });
     return;
   }
   if (t.dataset.asPreset !== undefined) { aspettoCambia((s) => { s[posto] = { preset: t.dataset.asPreset }; }); return; }
@@ -22094,20 +22173,23 @@ function pannelloConsolify() {
 
 let _cons = { azioni: [], plancia: { pagine: [] }, base: '', chiave: '', login: '', pagina: 0, modifica: false, aperto: null, scoperta: false, overlay: false, passoFile: 0, scene: [], fonti: [], transizioni: [], regia: false, regiaAppesa: false, regiaProvata: false, regiaFerma: false };
 
+async function consLeggi() {
+  const d = await api('/api/streamer/console');
+  const p = await api('/api/streamer/console/plancia');
+  _cons.azioni = Array.isArray(d?.azioni) ? d.azioni : [];
+  _cons.base = d?.base || '';
+  _cons.login = String(_cons.base).split('/').pop() || '';
+  _cons.chiave = d?.chiave || '';
+  _cons.overlay = !!d?.overlay;
+  _cons.limiti = d?.limiti || null;
+  _cons.plancia = p?.plancia || { pagine: [{ nome: 'Principale', tasti: [] }] };
+  if (_cons.pagina >= _cons.plancia.pagine.length) _cons.pagina = 0;
+  _cons.letta = true;
+}
+
 async function caricaConsolify() {
   const esito = document.getElementById('cons-esito');
-  try {
-    const d = await api('/api/streamer/console');
-    const p = await api('/api/streamer/console/plancia');
-    _cons.azioni = Array.isArray(d?.azioni) ? d.azioni : [];
-    _cons.base = d?.base || '';
-    _cons.login = String(_cons.base).split('/').pop() || '';
-    _cons.chiave = d?.chiave || '';
-    _cons.overlay = !!d?.overlay;
-    _cons.limiti = d?.limiti || null;
-    _cons.plancia = p?.plancia || { pagine: [{ nome: 'Principale', tasti: [] }] };
-    if (_cons.pagina >= _cons.plancia.pagine.length) _cons.pagina = 0;
-  } catch (e) {
+  try { await consLeggi(); } catch (e) {
     if (esito) esito.textContent = L('non riesco a leggere i tasti', 'cannot read the keys', 'no puedo leer las teclas');
     return;
   }
@@ -22268,7 +22350,7 @@ function collegaRegiaRicordata() {
 function disegnaSpiaRegia(msg) {
   const su = !!(window.RegiaEsterna && RegiaEsterna.collegato());
   _cons.regia = su;
-  if (su) apriPonteRegia(); else chiudiPonteRegia();
+  if (su || studioRegge()) apriPonteRegia(); else chiudiPonteRegia();
   const el = document.getElementById('re-spia');
   if (!el) return;
   el.className = 'cons-spia' + (su ? ' su' : ' giu');
@@ -22387,7 +22469,7 @@ function preparaRegia() {
 async function caricaScene() {
   const box = document.getElementById('re-scene');
   if (!window.RegiaEsterna || !RegiaEsterna.collegato()) {
-    _cons.scene = []; _cons.fonti = []; _cons.transizioni = [];
+    _cons.scene = (STUDIO.doc?.scene || []).map((s) => s.nome); _cons.fonti = STUDIO.doc ? studioFontiAudio().map((x) => x[1]) : []; _cons.transizioni = [];
     if (box) box.innerHTML = '';
     return;
   }
@@ -22430,7 +22512,7 @@ async function premiTasto(t, stato) {
     if (p.incompleto) continue;
     if (p.tipo === 'attesa') { await attendi(Math.min(30000, Number(p.ms) || 0)); esiti.push({ ok: true, mostra: '' }); continue; }
     const diRegia = p.tipo === 'scena' || p.tipo === 'muto' || p.tipo === 'transizione';
-    if (diRegia && window.RegiaEsterna && RegiaEsterna.collegato()) { esiti.push(await eseguiPassoRegia(p)); continue; }
+    if (diRegia && (window.RegiaEsterna?.collegato() || studioRegge())) { esiti.push(await eseguiPassoRegia(p)); continue; }
     try {
       const r = await fetch(`${consUrlTasto(t)}`.replace(/\?/, `/passo/${k}?`), { method: 'POST' });
       const d = await r.json().catch(() => null);
@@ -22445,7 +22527,28 @@ async function premiTasto(t, stato) {
   return { ok: !guaio, mostra: guaio ? `${riusciti}/${esiti.length} · ${guaio.mostra}` : (esiti.map((e) => e.mostra).filter(Boolean).pop() || `${riusciti}`) };
 }
 
+const studioRegge = () => !!STUDIO.doc && studioDavanti() && studioSonoRegia();
+const STUDIO_AUDIO = { mic: ['Microfono', 'Microphone', 'Micrófono'], desk: ['Audio del computer', 'Computer audio', 'Audio del ordenador'] };
+const studioFontiAudio = () => Object.entries(STUDIO_AUDIO).map(([k, n]) => [k, L(...n)]);
+function studioPasso(p) {
+  if (p.tipo === 'scena') {
+    const s = STUDIO.doc.scene.find((x) => x.nome.toLowerCase() === String(p.scena || '').toLowerCase());
+    if (!s) return { ok: false, mostra: L(`nello Studio non c’è «${p.scena}»`, `“${p.scena}” isn’t in the Studio`, `en el Studio no está «${p.scena}»`) };
+    studioVaiInOnda(s.id); return { ok: true, mostra: s.nome };
+  }
+  if (p.tipo === 'muto') {
+    const f = studioFontiAudio().find(([k]) => STUDIO_AUDIO[k].some((n) => n.toLowerCase() === String(p.fonte || '').toLowerCase()));
+    if (!f) return { ok: false, mostra: L(`nello Studio non c’è «${p.fonte}»`, `“${p.fonte}” isn’t in the Studio`, `en el Studio no está «${p.fonte}»`) };
+    const m = STUDIO.mix[f[0]]; m.mute = p.come === 'inverti' ? !m.mute : p.come === 'muta';
+    studioMixRicorda(); applicaMix(); renderStudioMixer();
+    return { ok: true, mostra: f[1] };
+  }
+  return { ok: false, mostra: L('questo passo è solo per OBS', 'this step is for OBS only', 'este paso es solo para OBS') };
+}
+function studioPonte() { if (!DEMO && studioRegge()) apriPonteRegia(); }
+
 async function eseguiPassoRegia(p) {
+  if (!window.RegiaEsterna?.collegato() && studioRegge()) return studioPasso(p);
   if (!window.RegiaEsterna || !RegiaEsterna.collegato()) return { ok: false, mostra: L('regia non collegata', 'program not connected', 'programa no conectado') };
   try {
     if (p.tipo === 'scena') {
@@ -24216,6 +24319,7 @@ function pannelloStudio() {
       <div class="studio-testa">
         <h2>${_hIco(ICO.onda)}${L('Studio Web', 'Web Studio', 'Estudio Web')}</h2>
         <details class="studio-prealpha" id="studio-prealpha"><summary><span class="badge giallo">Pre-alpha</span> ${L('può bloccarsi', 'it can freeze', 'puede congelarse')}</summary>${prealphaHtml()}</details>
+        <button type="button" class="btn secondario mini can-barra" id="studio-canale" aria-haspopup="dialog" hidden></button>
         <div class="studio-lavoro" id="studio-lavoro"></div>
         <span class="studio-salvato" id="studio-salvato" aria-live="polite"></span>
         ${APP_PC ? '' : STUDIO_FINESTRA ? `<button type="button" class="btn secondario mini studio-stacca" data-fin="torna" title="${esc(L('Lo Studio torna nella scheda del sito; in diretta passa senza interruzioni', 'The Studio goes back into the site tab; when live it moves with no break', 'El Estudio vuelve a la pestaña del sitio; en directo pasa sin cortes'))}">${_bIco(ICO.freccia)}${L('Rimettilo nel sito', 'Put it back in the site', 'Devolverlo al sitio')}</button>`
@@ -24304,6 +24408,30 @@ function pannelloStudio() {
           <h3 class="studio-dock-tit" id="studio-t-remoti">${_bIco(ICO.telefono)}${L('Dispositivi', 'Devices', 'Dispositivos')}</h3>
           <div id="studio-remoti"></div>
         </section>
+        <section class="studio-dock studio-dock-canale" aria-labelledby="studio-t-canale">
+          <h3 class="studio-dock-tit" id="studio-t-canale">${_bIco(ICO.scrivi)}${L('Titolo e categoria', 'Title and category', 'Título y categoría')}</h3>
+          <div id="studio-canale-box"></div>
+        </section>
+        <section class="studio-dock studio-dock-pan" aria-labelledby="studio-t-attivita">
+          <h3 class="studio-dock-tit" id="studio-t-attivita">${_bIco(ICO.cuore)}${L('Attività', 'Activity', 'Actividad')}</h3>
+          <div class="pan" data-pan="attivita"></div>
+        </section>
+        <section class="studio-dock studio-dock-pan" aria-labelledby="studio-t-plancia">
+          <h3 class="studio-dock-tit" id="studio-t-plancia">${_bIco(ICO.lista)}${L('Tasti', 'Buttons', 'Botones')}</h3>
+          <div class="pan" data-pan="tasti"></div>
+        </section>
+        <section class="studio-dock studio-dock-pan" aria-labelledby="studio-t-azioni">
+          <h3 class="studio-dock-tit" id="studio-t-azioni">${_bIco(ICO.fulmine)}${L('Azioni rapide', 'Quick actions', 'Acciones rápidas')}</h3>
+          <div class="pan" data-pan="azioni"></div>
+        </section>
+        <section class="studio-dock studio-dock-pan" aria-labelledby="studio-t-numeri">
+          <h3 class="studio-dock-tit" id="studio-t-numeri">${_bIco(ICO.grafico)}${L('Come va', 'How it’s going', 'Cómo va')}</h3>
+          <div class="pan" data-pan="numeri"></div>
+        </section>
+        <section class="studio-dock studio-dock-pan" aria-labelledby="studio-t-obiettivi">
+          <h3 class="studio-dock-tit" id="studio-t-obiettivi">${_bIco(ICO.target)}${L('Obiettivi', 'Goals', 'Objetivos')}</h3>
+          <div class="pan" data-pan="obiettivi"></div>
+        </section>
         <section class="studio-dock studio-dock-chat" aria-labelledby="studio-t-chat">
           <h3 class="studio-dock-tit" id="studio-t-chat">${_bIco(ICO.moduli)}${L('Chat live', 'Live chat', 'Chat en directo')}</h3>
           <div id="studio-chat" class="studio-chat" role="log" aria-labelledby="studio-t-chat" data-vuota="${esc(L('Qui arriva la chat. Premi un nome per togliere un messaggio, mettere in pausa o bannare.', 'Your chat shows up here. Press a name to remove a message, time out or ban.', 'Aquí llega el chat. Pulsa un nombre para quitar un mensaje, poner en pausa o banear.'))}"></div>
@@ -24346,6 +24474,7 @@ function pannelloStudio() {
           <h3 class="studio-dock-tit" id="studio-t-dest">${_bIco(ICO.onda)}${L('Dove va la diretta', 'Where the stream goes', 'Adónde va el directo')}</h3>
           <p class="suggerimento" id="studio-osify" hidden></p>
           <div id="studio-dest"></div>
+          <label class="riga-check spazio-sopra"><input type="checkbox" id="studio-chiedi-canale" checked> ${L('Prima di andare live fammi ricontrollare titolo e categoria', 'Let me double-check title and category before going live', 'Antes de salir en directo, déjame revisar título y categoría')}</label>
           <details class="spazio-sopra" id="studio-dest-nuova">
             <summary>${L('Aggiungi una destinazione', 'Add a destination', 'Añade un destino')}</summary>
             <label class="campo" for="studio-dest-tipo">${L('Servizio', 'Service', 'Servicio')}</label>
@@ -24982,6 +25111,8 @@ function studioSSE(sseUrl) {
     let d; try { d = JSON.parse(ev.data); } catch { return; }
     if (d.tipo === 'alert') studioTelAlert(String(d.testo || ''));
     else if (d.tipo === 'chat_raw') studioChatPanelPush(d);
+    else if (d.tipo === 'attivita') STUDIO.pannelli?.cenno();
+    else if (d.tipo === 'goal') STUDIO.pannelli?.traguardi(d);
     else if (d.tipo === 'chat_tolta') studioChatTolta(d);
   } });
 }
@@ -26909,12 +27040,54 @@ async function studioAvvioPaziente(chiama) {
   }
 }
 
+async function studioCanaleMonta() {
+  const box = document.getElementById('studio-canale-box'); if (!box) return;
+  if (!STUDIO.canale) {
+    const { creaCanale } = await import('/js/studio-canale.js');
+    STUDIO.canale = creaCanale({ L, esc, api, ico: (k) => _bIco(ICO[k]), cercaCategorie: _cercaCategorie, esiti: _regiaEsiti, avvisa: toast,
+      scelte: () => STUDIO.doc?.scelte, salva: () => { studioSporco(); renderStudioChiedi(); } });
+    window.addEventListener('focus', () => { if (STUDIO.doc) STUDIO.canale.leggi(); });
+    setInterval(() => { if (STUDIO.doc && !document.hidden) STUDIO.canale.leggi(); }, 120000);
+  }
+  if (!box.firstElementChild) STUDIO.canale.monta(box);
+  STUDIO.canale.barra(); renderStudioChiedi();
+}
+function renderStudioChiedi() {
+  const c = document.getElementById('studio-chiedi-canale'); if (c) c.checked = STUDIO.doc?.scelte.chiediCanale !== false;
+}
+async function studioCanaleConferma() {
+  if (!STUDIO.canale || STUDIO.tel?.aperta) return true;
+  return STUDIO.canale.primaDiAndare(Object.values(studioDirettePerFormato()).flat());
+}
+function studioPannelliMonta() {
+  if (!STUDIO.pannelli) return;
+  for (const el of document.querySelectorAll('[data-pan]')) STUDIO.pannelli.monta(el.dataset.pan, el);
+}
+async function studioPannelliAvvia() {
+  if (STUDIO.pannelli) return;
+  const { creaPannelli } = await import('/js/studio-pannelli.js');
+  STUDIO.pannelli = creaPannelli({ L, esc, api: (...a) => api(...a), avvisa: toast, soldi: _soldi, numero: (n) => Number(n || 0).toLocaleString(localePannello()), ico: (k) => _bIco(ICO[k]),
+    scegli: ({ scelte, ...d }) => chiediScelta({ ...d, azioni: [...scelte.map((x) => ({ id: x.id, testo: x.nome, tono: 'secondario' })), { id: '', testo: L('Annulla', 'Cancel', 'Cancelar'), tono: 'testo' }] }),
+    chiedi: chiediTesto, conferma: (nome) => chiediSe({ titolo: L(`Faccio partire «${nome}»?`, `Run “${nome}”?`, `¿Lanzo «${nome}»?`), si: L('Fallo partire', 'Run it', 'Lánzala') }),
+    vai: vaiAScheda, nuovo: (d) => STUDIO.regia?.avvisa(d), scelte: () => STUDIO.doc?.scelte, salva: studioSporco, proprietario: () => stato?.ruolo !== 'moderatore',
+    tasti: { plancia: () => (_cons.letta ? _cons.plancia : null), leggi: consLeggi, premi: premiTasto, nome: (t) => consNome(t, consAzione(t)), icona: (t) => consIcona(t, consAzione(t)) } });
+  window.addEventListener('focus', () => { if (studioDavanti()) STUDIO.pannelli.rileggi(); });
+  setInterval(() => { if (!document.hidden && studioDavanti()) { STUDIO.pannelli.rileggi('numeri'); STUDIO.pannelli.tic(); } }, 60000);
+}
+function studioCanaleApri() {
+  const campo = document.querySelector('#studio-canale-box textarea');
+  if (!campo?.offsetParent) return STUDIO.canale?.apri(false);
+  STUDIO.regia?.mostra('canale'); campo.focus(); campo.select();
+}
+
 async function avviaLive({ ripresa: riprendo = false } = {}) {
   if (!riprendo && !STUDIO.live && !STUDIO.avvio) await chiediComeAndata();
   if (STUDIO.live || STUDIO.avvio || !STUDIO.doc) return;
   if (stato?.ruolo === 'moderatore') { toast(L('Solo il proprietario del canale può andare in diretta.', 'Only the channel owner can go live.', 'Solo el propietario del canal puede emitir.'), 'errore'); return; }
   const s = studioScena(STUDIO.doc.inOnda);
   if (!s || !s.fonti.some((f) => f.pos.o.vis || f.pos.v.vis)) { toast(L('Aggiungi almeno una fonte visibile alla scena in onda.', 'Add at least one visible source to the scene on air.', 'Añade al menos una fuente visible a la escena en el aire.'), 'errore'); return; }
+  if (!riprendo && !(await studioCanaleConferma())) return;
+  if (STUDIO.live || STUDIO.avvio) return;
   let vai = true;
   STUDIO.avvio = true;
   try {
@@ -27493,6 +27666,7 @@ async function caricaStudio() {
   if (btnLive) { btnLive.disabled = modStudio; if (modStudio) btnLive.title = L('Solo il proprietario del canale può andare in diretta.', 'Only the channel owner can go live.', 'Solo el propietario del canal puede emitir.'); }
   if (modStudio) studioLog(L('Come moderatore prepari scene, fonti e overlay, e si salvano sul canale; la diretta la avvia solo il proprietario.', 'As a moderator you set up scenes, sources and overlays, and they save to the channel; only the owner starts the stream.', 'Como moderador preparas escenas, fuentes y overlays, y se guardan en el canal; solo el propietario inicia el directo.'));
   if (studioTelefono() && !modStudio && !studioTelStato().chiusa && !STUDIO.tel.aperta) studioTelApri();
+  studioCanaleMonta().catch(() => {}); studioPannelliMonta(); studioPonte();
   if (DEMO) { studioCaricaOverlays(); if (!modStudio) studioLog(L('Anteprima demo: qui componi le scene, le mandi in onda e vai in diretta senza OBS.', 'Demo preview: here you compose scenes, put them on air and go live without OBS.', 'Vista previa demo: aquí compones escenas, las pones en el aire y emites sin OBS.')); return; }
   if (!modStudio) { try { await caricaDiretta(); } catch (e) {  } }
   try { await studioPopolaDispositivi(); } catch (e) {  }
@@ -28785,6 +28959,7 @@ async function onStudioClick(ev) {
   const mute = t.closest('[data-mute]'); if (mute) { const k = mute.dataset.mute; if (STUDIO.mix[k]) { STUDIO.mix[k].mute = !STUDIO.mix[k].mute; studioMixRicorda(); applicaMix(); renderStudioMixer(); } return; }
   const io = t.closest('[data-io]'); if (io) { if (io.dataset.io === 'aggiorna') return conErrore(() => studioPopolaDispositivi()); return; }
   if (t.closest('#studio-live')) return conErrore(() => avviaLive());
+  if (t.closest('#studio-canale')) return studioCanaleApri();
   if (t.closest('#studio-ferma')) return conErrore(() => fermaLive());
   if (t.closest('#studio-registra')) return conErrore(() => studioRegistra());
   const rg = t.closest('[data-reg]'); if (rg) return conErrore(() => studioRegCartella(rg.dataset.reg));
@@ -29012,6 +29187,7 @@ function studioRileggiOpzioni() {
 
 function onStudioChange(ev) {
   const t = ev.target;
+  if (t.id === 'studio-chiedi-canale') { if (STUDIO.doc) { STUDIO.doc.scelte.chiediCanale = t.checked; studioSporco(); } return; }
   if (t.id === 'studio-riserva-testo' || t.id === 'studio-assenza' || t.id === 'studio-margine') { studioRicordaOpzioni(); return; }
   if (t.dataset.regOpz) { studioRegCambia({ [t.dataset.regOpz]: t.type === 'checkbox' ? t.checked : t.value }); return; }
   if (t.id === 'sp-grass') { const f = studioTrovaFonte(STUDIO.sel); if (f) { f.grassetto = t.checked; studioSporco(); } return; }
@@ -29462,7 +29638,7 @@ async function guscioAvvia() {
   const [{ creaGuscio }] = await Promise.all([import('/js/app-guscio.js'), stileDi('studio-obs'), stileDi('app-guscio')]);
   if (GUSCIO) return GUSCIO;
   let gusto = 'sobrio'; try { gusto = localStorage.getItem('andrybot-app-aspetto') || gusto; } catch (e) {  }
-  document.body.classList.toggle('app-sobria', gusto !== 'sito');
+  document.body.classList.toggle('app-sobria', gusto !== 'sito'); aspettoLuogo();
   GUSCIO = creaGuscio({ L, esc, chi: studioChi, ico: (k) => _bIco(ICO[k]), icona: (id) => ICONA[id] || '', azioni: {
     mela: _dispositivo.apple, tasto: (k) => scorciatoia('mod', k), menu: menuMio, nomeGruppo: tGruppo, nomeVoce: voceDelMenu, voceDi: voceMenuDi, nuovo: nuovoDi, bloccata: schedaNonUsabile,
     vai: vaiAScheda, mia: menuGiraMia, stella: aggiornaStellaMia, sistema: apriMenuMisura, campana: disegnaCampana, cerca: () => window.SB_CERCA?.apri(), larga: (id) => SCHEDE_LARGHE.has(id), studio: studioAzione,
@@ -29485,10 +29661,11 @@ async function studioRegia() {
     await stileDi('studio-obs');
     const { creaRegia } = await import('/js/studio-obs.js');
     STUDIO.regia = creaRegia({ L, esc, chi: studioChi, app: APP_PC, ico: (k) => _bIco(ICO[k === 'menu' ? 'altri' : k]), azioni: {
-      vociDock: (d) => d === 'chat' ? [{ testo: L('Fai vedere i messaggi tolti', 'Show removed messages', 'Mostrar los mensajes quitados'), acceso: !studioToltiNascosti(), fai: () => studioToltiNascosti(!studioToltiNascosti()) }, '-'] : [],
-      misura: studioMisuraTela, impostazioni: studioApriImpostazioni, avvisa: (m) => toast(m, 'errore'), sito: APP_SEZIONI ? null : () => studioFinestraFuori('stato'),
+      vociDock: (d) => d === 'chat' ? [{ testo: L('Fai vedere i messaggi tolti', 'Show removed messages', 'Mostrar los mensajes quitados'), acceso: !studioToltiNascosti(), fai: () => studioToltiNascosti(!studioToltiNascosti()) }, '-'] : STUDIO.pannelli?.voci(d) || [],
+      misura: studioMisuraTela, impostazioni: studioApriImpostazioni, avvisa: (m) => toast(m, 'errore'), davanti: (d) => STUDIO.pannelli?.rileggi(d), chiedi: chiediTesto, sito: APP_SEZIONI ? null : () => studioFinestraFuori('stato'),
       stato: GUSCIO && ((b) => { GUSCIO.stato(b); for (const [x, f] of [['click', onStudioClick], ['input', onStudioInput], ['change', onStudioChange]]) b.addEventListener(x, f); }),
-      aspetto: APP_SEZIONI && ((v) => { try { localStorage.setItem('andrybot-app-aspetto', v); } catch (e) {  } document.body.classList.toggle('app-sobria', v !== 'sito'); }),
+      aspetto: APP_SEZIONI && ((v) => { try { localStorage.setItem('andrybot-app-aspetto', v); } catch (e) {  } document.body.classList.toggle('app-sobria', v !== 'sito'); aspettoLuogo(); }),
+      vesti: () => ({ qui: aspettoScelte().studio, elenco: Object.entries(_aspNomi().valori.studio) }), vestiCon: aspettoVestiApp, personalizza: () => vaiAScheda('personalizza'),
       tema: (v) => { TEMA = v; try { if (v === 'auto') localStorage.removeItem('tema'); else localStorage.setItem('tema', v); } catch (e) {  } applicaTema(); },
       dati: () => ({ registro: STUDIO.reg ? studioDurata(Date.now() - STUDIO.reg.da) : '', qualita: ({ '1440p30': '2K 30 fps', '1440p60': '2K 60 fps' })[STUDIO.qual] || STUDIO.qual.replace('p', 'p ') + ' fps' }),
     } });
@@ -29505,8 +29682,9 @@ async function studioRegia() {
       if (cosa === 'impostazioni') { studioApriImpostazioni(true); if (dato) STUDIO.regia.foglio(dato); }
     });
   }
-  document.body.classList.toggle('studio-obs', studioDavanti());
+  document.body.classList.toggle('studio-obs', studioDavanti()); aspettoLuogo();
   STUDIO.regia.monta();
+  await studioPannelliAvvia(); if (STUDIO.doc) studioPannelliMonta();
 }
 
 function studioFinestraAvvia() {
@@ -49007,7 +49185,7 @@ function vaiAScheda(id) {
   const prima = schedaAttiva;
   schedaAttiva = id;
   GUSCIO?.cambia(id);
-  document.body.classList.toggle('in-studio', id === 'studio');
+  document.body.classList.toggle('in-studio', id === 'studio'); aspettoLuogo();
   renderStudioPillola();
   chiudiMenuMobile();
 

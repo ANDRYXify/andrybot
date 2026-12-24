@@ -93,12 +93,12 @@ body:not(.con-nav) .barra-top { display: none; }
 }
 .pagina-testata { margin-bottom: clamp(1.4rem, 3vw, 2rem); }
 .pagina-testata:empty { display: none; }
-.carta { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-l); padding: clamp(1.15rem, 2.6vw, 1.6rem); margin-bottom: 1.1rem; box-shadow: var(--om-s); }
+.carta { background: var(--carta-fondo); border: 1px solid var(--border); border-radius: var(--r-l); padding: clamp(1.15rem, 2.6vw, 1.6rem); margin-bottom: 1.1rem; box-shadow: var(--om-s); }
 .carta p { color: var(--testo-2); }
 .carta {
-  border-color: var(--contorno); border-width: var(--tratto-mano);
+  border-color: var(--orlo-carta); border-width: var(--tratto-mano);
   border-radius: var(--ang-mano-l);
-  box-shadow: var(--ombra-ink-alta);
+  box-shadow: var(--luce-carta), var(--ombra-ink-alta);
 }
 .carta.avviso { border-color: var(--ambra-bordo); background: var(--ambra-soft); }
 .carta.avviso h2, .carta.avviso p { color: var(--ambra); }

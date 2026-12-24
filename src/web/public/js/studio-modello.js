@@ -2,6 +2,8 @@
 // Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 import { normalizzaFiltri } from './studio-filtri.js';
 import { eVoce, normalizzaVoce } from './studio-voce.js';
+import { recenti } from './studio-canale.js';
+import { nascosti } from './studio-pannelli.js';
 
 export const FORMATI = Object.freeze({ o: Object.freeze({ W: 1280, H: 720 }), v: Object.freeze({ W: 720, H: 1280 }) });
 export const TIPI = Object.freeze(['webcam', 'schermo', 'immagine', 'video', 'testo', 'overlay', 'remota']);
@@ -257,6 +259,9 @@ function scelte(c) {
     audio: audio(o.audio),
     overlay: /^[A-Za-z0-9_-]{1,40}$/.test(String(o.overlay || '')) ? String(o.overlay) : '',
     soloSicuri: o.soloSicuri === true,
+    chiediCanale: o.chiediCanale !== false,
+    titoli: recenti(o.titoli),
+    pannelli: nascosti(o.pannelli),
   };
 }
 

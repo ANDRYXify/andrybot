@@ -1296,6 +1296,59 @@ Dal telefono ci si arriva dalla regia: «Altro», «Filtri della voce». Gli eff
 della fotocamera stanno in «Fotocamera». Ascoltarsi in cuffia lì non c'è: il telefono
 suonerebbe dalla cassa e il microfono lo riprenderebbe.
 
+### Titolo e categoria
+
+Nella barra in alto c'è sempre scritto cosa vede chi arriva sul canale: titolo e
+categoria. Un tocco e si cambiano, prima e durante la diretta; chi li vuole
+sempre aperti accende il pannello omonimo. Sono la stessa bozza: quello che
+scrivi nel pannello lo ritrovi nella finestra.
+
+- Si manda solo quello che è cambiato, alla porta della Regia
+  (`/api/streamer/regia/canale`), che aggiorna Twitch e Kick ciascuna col suo
+  permesso. Se Kick ha un altro titolo lo si dice, e si allinea solo se lo chiedi.
+- Prima di «Vai live» si ricontrolla: titolo e categoria dell'ultima diretta,
+  da confermare o cambiare lì. Non lo chiede se li hai cambiati nell'ultima ora,
+  se la diretta va solo dove il titolo non arriva, se manca il permesso, o se
+  l'hai spento (nella finestra stessa, o in Impostazioni → Dove va la diretta).
+- **Non può impedire di partire**: se la piattaforma non risponde entro quattro
+  secondi, o rifiuta il titolo, la diretta parte lo stesso e lo Studio lo dice.
+- Gli ultimi sei usati stanno col documento dello Studio, quindi seguono il
+  canale su ogni computer.
+
+`js/studio-canale.js`; lo prova `scripts/verifica-studio-canale.mjs`.
+
+### I pannelli di chi sta in onda
+
+Quello che serve durante la diretta sta nello Studio, in pannelli da comporre
+(`js/studio-pannelli.js`):
+
+| Pannello | Cosa mostra | Da dove |
+|---|---|---|
+| Attività | follow, abbonamenti, Bit, Kicks, raid, donazioni, dal più recente | `features/attivita.js`: gli eventi già scritti fra i messaggi e il registro delle donazioni, ultimi tre giorni |
+| Come va | spettatori e numeri della serata, o dell'ultima | `/api/streamer/adesso`, ogni minuto se si vede |
+| Obiettivi | quanto manca | `/api/streamer/obiettivi`, poi il messaggio `goal` del flusso |
+| Tasti | la plancia di CONSOLify | la stessa plancia, le stesse regole |
+| Azioni rapide | segna il momento, clip, pubblicità, raid, solo emote, prova un avviso | le porte della Regia |
+
+- **Il cenno senza nomi.** Quando succede qualcosa il flusso dell'overlay porta
+  solo `{tipo:'attivita'}`: lo Studio rilegge dalla porta autenticata. Le
+  donazioni le vede il proprietario, non chi modera.
+- **Rimandare un avviso** lo fa rivedere e basta: niente conti, niente effetti
+  (`alerts.rimanda`). Se quell'avviso è spento, lo si dice.
+- **Più follow vicini sono una riga sola**, altrimenti una raffica spinge via
+  il raid e l'abbonamento appena arrivati.
+- **A schede.** Ogni posto (`sx`, `dx`, `giu`) contiene pannelli in vista;
+  `sotto` dice chi gli sta dietro, `davanti` quale si vede. `normalizza` mette
+  ogni pannello in un posto solo, qualunque cosa ci sia salvata: chi aveva la sua
+  disposizione la ritrova, coi nuovi a scheda dietro i vecchi. Un pannello nuovo
+  dietro un altro si segna con un punto finché non lo si guarda.
+- **Le disposizioni salvate** stanno nel browser, al massimo otto.
+- **I tasti comandano lo Studio.** Se OBS non è collegato, i passi «scena» e
+  «muto» valgono per le scene e l'audio dello Studio, anche quando si preme dal
+  telefono o da una tastiera fisica: passano dal ponte della Regia.
+- **Ogni voce si nasconde** dal menù del pannello, e la scelta viaggia con le
+  scene (`scelte.pannelli`).
+
 ### Registrare
 
 «Avvia registrazione» salva sul computer quello che è in onda, con o senza una

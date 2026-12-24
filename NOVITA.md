@@ -115,6 +115,33 @@ comandi diversi da quelli della riga italiana.
   es: Un teléfono fuera de casa se conecta al Estudio aunque las dos redes no se comuniquen: el vídeo pasa cifrado por el puente de SocialBot.
   es> La segunda cámara, también fuera de casa
   es> Abre el enlace en el teléfono, sin app ni VPN. Si puede, el vídeo va directo al ordenador; si no, pasa por el puente, que no puede verlo: el Estudio te dice qué camino sigue, y puedes quitar el puente.
+- [importante] [vai: personalizza] Otto temi interi per il pannello: pulito, liquid glass, regia, notte fonda, lavagna, sala giochi, terminale e massimo contrasto. Un tocco, poi ritocchi quello che vuoi.
+  > Otto temi pronti, dal pulito al liquid glass
+  > Il disegno a mano non è per tutti: adesso scegli tu che faccia ha SocialBot, di giorno e di notte.
+  en: Eight full themes for the panel: clean, liquid glass, control room, late night, chalkboard, arcade, terminal and high contrast. One tap, then adjust whatever you like.
+  en> Eight ready themes, from clean to liquid glass
+  en> Hand-drawn isn’t for everyone: now you choose what SocialBot looks like, day and night.
+  es: Ocho temas completos para el panel: limpio, liquid glass, control, madrugada, pizarra, recreativos, terminal y máximo contraste. Un toque y luego retocas lo que quieras.
+  es> Ocho temas listos, del limpio al liquid glass
+  es> El dibujo a mano no es para todos: ahora eliges tú qué cara tiene SocialBot, de día y de noche.
+- [Studio] L'app e lo Studio hanno un tema loro, staccato da quello del sito: nove da scegliere, tutti compatti e senza disegni.
+  en: [Studio] The app and the Studio have a theme of their own, separate from the website's: nine to choose from, all compact and with no drawings.
+  es: [Studio] La app y el Estudio tienen un tema propio, separado del de la web: nueve para elegir, todos compactos y sin dibujos.
+- [Studio] Titolo e categoria stanno in alto nello Studio: un tocco e li cambi su Twitch e Kick, anche in diretta. Quelli che hai usato di recente li ritrovi già scritti.
+  en: [Studio] Title and category sit at the top of the Studio: one tap and you change them on Twitch and Kick, even while live. The ones you used recently are ready to pick.
+  es: [Studio] El título y la categoría están arriba en el Estudio: un toque y los cambias en Twitch y Kick, también en directo. Los que usaste hace poco ya están escritos.
+- [Studio] Prima di andare live ti chiede se vuoi partire col titolo e la categoria dell'ultima diretta, e li cambi lì. Se non ti serve, lo spegni.
+  en: [Studio] Before you go live it asks whether to start with the title and category of your last stream, and you can change them right there. Turn it off if you don't need it.
+  es: [Studio] Antes de salir en directo te pregunta si quieres empezar con el título y la categoría del último directo, y los cambias ahí. Si no lo necesitas, lo apagas.
+- [Studio] I pannelli ora si mettono insieme a schede: trascinane uno sull'intestazione di un altro. Le disposizioni che ti piacciono le salvi col loro nome.
+  en: [Studio] Docks can now share a spot as tabs: drag one onto another's header. Layouts you like can be saved with their own name.
+  es: [Studio] Los paneles ahora se juntan en pestañas: arrastra uno sobre la cabecera de otro. Las disposiciones que te gustan se guardan con su nombre.
+- [Studio] Dietro la chat trovi l'attività: chi segue, si abbona, lancia Bit, fa un raid o dona. Se ti è sfuggito un avviso, lo rimandi in scena con un tocco.
+  en: [Studio] Behind the chat you'll find the activity: follows, subs, Bits, raids and donations. If you missed an alert, one tap shows it again.
+  es: [Studio] Detrás del chat está la actividad: follows, suscripciones, Bits, raids y donaciones. Si se te escapó un aviso, lo repites con un toque.
+- [Studio] Arrivano anche i tuoi tasti di CONSOLify, che cambiano le scene dello Studio pure dal telefono, le azioni rapide, i numeri della serata e gli obiettivi.
+  en: [Studio] Your CONSOLify keys are here too, and they switch Studio scenes even from your phone. So are quick actions, tonight's numbers and your goals.
+  es: [Studio] También llegan tus teclas de CONSOLify, que cambian las escenas del Estudio incluso desde el móvil, las acciones rápidas, los números y los objetivos.
 
 ## 2026-12-23
 
