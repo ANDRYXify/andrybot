@@ -1,181 +1,60 @@
 <!-- © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live -->
 <!-- Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live -->
-# SocialBot 
+# SocialBot
 
-Bot e pannello per streamer della community di **[andryxify.it](https://andryxify.it)**: un bot che
-**parla nella chat dello streamer con il suo stesso account**, **impara** dalla sua
-community e dal suo profilo sul sito, crea clip nei momenti migliori e può far partire
-**suoni ed effetti a schermo** su overlay OBS.
+**Il bot che in chat scrive con il tuo nome.** Per Twitch e Kick: chat, alert, donazioni, overlay e pagina link in un posto solo.
 
-Niente intelligenze artificiali a pagamento: il "cervello" è **procedurale e
-progressivo**. Parte con delle basi, si pre-addestra da solo leggendo il profilo dello
-streamer su andryxify.it, e poi **cresce** ascoltando la chat — sempre dentro le regole
-di comportamento decise dallo streamer.
+[**socialbot.live**](https://socialbot.live) · [Prova la demo](https://socialbot.live/?demo=1) · [Novità](https://socialbot.live/novita) · [English](#english)
 
-> **Costo di gestione:** solo il server. Nessun costo per messaggio, nessuna API a consumo.
+[![La pagina di SocialBot: «Il bot che in chat scrive con il tuo nome»](docs/immagini/home.webp)](https://socialbot.live)
 
----
+> [!IMPORTANT]
+> **Questo progetto non si può riutilizzare.** Il codice si può leggere, ma non copiare, modificare, installare, ripubblicare o usare in altri progetti, nemmeno in parte, senza un'autorizzazione scritta di Andrea Taliento (ANDRYXify). Valgono solo gli usi che certifico io: [i dettagli](#di-chi-è-e-chi-può-usarlo).
 
-## Come funziona il "cervello" (procedurale e progressivo)
+## Una serata, con il bot acceso
 
-SocialBot non usa modelli linguistici esterni. Ragiona così, in ordine:
+- **Vai in diretta.** Il gruppo Telegram e il server Discord lo sanno da soli, con il titolo di stasera.
+- **Quaranta follow in dieci secondi.** Lo scudo li riconosce come bot e li ferma. La chat non se ne accorge nemmeno.
+- **La chat si ferma.** Il bot rilancia con una domanda, con il tono che gli hai dato, e si riparte.
+- **Arriva un raid.** L'alert va in scena con il tuo video e il tuo suono.
+- **Chiudi.** Le ore guardate sono già contate, e il VIP del mese lo prende chi c'era sempre.
 
-1. **Intenti** — riconosce a parole chiave le situazioni tipiche della chat (saluti,
-   "come va", "chi sei", "che gioco è", "da quanto sei live", richieste di clip, richieste
-   dei social…) e risponde con frasi naturali, variate e calibrate sul **tono** scelto
-   (scherzoso / amichevole / serio).
-2. **Conoscenza** — cerca tra le cose che *sa* su quel canale (vedi sotto) e, se trova una
-   corrispondenza, risponde con quella.
-3. **Apprendimento dalla chat** — quando un utente fa una domanda e poco dopo lo streamer
-   o un moderatore risponde, SocialBot **impara** quella coppia domanda→risposta.
-4. **Catene di Markov** — costruisce frasi "nello stile" della chat a partire dai messaggi
-   realmente scritti nel canale (dichiarandole per quello che sono: battute improvvisate).
-5. **Interventi spontanei** — ogni tanto (con una probabilità regolabile dallo streamer)
-   dice la sua, magari con un'emote fra le più usate del canale.
+## Cosa c'è dentro
 
-Da dove impara:
+- **Una chat che ti somiglia.** Scrive col tuo account, impara le tue risposte, si ricorda chi c'era. Decidi tu quanto parla e cosa può fare da solo: per il resto chiede il permesso.
+- **Una scena tua.** Alert, chat a schermo, widget, subathon ed effetti si compongono nell'Overlay Studio, trascinandoli dove servono.
+- **Un canale protetto.** Filtri, scudo contro bot e raid, e un registro che dice sempre perché qualcuno è stato fermato.
+- **Una community che resta.** Punti, giochi, presenze, traguardi, Telegram e Discord.
+- **SocialBot Studio.** Per andare in diretta dal sito o dall'app per Windows e macOS. È in prova, solo per chi partecipa alla beta.
 
-| Fonte | Cosa impara |
-|---|---|
-| **Profilo su andryxify.it** (`/u/<streamer>`) | bio, social/link, gioco recente — *pre-addestramento automatico al primo accesso* |
-| **Chat del canale** | vocabolario, emote del momento, coppie domanda→risposta, top chatter |
-| **Conoscenza manuale** | regole e nozioni che lo streamer aggiunge dalla dashboard |
-| **Riflessione periodica** | ogni 6 ore consolida statistiche e "lezioni" sul canale |
+L'Essenziale è gratis per sempre, senza carta.
 
-Tutto questo resta **per singolo canale**: ogni streamer ha il suo SocialBot che cresce
-con lui.
+![L'Overlay Studio: i livelli a sinistra, la scena al centro](docs/immagini/overlay-studio.webp)
 
----
+## Decidi tu
 
-## Accesso: solo dal sito, solo per streamer abilitati
+SocialBot scrive col tuo account solo se glielo permetti, fa solo quello che i permessi consentono, e si spegne quando vuoi. Cosa conserva e per quanto è scritto nella [pagina sulla privacy](https://socialbot.live/privacy).
 
-La dashboard vive su **------** ma **non è
-esplorabile**.
+## Di chi è, e chi può usarlo
 
-Il meccanismo (**zero segreti condivisi**):
+SocialBot è di **Andrea Taliento (ANDRYXify)**: codice, nome, logo, disegni, testi e la personalità del bot. Tutti i diritti sono riservati, e il fatto che il codice si veda qui non è un permesso di usarlo.
 
-1. Lo streamer **verificato e abilitato** su -------- apre le impostazioni del suo
-   account e trova la card **"🤖 Gestisci il tuo SocialBot"** (invisibile a tutti gli altri).
-2. Al clic, il sito conia un **pass usa-e-getta** (256 bit, valido 2 minuti, una volta sola)
-   e reindirizza a `bot.andryxify.it/entra?pass=…`.
-3. Il bot "brucia" il pass richiamando il sito: se il sito conferma un login abilitato,
-   crea la sessione. L'ancora di fiducia è l'HTTPS di ------- — **niente chiavi da
-   incollare in `.env` o nelle variabili d'ambiente**.
+**Il SocialBot vero sta solo qui:**
 
-Se il sito revoca l'abilitazione, il canale **torna all'Essenziale da solo** (controllo periodico): il bot resta, le funzioni della community si spengono.
+- il sito [socialbot.live](https://socialbot.live);
+- l'app SocialBot Studio scaricata dal sito o dalle [versioni pubblicate in questo repository](https://github.com/ANDRYXify/andrybot/releases).
+
+Qualunque altra copia, installazione o versione modificata non è autorizzata, a meno che chi la offre non abbia una mia autorizzazione scritta. Nel dubbio, chiedimelo.
+
+**Vuoi usarne una parte, o farne qualcosa insieme?** Scrivimi dalla [pagina dei contatti](https://socialbot.live/contatti) prima di cominciare. Il testo che fa fede è la [licenza](LICENSE).
 
 ---
 
-## Il bot parla con l'account dello streamer
+## English
 
-Non esiste un "account bot" separato. Dentro la dashboard, lo streamer concede i permessi
-Twitch (OAuth) e da quel momento SocialBot scrive in chat **come lui**. È trasparente e
-sotto il suo pieno controllo: si spegne con un clic e i permessi si revocano quando vuole.
+**The bot that writes in chat under your own name.** For Twitch and Kick: chat, alerts, donations, overlays and a link page, all in one place. The Essential plan is free forever, no card needed. [Try the demo](https://socialbot.live/?demo=1&lang=en).
 
----
+> [!IMPORTANT]
+> **This project may not be reused.** You can read the code, but you may not copy, modify, install, republish or use it in other projects, in whole or in part, without written permission from Andrea Taliento (ANDRYXify).
 
-## Comandi in chat (integrati)
-
-| Comando | Cosa fa |
-|---|---|
-| `!comandi` | elenca i comandi disponibili |
-| `!ciao` | saluto del bot |
-| `!uptime` | da quanto è iniziata la live |
-| `!clip` | crea una clip del momento |
-| `!so <utente>` | shoutout a un altro canale |
-| `!addcmd <nome> <testo>` | crea un comando personalizzato (mod) |
-| `!delcmd <nome>` | rimuove un comando personalizzato (mod) |
-
-In più, ogni streamer può creare **comandi personalizzati** e **effetti/suoni** con un
-comando a piacere (es. `!airhorn`).
-
----
-
-## Effetti & Suoni (overlay OBS)
-
-Lo streamer carica dalla dashboard suoni, immagini o video corti e li lega a un comando di
-chat. Gli spettatori li attivano scrivendo il comando, con **limiti per ruolo**
-(tutti / sub / vip / mod) e **cooldown**. Ogni file viene **super-compresso** con ffmpeg
-(audio → Opus, immagini → WebP, video → WebM/VP9) per restare leggero.
-
-La resa a schermo avviene in un **overlay trasparente** da aggiungere in OBS come *Browser
-Source*: l'URL (con la sua chiave) si copia dalla sezione "Effetti & Suoni" della dashboard.
-
----
-
-## Moduli (automazioni componibili)
-
-Ogni streamer può creare automazioni **QUANDO → SE → ALLORA** dalla dashboard: *quando*
-succede qualcosa (un comando, una parola, un evento, un timer), *se* valgono certe condizioni
-(ruolo, cooldown, probabilità, solo in live…), *allora* il bot esegue una o più azioni
-(scrivi in chat, fai partire un effetto, contatore, chiama un webhook, mostra testo
-sull'overlay…). **Libertà totale ma sicura**: un modulo è **solo dati** (JSON), mai codice —
-sul server condiviso non gira nulla di arbitrario. L'azione **webhook** apre a logiche
-esterne (con guardia anti-SSRF) e la **chiave API in ingresso** (`/api/ext/<login>`) lascia
-che un servizio dello streamer faccia dire/fare cose al bot. Dettagli in
-[`docs/moduli.md`](docs/moduli.md).
-
-> **Plugin operatore** (`plugins/`): estensioni **server-side** in JavaScript, riservate
-> **solo all'operatore** (andryxify). A differenza dei Moduli, girano sul server con pieni
-> privilegi: non sono per gli streamer. Vedi [`plugins/README.md`](plugins/README.md).
-
----
-
-## Moduli
-
-| Percorso | Ruolo |
-|---|---|
-| `src/index.js` | avvio: dashboard + bot + sincronizzazioni |
-| `src/config.js` | configurazione (`.env`, segreto di sessione auto-generato) |
-| `src/db.js` | database SQLite (token, streamer, memoria, conoscenza, effetti) |
-| `src/twitch/auth.js` | OAuth e refresh dei token Twitch |
-| `src/twitch/helix.js` | API Helix (utenti, stream, clip) |
-| `src/twitch/chat.js` | client chat IRC (parla con l'account dello streamer) |
-| `src/twitch/events.js` | EventSub (follow, sub, raid, live on/off, punti canale) |
-| `src/ai/brain.js` | il cervello: decide se e cosa rispondere |
-| `src/ai/learn.js` | apprendimento dalla chat (Markov, domanda→risposta, emote) |
-| `src/ai/pretrain.js` | pre-addestramento dal profilo su andryxify.it |
-| `src/ai/reflection.js` | riflessione/consolidamento periodico |
-| `src/stream/watcher.js` | "osserva" la live (gioco, titolo, spettatori) |
-| `src/features/handler.js` | gestione messaggi: memoria → moderazione → comandi → IA |
-| `src/features/clips.js` | clip manuali e automatiche nei momenti "hype" |
-| `src/features/moderation.js` | filtri e regole di comportamento |
-| `src/features/effects.js` | motore effetti/suoni + registro overlay (SSE) |
-| `src/features/modules.js` | motore "Moduli": automazioni QUANDO→SE→ALLORA (vedi `docs/moduli.md`) |
-| `src/features/plugins.js` | caricatore plugin operatore + event-bus (vedi `plugins/README.md`) |
-| `src/features/compress.js` | super-compressione dei media con ffmpeg |
-| `src/web/server.js` | dashboard, API e rotte overlay |
-| `src/web/gate.js` | il "cancello": pass monouso + revoca automatica |
-| `src/web/public/` | la dashboard (single-page) e la pagina overlay |
-
----
-
-## Sviluppo in locale
-
-```bash
-npm install
-cp .env.example .env      # inserisci le credenziali dell'app Twitch
-npm start                 # dashboard su http://localhost:8090
-```
-
-Il bot parte anche a configurazione incompleta ("modalità setup"): la dashboard indica cosa
-manca. Il database e la memoria vivono nella cartella `data/` (ignorata da git).
-
-> In locale l'ingresso col pass del sito non è disponibile (serve andryxify.it); per lo
-> sviluppo dell'interfaccia si può lavorare direttamente sui file in `src/web/public/`.
-
----
-
-## Deploy sul server
-
-Sul server si lancia una volta `server/setup-hetzner.sh` (Docker, firewall, HTTPS automatico),
-e da lì in poi ogni aggiornamento è `server/aggiorna.sh`. I dati della macchina e la guida
-passo-passo non stanno in questo repository, che è pubblico.
-
----
-
-## Trasparenza
-
-SocialBot scrive **con l'account dello streamer**, **solo** dopo il suo consenso esplicito
-(OAuth), ed è **disattivabile in un clic**. Impara solo dalla chat pubblica del canale e dal
-profilo pubblico su andryxify.it. Nessun dato viene condiviso con terzi.
+The only official SocialBot is [socialbot.live](https://socialbot.live), together with the SocialBot Studio app downloaded from the site or from [this repository's releases](https://github.com/ANDRYXify/andrybot/releases). Any other copy is unauthorised unless whoever offers it holds my written permission. To ask for it, use the [contact page](https://socialbot.live/contatti). The binding text is the [licence](LICENSE).
