@@ -15,8 +15,9 @@ import { fileURLToPath } from 'node:url';
 import { apriDmg, creaAggiorna, improntaDi } from './aggiorna.js';
 
 const QUI = dirname(fileURLToPath(import.meta.url)), PACCO = resolve(process.argv[2] || ''), MAC = process.platform === 'darwin';
+const { version: V, name: SIGLA, productName: NOME } = JSON.parse(readFileSync(join(QUI, 'package.json'), 'utf8'));
+assert.ok(V && SIGLA && NOME, 'in package.json manca versione o nome');
 if (!MAC && process.platform !== 'win32') { console.log('Lo scambio vero si prova su Windows e su Mac: qui salto.'); process.exit(0); }
-const { version: V, build } = JSON.parse(readFileSync(join(QUI, 'package.json'), 'utf8')), NOME = build.productName;
 const dormi = (ms) => new Promise((ok) => setTimeout(ok, ms)), passo = (x) => console.log('  ✓ ' + x);
 setTimeout(() => { console.error('✗ ferma da troppo'); process.exit(1); }, 8 * 60_000).unref();
 
@@ -33,7 +34,7 @@ if (MAC) {
 } else {
   spawnSync(PACCO, ['/S'], { timeout: 180_000 });
   const programmi = join(process.env.LOCALAPPDATA, 'Programs');
-  const posti = [NOME, 'socialbot-studio', JSON.parse(readFileSync(join(QUI, 'package.json'), 'utf8')).name].map((x) => join(programmi, x, NOME + '.exe'));
+  const posti = [NOME, SIGLA].map((x) => join(programmi, x, NOME + '.exe'));
   for (let i = 0; i < 60 && !(exe = posti.find(existsSync)); i++) await dormi(1000);
   assert.ok(exe, 'non si e\' installata in ' + posti.join(', '));
   segno = join(dirname(exe), 'resources', 'app.asar'); // la vecchia si riconosce dal suo file, cambiato
@@ -59,7 +60,7 @@ if (MAC) {
   assert.equal(vecchia(), false, 'c\'e\' ancora la vecchia');
   let viva = false;
   for (let i = 0; i < 60 && !viva; i++) { await dormi(1000); viva = spawnSync('tasklist', ['/FI', `IMAGENAME eq ${NOME}.exe`], { encoding: 'utf8' }).stdout.includes(NOME); }
-  assert.ok(viva, 'l\'installatore non l\'ha riaperta');
+  assert.ok(viva, 'l\'installatore non l\'ha riaperta:\n' + spawnSync('tasklist', [], { encoding: 'utf8' }).stdout.split('\n').filter((x) => /explorer|SocialBot|\.tmp/i.test(x)).join('\n'));
   passo('l\'installatore l\'ha riaperta');
   spawnSync('taskkill', ['/F', '/T', '/IM', NOME + '.exe']);
   await dormi(2000);
