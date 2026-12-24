@@ -102,7 +102,7 @@ for (const admin of [false, true]) {
     // senza questa scelta («non mostrarli piu'») coprirebbero un tasto a caso
     // quando la pagina arriva in fretta. Qui non si prova il giro.
     await p.addInitScript(() => { try { localStorage.setItem('sb-giro', JSON.stringify({ viste: {}, mai: true })); } catch {} });
-    await p.goto(`http://127.0.0.1:${PORTA}/?demo=1&lang=${lang}`, { waitUntil: 'domcontentloaded' });
+    await p.goto(`http://127.0.0.1:${PORTA}/?demo=1&menu=elenco&lang=${lang}`, { waitUntil: 'domcontentloaded' });
     await p.waitForFunction(() => document.querySelector('#nav-drawer .drawer-voce'), null, { timeout: 15000 }).catch(() => {});
     if (admin) await p.evaluate(() => { stato = { ...stato, isAdmin: true }; render(); });
     // Una scheda di una famiglia: la voce accesa dev'essere quella della famiglia.

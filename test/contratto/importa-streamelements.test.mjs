@@ -32,7 +32,7 @@ const tratto = (testo, da, fine) => {
 test('la rotta: il canale della sessione, i punti del proprietario, lo stesso cuore, l\'impronta', () => {
   const r = tratto(SRV, "app.post('/api/streamer/comandi/importa/streamelements', requireLogin,", '\n  }));');
   assert.match(r, /const login = currentUser\(req\)\.login;/);
-  assert.match(r, /streamelements\.leggi\(\{ login, twitchId: streamers\.get\(login\)\?\.user_id, punti: isOwner\(req\) \}\)/);
+  assert.match(r, /streamelements\.leggi\(\{ login, twitchId: streamers\.get\(login\)\?\.user_id, punti: puoFare\(req, 'gioco', 2\) \}\)/);
   assert.match(r, /String\(req\.body\?\.firma \|\| ''\) !== r\.firma/, 'si applica solo quello che si è visto');
   assert.match(r, /return importaTesto\(req, res, login, r\.testo, \{ streamelements: se, cambiato \}, \{ applica: !!req\.body\?\.applica && !cambiato \}\);/);
   assert.match(r, /_seInCorso\.delete\(login\)/, 'una lettura per canale alla volta, e il posto si libera sempre');

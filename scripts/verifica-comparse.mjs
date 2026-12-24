@@ -321,7 +321,7 @@ const raccogli = async (pg, dove) => {
 
 // ---- IL PANNELLO, SUL COMPUTER ------------------------------------------------
 if (tocca('pannello')) {
-  const pg = await pagina('/?demo=1&lang=it', { width: 1440, height: 900 });
+  const pg = await pagina('/?demo=1&menu=elenco&lang=it', { width: 1440, height: 900 });
   const D = 'pannello';
   await fa(pg, D, 'il giro guidato si chiude con «Salta il giro»', 'sparisce', () => pg.evaluate(() => document.querySelector('[data-giro="salta"]').click()));
   await fa(pg, D, 'la ricerca si apre', 'compare', () => pg.evaluate(() => window.SB_CERCA.apri()));
@@ -415,7 +415,7 @@ if (tocca('pannello')) {
 
 // ---- IL PANNELLO, SUL TELEFONO -------------------------------------------------
 if (tocca('telefono')) {
-  const pg = await pagina('/?demo=1&lang=it', { width: 390, height: 844 });
+  const pg = await pagina('/?demo=1&menu=elenco&lang=it', { width: 390, height: 844 });
   const D = 'telefono';
   await fa(pg, D, 'il giro guidato si chiude', 'sparisce', () => pg.evaluate(() => document.querySelector('[data-giro="salta"]').click()));
   await fa(pg, D, 'la ricerca si apre', 'compare', () => pg.evaluate(() => window.SB_CERCA.apri()));
@@ -426,7 +426,7 @@ if (tocca('telefono')) {
 
 // ---- IL BANNER DEI COOKIE --------------------------------------------------
 if (tocca('cookie')) {
-  const pg = await pagina('/?demo=1&lang=it', { width: 1440, height: 900 }, { cookie: false });
+  const pg = await pagina('/?demo=1&menu=elenco&lang=it', { width: 1440, height: 900 }, { cookie: false });
   const D = 'cookie';
   await fa(pg, D, 'il banner dei cookie se ne va con OK', 'sparisce', () => pg.evaluate(() => document.getElementById('cookie-ok').click()));
   await raccogli(pg, D);
@@ -450,7 +450,7 @@ const DISEGNO_LUNGO = 2200;
 // arrotolano, le proprieta' cambiano con l'elemento scelto e hanno i loro
 // gruppi a fisarmonica, e sopra la tela ci sono la guida e le tendine.
 if (tocca('studio')) {
-  const pg = await pagina('/?demo=1&lang=it', { width: 1440, height: 900 });
+  const pg = await pagina('/?demo=1&menu=elenco&lang=it', { width: 1440, height: 900 });
   const D = 'studio';
   await pg.evaluate(() => { window.__comparse.azione = 'preparazione'; document.querySelector('[data-giro="salta"]')?.click(); window.SB_APP.vai('alert'); });
   await pg.waitForTimeout(2500);
@@ -516,7 +516,7 @@ if (tocca('studio')) {
 
 // Sul telefono il banco lavora in orizzontale: stessi pannelli, stesse strade.
 if (tocca('studio')) {
-  const pg = await pagina('/?demo=1&lang=it', { width: 844, height: 390 });
+  const pg = await pagina('/?demo=1&menu=elenco&lang=it', { width: 844, height: 390 });
   const D = 'studio sul telefono';
   await pg.evaluate(() => { window.__comparse.azione = 'preparazione'; document.querySelector('[data-giro="salta"]')?.click(); window.SB_APP.vai('alert'); });
   await pg.waitForTimeout(2500);

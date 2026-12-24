@@ -67,7 +67,7 @@ async function giro(rottura, dice) {
   const apri = async (vista) => {
     const pg = await br.newPage({ viewport: vista, reducedMotion: 'reduce' });
     pg.on('pageerror', (e) => guai.push('pageerror: ' + e.message));
-    await pg.goto(sito.base + '/?demo=1&lang=it', { waitUntil: 'networkidle' });
+    await pg.goto(sito.base + '/?demo=1&menu=elenco&lang=it', { waitUntil: 'networkidle' });
     await pg.click('#cookie-ok').catch(() => {});
     await pg.addStyleTag({ content: '.giro-velo,.giro-fumetto,.giro-carta,#cookie-banner{display:none!important}' });
     return pg;
@@ -171,6 +171,8 @@ async function giro(rottura, dice) {
     const m5 = await menu(d);
     chiedi(JSON.stringify(m5.gruppi.flatMap((g) => g.voci)) === JSON.stringify(tutte) && !m5.mie.length && !m5.nascoste.length && (await d.isDisabled('#menu-di-serie')),
       '«Rimetti il menù di serie» riporta tutto com\'era');
+    // di serie c'è la barra di icone (verifica-sito-app): qui si prova l'elenco
+    await d.selectOption('#menu-forma', 'elenco');
 
     await vai(d, 'giochi');
     await fermo(d);

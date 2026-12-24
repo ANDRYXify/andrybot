@@ -3,7 +3,8 @@
 // L'APP A SEZIONI (docs/DIRETTA.md, «Tutto SocialBot in una finestra»). In un
 // browser vero, col ponte dell'app finto: la barra porta a ogni sezione, una
 // volta sola; la diretta resta sott'occhio anche dalle altre schede; la ricerca
-// propone quello che serve adesso; e nel browser normale non cambia niente.
+// propone quello che serve adesso; e la finestra staccata dal sito resta la sola regia
+// (la barra sul sito la prova verifica-sito-app).
 //
 // Uso: node scripts/verifica-app-sezioni.mjs             (esce 1 se una promessa non tiene)
 //      node scripts/verifica-app-sezioni.mjs --selftest  (rimette i difetti e li vuole tutti rossi)
@@ -21,7 +22,7 @@ const DIFETTI = [
   ['/js/studio-finestre.js', "'studio-obs', 'obs-fuori-corpo'", "'obs-fuori-corpo'", 'il pannello staccato si spoglia cambiando scheda', /staccato resta/],
   ['/app-guscio.css', 'body.app-sezioni .sv-barra { bottom: calc(var(--stato-h) + 12px); }', '', 'la barra che salva copre quella di stato', /barra che salva/],
   ['/app.js', "ev.preventDefault(); window.open(u.href, '_blank', 'noopener');", '', "una pagina del sito prende il posto dell'app", /altre pagine/],
-  ['/app.js', 'if (!APP_SEZIONI || GUSCIO) return GUSCIO;', 'if (GUSCIO) return GUSCIO;', 'la barra dell\'app compare anche nel browser', /nel browser/, 2],
+  ['/app.js', 'if (!APP_SEZIONI || GUSCIO) return GUSCIO;', 'if (GUSCIO) return GUSCIO;', 'la barra dell\'app compare anche nella finestra staccata', /finestra staccata/, 2],
   ['/js/app-guscio.js', "corpo.classList.toggle('studio-obs', id === 'studio');", "corpo.classList.toggle('studio-obs', true);", 'le altre schede restano vestite da Studio', /ogni scheda si apre/, 2],
   ['/app.js', '  GUSCIO?.cambia(id);\n', '', 'la barra si accorge della scheda solo dopo', /nello stesso istante/, 3],
 ];
@@ -109,7 +110,7 @@ const pic = await p.evaluate(() => {
 ok('nella finestra piccola le voci ci stanno tutte, o si trovano sotto «Altro»', pic.dentro && pic.nascoste === pic.altre && pic.lato <= 0, JSON.stringify(pic));
 
 const q = await apriStudio(await b.newContext({ serviceWorkers: 'block' }), base, { rotti, errori }); await q.waitForTimeout(400);
-ok('nel browser lo Studio resta com\'era, senza la barra dell\'app', !(await q.evaluate(() => !!document.getElementById('app-barra') || document.body.classList.contains('app-sezioni'))));
+ok('la finestra staccata dal sito resta la sola regia, senza la barra dell\'app', !(await q.evaluate(() => !!document.getElementById('app-barra') || document.body.classList.contains('app-sezioni'))));
 ok('nessun errore di pagina', !errori.length, errori.slice(0, 3).join(' | '));
 
 await b.close(); await chiudi?.();

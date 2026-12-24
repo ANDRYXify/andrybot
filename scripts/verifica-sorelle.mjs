@@ -54,7 +54,7 @@ const guai = [];
 async function apri(vista) {
   const pg = await br.newPage({ viewport: vista, reducedMotion: 'reduce' });
   pg.on('pageerror', (e) => guai.push('pageerror: ' + e.message));
-  await pg.goto(sito.base + '/?demo=1&lang=it', { waitUntil: 'networkidle' });
+  await pg.goto(sito.base + '/?demo=1&menu=elenco&lang=it', { waitUntil: 'networkidle' });
   await pg.click('#cookie-ok').catch(() => {});
   await pg.addStyleTag({ content: '.giro-velo,.giro-fumetto,.giro-carta,#cookie-banner{display:none!important}' });
   if (SELFTEST) await pg.addStyleTag({ content: '.fam-barra.dal-gruppo{display:flex!important}' });

@@ -31,7 +31,7 @@ async function pannello(opz) {
   p.setDefaultTimeout(8000); p.on('pageerror', (e) => errori.push(e.message));
   if (rotti.size) await ctx.route((u) => rotti.has(u.pathname), async (r) => r.fulfill({ response: await r.fetch(), body: rotti.get(new URL(r.request().url()).pathname) }));
   await p.addInitScript(() => localStorage.setItem('sb-giro', JSON.stringify({ viste: {}, mai: true })));
-  await p.goto(`${base}/?demo=1&lang=it#moduli`, { waitUntil: 'domcontentloaded' });
+  await p.goto(`${base}/?demo=1&menu=elenco&lang=it#moduli`, { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => typeof CAMPANA !== 'undefined' && !!CAMPANA.d && !!window.SB_CERCA && document.documentElement.scrollHeight > 3000, null, { timeout: 30_000 });
   await p.evaluate(() => { document.getElementById('cookie-banner')?.remove(); scrollTo({ top: 600, behavior: 'instant' }); });
   return { ctx, p };

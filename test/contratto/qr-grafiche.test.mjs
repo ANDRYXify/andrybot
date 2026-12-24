@@ -406,7 +406,7 @@ test('i testi dicono come stanno le cose', () => {
   assert.ok(!/Quando vai in diretta su Twitch, la storia/.test(APP), 'la storia della diretta vale su ogni piattaforma');
   assert.ok(APP.includes('Si preparano ogni volta che salvi le Grafiche, la Settimana o lo stile del QR'), 'anche lo stile del QR le riprepara');
   assert.ok(/Lì «Dove porta» e la frase sotto non contano: il QR porta sempre al tuo canale/.test(APP), 'la scheda QR dice cosa non vale nelle Grafiche');
-  for (const nome of ['caricaStoriaIg', 'caricaAuto', '_settAuto']) assert.ok(FUNZIONI.get(nome).includes("stato?.ruolo === 'moderatore'"), `${nome}: il moderatore non chiede porte che non sono sue`);
+  for (const nome of ['caricaStoriaIg', 'caricaAuto', '_settAuto']) assert.ok(FUNZIONI.get(nome).includes("!puoFare('vetrina', 2)"), `${nome}: il moderatore non chiede porte che non sono sue`);
   assert.match(APP, /Le storie di Instagram e le pubblicazioni automatiche le gestisce chi ha il canale/);
   assert.ok(FUNZIONI.get('renderAreaUtente').indexOf('autoFerma();') < FUNZIONI.get('renderAreaUtente').indexOf("api('/api/cambia-canale'"), 'cambiando canale, i giri in corso si fermano prima');
 });

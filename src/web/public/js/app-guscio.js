@@ -25,7 +25,7 @@ export function angoloVicino(x, y, largo, alto) {
   return (y < alto / 2 ? 'su' : 'giu') + '-' + (x < largo / 2 ? 'sx' : 'dx');
 }
 
-export function creaGuscio({ L, esc, ico, icona, chi, azioni }) {
+export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
   const doc = document, corpo = doc.body, menu = creaMenu({ esc });
   const breve = () => ({ bot: L('Bot', 'Bot', 'Bot'), gioca: L('Giochi', 'Games', 'Juegos'), diretta: L('Diretta', 'Live', 'Directo'), scena: 'Overlay', difesa: L('Scudo', 'Shield', 'Escudo'), community: L('Gruppi', 'Groups', 'Grupos'), strumenti: L('Attrezzi', 'Tools', 'Útiles') });
   const tieni = (k, v) => { try { localStorage.setItem(`andrybot-app-${k}:${chi()}`, JSON.stringify(v)); } catch {} };
@@ -33,6 +33,8 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni }) {
   const el = (tag, id, classe) => Object.assign(doc.createElement(tag), { id, className: classe });
 
   const barra = el('nav', 'app-barra', 'ga ga-barra'), testa = el('nav', 'app-schede', 'ga ga-testa'), giu = el('div', 'app-stato', 'ga ga-stato'), mini = el('section', 'app-mini', 'ga ga-mini'), nome = el('div', 'app-nome', 'ga ga-nome');
+  const io = sito ? el('div', 'app-io', 'ga-io') : null; if (io) io.popover = 'auto';
+  let acceso = !sito;
   mini.hidden = nome.hidden = true; nome.setAttribute('aria-hidden', 'true');
   let qui = '', voci = [], ultime = prendi('ultime'), passi = prendi('passi'), gusti = prendi('gusti'), storia = [], punto = -1, verso = null, miniVia = false, giro = 0;
 
@@ -46,17 +48,22 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni }) {
   const casa = (g) => (g.schede.includes(ultime[g.id]) ? ultime[g.id] : g.schede.find((s) => !azioni.bloccata(s)) || g.schede[0]);
   const vai = (v) => { if (!v.schede.includes(azioni.voceDi(qui)) || !v.id) azioni.vai(v.id ? casa(v) : v.schede[0]); };
 
-  const tasto = (n) => (n < 9 ? azioni.tasto(String(n + 1)) : '');
+  const tasto = (n) => (!sito && n < 9 ? azioni.tasto(String(n + 1)) : '');
   const bottone = (v, i) => `<button type="button" class="ga-voce" data-ga="${esc(v.k)}" data-nome="${esc(v.intero || v.nome)}" data-tasto="${esc(tasto(i))}"${v.schede.length > 1 ? ' aria-haspopup="menu"' : ''}>${v.icona}<span>${esc(v.nome)}</span>${v.schede.some(azioni.nuovo) ? `<i class="ga-punto" role="img" aria-label="${esc(L('c’è qualcosa di nuovo', 'something new', 'hay algo nuevo'))}"></i>` : ''}</button>`;
   const servizio = (k, nomeV, disegno, scorc = '') => `<button type="button" class="ga-voce" data-ga="${k}" data-nome="${esc(nomeV)}" data-tasto="${esc(scorc)}">${disegno}<span>${esc(nomeV)}</span></button>`;
 
+  const chiSono = () => { const n = azioni.nome(); return `<button type="button" class="ga-voce ga-tu" data-ga="io" data-nome="${esc(n)}" popovertarget="app-io"><b aria-hidden="true">${esc(n.slice(0, 1).toUpperCase())}</b><span>${esc(L('Tu', 'You', 'Tú'))}</span></button>`; };
+
   function disegna() {
+    if (!acceso) return;
     const e = elenco(), studio = { k: 'studio', nome: 'Studio', icona: icona('studio'), schede: ['studio'] };
     voci = [studio, ...e.mie, ...e.su, ...e.fondo];
+    const conStudio = azioni.puoStudio(), conto = sito && e.fondo.find((v) => v.id === 'account');
     const fuoco = barra.contains(doc.activeElement) ? doc.activeElement.dataset.ga : '';
     const campana = doc.getElementById('campana');
-    barra.innerHTML = `<div class="ga-capo">${bottone(studio, 0)}</div><div class="ga-mezzo">${[...e.mie, ...e.su].map((v, i) => (i && i === e.mie.length ? '<hr>' : '') + bottone(v, i + 1)).join('')}${servizio('altro', L('Altro', 'More', 'Más'), ico('altri'))}</div>`
-      + `<div class="ga-fondo">${servizio('cerca', L('Cerca', 'Search', 'Buscar'), ico('lente'), azioni.tasto('K'))}<span id="app-campana"></span>${e.fondo.map((v) => bottone(v, voci.indexOf(v))).join('')}</div>`;
+    barra.innerHTML = `<div class="ga-capo">${conStudio ? bottone(studio, 0) : ''}</div><div class="ga-mezzo">${[...e.mie, ...e.su].map((v, i) => (i && i === e.mie.length ? '<hr>' : '') + bottone(v, i + 1)).join('')}${servizio('altro', L('Altro', 'More', 'Más'), ico('altri'))}</div>`
+      + `<div class="ga-fondo">${servizio('cerca', L('Cerca', 'Search', 'Buscar'), ico('lente'), azioni.tasto('K'))}<span id="app-campana"></span>${e.fondo.filter((v) => v !== conto).map((v) => bottone(v, voci.indexOf(v))).join('')}${sito ? chiSono() : ''}</div>`;
+    if (sito) io.querySelector('.ga-conto').innerHTML = (conto?.schede || []).map((id) => `<button type="button" class="drawer-voce" data-ga-scheda="${esc(id)}">${icona(id)}<span>${esc(azioni.nomeVoce(id))}</span></button>`).join('');
     barra.setAttribute('aria-label', L('Sezioni', 'Sections', 'Secciones'));
     if (campana) doc.getElementById('app-campana').append(campana); else azioni.campana();
     misura(); segna();
@@ -78,15 +85,15 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni }) {
     const v = azioni.voceDi(qui), g = gruppoDi(qui);
     const suo = voci.find((x) => !x.id && x.schede[0] === v) || g;
     for (const b of barra.querySelectorAll('[data-ga]')) {
-      const si = b.dataset.ga === suo?.k;
+      const si = b.dataset.ga === (sito && suo?.id === 'account' ? 'io' : suo?.k);
       b.classList.toggle('on', si);
       if (si) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }
     const altro = barra.querySelector('[data-ga="altro"]');
     altro?.classList.toggle('on', !!barra.querySelector('.ga-mezzo .ga-voce.on[hidden]'));
     testa.setAttribute('aria-label', g?.intero || '');
-    testa.innerHTML = !g ? '' : `<div class="ga-schede">${g.schede.map((id) => `<button type="button" class="ga-scheda${id === v ? ' on' : ''}${azioni.bloccata(id) ? ' bloccata' : ''}" data-ga-scheda="${esc(id)}"${id === v ? ' aria-current="page"' : ''}>${esc(azioni.nomeVoce(id))}${azioni.nuovo(id) ? '<i class="ga-punto"></i>' : ''}</button>`).join('')}</div>
-      <button type="button" class="ga-stella" id="pt-mia" aria-pressed="false">${ico('stella')}</button>`;
+    testa.innerHTML = (sito ? '<button type="button" class="ga-marchio" data-ga-scheda="stato" aria-label="SocialBot"><img src="/icons/logo-barra.png?v=10" alt="" width="64" height="24"></button>' : '') + (!g ? (sito && v === 'studio' ? `<b class="ga-titolo">${esc(azioni.nomeVoce(v))}</b>` : '') : `<div class="ga-schede">${g.schede.map((id) => `<button type="button" class="ga-scheda${id === v ? ' on' : ''}${azioni.bloccata(id) ? ' bloccata' : ''}" data-ga-scheda="${esc(id)}"${id === v ? ' aria-current="page"' : ''}>${esc(azioni.nomeVoce(id))}${azioni.nuovo(id) ? '<i class="ga-punto"></i>' : ''}</button>`).join('')}</div>
+      <button type="button" class="ga-stella" id="pt-mia" aria-pressed="false">${ico('stella')}</button>`);
     testa.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     azioni.stella();
   }
@@ -103,9 +110,22 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni }) {
     menu.chiudi(); nome.hidden = true;
     segna();
   }
+  function accendi(si) {
+    if (si === acceso) return;
+    acceso = si;
+    corpo.classList.toggle('app-sezioni', si); corpo.classList.toggle('sito-app', si);
+    const conto = doc.getElementById('area-utente-mob'), campana = doc.getElementById('campana'), alto = doc.getElementById('barra-top');
+    if (si) { io.append(conto); disegna(); return; }
+    if (io.matches(':popover-open')) io.hidePopover();
+    doc.getElementById('drawer').append(conto);
+    if (campana) alto.insertBefore(campana, doc.getElementById('apri-menu'));
+    mini.hidden = nome.hidden = true; delete corpo.dataset.mini;
+    corpo.classList.remove('ga-larga', 'ga-icone', 'studio-obs');
+  }
   function veste(id) {
+    if (!acceso) return;
     corpo.classList.toggle('ga-larga', azioni.larga(id));
-    corpo.classList.toggle('studio-obs', id === 'studio');
+    corpo.classList.toggle('studio-obs', azioni.inRegia(id));
     vedi();
   }
   function sposta(d) {
@@ -130,7 +150,7 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni }) {
 
   function premi(ev) {
     const b = ev.target.closest('[data-ga], [data-ga-scheda], [data-ga-mini]'); if (!b) return;
-    if (b.dataset.gaScheda) return azioni.vai(b.dataset.gaScheda);
+    if (b.dataset.gaScheda) { io?.hidePopover(); return azioni.vai(b.dataset.gaScheda); }
     if (b.dataset.gaMini === 'scene') return menuScene(b);
     if (b.dataset.gaMini === 'mic') { azioni.studio('mic'); return void setTimeout(vedi, 60); }
     if (b.dataset.gaMini === 'via') { miniVia = true; return vedi(); }
@@ -152,9 +172,10 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni }) {
   }
 
   function vedi() {
+    if (!acceso) return;
     const d = azioni.dati(), si = !!(d.live || d.rec) && qui !== 'studio' && !miniVia;
     if (!d.live && !d.rec) miniVia = false;
-    barra.querySelector('[data-ga="studio"]')?.classList.toggle('in-onda', !!d.live);
+    barra.querySelector('[data-ga="studio"]')?.classList.toggle('in-onda', !!(d.live || d.altrove));
     if (!si) { delete corpo.dataset.mini; mini.hidden = true; clearInterval(giro); giro = 0; return; }
     corpo.dataset.mini = gusti.mini || (corpo.classList.contains('menu-destra') ? 'giu-sx' : 'giu-dx');
     if (mini.hidden) {
@@ -208,23 +229,29 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni }) {
   }
 
   function monta() {
-    corpo.classList.add('app-sezioni');
+    if (!sito) corpo.classList.add('app-sezioni');
     corpo.prepend(barra); doc.querySelector('.area-principale').before(testa); corpo.append(mini, giu, nome);
-    for (const x of [barra, testa, mini]) x.addEventListener('click', premi);
+    if (sito) {
+      io.innerHTML = '<div class="ga-conto"></div>'; corpo.append(io);
+      io.addEventListener('click', (ev) => { if (ev.target.closest('[data-canale], [data-rifai-giro], a[href]')) io.hidePopover(); });
+    }
+    for (const x of [barra, testa, mini, ...(sito ? [io] : [])]) x.addEventListener('click', premi);
     barra.addEventListener('contextmenu', destro); barra.addEventListener('keydown', frecce);
     for (const x of ['pointerover', 'focusin']) barra.addEventListener(x, mostraNome);
     for (const x of ['pointerleave', 'focusout', 'pointerdown']) barra.addEventListener(x, () => { nome.hidden = true; });
     mini.addEventListener('pointerdown', trascina);
     testa.addEventListener('wheel', (ev) => { const s = testa.querySelector('.ga-schede'); if (s && !ev.deltaX && s.scrollWidth > s.clientWidth) s.scrollLeft += ev.deltaY; }, { passive: true });
-    doc.addEventListener('keydown', tasti);
-    addEventListener('mouseup', (ev) => { if (ev.button === 3 || ev.button === 4) { ev.preventDefault(); sposta(ev.button === 3 ? -1 : 1); } });
+    if (!sito) {
+      doc.addEventListener('keydown', tasti);
+      addEventListener('mouseup', (ev) => { if (ev.button === 3 || ev.button === 4) { ev.preventDefault(); sposta(ev.button === 3 ? -1 : 1); } });
+    }
     new ResizeObserver(misura).observe(barra);
     setInterval(vedi, 1000);
     disegna();
   }
 
   return {
-    monta, disegna, cambia, veste, vedi, sposta, stato: (b) => giu.replaceChildren(b),
+    monta, disegna, cambia, veste, vedi, sposta, accendi, stato: (b) => giu.replaceChildren(b),
     suggerito: () => { const id = dopoDiSolito(passi, azioni.voceDi(qui)); return id && !azioni.bloccata(id) ? id : ''; },
   };
 }

@@ -44,7 +44,7 @@ const VIE = {
     discord/stato instagram/stato spotify/stato tiktok/stato seventv/stato tgapp/stato tgapp/login-stato streamer/piattaforme streamer/adesso
     streamer/giro streamer/impostazioni streamer/google-fonts streamer/quanti`,
   streamer: `/app /auth abbonamento account app bolla moderatori recensione streamer/apikey streamer/avvisi streamer/cancella streamer/codici-posta
-    streamer/esporta streamer/invito streamer/posta streamer/preferenze streamer/resti streamer/studio-beta streamer/recapiti streamer/ascolta`,
+    streamer/esporta streamer/invito streamer/posta streamer/preferenze streamer/resti streamer/studio-beta streamer/ascolta`,
   chat: `contatori streamer/citazioni streamer/comandi-pronti streamer/comandi streamer/moduli streamer/timer streamer/premi streamer/negozio streamer/per-conto
     streamer/compleanni musica/premi musica/premio streamer/amici streamer/persone streamer/prova-generale`,
   moderazione: 'antibot follower elenchi',
@@ -58,7 +58,7 @@ const VIE = {
   vetrina: `linkpage paginanegozio paginacarta paginacarta.png streamer/automatiche streamer/feed streamer/grafiche streamer/instagram streamer/settimana streamer/tiktok
     streamer/youtube instagram/controlla tiktok/prova`,
   community: 'discord paginatelegram streamer/dcserver streamer/discord streamer/ruoli streamer/telegram tgapp',
-  numeri: 'streamer/attivita streamer/rapporti streamer/statistiche',
+  numeri: 'streamer/attivita streamer/recapiti streamer/rapporti streamer/statistiche',
   strumenti: 'paginapannello streamer/kit streamer/pannelli',
   servizi: `/auth/instagram spotify/config spotify/connect spotify/disconnect instagram/connect instagram/disconnect tiktok/connect tiktok/disconnect seventv/connect seventv/disconnect
     discord/disconnect streamer/telegram/token streamer/telegram/collega streamer/telegram/scollega tgapp/collega tgapp/scollega`,

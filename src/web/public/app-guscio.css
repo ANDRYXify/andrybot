@@ -5,6 +5,7 @@ body.app-sezioni.ga-icone { --rail: 52px; }
 body.app-sezioni.in-studio { --top-h: 0px; padding-bottom: 0; }
 body.app-sezioni.studio-finestra .area-principale { margin-left: var(--rail) !important; }
 body.app-sezioni.studio-obs .guscio, body.app-sezioni.studio-obs .area-principale, body.app-sezioni.studio-obs .contenuto { height: calc(100dvh - var(--stato-h)); }
+body.app-sezioni.studio-obs .studio-fuori { width: min(600px, calc(100% - 40px)); margin: 16vh auto 0; }
 body.app-sezioni.studio-obs #studio-carta { grid-template-rows: auto minmax(0, 1fr); }
 body.app-sezioni:not(.in-studio) .contenuto { max-width: 1100px; padding: 18px 22px 40px; }
 body.app-sezioni.ga-larga:not(.in-studio) .contenuto { max-width: none; }
@@ -13,7 +14,7 @@ body.app-sezioni .pt-occhiello, body.app-sezioni #pt-schermo { display: none; }
 body.app-sezioni #pagina-testata h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 body.app-sezioni #pagina-testata p { margin-top: 0; font-size: 14px; }
 
-body.app-sobria, .ga {
+body.app-sobria, body:not(.sito-app) .ga {
   --contorno: var(--border-2); --contorno-sp: 1px; --alone-contorno: 0 0 0 0 transparent; --salto: 0px;
   --tratto-1: 1px; --tratto-2: 1px; --tratto-3: 1px; --tratto-4: 2px; --tratto-mano: 1px; --orlo-3: 1px;
   --ang-mano: 5px; --ang-mano-l: 6px;
@@ -106,3 +107,37 @@ body.app-sezioni .cookie-banner, body.app-sezioni .aiuto-banner { bottom: calc(v
 body[data-mini^="giu"]:not(.in-studio) .contenuto { padding-bottom: 220px; }
 body.app-sezioni dialog.ntf-finestra { margin: auto auto calc(var(--stato-h) + 8px) calc(var(--rail) + 8px); max-height: calc(100dvh - var(--stato-h) - 24px); }
 body.app-sezioni.menu-destra dialog.ntf-finestra { margin: auto calc(var(--rail) + 8px) calc(var(--stato-h) + 8px) auto; }
+
+body.sito-app :is(#barra-top, #barra-giu, #backdrop, #bordo-menu, #drawer, #cerca-lancia), body.sito-app.in-studio :is(#pagina-testata, #plancia-lancia, .pie, .pie-mano) { display: none !important; }
+body:not(.app-sezioni) :is(.ga-barra, .ga-testa, .ga-stato, .ga-mini, .ga-nome) { display: none; }
+body.sito-app:not(.in-studio) { --stato-h: 0px; }
+body.sito-app:not(.in-studio) .ga-stato { display: none; }
+.ga-tu b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--acc); color: var(--su-acc); font-size: 13px; line-height: 1; }
+.ga-io { position: fixed; inset: auto auto 10px calc(var(--rail) + 8px); width: min(300px, calc(100vw - 100px)); max-height: calc(100dvh - 20px); margin: 0; padding: 10px; overflow-y: auto; border: 1px solid var(--border-2); border-radius: 8px; background: var(--surface); color: var(--testo); box-shadow: 0 12px 32px rgb(0 0 0 / .28); }
+body.menu-destra .ga-io { inset: auto calc(var(--rail) + 8px) 10px auto; }
+.ga-io:popover-open { display: flex; flex-direction: column; gap: 6px; }
+body.con-nav .ga-io .drawer-utente { display: contents; }
+.ga-io .chip-utente { order: -2; padding: 2px 8px 6px; border: 0; background: none; box-shadow: none; color: var(--testo-2); font-size: 1.05em; }
+.ga-conto { order: -1; display: grid; gap: 2px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.ga-io .drawer-voce.on { color: var(--acc); font-weight: 700; }
+.ga-io .drawer-voce.on::before { content: none; }
+.ga-io .btn { flex: none; width: 100%; text-align: center; }
+.ga-titolo { align-self: center; padding-left: 13px; font-size: 16px; }
+.ga-marchio { flex: none; display: grid; place-items: center; margin-right: 8px; padding: 0 8px 0 0; border: 0; background: none; }
+
+body.sito-app:not(.app-sobria, .in-studio) { --rail: 86px; --top-h: 46px; }
+body.sito-app.ga-icone:not(.app-sobria, .in-studio) { --rail: 58px; }
+body.sito-app:not(.app-sobria, .in-studio) .ga { font-size: 15px; }
+body.sito-app:not(.app-sobria, .in-studio) .ga-voce > span { font-size: 14px; }
+body.sito-app:not(.app-sobria, .in-studio) .ga-voce svg { stroke-width: 2.1; }
+body.sito-app:not(.app-sobria, .in-studio) .ga-barra { padding-inline: 6px; border-right: 3px solid var(--contorno); background: var(--tono-carta) 0 0 / var(--tono-passo), var(--bg); }
+body.sito-app.menu-destra:not(.app-sobria, .in-studio) .ga-barra { border-width: 0 0 0 3px; border-left: 3px solid var(--contorno); }
+body.sito-app:not(.app-sobria, .in-studio) :is(.ga-mezzo, .ga-fondo, .ga-barra hr) { border-color: color-mix(in srgb, var(--contorno) 30%, transparent); }
+body.sito-app:not(.app-sobria, .in-studio) .ga-voce.on { border: 2px solid var(--contorno); border-radius: var(--ang-mano); background: var(--acc); color: var(--su-acc); box-shadow: 2px 3px 0 var(--contorno); }
+body.sito-app:not(.app-sobria, .in-studio) .ga-voce.on :is(svg, .ga-punto) { color: inherit; }
+body.sito-app:not(.app-sobria, .in-studio) .ga-voce.on .ga-punto { background: var(--su-acc); }
+body.sito-app:not(.app-sobria, .in-studio) .ga-voce.on b { background: var(--su-acc); color: var(--acc); }
+body.sito-app:not(.app-sobria, .in-studio) .ga-testa { border-bottom: 3px solid var(--contorno); background: var(--bg); }
+body.sito-app:not(.app-sobria, .in-studio) .ga-scheda { font-size: 16px; }
+body.sito-app:not(.app-sobria, .in-studio) .ga-scheda.on::after { inset: auto 8px 4px; height: 3px; border-radius: 2px; }
+body.sito-app:not(.app-sobria, .in-studio) .ga-io { border: 3px solid var(--contorno); border-radius: var(--ang-mano); background: var(--bg); box-shadow: 4px 5px 0 var(--contorno); }

@@ -17,7 +17,7 @@ import { autoprova } from './_studio.mjs';
 import { AREE, areaDi, normalizza, puo } from '../src/features/permessi-mod.js';
 
 const DIFETTI = [
-  ['/app.js', "ruoli: ['community', 2]", "ruoli: ['community', 1]", 'il menu offre una scheda che il server rifiuta', /porta chiusa/, 2],
+  ['/app.js', "attacchi: ['moderazione', 2]", "attacchi: ['moderazione', 1]", 'il menu offre una scheda che il server rifiuta', /porta chiusa/, 2],
   ['/app.js', "g.schede.filter(([id]) => schedaPermessa(id))", 'g.schede', 'il menu mostra tutto', /il menu mostra solo/, 3],
   ['/app.js', "    if (!permessi) return;\n    const r = await api('/api/moderatori'", "    const r = await api('/api/moderatori'", 'lasciar stare invita lo stesso', /Lascia stare/, 4],
   ['/app.js', "return via(fine.dataset.pmFine === 'si' ? p : null);", "return via(fine.dataset.pmFine === 'si' ? _permessiPronti('tutto') : null);", 'salva altro da quello scelto', /manda quello/],
@@ -39,7 +39,7 @@ const chiuse = (chiamate, p) => [...new Set(chiamate.map((c) => {
   return porta && !puo(p, areaDi(metodo, porta.via), porta.livello) ? c : '';
 }).filter(Boolean))];
 const TOLTO = Object.fromEntries(AREE.map((a) => [a.id, 0]));
-const PROFILI = { 'aiutante': normalizza(''), 'solo chat': { ...TOLTO, chat: 1, moderazione: 2 }, 'niente': TOLTO, 'tutto': Object.fromEntries(AREE.map((a) => [a.id, 2])) };
+const PROFILI = { 'aiutante': normalizza(''), 'solo chat': { ...TOLTO, chat: 1, moderazione: 2 }, 'guarda e basta': Object.fromEntries(AREE.map((a) => [a.id, 1])), 'niente': TOLTO, 'tutto': Object.fromEntries(AREE.map((a) => [a.id, 2])) };
 
 const b = await apriBrowser(), { base, chiudi } = await apriSito();
 await Promise.all([['computer', 1360, 860, false, 'light'], ['telefono', 390, 800, true, 'dark']].map(async ([nome, w, h, tel, tema]) => {
@@ -89,13 +89,14 @@ await Promise.all([['computer', 1360, 860, false, 'light'], ['telefono', 390, 80
   const accolto = (await mandata('POST /api/moderatori/2/accetta'))[0]?.permessi;
   dice(accolto?.chat === 1 && accolto.gioco === 0, `${nome}: anche accettare una richiesta chiede prima cosa può fare`, JSON.stringify(accolto));
 
-  for (const [profilo, permessi] of Object.entries(PROFILI)) {
+  // Le schede caricano le stesse cose sul telefono e sul computer: i profili si dividono.
+  for (const [profilo, permessi] of Object.entries(PROFILI).filter((_, i) => (i % 2 === 1) === tel)) {
     const r = await p.evaluate(async (permessi) => {
       _demoCanale = 'lucaplays'; stato = await api('/api/me'); stato.permessi = permessi; schedaAttiva = 'stato'; await ridisegna();
       const schede = elencoGruppi().flatMap((g) => g.schede.map(([id]) => id)).flatMap((id) => FAMIGLIE.find((f) => f.parti[0] === id)?.parti || [id]);
       const no = GRUPPI.flatMap((g) => g.schede.map(([id]) => id)).filter((id) => !schedaPermessa(id));
       mandate.length = 0;
-      for (const id of schede) { if (id === 'studio') continue; vaiAScheda(id); await new Promise((f) => setTimeout(f, 60)); }
+      for (const id of schede) { if (id === 'studio') continue; vaiAScheda(id); for (let i = 0; i < 80 && document.querySelector('.pannello-scheda.visibile')?.id !== 'scheda-' + id; i++) await new Promise((f) => setTimeout(f, 25)); await new Promise((f) => setTimeout(f, 40)); }
       const chiamate = mandate.map((m) => m.via);
       if (no[0]) vaiAScheda(no[0]);
       return { schede, no, chiamate, dopoNo: no[0] ? schedaAttiva : 'stato', nelMenu: [...document.querySelectorAll('#menu [data-scheda], .menu-laterale [data-scheda]')].map((x) => x.dataset.scheda) };

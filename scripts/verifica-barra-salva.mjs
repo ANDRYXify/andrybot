@@ -94,7 +94,7 @@ async function apri(larg, alt, nome) {
   const p = await b.newPage({ viewport: { width: larg, height: alt } });
   p.on('pageerror', (e) => rotture.push(`${nome}: ${e.message}`));
   await p.addInitScript(() => { try { localStorage.setItem('sb-giro', JSON.stringify({ viste: {}, mai: true })); localStorage.setItem('cookie-ok', '1'); } catch {} });
-  await p.goto(`http://127.0.0.1:${PORTA}/?demo=1&lang=it`, { waitUntil: 'domcontentloaded' });
+  await p.goto(`http://127.0.0.1:${PORTA}/?demo=1&menu=elenco&lang=it`, { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => window.SB_APP, null, { timeout: 20000 });
   return p;
 }

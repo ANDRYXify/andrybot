@@ -184,6 +184,21 @@ comandi diversi da quelli della riga italiana.
 - [vai: account] Collegare o scollegare gli account del canale, compreso il bot di Telegram, da moderatore si può solo se chi ha il canale lo permette.
   en: Moderators can link or unlink the channel's accounts, the Telegram bot included, only if the channel owner allows it.
   es: Un moderador puede conectar o desconectar las cuentas del canal, incluido el bot de Telegram, solo si quien tiene el canal lo permite.
+- [importante] [vai: personalizza] SocialBot sul computer ora si usa come un'app: le sezioni a sinistra, le loro pagine in alto e tutta la finestra per quello che stai facendo.
+  > Il sito ora si usa come un'app
+  > Lente, notifiche e il tuo account stanno in fondo alla barra. Se preferivi il menù di prima lo rimetti da «Personalizzazione», alla voce «Il menù sul computer».
+  en: On a computer SocialBot now works like an app: sections on the left, their pages on top, and the whole window for what you're doing.
+  en> The site now works like an app
+  en> Search, notifications and your account sit at the bottom of the bar. If you liked the old menu, bring it back in “Personalization”, under “The menu on a computer”.
+  es: En el ordenador SocialBot ahora se usa como una app: las secciones a la izquierda, sus páginas arriba y toda la ventana para lo que haces.
+  es> La web ahora se usa como una app
+  es> La lupa, los avisos y tu cuenta están al final de la barra. Si preferías el menú de antes, lo recuperas en «Personalización», en «El menú en el ordenador».
+- Dal telefono il titolo della pagina sta in alto e le altre pagine della sezione si scorrono col dito, senza passare dal menù.
+  en: On your phone the page title sits at the top and the section's other pages are one swipe away, no menu needed.
+  es: En el móvil el título de la página está arriba y las demás páginas de la sección se deslizan con el dedo, sin pasar por el menú.
+- [Studio] Aprendo lo Studio dal sito trovi la stessa regia dell'app, a tutta finestra: anteprima, scene, fonti, mixer e chat insieme, coi pannelli da spostare o staccare.
+  en: Open the Studio on the site and you get the same control room as the app, full window: preview, scenes, sources, mixer and chat together, with panels to move or detach.
+  es: Al abrir el Studio en la web tienes la misma mesa de control que en la app, a toda ventana: vista previa, escenas, fuentes, mezclador y chat juntos, con paneles para mover o separar.
 
 ## 2026-12-23
 

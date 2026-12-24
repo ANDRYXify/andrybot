@@ -398,7 +398,7 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
     if (!aperte) { tornaA?.isConnected && tornaA.focus(); tornaA = null; return; }
     if (!imp.contains(doc.activeElement)) tornaA = doc.activeElement;
     imp.querySelector('.obs-spunte').innerHTML = Object.entries(nomi()).map(([d, t]) => `<label class="riga-check"><input type="checkbox" data-obs-vedi="${d}"${stato.via.includes(d) ? '' : ' checked'}> ${esc(t)}</label>`).join('');
-    try { doc.getElementById('obs-tema').value = localStorage.getItem('tema') || 'auto'; if (azioni.aspetto) doc.getElementById('obs-aspetto').value = localStorage.getItem('andrybot-app-aspetto') || 'sobrio'; } catch {}
+    try { doc.getElementById('obs-tema').value = localStorage.getItem('tema') || 'auto'; if (azioni.aspetto) doc.getElementById('obs-aspetto').value = azioni.gusto(); } catch {}
     elencoVesti();
     imp.querySelector('.obs-schede [aria-selected="true"]')?.focus();
   }

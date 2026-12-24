@@ -1367,6 +1367,12 @@ mostra esiste: l'app la crea quando la nomina, e lo spazio libero è quello di q
 disco («non lo so» non diventa mai «zero»). Una registrazione fermata prima del
 primo secondo non lascia un file vuoto.
 
+### Lo Studio sul sito è quello dell'app
+
+Aprendo Studio Web sul computer la pagina diventa la regia intera, con gli stessi
+pannelli, le stesse disposizioni e gli stessi temi dell'app (`studioRegia()`). Il
+guscio attorno è descritto in `docs/MENU.md`, «La barra di icone».
+
 ### Lo Studio in una finestra a parte
 
 Sul computer lo Studio si **stacca in una finestra sua** («Stacca in una

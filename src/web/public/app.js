@@ -435,9 +435,9 @@ function _pagineDiProprieta() {
 }
 
 async function caricaStato() {
-  if (DEMO) { stato = statoDemo(); apriDaIndirizzo(); render(); montaDemo(); caricaNotifiche(); window.SB_SPLASH_OFF?.(); _registraVersione(); if (ASPETTO_FUGA) apriMenuMisura('carta-aspetto'); return; }
+  if (DEMO) { stato = statoDemo(); await guscioPrepara(); apriDaIndirizzo(); render(); montaDemo(); caricaNotifiche(); window.SB_SPLASH_OFF?.(); _registraVersione(); if (ASPETTO_FUGA) apriMenuMisura('carta-aspetto'); return; }
   try {
-    stato = await api('/api/me');
+    stato = await api('/api/me'); await guscioPrepara();
   } catch (e) {
 
     if (inApp()) { location.href = '/sblocca'; return; }
@@ -3137,6 +3137,7 @@ function render() {
   mettiVesti();
 
   document.body.classList.toggle('con-nav', conPiattaforma);
+  if (GUSCIO) GUSCIO.disegna(); guscioSito();
   if (navDrawer) navDrawer.innerHTML = conPiattaforma ? navDrawerHtml() : '';
   document.body.classList.toggle('menu-fitto', conPiattaforma && menuMio().righe === 'fitte');
   const salta = document.getElementById('salta');
@@ -3164,6 +3165,7 @@ const MENU_DI_LATO = '(min-width: 64rem)';
 try {
   window.matchMedia(MENU_DI_LATO).addEventListener('change', (ev) => {
     const b = document.body.classList;
+    guscioSito();
     if (ev.matches) { chiudiMenuMobile(); return; }
     if (!b.contains('con-nav') || b.contains('tutto-schermo') || b.contains('menu-aperto')) return;
     b.add('menu-aperto', 'menu-via');
@@ -5058,7 +5060,7 @@ const GRUPPO_ADMIN = { id: 'admin', nome: 'Admin', schede: [
 const SOLO_ADMIN = new Set(GRUPPO_ADMIN.schede.map(([id]) => id));
 
 const SCHEDA_PERMESSO = {
-  moduli: ['chat', 1], negozio: ['chat', 1], regole: ['moderazione', 1], scudo: ['moderazione', 1], registro: ['moderazione', 1], attacchi: ['moderazione', 2], follower: ['moderazione', 2],
+  moduli: ['chat', 1], negozio: ['chat', 1], regole: ['moderazione', 1], scudo: ['moderazione', 1], registro: ['moderazione', 2], attacchi: ['moderazione', 2], follower: ['moderazione', 2],
   personalita: ['bot', 1], conoscenza: ['bot', 1], memoria: ['bot', 1], ascolto: ['bot', 1],
   presenza: ['gioco', 1], monete: ['gioco', 1], giochi: ['gioco', 1], partite: ['gioco', 1], penitenze: ['gioco', 1], sondaggi: ['gioco', 2], giveaway: ['gioco', 2],
   regia: ['diretta', 1], clip: ['diretta', 1], musica: ['diretta', 1], subathon: ['diretta', 1], walkon: ['diretta', 1], consolify: ['diretta', 1], studio: ['studio', 1],
@@ -5071,6 +5073,13 @@ const SCHEDA_PERMESSO = {
 };
 const puoFare = (area, livello = 1) => !stato?.permessi || Number(stato.permessi[area] || 0) >= livello;
 const schedaPermessa = (id) => !stato?.permessi || !SCHEDA_PERMESSO[id] || puoFare(...SCHEDA_PERMESSO[id]);
+
+const senzaPermesso = (box, area, livello = 2) => {
+  if (puoFare(area, livello)) return false;
+  if (box) box.innerHTML = `<p class="vuoto">${L('Questa parte la vedi se te la apre chi ha il canale.', 'You can see this part if the channel owner opens it for you.', 'Ves esta parte si te la abre quien tiene el canal.')}</p>`;
+  return true;
+};
+const studioVero = (id = schedaAttiva) => id === 'studio' && stato?.studio?.attivo !== false;
 
 function schedaValida(id) {
   if (!id || !schedaPermessa(id)) return false;
@@ -5200,6 +5209,7 @@ function menuPulito(grezze) {
     modo: ['uno', 'ricorda', 'tutti'].includes(o.modo) ? o.modo : 'uno',
     righe: ['comode', 'fitte'].includes(o.righe) ? o.righe : 'comode',
     lato: o.lato === 'destra' ? 'destra' : 'sinistra',
+    forma: o.forma === 'elenco' ? 'elenco' : 'barra',
     apre: o.apre === 'ultima' ? 'ultima' : (id(o.apre) || 'stato'),
   };
 }
@@ -5236,6 +5246,7 @@ function menuSuMisura(fabbrica, scelte) {
     modo: s.modo,
     righe: s.righe,
     lato: s.lato,
+    forma: s.forma,
     apre: s.apre === 'ultima' || tutte.has(s.apre) ? s.apre : 'stato',
   };
 }
@@ -5249,6 +5260,7 @@ function menuScelte() {
   let locale = null;
   if (!DEMO) { try { locale = JSON.parse(localStorage.getItem(MENU_LOCALE) || 'null'); } catch (e) { locale = null; } }
   _menuDi = stato;
+  if (DEMO && !stato?.menu) { const f = new URLSearchParams(location.search).get('menu'); if (f) locale = { forma: f }; }
   return (_menuScelte = menuPulito(locale || stato?.menu));
 }
 const menuMio = () => menuSuMisura(elencoGruppi(), menuScelte());
@@ -5272,7 +5284,7 @@ function menuRidisegna() {
   const nav = document.getElementById('nav-drawer');
   const con = document.body.classList.contains('con-nav');
   if (nav && con) nav.innerHTML = navDrawerHtml();
-  GUSCIO?.disegna();
+  GUSCIO?.disegna(); guscioSito();
   document.body.classList.toggle('menu-fitto', con && menuMio().righe === 'fitte');
   document.body.classList.toggle('menu-destra', con && menuMio().lato === 'destra');
   disegnaGenerali();
@@ -5933,6 +5945,12 @@ function barraFamigliaHtml(id) {
   return `<div class="fam-barra${f.dalGruppo ? ' dal-gruppo' : ''}" role="tablist" aria-label="${esc(f.nome)}">${voci}</div>`;
 }
 
+function strisciaGruppoHtml(id) {
+  const voce = voceMenuDi(id), g = menuMio().gruppi.find((x) => x.schede.some(([s]) => s === voce));
+  if (!g || g.schede.length < 2) return '';
+  return `<nav class="pt-gruppo" aria-label="${esc(tGruppo(g.id, g.nome))}">${g.schede.map(([s]) => `<button type="button" class="${s === voce ? 'on' : ''}" data-scheda="${esc(s)}"${s === voce ? ' aria-current="page"' : ''}>${esc(voceDelMenu(s))}</button>`).join('')}</nav>`;
+}
+
 function gruppoDiScheda(id) {
   const diretto = elencoGruppi().find((x) => x.schede.some(([sid]) => sid === id));
   if (diretto) return diretto.id;
@@ -6154,7 +6172,7 @@ function disegnaMenuMisura() {
       return g.schede.length === 1 ? voci : `<optgroup label="${esc(tGruppo(g.id, g.nome))}">${voci}</optgroup>`;
     }).join('');
   const s = menuScelte();
-  const diSerie = !s.mie.length && !s.nomeMie && !s.nascoste.length && !s.gruppi.length && !Object.keys(s.ordine).length && !s.barra.length && s.modo === 'uno' && s.righe === 'comode' && s.lato === 'sinistra' && s.apre === 'stato';
+  const diSerie = !s.mie.length && !s.nomeMie && !s.nascoste.length && !s.gruppi.length && !Object.keys(s.ordine).length && !s.barra.length && s.modo === 'uno' && s.righe === 'comode' && s.lato === 'sinistra' && s.forma === 'barra' && s.apre === 'stato';
 
   box.innerHTML = `
     <h3>${esc(menuNomeMie())}</h3>
@@ -6167,6 +6185,8 @@ function disegnaMenuMisura() {
     <div class="mm-posti">${posti}</div>
     <h3 class="spazio-sopra">${L('Come si comporta', 'How it behaves', 'Cómo se comporta')}</h3>
     <div class="mm-campi">
+      <div><label class="campo" for="menu-forma">${L('Il menù sul computer', 'The menu on a computer', 'El menú en el ordenador')}</label>
+        <select id="menu-forma">${op('barra', m.forma, L('Barra di icone, come nell’app', 'Icon bar, like in the app', 'Barra de iconos, como en la app'))}${op('elenco', m.forma, L('Elenco con tutte le voci', 'List with every entry', 'Lista con todas las entradas'))}</select></div>
       <div><label class="campo" for="menu-modo">${L('I gruppi', 'Groups', 'Los grupos')}</label>
         <select id="menu-modo">${op('uno', m.modo, L('Uno aperto alla volta', 'One open at a time', 'Uno abierto cada vez'))}${op('ricorda', m.modo, L('Restano come li lascio', 'They stay as I leave them', 'Se quedan como los dejo'))}${op('tutti', m.modo, L('Tutti aperti', 'All open', 'Todos abiertos'))}</select></div>
       <div><label class="campo" for="menu-righe">${L('Le righe', 'Rows', 'Las filas')}</label>
@@ -6220,6 +6240,7 @@ function menuMisuraCambio(ev) {
   if (!t?.closest?.('#menu-misura')) return;
   if (t.id === 'menu-nome-mie') { menuCambia((s) => { s.nomeMie = t.value; }); return; }
   if (t.id === 'menu-modo') { menuCambia((s) => { s.modo = t.value; }); return; }
+  if (t.id === 'menu-forma') { menuCambia((s) => { s.forma = t.value; }); return; }
   if (t.id === 'menu-righe') { menuCambia((s) => { s.righe = t.value; }); return; }
   if (t.id === 'menu-apre') { menuCambia((s) => { s.apre = t.value; }); return; }
   if (t.matches('[data-mm-posto]')) {
@@ -6638,7 +6659,7 @@ function tastoSchermoHtml() {
 }
 let _viaSchermo = 0;
 function applicaSchermo({ subito = false } = {}) {
-  const on = !APP_SEZIONI && SCHEDE_LARGHE.has(schedaAttiva) && schermoPienoScelto();
+  const on = !guscioAcceso() && SCHEDE_LARGHE.has(schedaAttiva) && schermoPienoScelto();
   const prima = document.body.classList.contains('tutto-schermo');
   if (_viaSchermo) { clearTimeout(_viaSchermo); _viaSchermo = 0; document.body.classList.remove('menu-via'); }
   const posa = () => {
@@ -6694,6 +6715,7 @@ function aggiornaTestataPagina() {
   const h1Prima = el.querySelector('h1');
   const stessoTitolo = _titoloFermo || (!!h1Prima && h1Prima.textContent.trim() === String(titolo).trim());
   el.innerHTML =
+    strisciaGruppoHtml(schedaAttiva) +
     `${area ? `<div class="pt-occhiello">${esc(area)}</div>` : ''}` +
     `<h1${stessoTitolo ? ' class="fermo"' : ''} aria-label="${esc(titolo)}">${titoloParole(titolo)}${stellaMiaHtml()}</h1>` +
     tastoSchermoHtml() +
@@ -6702,6 +6724,8 @@ function aggiornaTestataPagina() {
     sottoSchedeHtml(schedaAttiva) +
     guidaSchedaHtml(schedaAttiva) +
     barraCarteHtml(schedaAttiva);
+  const st = el.querySelector('.pt-gruppo'), qui = st?.querySelector('.on');
+  if (qui) st.scrollLeft = qui.offsetLeft - (st.clientWidth - qui.offsetWidth) / 2;
   aggiornaStellaMia();
   applicaSchermo();
   aggiornaBarraGiu();
@@ -6709,7 +6733,7 @@ function aggiornaTestataPagina() {
 }
 
 function stellaMiaHtml() {
-  if (STUDIO_FINESTRA) return '';
+  if (STUDIO_FINESTRA || guscioAcceso()) return '';
   return ` <button type="button" class="pt-mia" id="pt-mia" aria-pressed="false">${_bIco(ICO.stella)}</button>`;
 }
 function aggiornaStellaMia() {
@@ -14152,7 +14176,7 @@ async function caricaStoriaImpostazioni() {
 }
 
 async function caricaTracciaAgente() {
-  const box = document.getElementById('agente-traccia'); if (!box) return;
+  const box = document.getElementById('agente-traccia'); if (!box || senzaPermesso(box, 'chat')) return;
   let r = null;
   try { r = await api('/api/streamer/per-conto'); } catch { box.innerHTML = ''; return; }
   const voci = r?.voci || [];
@@ -16294,7 +16318,7 @@ function _penCollega() {
 async function _penPremi() {
   const boxV = document.getElementById('pen-box-vieta');
   const boxS = document.getElementById('pen-box-solo');
-  if (!boxV || !boxS) return;
+  if (!boxV || !boxS || [boxV, boxS].filter((x) => senzaPermesso(x, 'gioco')).length) return;
   let d;
   try { d = await api('/api/penitenze/premi'); } catch { boxV.innerHTML = boxS.innerHTML = `<p class="suggerimento">${L('Impossibile leggere i premi.', 'Couldn’t read the rewards.', 'No se pueden leer las recompensas.')}</p>`; return; }
   if (!d.permessoOk) {
@@ -21458,7 +21482,7 @@ function _rigeneraSelOverlay() {
 const _TENDINE = new WeakMap();
 
 function vestiTendina(sel) {
-  if (!sel || _TENDINE.has(sel) || !sel.parentNode || (STUDIO_FINESTRA && (!APP_SEZIONI || sel.closest('#scheda-studio')))) return;
+  if (!sel || _TENDINE.has(sel) || !sel.parentNode || (STUDIO_FINESTRA && !APP_SEZIONI) || (guscioAcceso() && sel.closest('#scheda-studio'))) return;
   try { if (matchMedia('(pointer: coarse)').matches) return; } catch (e) { }
   const guscio = document.createElement('span');
   guscio.className = 'tendina';
@@ -22012,7 +22036,7 @@ function notificheInOrdine() {
 }
 
 function disegnaCampana() {
-  const barra = document.getElementById('barra-top'), casa = STUDIO_FINESTRA ? document.getElementById('app-campana') : barra;
+  const barra = document.getElementById('barra-top'), casa = STUDIO_FINESTRA || guscioAcceso() ? document.getElementById('app-campana') : barra;
   if (!casa) return;
   let b = document.getElementById('campana');
   if (!CAMPANA.d || !stato?.user) { b?.remove(); return; }
@@ -23710,7 +23734,7 @@ async function _mortiCercaLibreria() {
 async function _mortiCarica() {
   const conti = await _mortiContiLista();
   _mortiRiempiConti(conti);
-  try { _gsiDati = await api('/api/streamer/morti/gsi'); } catch { _gsiDati = null; }
+  try { _gsiDati = puoFare('gioco') ? await api('/api/streamer/morti/gsi') : null; } catch { _gsiDati = null; }
   _mortiGsiLista(conti);
   const selFile = _g('morti-file-conta');
   if (selFile) selFile.innerHTML = _mortiOpzioni(conti, _mortiCfg().file || '', L('non contare', 'don\'t count', 'no contar'));
@@ -27838,7 +27862,7 @@ async function studioLuce() {
 }
 async function caricaStudio() {
   caricaApp();
-  if (schedaAttiva === 'studio') document.body.classList.add('in-studio');
+  if (schedaAttiva === 'studio') { document.body.classList.add('in-studio'); GUSCIO?.veste('studio'); }
   if (!studioSonoRegia()) {
     const occupato = FIN.ceduto || await studioFinestraAltrove();
     if (!STUDIO_FINESTRA && !FIN.prendi && occupato) { renderStudioFuori(); return; }
@@ -27853,7 +27877,7 @@ async function caricaStudio() {
   if (!STUDIO.TA) { STUDIO.TA = await import('/js/studio-tasti.js'); studioTastiRileggi(); }
   if (!STUDIO.RE) STUDIO.RE = await import('/js/studio-registra.js');
   studioAggiornaMobile();
-  if (STUDIO_FINESTRA && !STUDIO.mobile) await studioRegia();
+  if ((STUDIO_FINESTRA || guscioAcceso()) && !STUDIO.mobile) await studioRegia();
   if (!STUDIO.doc) { await studioCaricaScene(); studioMixRileggi(); }
   if (!STUDIO.cap.camEl) studioCamRileggi();
   studioRemotiPrepara();
@@ -29843,19 +29867,36 @@ function appAdesso() {
   return v;
 }
 
+let _creaGuscio = null;
+const guscioAcceso = () => APP_SEZIONI || document.body.classList.contains('app-sezioni');
+const guscioGusto = () => { let v = ''; try { v = localStorage.getItem(APP_SEZIONI ? 'andrybot-app-aspetto' : 'andrybot-sito-aspetto') || ''; } catch (e) {  } return v || (APP_SEZIONI ? 'sobrio' : 'sito'); };
+const guscioGustoTieni = (v) => { try { localStorage.setItem(APP_SEZIONI ? 'andrybot-app-aspetto' : 'andrybot-sito-aspetto', v); } catch (e) {  } guscioVeste(); };
+function guscioVeste() { document.body.classList.toggle('app-sobria', guscioAcceso() && guscioGusto() !== 'sito'); aspettoLuogo(); }
+const sitoLargo = () => !STUDIO_FINESTRA && !studioTelefono() && document.body.classList.contains('con-nav')
+  && (window.matchMedia(MENU_DI_LATO).matches || (schedaAttiva === 'studio' && !!STUDIO.regia));
+async function guscioCarica() {
+  [{ creaGuscio: _creaGuscio }] = await Promise.all([import('/js/app-guscio.js'), stileDi('studio-obs'), stileDi('app-guscio')]);
+}
+const guscioPrepara = () => (stato?.user && !STUDIO_FINESTRA && !studioTelefono() && window.matchMedia(MENU_DI_LATO).matches ? guscioCarica().catch(() => {}) : null);
+function guscioSito() {
+  if (STUDIO_FINESTRA) return;
+  const largo = sitoLargo();
+  if (!GUSCIO) {
+    if (!largo) return;
+    if (!_creaGuscio) { guscioCarica().then(guscioSito, () => {}); return; }
+    guscioMonta();
+  }
+  const prima = guscioAcceso();
+  GUSCIO.accendi(largo && (menuMio().forma === 'barra' || studioVero()));
+  if (prima === guscioAcceso()) return;
+  guscioVeste(); GUSCIO.veste(schedaAttiva); applicaSchermo({ subito: true }); aggiornaTestataPagina();
+  if (guscioAcceso() && schedaAttiva === 'studio' && STUDIO.doc && studioSonoRegia() && !STUDIO.mobile) conErrore(async () => { await studioRegia(); renderStudioTutto(); });
+}
 async function guscioAvvia() {
   if (!APP_SEZIONI || GUSCIO) return GUSCIO;
-  const [{ creaGuscio }] = await Promise.all([import('/js/app-guscio.js'), stileDi('studio-obs'), stileDi('app-guscio')]);
+  await guscioCarica();
   if (GUSCIO) return GUSCIO;
-  let gusto = 'sobrio'; try { gusto = localStorage.getItem('andrybot-app-aspetto') || gusto; } catch (e) {  }
-  document.body.classList.toggle('app-sobria', gusto !== 'sito'); aspettoLuogo();
-  GUSCIO = creaGuscio({ L, esc, chi: studioChi, ico: (k) => _bIco(ICO[k]), icona: (id) => ICONA[id] || '', azioni: {
-    mela: _dispositivo.apple, tasto: (k) => scorciatoia('mod', k), menu: menuMio, nomeGruppo: tGruppo, nomeVoce: voceDelMenu, voceDi: voceMenuDi, nuovo: nuovoDi, bloccata: schedaNonUsabile,
-    vai: vaiAScheda, mia: menuGiraMia, stella: aggiornaStellaMia, sistema: apriMenuMisura, campana: disegnaCampana, cerca: () => window.SB_CERCA?.apri(), larga: (id) => SCHEDE_LARGHE.has(id), studio: studioAzione,
-    scene: () => (STUDIO.doc?.scene || []).map((s) => ({ id: s.id, nome: s.nome, inOnda: s.id === STUDIO.doc.inOnda })), scena: (id) => studioVaiInOnda(id), programma: () => STUDIO.tele[STUDIO.lavoro],
-    dati: () => ({ live: STUDIO.live ? studioDurata(Date.now() - STUDIO.startedAt) : '', rec: STUDIO.reg ? studioDurata(Date.now() - STUDIO.reg.da) : '', mic: STUDIO.cap.micStream && !STUDIO.mix.mic.mute ? 'si' : 'no', scena: studioScena(STUDIO.doc?.inOnda)?.nome || '' }),
-  } });
-  GUSCIO.monta(); GUSCIO.cambia(schedaAttiva); GUSCIO.veste(schedaAttiva);
+  guscioMonta(); guscioVeste(); GUSCIO.veste(schedaAttiva);
   window.addEventListener('click', (ev) => {
     const l = ev.target.closest?.('a[href]'); if (!l || ev.defaultPrevented || l.hasAttribute('download')) return;
     const u = new URL(l.href, location.href);
@@ -29865,6 +29906,16 @@ async function guscioAvvia() {
   return GUSCIO;
 }
 
+function guscioMonta() {
+  GUSCIO = _creaGuscio({ sito: !APP_SEZIONI, L, esc, chi: studioChi, ico: (k) => _bIco(ICO[k]), icona: (id) => ICONA[id] || '', azioni: {
+    mela: _dispositivo.apple, tasto: (k) => scorciatoia('mod', k), menu: menuMio, nomeGruppo: tGruppo, nomeVoce: voceDelMenu, voceDi: voceMenuDi, nuovo: nuovoDi, bloccata: schedaNonUsabile, puoStudio: () => schedaPermessa('studio'), inRegia: studioVero, nome: () => stato?.identitaDisplay || stato?.user?.display || stato?.user?.login || '?',
+    vai: vaiAScheda, mia: menuGiraMia, stella: aggiornaStellaMia, sistema: apriMenuMisura, campana: disegnaCampana, cerca: () => window.SB_CERCA?.apri(), larga: (id) => SCHEDE_LARGHE.has(id), studio: studioAzione,
+    scene: () => (STUDIO.doc?.scene || []).map((s) => ({ id: s.id, nome: s.nome, inOnda: s.id === STUDIO.doc.inOnda })), scena: (id) => studioVaiInOnda(id), programma: () => STUDIO.tele[STUDIO.lavoro],
+    dati: () => ({ altrove: !!studioAltroveVivo()?.live, live: STUDIO.live ? studioDurata(Date.now() - STUDIO.startedAt) : '', rec: STUDIO.reg ? studioDurata(Date.now() - STUDIO.reg.da) : '', mic: STUDIO.cap.micStream && !STUDIO.mix.mic.mute ? 'si' : 'no', scena: studioScena(STUDIO.doc?.inOnda)?.nome || '' }),
+  } });
+  GUSCIO.monta(); GUSCIO.cambia(schedaAttiva);
+}
+
 async function studioRegia() {
   await guscioAvvia();
   if (!STUDIO.regia) {
@@ -29872,9 +29923,9 @@ async function studioRegia() {
     const { creaRegia } = await import('/js/studio-obs.js');
     STUDIO.regia = creaRegia({ L, esc, chi: studioChi, app: APP_PC, ico: (k) => _bIco(ICO[k === 'menu' ? 'altri' : k]), azioni: {
       vociDock: (d) => d === 'chat' ? [{ testo: L('Fai vedere i messaggi tolti', 'Show removed messages', 'Mostrar los mensajes quitados'), acceso: !studioToltiNascosti(), fai: () => studioToltiNascosti(!studioToltiNascosti()) }, '-'] : STUDIO.pannelli?.voci(d) || [],
-      misura: studioMisuraTela, impostazioni: studioApriImpostazioni, avvisa: (m) => toast(m, 'errore'), davanti: (d) => STUDIO.pannelli?.rileggi(d), chiedi: chiediTesto, sito: APP_SEZIONI ? null : () => studioFinestraFuori('stato'),
+      misura: studioMisuraTela, impostazioni: studioApriImpostazioni, avvisa: (m) => toast(m, 'errore'), davanti: (d) => STUDIO.pannelli?.rileggi(d), chiedi: chiediTesto, sito: guscioAcceso() ? null : () => studioFinestraFuori('stato'),
       stato: GUSCIO && ((b) => { GUSCIO.stato(b); for (const [x, f] of [['click', onStudioClick], ['input', onStudioInput], ['change', onStudioChange]]) b.addEventListener(x, f); }),
-      aspetto: APP_SEZIONI && ((v) => { try { localStorage.setItem('andrybot-app-aspetto', v); } catch (e) {  } document.body.classList.toggle('app-sobria', v !== 'sito'); aspettoLuogo(); }),
+      aspetto: guscioAcceso() && guscioGustoTieni, gusto: guscioGusto,
       vesti: () => ({ qui: aspettoScelte().studio, elenco: Object.entries(_aspNomi().valori.studio) }), vestiCon: aspettoVestiApp, personalizza: () => vaiAScheda('personalizza'),
       tema: (v) => { TEMA = v; try { if (v === 'auto') localStorage.removeItem('tema'); else localStorage.setItem('tema', v); } catch (e) {  } applicaTema(); },
       dati: () => ({ registro: STUDIO.reg ? studioDurata(Date.now() - STUDIO.reg.da) : '', qualita: ({ '1440p30': '2K 30 fps', '1440p60': '2K 60 fps' })[STUDIO.qual] || STUDIO.qual.replace('p', 'p ') + ' fps' }),
@@ -29899,7 +29950,7 @@ async function studioRegia() {
 
 function studioFinestraAvvia() {
   if (STUDIO_FINESTRA) {
-    document.body.classList.add('studio-finestra'); document.body.classList.toggle('in-studio', schedaAttiva === 'studio' || !APP_SEZIONI);
+    document.body.classList.add('studio-finestra'); document.body.classList.toggle('in-studio', studioVero() || !APP_SEZIONI);
     if (APP_SEZIONI) conErrore(guscioAvvia);
     if (schedaAttiva !== 'studio' && !(APP_SEZIONI && location.hash.slice(1) === schedaAttiva)) setTimeout(() => vaiAScheda('studio'), 0);
     window.addEventListener('pagehide', () => { if (studioSonoRegia()) studioFinestraManda({ t: 'via', live: !!STUDIO.live }); });
@@ -31719,6 +31770,7 @@ function _clPremioErrore(e) {
 }
 
 async function caricaColpiStato() {
+  if (!puoFare('scena', 2)) return;
   let st = null;
   try { st = await api('/api/colpi'); } catch { st = null; }
   if (!st) return;
@@ -32651,7 +32703,7 @@ function pannelloDirette() {
 }
 
 async function caricaRecapiti() {
-  const box = document.getElementById('box-recapiti'); if (!box) return;
+  const box = document.getElementById('box-recapiti'); if (!box || senzaPermesso(box, 'numeri')) return;
   let r = null;
   try { r = await api('/api/streamer/recapiti'); } catch { box.innerHTML = ''; return; }
   const righe = r?.recapiti || [];
@@ -33395,7 +33447,7 @@ function lpVisiteHtml(v) {
 }
 
 async function caricaCartaPagina() {
-  if (!document.getElementById('lp-carta-box')) return;
+  const box = document.getElementById('lp-carta-box'); if (!box || senzaPermesso(box, 'vetrina')) return;
   try { _cartaPagina = await api('/api/paginacarta?quale=' + LP.quale); } catch (e) { _cartaPagina = null; }
   disegnaCartaPagina();
 }
@@ -33602,7 +33654,7 @@ function lpSegueNotaHtml(d) {
 }
 async function caricaPaginaLink(ridisegna = false, quale = null) {
   if (quale && quale !== LP.quale) { LP.quale = quale; LP.d = null; ridisegna = false; }
-  const box = document.getElementById(_lpCasa()); if (!box) return;
+  const box = document.getElementById(_lpCasa()); if (!box || senzaPermesso(box, { dona: 'soldi', telegram: 'community', pannello: 'strumenti' }[LP.quale] || 'vetrina')) return;
   for (const [quale, casa] of Object.entries(LP_CASA)) {
     const altra = quale === LP.quale ? null : document.getElementById(casa);
     if (altra?.querySelector('.lp-editor')) altra.innerHTML = `${attesaHtml()}`;
@@ -40515,7 +40567,7 @@ async function caricaScudo() {
   const notaKick = document.getElementById('scudo-nota-kick');
   if (notaKick) notaKick.hidden = !(stato?.piattaforma === 'kick' || stato?.kick?.collegato);
   const box = document.getElementById('scudo-stato');
-  if (!box) return;
+  if (!box || senzaPermesso(box, 'moderazione')) return;
   let d;
   try { d = await api('/api/antibot/console'); }
   catch (e) { box.innerHTML = `<p class="vuoto">${L('Non disponibile ora.', 'Not available now.', 'No disponible ahora.')}</p>`; return; }
@@ -40735,7 +40787,7 @@ const _DURATE_SCELTE = [
 let _durataInfo = null;
 const _fineValidita = (t, fuso) => new Date(t - 1).toLocaleDateString(LINGUA === 'en' ? 'en-US' : LINGUA === 'es' ? 'es-ES' : 'it-IT', { timeZone: fuso, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 async function durataPunti(regole) {
-  if (!_durataInfo) _durataInfo = await api('/api/monete/durata').catch(() => null);
+  if (!_durataInfo && puoFare('gioco', 2)) _durataInfo = await api('/api/monete/durata').catch(() => null);
   const fuso = _durataInfo?.fuso || 'Europe/Rome';
   for (const [k] of _DURATE_DA) {
     const el = document.getElementById(`pt-durata-${k}-quando`);
@@ -40931,7 +40983,7 @@ const _MOTIVI_MONETE = () => ({
 });
 async function caricaRegistroMonete() {
   const box = document.getElementById('rm-righe');
-  if (!box) return;
+  if (!box || senzaPermesso(box, 'gioco')) return;
   const chi = (document.getElementById('rm-chi')?.value || '').trim().replace(/^@/, '');
   let d;
   try { d = await api('/api/monete/registro' + (chi ? '?user=' + encodeURIComponent(chi) : '')); } catch { box.innerHTML = `<p class="tenue">${L('Il registro adesso non risponde.', 'The register is not answering right now.', 'El registro no responde ahora.')}</p>`; return; }
@@ -40964,7 +41016,7 @@ async function contiPunti() {
   try {
     const regole = await import('/js/economia-regole.js');
     _dicePunti(regole, puntiDalPannello());
-    const { doppio } = await api('/api/monete/doppio');
+    const { doppio } = puoFare('gioco', 2) ? await api('/api/monete/doppio') : {};
     const punti = puntiDalPannello();
     r = { conti: regole.contiDiretta(punti), conDoppio: doppio ? regole.contiDiretta(punti, { x: doppio.x }) : null, doppio };
     await durataPunti(regole);
@@ -49430,7 +49482,7 @@ function aggiornaStatoNav(id) {
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   apriGruppiDi(id);
-  if (GUSCIO) { GUSCIO.veste(id); studioFinestraAnnuncia(); }
+  if (GUSCIO) { guscioSito(); GUSCIO.veste(id); studioFinestraAnnuncia(); }
 }
 
 async function _primaDiCambiare(el) {
@@ -49531,7 +49583,7 @@ function vaiAScheda(id) {
   schedaAttiva = id;
   disegnaFermi();
   GUSCIO?.cambia(id);
-  document.body.classList.toggle('in-studio', id === 'studio'); aspettoLuogo();
+  document.body.classList.toggle('in-studio', studioVero(id)); aspettoLuogo();
   renderStudioPillola();
   chiudiMenuMobile();
 

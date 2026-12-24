@@ -20,7 +20,7 @@ test('le frasi sono due, e una sola chiede di ricollegare', () => {
 });
 
 test('la rotta sceglie la frase da chi e\' entrato', () => {
-  assert.match(SRV, /const ricollega7tv = \(req, r\) => \(r\.scaduto \? seventv\.RICOLLEGA\[isOwner\(req\) \? 'proprietario' : 'moderatore'\] : r\.motivo\);/);
+  assert.match(SRV, /const ricollega7tv = \(req, r\) => \(r\.scaduto \? seventv\.RICOLLEGA\[puoFare\(req, 'servizi', 2\) \? 'proprietario' : 'moderatore'\] : r\.motivo\);/);
   for (const [rotta, n] of [["'/api/seventv/aggiungi'", 900], ["'/api/seventv/rimuovi'", 900], ["'/api/seventv/rinomina'", 900]]) {
     const i = SRV.indexOf(`app.post(${rotta}`);
     assert.ok(i > 0, rotta);

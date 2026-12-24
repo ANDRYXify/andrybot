@@ -176,7 +176,7 @@ const b = await chromium.launch({ executablePath: CHROMIUM,
   args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-dev-shm-usage'] });
 const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
 await rompiMenu(p);
-await p.goto(`http://127.0.0.1:${PORTA}/?demo=1&lang=it`, { waitUntil: 'domcontentloaded' });
+await p.goto(`http://127.0.0.1:${PORTA}/?demo=1&menu=elenco&lang=it`, { waitUntil: 'domcontentloaded' });
 await p.waitForFunction(() => window.SB_APP && window.SB_DISEGNO, null, { timeout: 20000 });
 await p.addStyleTag({ content: '#cookie-banner,.giro-velo,.giro-fumetto{display:none!important}' });
 
@@ -460,7 +460,7 @@ if (ROMPI === 'cassetto-scivola') {
     document.head.appendChild(s);
   }));
 }
-await tel.goto(`http://127.0.0.1:${PORTA}/?demo=1&lang=it`, { waitUntil: 'domcontentloaded' });
+await tel.goto(`http://127.0.0.1:${PORTA}/?demo=1&menu=elenco&lang=it`, { waitUntil: 'domcontentloaded' });
 await tel.waitForFunction(() => window.SB_APP && window.SB_DISEGNO, null, { timeout: 20000 });
 await tel.addStyleTag({ content: '#cookie-banner,.giro-velo,.giro-fumetto{display:none!important}' });
 if (ROMPI === 'cassetto-via') await tel.evaluate(() => { window.SB_DISEGNO.viaMenu = () => 0; });
@@ -570,7 +570,7 @@ const telMenu = await tel.evaluate(() => window.__menu);
 const m = await b.newPage({ viewport: { width: 1440, height: 900 } });
 await m.addInitScript(REGISTRA);
 await rompiMenu(m);
-await m.goto(`http://127.0.0.1:${PORTA}/?demo=1&lang=it`, { waitUntil: 'domcontentloaded' });
+await m.goto(`http://127.0.0.1:${PORTA}/?demo=1&menu=elenco&lang=it`, { waitUntil: 'domcontentloaded' });
 await m.waitForFunction(() => window.SB_APP && window.SB_DISEGNO, null, { timeout: 20000 });
 await m.addStyleTag({ content: '#cookie-banner,.giro-velo,.giro-fumetto{display:none!important}' });
 await m.waitForTimeout(1500);

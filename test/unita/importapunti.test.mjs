@@ -90,7 +90,7 @@ test('la rotta: i punti li importa solo il proprietario, e si applica quello che
   assert.ok(i > 0, 'il cuore dell\'import c\'è');
   const rotta = server.slice(i, server.indexOf('\n  }\n', i));
   assert.match(server, /app\.post\('\/api\/streamer\/comandi\/importa', requireLogin,[\s\S]{0,300}return importaTesto\(req, res, login, testo\);/);
-  assert.match(rotta, /const proprietario = isOwner\(req\);/);
+  assert.match(rotta, /const proprietario = puoFare\(req, 'gioco', 2\);/);
   assert.match(rotta, /if \(!proprietario\) punti = \{ negati: true \};\s*else \{\s*punti = economia\.importa\(/, 'economia.importa solo nel ramo del proprietario');
   assert.equal(rotta.split('importa(').length, 2, 'e da nessun\'altra parte');
   assert.match(rotta, /voci: undefined/, 'l\'elenco intero dei saldi non esce verso il pannello');

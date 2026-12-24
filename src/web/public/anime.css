@@ -1066,12 +1066,9 @@ body.leggero .vivo::after, body.meno-moto .vivo::after { animation: none; opacit
 
   body.con-nav .bt-sezione {
     display: block; min-width: 0; flex: 1 1 auto; margin-right: 48px;
-    font-size: .95rem; font-weight: 600; letter-spacing: -.01em; color: var(--testo);
+    font: 700 1.2rem/1.2 var(--mano); color: var(--testo);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    opacity: 0; transform: translateY(6px); pointer-events: none;
-    transition: opacity .26s var(--molla-lieve), transform .26s var(--molla-lieve);
   }
-  body.con-nav.titolo-via .bt-sezione { opacity: 1; transform: none; }
   body.con-nav.titolo-via .marchio-testo { display: none; }
   body.con-nav .marchio { flex: 0 0 auto; }
 

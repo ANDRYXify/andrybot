@@ -15,7 +15,7 @@ const BOT = readFileSync('src/bot.js', 'utf8');
 
 test('il moderatore entra con il suo account su quella piattaforma', () => {
   assert.ok(!APP.includes("L('accede con Twitch (così sappiamo") && !APP.includes("L('accederà con Twitch e potrà"));
-  assert.ok(APP.includes("L('accede con il suo account su quella piattaforma (così sappiamo che è davvero lui)"));
+  assert.ok(APP.includes("L('entra col suo account su quella piattaforma, così sappiamo che è davvero chi hai invitato.'"));
   assert.ok(APP.includes("L('accederà con il suo account su quella piattaforma e potrà gestire SocialBot:'"));
 });
 

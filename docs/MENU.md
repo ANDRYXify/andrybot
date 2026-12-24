@@ -34,7 +34,7 @@ dopo l'altra: il rimbalzo.
 2. **Al massimo una barra per pagina, mai una che ripete il menu a schermo.**
    O le parti della pagina (linguette), o le parti della sua famiglia
    (pillole). Le sorelle del gruppo compaiono solo quando il menu non è a
-   schermo: sul telefono e a tutto schermo, e solo nelle pagine senza parti.
+   schermo: sul telefono, in una striscia in cima, e a tutto schermo.
 3. **Una famiglia sono le parti di una cosa sola.** Restano due famiglie: «Il
    bot» (Personalità, Conoscenza, Memoria, Comandi vocali) e «Discord» (Ruoli,
    Avvisi, Server, Chi entra, Filtro). Le cose diverse sono voci del menu.
@@ -75,6 +75,38 @@ nessun articolo, gruppi da una voce, famiglie, una barra sola, ogni id di
 prima ancora raggiungibile, un movimento solo, e nessun nome vecchio nel
 pannello e nei manuali. `scripts/verifica-sorelle.mjs` apre il pannello e
 guarda le barre davvero.
+
+## La barra di icone: il sito fa l'app
+
+Chiesto così: «direi che potremmo renderlo più simile alla app desktop sul sito
+piuttosto che il contrario», e «lo studio web: è orribilmente gestito, rendiamolo
+come quello desktop».
+
+**Il modello.** Un guscio solo, `js/app-guscio.js`, per l'app e per il sito. Sul
+computer (da 64rem) il pannello ha a sinistra lo Studio e un'icona per gruppo, in
+alto le pagine del gruppo, in fondo la lente, la campanella e «Tu»: account,
+canali, aiuto, lingua, tema, uscita. Sono gli stessi pezzi di prima spostati, non
+copie: spegnendo il guscio tornano al loro posto.
+
+Quello che cambia fra i due:
+
+- sul sito le scorciatoie restano del browser (⌘2 cambia scheda del browser, non
+  sezione) e «indietro» è quello del browser;
+- fuori dallo Studio il sito tiene il suo disegno; l'app parte dalla veste sobria;
+- la barra di stato in basso c'è solo nello Studio.
+
+**Lo Studio è la regia intera**, con gli stessi pannelli dell'app, anche per chi
+preferisce l'elenco. La finestra staccata resta la sola regia.
+
+**Chi preferisce l'elenco lo riprende** in Personalizzazione («Il menù sul
+computer»): `forma: 'elenco'` fra le scelte della persona. Da lì in poi valgono le
+regole di questo documento per il menù di lato.
+
+**Sul telefono** resta la barra in basso. Il titolo della pagina sta nella barra in
+alto e le pagine del gruppo si scorrono in una striscia sotto: è il menù che lì non
+è a schermo, quindi vale la regola 2. In demo `?menu=elenco` apre l'elenco.
+
+Lo prova `scripts/verifica-sito-app.mjs`.
 
 ## Presenza, monete e giochi: una strada sola
 

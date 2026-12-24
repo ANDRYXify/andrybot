@@ -112,7 +112,7 @@ test('un moderatore nelle schede Discord legge che sono del proprietario, non un
     return APP.slice(i, APP.indexOf('\n}\n', i));
   };
   const avviso = corpo('_dcSoloProprietario');
-  assert.match(avviso, /if \(stato\?\.ruolo !== 'moderatore'\) return false;/);
+  assert.match(avviso, /if \(puoFare\('community', 2\)\) return false;/);
   assert.ok(avviso.includes('Le schede di Discord le usa solo il proprietario del canale'));
   for (const f of ['caricaRuoli', 'caricaDcAvvisi', 'caricaDcEventi', 'caricaDcServer']) {
     const c = corpo(f);

@@ -239,7 +239,7 @@ async function giro(rottura, dice) {
   try {
     if (!rottura || rottura[4]) await temiInteri();
     if (rottura?.[4]) { sito.chiudi(); return guai; }
-    const pg = await apri({ width: 1366, height: 900 });
+    const pg = await apri({ width: 1366, height: 900 }, { indirizzo: '/?demo=1&menu=elenco&lang=it' });
     await pg.waitForSelector('#menu-aspetto', { state: 'visible', timeout: 8000 });
     const nuda = await pg.evaluate(() => ({ scritte: window.SB_ASPETTO.NOMI.filter((n) => document.documentElement.style.getPropertyValue(n) !== ''), veste: document.documentElement.getAttribute('data-veste'), fogli: [...document.adoptedStyleSheets].reduce((n, f) => n + f.cssRules.length, 0), radice: document.documentElement.style.fontSize, tema: document.documentElement.getAttribute('data-theme') }));
     chiedi(nuda.scritte.length === 0 && nuda.veste === null && nuda.fogli === 0 && nuda.radice === '' && nuda.tema === 'light', `senza scelte la radice e' pulita (${JSON.stringify(nuda).slice(0, 110)})`);
@@ -412,7 +412,7 @@ async function giro(rottura, dice) {
     await p3.context().close();
 
     // La pagina «Personalizzazione»: le cose della persona in un posto solo.
-    const p4 = await apri({ width: 1366, height: 900 }, { tema: 'dark' });
+    const p4 = await apri({ width: 1366, height: 900 }, { indirizzo: '/?demo=1&menu=elenco&lang=it', tema: 'dark' });
     await p4.evaluate(() => window.SB_APP.vai('personalizza'));
     await p4.waitForSelector('#generali-misura select', { state: 'attached', timeout: 8000 });
     const pagina = await p4.evaluate(() => ({

@@ -265,7 +265,7 @@ export default {
 
     { h2: 'Personalizzazione', scheda: 'personalizza', p: [
       'Una pagina sola per tutto quello che cambia il pannello per te: il tema, la lingua, i colori, i caratteri, il menù e da che lato sta. Le scelte sono tue e non del canale: ti seguono su ogni dispositivo, anche quando gestisci il canale di un altro, e la pagina la vedono anche i moderatori, ognuno con le sue.',
-      'Ci arrivi dal menù (Account → Personalizzazione) o dai due tasti nel piede del menù: «Sistema il menù» porta alla carta del menù, quello con la tavolozza alla carta dell\'aspetto.',
+      'Ci arrivi dal tasto «Tu» in fondo alla barra di icone. Se usi il menù a elenco ci porta anche il suo piede: «Sistema il menù» apre la carta del menù, il tasto con la tavolozza quella dell\'aspetto.',
     ] },
 
     { h3: 'Tema e lingua' },
@@ -282,6 +282,7 @@ export default {
     ] },
     { tabella: [
       ['Cosa', 'Come si fa', 'Cosa succede'],
+      ['«Il menù sul computer»', 'Barra di icone, come nell\'app, o elenco con tutte le voci', 'La barra tiene un\'icona per gruppo: le pagine del gruppo stanno in alto, come schede. L\'elenco è il menù di prima, con tutte le voci scritte. Lo Studio si apre a tutta finestra in tutti e due i casi.'],
       ['Le tue voci in cima', 'La stella accanto al titolo di una pagina, o accanto a una voce nella carta', 'La voce compare in cima al menù, nel gruppo «Le mie», sempre aperto. Ce ne stanno 12, nell\'ordine che dai con le frecce. La voce resta anche nel suo gruppo.'],
       ['Il nome del gruppo', '«Il nome del tuo gruppo»', 'Al posto di «Le mie» compare il nome che scrivi.'],
       ['Nascondere una voce', 'L\'occhio accanto alla voce', 'La voce esce dal menù e va in fondo, in «Nascoste». La lente e i link la aprono lo stesso. Stato non si nasconde: è dove arrivano gli avvisi.'],
@@ -292,7 +293,7 @@ export default {
       ['«Quando apro il pannello»', 'Stato, l\'ultima pagina usata o una voce', 'La pagina da cui parti. Un link a una pagina precisa vince sempre.'],
     ] },
     { p: [
-      'Il tasto «Sistema il menù», in fondo alla barra del menù, porta a questa carta. «Rimetti il menù di serie» toglie tutte le scelte, dopo una conferma.',
+      'Nel menù a elenco il tasto «Sistema il menù», in fondo, porta a questa carta. «Rimetti il menù di serie» toglie tutte le scelte, dopo una conferma.',
       'I gruppi di serie non si rinominano e una voce non si sposta da un gruppo all\'altro: i nomi dei posti sono quelli che usano i manuali, la lente e l\'assistenza. Per avere le tue cose insieme c\'è «Le mie».',
       'La carta la vedono anche i moderatori: ognuno ha il suo menù.',
     ] },
@@ -317,7 +318,7 @@ export default {
       ['Passare la veste', '«Copia la mia veste» e «Incolla una veste»', 'La veste è un testo: lo incolli su un altro dispositivo o lo dai a qualcuno. Chi la incolla prende il posto della sua di prima.'],
     ] },
     { p: [
-      'Il tasto con la tavolozza, in fondo alla barra del menù accanto a «Sistema il menù», porta a questa carta. «Rimetti l\'aspetto di serie» toglie tutte le scelte nei due temi, dopo una conferma.',
+      'Nel menù a elenco il tasto con la tavolozza, in fondo accanto a «Sistema il menù», porta a questa carta. «Rimetti l\'aspetto di serie» toglie tutte le scelte nei due temi, dopo una conferma.',
       'Se un CSS ti rende inservibile lo schermo, apri <code>socialbot.live/?aspetto=serie</code>: entri con l\'aspetto di serie, arrivi a questa carta e le tue scelte sono ancora lì da sistemare. Le pagine d\'ingresso non prendono mai il tuo CSS.',
       'Non si caricano immagini di sfondo né caratteri: sarebbero file da tenere sul server o chiamate ad altri siti. Gli overlay e le pagine pubbliche (link, negozio, donazioni) hanno i loro editor e non cambiano.',
       'La carta la vedono anche i moderatori: ognuno ha la sua veste.',
