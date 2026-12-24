@@ -28,12 +28,12 @@ Due metà, che si parlano solo con un file e un numero.
    dallo Studio. Una diretta dallo Studio passa dal server: un riavvio la
    taglierebbe davvero, per questo conta da quando parte e verso qualunque
    destinazione, anche un RTMP proprio.
-2. **Una pagina non si ricarica mai da sola mentre la si usa.** Lo dice, e
-   offre «Aggiorna».
+2. **Una pagina non si ricarica mai da sola mentre la si usa.** In diretta lo
+   dice, e offre «Aggiorna».
 3. **Aggiornare a mano non perde niente.** Le modifiche da salvare si salvano
    prima (o si sceglie di lasciarle). La diretta continua con la scritta di
    riserva, e un tocco la riprende. Il telefono-fotocamera si ricollega da solo.
-4. **Una pagina libera si aggiorna da sola, mai sotto gli occhi:** quando è
+4. **Una pagina libera si aggiorna da sola, in silenzio e mai sotto gli occhi:** quando è
    nascosta, al prossimo cambio di scheda, o dopo un quarto d'ora senza tocchi.
 5. **L'overlay in OBS non mostra mai riquadri e non si ricarica mai in
    diretta**, né con un alert o un effetto in scena.
@@ -115,9 +115,16 @@ Il server la scrive su **ogni risposta**, in `Server-Timing: sbv;desc="…"`.
 È l'unica intestazione che una pagina sa leggere del suo stesso documento
 (`performance.getEntriesByType('navigation')`): così la pagina sa con certezza
 con quale versione è nata, anche se l'aggiornamento è caduto mentre si apriva
-(documento vecchio, file nuovi). Dopo, ogni risposta che arriva dalla rete
-(`PerformanceObserver`, escluse quelle dalla cache) le dice se il server è
-cambiato, senza una chiamata in più. L'intestazione esce **dopo il cancello**:
+(documento vecchio, file nuovi). Il pannello la porta anche scritta dentro
+(`data-sbv` sullo script di `versione.js`), e quella vince: un browser che tiene
+in memoria il documento tiene anche l'intestazione di allora.
+
+Dopo, ogni risposta che arriva dalla rete (`PerformanceObserver`) può mettere un
+**sospetto**, mai una certezza: anche un file tenuto in memoria porta la
+versione di quando è arrivato. Una pagina che gli credeva annunciava una
+versione nuova a ogni apertura. Al sospetto si chiede al server, una volta per
+versione, e decide la risposta. Per la stessa versione ci si ricarica al massimo
+una volta. L'intestazione esce **dopo il cancello**:
 chi non ha sessione e non bussa a una porta aperta non sa quale versione gira.
 
 Per chiedere apposta: `/api/versione` (il pannello, con la sessione),
@@ -136,17 +143,17 @@ pagina torna visibile, quando torna la rete, e ogni dieci minuti.
 | ascolto vocale (`voce.html`) | mentre ascolta | nascosta, dopo 15 minuti |
 | overlay, tracking (OBS) | un alert o un effetto in scena | appena il canale non è in onda e la scena è libera |
 
-Il riquadro «C'è una versione nuova del bot» dice cosa succede: «si aggiorna
-da sola al prossimo cambio di scheda», o, se è in uso, «appena hai finito; se
-vuoi, anche adesso». In diretta aggiunge che il pubblico vedrà per qualche
-secondo la scritta di riserva. «Più tardi» lo chiude; l'aggiornamento
-automatico resta. Sul telefono sta in alto, lontano dai tasti del pollice.
+Il riquadro «C'è una versione nuova del bot» esce **solo se aggiornare ha una
+conseguenza**: in diretta (il pubblico vedrà per qualche secondo la scritta di
+riserva) o con dei telefoni collegati. Negli altri casi la pagina fa da sola e
+non dice niente. «Più tardi» lo chiude; l'aggiornamento automatico resta. Sul
+telefono sta in alto, lontano dai tasti del pollice.
 
 **«Aggiorna» a mano.** Con modifiche da salvare passa da «Hai modifiche non
 salvate» (salva, lascia, resta). In diretta chiede conferma. Poi ricarica
 senza un secondo «vuoi uscire dal sito?» del browser. Dopo il ricaricamento la
 pagina sa da dove veniva (`sessionStorage`, cinque minuti): il pannello riapre
-la scheda e lo scorrimento e dice «Bot aggiornato»; se era in diretta apre lo
+la scheda e lo scorrimento e, se l'hai chiesto tu, dice «Bot aggiornato»; se era in diretta apre lo
 Studio, dove la diretta risulta ancora in onda con la scritta di riserva, e
 «Riprendi la diretta» riaccende fotocamera e microfono e la riprende senza
 interruzioni sul canale (un tocco serve comunque: il browser vuole un gesto

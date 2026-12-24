@@ -171,6 +171,7 @@ export async function apriSito({ api = () => ({}), kick = true, youtube = false,
     if (rotte && rotte(req, res, q)) return;
     if (overlay && overlay.gestisci(req, res, q)) return;
     if (q === '/api/demo/anteprima' && req.method === 'POST') return rispondiAnteprima(req, res);
+    if (q === '/api/cam/versione') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"v":""}'); }
     if (q === '/api/lanci') {
       res.writeHead(200, { 'content-type': 'application/json' });
       return res.end(JSON.stringify(catalogoPubblico()));

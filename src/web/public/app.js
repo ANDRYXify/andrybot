@@ -490,7 +490,7 @@ function _registraVersione() {
   const V = window.SB_VERSIONE;
   if (!V || !stato?.user) return;
   V.registra({
-    modo: 'pannello', fonte: DEMO ? null : '/api/versione', lingua: () => LINGUA, inUso: _pannelloInUso,
+    modo: 'pannello', fonte: DEMO ? '/api/cam/versione' : '/api/versione', lingua: () => LINGUA, inUso: _pannelloInUso,
     posto: () => (document.body.classList.contains('tel-aperta') ? 'sopra' : 'sotto'),
     spiega: () => {
       if (STUDIO.live) return L('Sei in diretta: aggiornando, il pubblico vede per qualche secondo la tua scritta di riserva, poi un tocco su «Riprendi la diretta» la riprende senza interromperla.', 'You are live: while updating, the audience sees your fallback text for a few seconds, then one tap on “Resume the stream” picks it up without a break.', 'Estás en directo: al actualizar, el público ve unos segundos tu texto de reserva, y luego un toque en «Reanudar el directo» lo retoma sin cortes.');
@@ -509,7 +509,7 @@ function _registraVersione() {
   if (d.live) { _aggiornataInDiretta = { cam: !!d.cam, mic: !!d.mic, scr: !!d.scr }; if (schedaAttiva !== 'studio') vaiAScheda('studio'); }
   else if (d.hash && d.hash !== schedaAttiva && schedaValida(d.hash)) vaiAScheda(d.hash);
   else if (d.y > 0) setTimeout(() => window.scrollTo(0, d.y), 400);
-  toast(d.live ? L('Bot aggiornato. La diretta è ancora in onda con la scritta di riserva: tocca «Riprendi la diretta».', 'Bot updated. The stream is still on air with the fallback text: tap “Resume the stream”.', 'Bot actualizado. El directo sigue en el aire con el texto de reserva: toca «Reanudar el directo».') : L('Bot aggiornato alla versione nuova.', 'Bot updated to the new version.', 'Bot actualizado a la versión nueva.'));
+  if (d.live || d.mano) toast(d.live ? L('Bot aggiornato. La diretta è ancora in onda con la scritta di riserva: tocca «Riprendi la diretta».', 'Bot updated. The stream is still on air with the fallback text: tap “Resume the stream”.', 'Bot actualizado. El directo sigue en el aire con el texto de reserva: toca «Reanudar el directo».') : L('Bot aggiornato alla versione nuova.', 'Bot updated to the new version.', 'Bot actualizado a la versión nueva.'));
 }
 
 const AVVISI_MANCA = {
@@ -3167,7 +3167,6 @@ try {
   window.matchMedia(BARRA_DI_LATO).addEventListener('change', () => guscioSito());
   window.matchMedia(MENU_DI_LATO).addEventListener('change', (ev) => {
     const b = document.body.classList;
-    guscioSito();
     if (ev.matches) { chiudiMenuMobile(); return; }
     if (!b.contains('con-nav') || b.contains('tutto-schermo') || b.contains('menu-aperto')) return;
     b.add('menu-aperto', 'menu-via');

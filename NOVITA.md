@@ -217,6 +217,9 @@ comandi diversi da quelli della riga italiana.
 - Sul telefono girato la barra di icone c'è anche sugli schermi più piccoli, e la pagina le sta accanto senza finirci sotto.
   en: On a rotated phone the icon bar now shows on smaller screens too, and the page sits next to it instead of under it.
   es: Con el móvil girado, la barra de iconos aparece también en pantallas más pequeñas y la página queda al lado, no debajo.
+- Basta con l'avviso «C'è una versione nuova del bot» che tornava di continuo: adesso il pannello si aggiorna in silenzio.
+  en: No more “A new version of the bot is ready” notice coming back all the time: the panel now updates itself quietly.
+  es: Se acabó el aviso «Hay una versión nueva del bot» que volvía una y otra vez: ahora el panel se actualiza solo, sin avisar.
 
 ## 2026-12-23
 

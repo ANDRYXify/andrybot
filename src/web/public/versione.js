@@ -16,10 +16,12 @@
     try { var n = performance.getEntriesByType('navigation')[0]; return dalServerTiming(n && n.serverTiming); } catch (e) { return ''; }
   }
 
-  var mia = dallaNavigazione();
+  var tag = document.currentScript;
+  var mia = (tag && tag.getAttribute('data-sbv')) || dallaNavigazione();
   var nuova = '';
   var live = false, liveAlle = 0;
   var ultimoTocco = Date.now();
+  var sentite = {}, sospetto = false;
   var riquadro = null, nascosto = false, giro = 0, inCorso = false, ricarico = false, attivo = false;
   var opz = { modo: 'pannello', fonte: '/api/versione', inUso: null, spiega: null, primaDi: null, stato: null, posto: null, lingua: null };
 
@@ -32,17 +34,20 @@
   function chiede(f) { try { return typeof f === 'function' ? f() : null; } catch (e) { return null; } }
   function inUso() { return !!chiede(opz.inUso); }
 
-  function vede(v, vivo, certa) {
+  function vede(v, vivo) {
     v = String(v || '');
     if (!v) return;
     if (typeof vivo === 'boolean') { live = vivo; liveAlle = Date.now(); }
-    if (!mia) { mia = v; return; }
-    if (v !== mia) {
-      if (nuova !== v) { nuova = v; nascosto = false; }
-      if (attivo) decidi();
-    } else if (nuova && certa) {
-      nuova = ''; togliRiquadro(); fermaGiro();
-    }
+    if (!mia || (tornata && tornata.a === v)) mia = v;
+    if (v === mia) { nuova = ''; togliRiquadro(); fermaGiro(); return; }
+    if (nuova !== v) { nuova = v; nascosto = false; }
+    decidi();
+  }
+  function sente(v) {
+    if (!v || v === mia || v === nuova || sentite[v]) return;
+    if (!attivo) { sospetto = true; return; }
+    sentite[v] = true;
+    controlla();
   }
 
   function controlla() {
@@ -52,7 +57,7 @@
     if (!url) { inCorso = false; return Promise.resolve(); }
     return fetch(url, { cache: 'no-store', credentials: 'same-origin' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) { inCorso = false; if (d && d.v) vede(d.v, typeof d.live === 'boolean' ? d.live : undefined, true); })
+      .then(function (d) { inCorso = false; if (d && d.v) vede(d.v, d.live); })
       .catch(function () { inCorso = false; });
   }
 
@@ -81,7 +86,7 @@
       return;
     }
     if (!occupato && (document.hidden || Date.now() - ultimoTocco >= FERMO_MS)) { ricarica(); return; }
-    mostraRiquadro(occupato);
+    mostraRiquadro();
     avviaGiro(5000, false);
   }
 
@@ -111,12 +116,11 @@
       + (primario ? 'background:var(--acc,#ba007a);color:var(--su-acc,#fff);border:0;' : 'background:transparent;color:inherit;border:1px solid currentColor;');
     return b;
   }
-  function mostraRiquadro(occupato) {
-    if (nascosto || !document.body) return;
+  function mostraRiquadro() {
     var spiega = chiede(opz.spiega) || '';
-    var testo = occupato
-      ? L('C’è una versione nuova del bot. Si aggiorna da sola appena hai finito; se vuoi, anche adesso.', 'A new version of the bot is ready. It updates by itself when you are done; you can also do it now.', 'Hay una versión nueva del bot. Se actualiza sola cuando termines; si quieres, también ahora.')
-      : L('C’è una versione nuova del bot: si aggiorna da sola al prossimo cambio di scheda.', 'A new version of the bot is ready: it updates by itself at the next tab change.', 'Hay una versión nueva del bot: se actualiza sola al próximo cambio de pestaña.');
+    if (!spiega) { togliRiquadro(); return; }
+    if (nascosto || !document.body) return;
+    var testo = L('C’è una versione nuova del bot. Si aggiorna da sola appena hai finito; se vuoi, anche adesso.', 'A new version of the bot is ready. It updates by itself when you are done; you can also do it now.', 'Hay una versión nueva del bot. Se actualiza sola cuando termines; si quieres, también ahora.');
     if (!riquadro) {
       riquadro = document.createElement('div');
       riquadro.id = 'sb-versione';
@@ -138,7 +142,7 @@
     }
     stile(riquadro);
     var t = riquadro.querySelector('[data-sbv-testo]');
-    var pieno = spiega ? testo + ' ' + spiega : testo;
+    var pieno = testo + ' ' + spiega;
     if (t.textContent !== pieno) t.textContent = pieno;
   }
   function togliRiquadro() { if (riquadro) { riquadro.remove(); riquadro = null; } }
@@ -164,8 +168,7 @@
       for (var i = 0; i < voci.length; i++) {
         var e = voci[i];
         if (!e.transferSize || String(e.name).indexOf(location.origin) !== 0) continue;
-        var v = dalServerTiming(e.serverTiming);
-        if (v) vede(v, undefined, false);
+        sente(dalServerTiming(e.serverTiming));
       }
     }).observe({ type: 'resource', buffered: false });
   } catch (e) {}
@@ -182,11 +185,10 @@
       o = o || {};
       for (var k in o) if (Object.prototype.hasOwnProperty.call(opz, k)) opz[k] = o[k];
       attivo = true;
-      if (!mia) controlla();
+      if (!mia || sospetto) controlla();
       else if (nuova) decidi();
     },
     controlla: controlla,
-    vede: vede,
     momentoBuono: function (extra) {
       if (!nuova || ricarico || inUso()) return false;
       ricarica(extra);
@@ -196,7 +198,6 @@
     stato: function () { return { mia: mia, nuova: nuova, live: live, inUso: inUso(), modo: opz.modo, ricarico: ricarico }; },
   };
 
-  var tag = document.currentScript;
   if (tag && tag.getAttribute('data-modo') === 'schermo') {
     var pz = location.pathname.split('/').filter(Boolean);
     if (pz[1]) window.SB_VERSIONE.registra({ modo: 'schermo', fonte: '/overlay/' + pz[1] + '/versione' + location.search });

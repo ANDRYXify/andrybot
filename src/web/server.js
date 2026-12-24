@@ -1202,13 +1202,18 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
   // Gli altri hanno la vetrina della lingua dell'indirizzo, e un indirizzo
   // vecchio (`/?lang=en`, `/en/`) rimanda a quello giusto: la regola e' in
   // indirizzoHome, la stessa del sito dei collaudi.
+  // Il pannello porta scritta dentro la versione con cui nasce. L'intestazione
+  // da sola non basta: un browser che tiene in memoria il documento o un file
+  // tiene anche la sua Server-Timing di allora, e la pagina si credeva vecchia
+  // a ogni apertura. Dentro il documento le due cose non si scollano.
+  const pannelloDiAdesso = () => PANNELLO.replace(/<script (?=src="\/?versione\.js)/, `<script data-sbv="${versioneSito()}" `);
   const serviGuscio = (req, res) => {
     res.set('Vary', 'Cookie');
     const cerca = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
     const dove = indirizzoHome(req.path, cerca);
     if (currentUser(req) || new URLSearchParams(cerca).get('demo') === '1' || !dove) {
       res.set('Content-Type', 'text/html; charset=utf-8').set('Cache-Control', 'no-cache');
-      return res.send(PANNELLO);
+      return res.send(pannelloDiAdesso());
     }
     if (dove.rimanda) return res.redirect(301, dove.rimanda);
     res.set('Content-Type', 'text/html; charset=utf-8').set('Cache-Control', 'no-cache');

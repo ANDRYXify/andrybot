@@ -5,11 +5,12 @@
 // Le pagine aperte quando il bot si aggiorna: il pannello (anche in diretta
 // dallo Studio) e l'overlay in OBS. Promesse, misurate in Chromium:
 //  · una pagina sa con quale versione e' nata (dal suo documento) e si accorge
-//    della nuova da qualunque risposta del server;
-//  · se non la si sta usando si aggiorna da sola, ma mai sotto gli occhi: al
-//    cambio di scheda (sulla scheda scelta) o quando e' nascosta;
+//    della nuova da qualunque risposta del server, ma a dirlo e' solo lui, a
+//    domanda: un file tenuto in memoria porta la versione di allora;
+//  · se non la si sta usando si aggiorna da sola e in silenzio, mai sotto gli
+//    occhi: al cambio di scheda (sulla scheda scelta) o quando e' nascosta;
 //  · se la si sta usando (un campo in cui si scrive, la diretta) non si
-//    ricarica MAI da sola: lo dice, e «Aggiorna» lo fa a mano, senza un
+//    ricarica MAI da sola. In diretta lo dice, e «Aggiorna» lo fa a mano, senza un
 //    secondo «vuoi uscire?» del browser; dopo, lo Studio e' aperto e dice
 //    come riprendere la diretta;
 //  · l'overlay di OBS non mostra riquadri e non si ricarica in diretta ne'
@@ -34,11 +35,15 @@ const SELFTEST = process.argv.includes('--selftest');
 const ROMPI = Number((process.argv.find((a) => a.startsWith('--rompi=')) || '').split('=')[1]) || 0;
 const DIFETTI = {
   '/versione.js': [
-    ['  var mia = dallaNavigazione();', "  var mia = '';", 'la pagina sa con quale versione e\' nata', 1, /a cavallo dell'aggiornamento/],
+    ["  var mia = (tag && tag.getAttribute('data-sbv')) || dallaNavigazione();", "  var mia = '';", 'la pagina sa con quale versione e\' nata', 1, /a cavallo dell'aggiornamento/],
     ['    if (!occupato && (document.hidden || Date.now() - ultimoTocco >= FERMO_MS)) { ricarica(); return; }', '    if (true) { ricarica(); return; }', 'in uso non si ricarica da sola', 2, /mentre ci scrivi non si ricarica/],
     ['      if (!nuova || ricarico || inUso()) return false;', '      return false;', 'al cambio di scheda si aggiorna', 3, /al cambio di scheda si aggiorna/],
     ['      if (!occupato && !live) { ricarica(); return; }', '      if (!occupato) { ricarica(); return; }', 'l\'overlay non si ricarica in diretta', 4, /in diretta l'overlay non si ricarica/],
     ['ricarico: ricarico };', 'ricarico: false };', '«Aggiorna» non chiede due volte', 5, /«Aggiorna» ricarica/],
+    ['    sentite[v] = true;\n    controlla();', '    vede(v);', 'un file tenuto in memoria non fa credere a una versione nuova', 9, /tenuto in memoria/],
+    ["    if (!spiega) { togliRiquadro(); return; }\n", '', 'il riquadro esce solo se c\'e\' qualcosa da sapere', 10, /non mostra niente/],
+    ["(tag && tag.getAttribute('data-sbv')) || ", '', 'conta la versione scritta nel documento', 11, /scritta dentro/],
+    ['    if (!mia || (tornata && tornata.a === v)) mia = v;', '    if (!mia) mia = v;', 'per la stessa versione si ricarica una volta sola', 12, /una volta sola/],
   ],
   '/flusso.js': [
     ['        if (tornato && window.SB_VERSIONE) { try { window.SB_VERSIONE.controlla(); } catch (e) {} }\n', '', 'un flusso che torna chiede la versione', 6, /finita la diretta l'overlay si aggiorna/],
@@ -87,6 +92,8 @@ const { porta: PORTA, chiudi: chiudiSito } = await apriSito({
   overlay: ov,
   rotte: (req, res, q) => {
     res.setHeader('Server-Timing', `sbv;desc="${S.v}"`);
+    if (q === '/icons/icon-192.png' && S.memoria) res.setHeader('Server-Timing', `sbv;desc="${S.memoria}"`);
+    if (q === '/api/cam/versione') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify({ v: S.v })); return true; }
     if (q === '/overlay/prova/versione') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify({ v: S.v, live: S.live })); return true; }
     return false;
   },
@@ -100,11 +107,14 @@ const P = {
   nata: 'la pagina sa con quale versione e\' nata, dal suo documento',
   cavallo: 'nata a cavallo dell\'aggiornamento (documento vecchio, file nuovi) se ne accorge',
   basta: 'una risposta qualunque del server basta per accorgersi della versione nuova',
-  libera: 'libera e sotto gli occhi, non si ricarica: lo dice',
+  libera: 'libera e sotto gli occhi, non si ricarica e non mostra niente',
+  memoria: 'un file tenuto in memoria, con la versione di prima, non le fa credere niente',
+  dentro: 'documento tenuto in memoria: conta la versione scritta dentro',
+  giro: 'e se non c\'e\', per la stessa versione si ricarica una volta sola',
   scheda: 'al cambio di scheda si aggiorna, e si apre la scheda scelta',
-  detto: 'e dice che il bot e\' aggiornato',
+  detto: 'e lo fa in silenzio, senza avvisi',
   scrivi: 'mentre ci scrivi non si ricarica: ne\' al cambio di scheda ne\' nascosta',
-  finito: 'e il riquadro dice che si aggiorna appena hai finito',
+  finito: 'e non mostra niente nemmeno li\'',
   nascosta: 'finito di scrivere, nascosta si aggiorna da sola',
   diretta: 'in diretta il pannello non si ricarica da solo, nemmeno nascosto',
   riserva: 'e dice cosa succede alla diretta aggiornando',
@@ -163,13 +173,19 @@ async function pannello() {
   await pannelloPronto(p);
   ok(P.nata, (await leggi(p, () => window.SB_VERSIONE.stato().mia)) === v0, JSON.stringify(await leggi(p, () => window.SB_VERSIONE.stato())));
 
+  S.memoria = 'vecchiavecch';
+  await leggi(p, () => fetch('/icons/icon-192.png?m=1', { cache: 'no-store' }).then((r) => r.blob()).then(() => new Promise((r) => setTimeout(r, 500))));
+  const sm = await leggi(p, () => window.SB_VERSIONE.stato());
+  ok(P.memoria, sm.mia === v0 && !sm.nuova, JSON.stringify(sm));
+  S.memoria = '';
+
   await segna(p);
   const v1 = nuovaVersione();
   await tocca(p);
   await pausa(400);
   const s1 = await leggi(p, () => ({ ...window.SB_VERSIONE.stato(), testo: document.querySelector('#sb-versione [data-sbv-testo]')?.textContent || '' }));
   ok(P.basta, s1.nuova === v1, JSON.stringify(s1));
-  ok(P.libera, (await stessa(p)) && /prossimo cambio di scheda/.test(s1.testo || ''), s1.testo);
+  ok(P.libera, (await stessa(p)) && s1.testo === '', s1.testo);
   let prima = st.carichi;
   await leggi(p, () => vaiAScheda('moduli'));
   const ricaricata = await aspettaRicarica(p, st, prima);
@@ -177,7 +193,7 @@ async function pannello() {
   await p.waitForFunction(() => schedaAttiva === 'moduli', null, { timeout: 8000 }).catch(() => {});
   const dopo1 = ricaricata ? await leggi(p, () => ({ hash: location.hash, scheda: schedaAttiva, mia: window.SB_VERSIONE.stato().mia, toast: [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | ') })) : {};
   ok(P.scheda, ricaricata && dopo1.hash === '#moduli' && dopo1.scheda === 'moduli' && dopo1.mia === v1, JSON.stringify(dopo1));
-  ok(P.detto, /aggiornato/i.test(dopo1.toast || ''), dopo1.toast);
+  ok(P.detto, ricaricata && !/aggiornato/i.test(dopo1.toast || ''), dopo1.toast);
 
   await p.waitForFunction(() => !document.querySelector('.pannello-scheda.esce'), null, { timeout: 8000 }).catch(() => {});
   await pausa(800);
@@ -191,7 +207,7 @@ async function pannello() {
   await pausa(1200);
   const s2 = await leggi(p, () => ({ uso: window.SB_VERSIONE.stato().inUso, testo: document.querySelector('#sb-versione [data-sbv-testo]')?.textContent || '' }));
   ok(P.scrivi, await stessa(p), JSON.stringify(s2));
-  ok(P.finito, /appena hai finito/.test(s2.testo || ''), s2.testo);
+  ok(P.finito, s2.uso === true && s2.testo === '', s2.testo);
   prima = st.carichi;
   await leggi(p, () => { document.getElementById('__campo')?.blur(); document.dispatchEvent(new Event('visibilitychange')); });
   ok(P.nascosta, await aspettaRicarica(p, st, prima));
@@ -244,7 +260,32 @@ async function pannello() {
   await pausa(600);
   const sc = await leggi(c, () => window.SB_VERSIONE.stato());
   ok(P.cavallo, sc.mia === vecchia && sc.nuova === nuova, JSON.stringify(sc));
+
+  // Il documento arriva sempre con l'etichetta di allora. Senza la versione
+  // scritta dentro si ricarica una volta, e poi si fida del server.
+  let giri = 0;
+  c.on('load', () => { giri++; });
+  await leggi(c, () => vaiAScheda('moduli'));
+  await pausa(3000);
+  await pannelloPronto(c).catch(() => {});
+  await leggi(c, () => vaiAScheda('stato'));
+  await pausa(2500);
+  const sg = await leggi(c, () => window.SB_VERSIONE.stato());
+  ok(P.giro, giri === 1 && sg.mia === nuova && !sg.nuova, `${giri} ricaricamenti, ${JSON.stringify(sg)}`);
   await c.close();
+
+  const d = await b.newPage({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' });
+  if (serviti.size) await d.route((u) => serviti.has(u.pathname), (route) => route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', headers: { 'server-timing': `sbv;desc="${S.v}"` }, body: serviti.get(new URL(route.request().url()).pathname) }));
+  await d.route((u) => u.pathname === '/' && u.searchParams.get('demo') === '1', async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, headers: { ...r.headers(), 'server-timing': 'sbv;desc="vecchiavecch"' }, body: (await r.text()).replace(/<script (?=src="\/?versione\.js)/, `<script data-sbv="${S.v}" `) });
+  });
+  await d.goto(`${BASE}/?demo=1&lang=it#stato`, { waitUntil: 'load' });
+  await pannelloPronto(d).catch(() => {});
+  await pausa(600);
+  const sd = await leggi(d, () => window.SB_VERSIONE.stato());
+  ok(P.dentro, sd.mia === S.v && !sd.nuova, JSON.stringify(sd));
+  await d.close();
 }
 
 async function overlay() {

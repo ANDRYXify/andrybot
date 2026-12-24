@@ -24,7 +24,7 @@ const DIFETTI = [
   ['/app-guscio.css', '  body.sito-app .area-principale { margin-left: var(--rail); }', '', 'sul telefono girato la barra copre la pagina', /telefono piccolo girato/, 5],
   ['/vetrina.css', '.vt-mappa { position: fixed; inset: auto 0 0;', '.vt-mappa {', 'sulla home da telefono la barra in basso non c’è', /pagina iniziale, telefono/, 4],
   ['/vetrina.css', 'position: fixed; inset: 0 0 auto; z-index: 60; height: 58px;', 'height: 58px;', 'la barra della home scappa scorrendo', /pagina iniziale, computer/, 4],
-  ['/app.js', '    guscioSito();\n    if (ev.matches)', '    if (ev.matches)', 'stringendo la finestra resta la barra', /finestra stretta/, 3],
+  ['/app.js', "  window.matchMedia(BARRA_DI_LATO).addEventListener('change', () => guscioSito());\n", '', 'stringendo la finestra resta la barra', /finestra stretta/, 3],
 ];
 const rotti = autoprova(DIFETTI);
 const b = await apriBrowser(CON_DISPOSITIVI);

@@ -13,7 +13,7 @@ import { mkdtempSync, writeFileSync, mkdirSync, rmSync, readFileSync, readdirSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { creaImpronte } from '../../src/web/impronte.js';
-import { RISORSE_VETRINA } from '../../src/web/vetrina-vista.js';
+import { RISORSE_VETRINA, guscioPannello } from '../../src/web/vetrina-vista.js';
 
 const radice = mkdtempSync(join(tmpdir(), 'andrybot-versione-'));
 mkdirSync(join(radice, 'js'), { recursive: true });
@@ -48,6 +48,15 @@ test('il server dice la versione su ogni risposta, ma dopo il cancello', () => {
   assert.match(SERVER, /app\.get\('\/api\/cam\/versione', /, 'il telefono-fotocamera una sessione non ce l\'ha');
   assert.match(SERVER, /app\.get\('\/overlay\/:login\/versione', \(req, res\) => \{\n\s*if \(!chiaveOk\(req\)\) return notFound\(res\);\n\s*conVersione\(res, \{ live: inOnda\.inOnda\(req\.params\.login\) \}\);/, 'le fonti di OBS con la chiave del canale, e sanno se e\' in onda');
   assert.match(SERVER, /const conVersione = \(res, extra = \{\}\) => res\.set\('Cache-Control', 'no-store'\)/);
+});
+
+test('il pannello porta scritta dentro la versione, anche col file gia\' marcato', () => {
+  const [, re] = SERVER.match(/const pannelloDiAdesso = \(\) => PANNELLO\.replace\((\/.*?\/), /) || [];
+  assert.ok(re, 'non trovo pannelloDiAdesso');
+  assert.match(SERVER, /return res\.send\(pannelloDiAdesso\(\)\);/);
+  const pagina = creaImpronte(PUB.replace(/\/$/, '')).marca(guscioPannello(readFileSync(join(PUB, 'index.html'), 'utf8')));
+  const messa = pagina.replace(new Function('return ' + re)(), '<script data-sbv="abc" ');
+  assert.match(messa, /<script data-sbv="abc" src="\/?versione\.js\?v=[0-9a-f]{8}" defer>/);
 });
 
 test('una diretta dallo Studio si rifiuta col segnale di riavvio nello stesso giro in cui nascerebbe', () => {
