@@ -8,6 +8,7 @@
 // e' l'unica cosa finta: Chromium non sa averne una sincronizzata fra due macchine.
 //
 // Uso: node scripts/verifica-studio-tunnel.mjs [--selftest | --rompi=N]
+import './_dati-usa-e-getta.mjs';
 import { aspetta, bancoDispositivi, collegatoAllaRegia } from './_dispositivi.mjs';
 import { autoprova, promesse } from './_studio.mjs';
 
