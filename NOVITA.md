@@ -82,6 +82,9 @@ comandi diversi da quelli della riga italiana.
 - [Studio] Nel foglio «Dispositivi» lo stato dei telefoni si legge sempre: «non collegato» si scriveva in verticale, una lettera sotto l'altra.
   en: [Studio] In the “Devices” sheet every phone's status is readable: “not connected” used to be written top to bottom, one letter per line.
   es: [Studio] En la hoja «Dispositivos» el estado de los teléfonos siempre se lee: «no conectado» salía en vertical, una letra debajo de otra.
+- L'informativa ora dice anche chi aiuta telefono e computer a trovarsi nello Studio: i server pubblici di Google e Cloudflare, che vedono solo l'indirizzo di rete.
+  en: The privacy notice now also says who helps your phone and computer find each other in the Studio: Google's and Cloudflare's public servers, which only see the network address.
+  es: La política de privacidad ahora también dice quién ayuda al teléfono y al ordenador a encontrarse en el Estudio: los servidores públicos de Google y Cloudflare, que solo ven la dirección de red.
 
 ## 2026-12-23
 
