@@ -53,7 +53,7 @@ esac
 `;
 const FINTO_NPM = `#!/usr/bin/env bash
 echo "$*" >> "$FINTO/npm.log"
-case "$*" in *test*) exit "\${NPM_TEST_ESITO:-0}" ;; esac
+case "$*" in *test*|*collauda*prove*) exit "\${NPM_TEST_ESITO:-0}" ;; esac
 exit 0
 `;
 

@@ -116,14 +116,14 @@ test('tornato indietro: l\'esito resta scritto, col motivo e coi commit', () => 
   try {
     b.segna('.deployato', `${b.A} ${b.L1}`);
     const prima = oraDelloScript();
-    const r = b.lancia([], { NPM_TEST_ESITO: '1', AGGIORNA_GIRO_DA_SOLO: '1' });
+    const r = b.lancia([], { NPM_TEST_ESITO: '1', NPM_CADUTO: 'le prove, «il "conto" torna»', AGGIORNA_GIRO_DA_SOLO: '1' });
     const dopo = oraDelloScript();
     assert.equal(r.codice, 1, r.uscita);
     assert.equal(b.bot(), b.A, 'il repository e\' tornato dov\'era');
     const e = b.esito();
     assert.ok(e, 'l\'esito c\'e\'');
     assert.equal(e.esito, 'tornato indietro');
-    assert.match(e.motivo, /non passa le prove/);
+    assert.equal(e.motivo, 'il codice nuovo non passa le prove: le prove, «il "conto" torna»', 'e dice quale controllo e\' caduto');
     assert.deepEqual(e.bot, { da: b.A, a: b.B });
     assert.deepEqual(e.cervello, { da: b.L1, a: b.L2 });
     assert.equal(e.come, 'da solo');

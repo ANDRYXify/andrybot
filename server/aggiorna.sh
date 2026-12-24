@@ -474,16 +474,20 @@ else
     ( cd "$LIA_DIR" && ANDRYBOT_DIR="$RADICE" "${BASSA[@]}" npm test --silent && ANDRYBOT_DIR="$RADICE" "${BASSA[@]}" npm run --silent cancelli )
   }
   SALTI_QUI="$(mktemp)"; SALTI_LIA="$(mktemp)"
+  # Chi cade si ripete da solo una volta (scripts/collauda.mjs), e se cade ancora
+  # lascia qui il suo nome: l'avviso deve dire quale controllo guardare.
+  CADUTO="$(mktemp)"; export CADUTO
+  chi_e_caduto() { local c; c="$(head -n 1 "$CADUTO" 2>/dev/null || true)"; rm -f -- "${CADUTO:?}"; [ -z "$c" ] || printf ': %s' "$c"; }
 
   echo "(a priorita' bassa: il bot che gira non rallenta, il collaudo ci mette quello che serve)"
   "${BASSA[@]}" npm ci --no-audit --no-fund --silent || torna_indietro "le dipendenze del codice nuovo non si installano" bocciato
-  "${BASSA[@]}" npm test --silent || torna_indietro "il codice nuovo non passa le prove" bocciato
-  filtra "$SALTI_QUI" "${BASSA[@]}" npm run --silent cancelli || torna_indietro "il codice nuovo non passa i cancelli" bocciato
+  "${BASSA[@]}" npm run --silent collauda -- prove || torna_indietro "il codice nuovo non passa le prove$(chi_e_caduto)" bocciato
+  filtra "$SALTI_QUI" "${BASSA[@]}" npm run --silent collauda -- cancelli || torna_indietro "il codice nuovo non passa i cancelli$(chi_e_caduto)" bocciato
   if [ "$SERVE_LIA" = "1" ]; then
     filtra "$SALTI_LIA" collaudo_cervello || torna_indietro "il cervello nuovo non passa il suo collaudo" bocciato
   fi
   N_SALTI=$(( $(salti_di "$SALTI_QUI") + $(salti_di "$SALTI_LIA") ))
-  rm -f -- "${SALTI_QUI:?}" "${SALTI_LIA:?}"
+  rm -f -- "${SALTI_QUI:?}" "${SALTI_LIA:?}" "${CADUTO:?}"
   if [ "$N_SALTI" -gt 0 ]; then
     echo
     echo "$N_SALTI controlli col browser saltati: su questo server Chromium non c'è, ed è previsto."

@@ -33,7 +33,7 @@ esac
 `;
 const FINTO_NPM = `#!/usr/bin/env bash
 echo "$(pwd) $*" >> "$FINTO/npm.log"
-case "$*" in *test*) exit "\${NPM_TEST_ESITO:-0}" ;; esac
+case "$*" in *test*|*collauda*prove*) if [ "\${NPM_TEST_ESITO:-0}" != 0 ] && [ -n "\${NPM_CADUTO:-}" ]; then echo "$NPM_CADUTO" > "$CADUTO"; fi; exit "\${NPM_TEST_ESITO:-0}" ;; esac
 exit 0
 `;
 

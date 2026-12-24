@@ -194,6 +194,13 @@ si vede che chi controlla è vivo, e un esito di tre giorni fa si legge come
 vecchio. Lo mostra **Gestione → Salute**, nella riga «Aggiornamento del
 server».
 
+**Chi cade si ripete da solo, una volta.** Il collaudo gira a priorità
+bassissima col bot acceso accanto, e una prova che misura il tempo vero può
+cadere perché la macchina era occupata. `scripts/collauda.mjs` lancia i
+controlli uno alla volta e ripete quello caduto: un difetto vero cade ancora e
+respinge il codice, un rallentamento no. L'esito, il pannello e l'avviso su
+Telegram dicono quale controllo è caduto e la prima promessa rotta.
+
 **Un codice bocciato non si riprova da solo.** Un commit che non passa il
 collaudo resta su GitHub finché qualcuno non lo corregge, e il giro da solo lo
 riproverebbe ogni quarto d'ora, mezz'ora di collaudo ogni volta. Lo script

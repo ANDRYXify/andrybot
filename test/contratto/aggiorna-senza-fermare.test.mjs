@@ -149,7 +149,7 @@ test('i controlli col browser saltati si dicono una volta sola, e il rosso di un
       { encoding: 'utf8', env: { ...process.env, TMPDIR: dir } });
     assert.equal(senza, 'Playwright non c\'e\': salto.\nesito=5\n', 'il filtro e\' una comodita\': senza, niente si ferma');
   } finally { rmSync(dir, { recursive: true, force: true }); }
-  assert.match(AGG, /\n {2}filtra "\$SALTI_QUI" "\$\{BASSA\[@\]\}" npm run --silent cancelli \|\| torna_indietro "[^"\n]+" bocciato\n/);
+  assert.match(AGG, /\n {2}filtra "\$SALTI_QUI" "\$\{BASSA\[@\]\}" npm run --silent collauda -- cancelli \|\| torna_indietro "[^"\n]+" bocciato\n/);
   assert.match(AGG, /\n {4}filtra "\$SALTI_LIA" collaudo_cervello \|\| torna_indietro "[^"\n]+" bocciato\n/);
   assert.match(AGG, /if \[ "\$N_SALTI" -gt 0 \]; then\n\s+echo\n\s+echo "\$N_SALTI controlli col browser saltati/);
 });
