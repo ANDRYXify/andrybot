@@ -22,11 +22,15 @@ import { sorveglia } from '../src/ponte/avvio.js';
 import { scriviStun } from '../src/ponte/ripetitore.js';
 
 const REMOTI = '/js/studio-remoti.js';
+// Togliere la spunta tiene su due lati: il computer non usa piu' il ponte, e il
+// server, saputolo, chiude la porta. Per vedere se il primo regge si rompe anche il secondo.
+const IL_SERVER_NON_LO_SA = (giro) => ['/app.js', 'fuori = studioPonteAcceso();', 'fuori = (window.giaFuori ||= studioPonteAcceso());', `il server non sa che la spunta è tolta (giro ${giro})`, /✗ .*porta torna chiusa/, giro];
 const rotti = autoprova([
   [REMOTI, "tipi.includes('relay') ? 'ponte' : ", '', 'la strada del video si dice', /✗ .*si legge «dal ponte»/],
   [REMOTI, 'setTimeout(ok, attesa, false);', 'setTimeout(ok, attesa, true);', 'un ponte muto passa per buono', /✗ col ponte spento/],
   ['/app.js', "if (R.ponte === 'muto') return L(", "if (R.ponte === 'boh') return L(", 'un ponte muto non si dice', /✗ col ponte spento/, 2],
   [REMOTI, 'filter((s) => ponte() || !delPonte(s))', 'filter(() => true)', 'tolta la spunta, il telefono torna dal ponte', /✗ tolta la spunta/, 2],
+  IL_SERVER_NON_LO_SA(2), IL_SERVER_NON_LO_SA(3),
   [REMOTI, "(ponte() || (v.stats.via && v.stats.via !== 'ponte'))", 'true', 'tolta la spunta, il video in corso continua a passarci', /✗ tolta la spunta/, 3],
   [REMOTI, "if (!v.pc || (v.stato === 'collegato'", "if (!v.pc || v.stato !== 'collegato' || (v.stato === 'collegato'", 'rimessa la spunta, chi aspetta non viene richiamato', /✗ rimessa la spunta/, 4],
   ['/cam.js', "else if (a === 'fuori') { S.camera.daFuori();", "else if (a === 'fuori') {", 'dal telefono il ponte non si accende', /✗ .*«Sono fuori casa»/, 5],

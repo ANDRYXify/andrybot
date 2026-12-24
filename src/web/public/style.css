@@ -1258,7 +1258,7 @@ body:not(.studio-obs) .studio-dock-pan { display: none; }
 .can-usate ul { list-style: none; margin: .25rem 0 0; padding: 0; }
 .can-usate li { display: flex; align-items: center; gap: .25rem; border-top: 1px solid var(--border); }
 .can-usa { flex: 1; min-width: 0; min-height: 34px; display: flex; align-items: baseline; gap: .5rem; padding: .3rem .25rem; border: 0; background: none; color: var(--testo); font: inherit; text-align: left; cursor: pointer; }
-.can-usa:hover { color: var(--acc); }
+@media (hover: hover) { .can-usa:hover { color: var(--acc); } }
 .can-usa span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .can-usa small { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--testo-2); }
 .can-piede { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
