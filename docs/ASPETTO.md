@@ -91,7 +91,10 @@ e sopra c'è la veste di chi usa il pannello.
    | angoli | di serie, vivi, tondi | `--r-*`, `--ang-mano*` |
    | tratto | di serie, sottile, marcato | `--contorno-sp`, `--tratto-*`, `--orlo-3` |
    | ombre | di serie, corte, nessuna | `--ombra-ink*`, `--salto` |
-   | trama | di serie (carta puntinata), liscia | `--tono-carta`, `--retino-forza`, `--cinetiche-forza` |
+   | trama | di serie (carta puntinata), liscia | `--tono-carta`, `--tono-10`, `--retino-forza`, `--cinetiche-forza` |
+   | contorni | di serie (inchiostro), morbidi | `--contorno` a metà fra carta e inchiostro, mai sotto 3:1; `data-contorni-morbidi` sulla radice toglie didascalie nere, inclinazioni e schizzo a matita |
+   | materia | di serie (carta), vetro velato, vetro limpido | `--scena`, `--carta-fondo`, `--orlo-carta`, `--luce-carta`, `--menu-fondo`, `--sfoca` |
+   | studio | di serie (regia), sette temi interi, i colori del sito | il tema dell'app e dello Studio: vedi «L'app non è il sito» |
    | puntatore | di serie (disegnato), del sistema | `--cursore`, `--cursore-mano` |
    | movimento | di serie, leggero | l'interruttore che c'era già (`SB_LEGGERO`, `docs/MOTO.md`) |
 
@@ -133,6 +136,33 @@ e sopra c'è la veste di chi usa il pannello.
 13. **Si passa di mano.** «Copia la mia veste» mette le scelte negli appunti
     come testo; «Incolla una veste» le prende, le ripulisce con le stesse
     regole e le applica. Uno streamer può dare la sua ai moderatori.
+
+## I temi interi
+
+`COMPLETI` in `aspetto.js` ne tiene otto oltre a quello disegnato: pulito,
+liquid glass, regia, notte fonda, lavagna, sala giochi, terminale, massimo
+contrasto. Un tema intero non è un'altra strada: sono scelte già fatte, per il
+chiaro e per lo scuro, con le stesse manopole e le stesse garanzie. Chi ne
+mette uno lo ritocca voce per voce. Grandezza, movimento e CSS non li tocca mai:
+sono di chi guarda, non del tema. «In uso» si riconosce confrontando le scelte
+(`qualeCompleto`), non da un nome salvato che poi mentirebbe.
+
+**L'app non è il sito.** È un programma: compatto, senza disegni, fatto per
+stare aperto ore accanto a un gioco. Perciò ha un tema suo (`studio`), che
+quello del sito non tocca e che non tocca quello del sito. `perApp` prende i
+colori del tema scelto e ci mette sempre la forma dell'app: tratto sottile,
+contorni morbidi, nessuna ombra a inchiostro, niente trama, niente scrittura a
+mano. Misure e pannelli restano quelli di `studio-obs.css` e `app-guscio.css`.
+Chi vuole i colori del sito anche lì li sceglie («I miei colori del sito»), e
+arrivano solo i colori. Nel browser vale per lo Studio, quando è davanti.
+
+**Il vetro** non è un'eccezione alle garanzie. Le luci dello sfondo escono
+dall'evidenza girando la tinta, restano dalla parte della pagina (chiara o
+scura) e entrano nell'elenco dei fondi, da sole e viste attraverso la lastra:
+il testo si legge su ognuno. La sfocatura sta solo sul menù, che è una lastra
+sola e ferma: sulle carte costerebbe a ogni fotogramma, proprio a chi è in
+diretta, e sopra uno sfondo già sfumato non si vedrebbe. Con «riduci
+trasparenza» del sistema le lastre tornano piene.
 
 ## Dove si fa: la pagina «Personalizzazione»
 

@@ -6152,8 +6152,10 @@ function apriMenuMisura(idCarta = 'carta-menu') {
 const ASPETTO_LOCALE = 'aspetto:scelte';
 const ASPETTO_FUGA = /[?&]aspetto=serie(&|$)/.test(location.search);
 let _aspScelte = null, _aspDi = null, _aspDemo = null, _aspUltima = null, _aspCoda = Promise.resolve();
-const _aspCarta = { incolla: false, incollaTesto: '', css: false, tolto: false, chiedi: false };
-function _aspLeggi(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+const _aspToken = { pagina: '--bg', carta: '--surface', testo: '--testo', tenue: '--testo-2', bordo: '--border', acc: '--acc', inchiostro: '--contorno' };
+const _aspLeggiTesto = (t) => { try { return JSON.parse(t || 'null'); } catch (e) { return null; } };
+const _aspCarta = { prima: '', sito: false, incolla: false, incollaTesto: '', css: false, tolto: false, chiedi: false };
+function _aspLeggi(k) { try { return _aspLeggiTesto(localStorage.getItem(k)); } catch (e) { return null; } }
 function aspettoScelte() {
   if (_aspScelte && _aspDi === stato) return _aspScelte;
   const grezze = DEMO ? _aspDemo
@@ -6178,9 +6180,12 @@ function aspettoMoto(m) {
   } catch (e) {  }
 }
 
+const aspettoInApp = () => /(^| )(app-sobria|studio-obs)( |$)/.test(document.body.className);
+let _aspLuogo = false;
+function aspettoLuogo() { if (_aspLuogo !== aspettoInApp()) { _aspLuogo = !_aspLuogo; applicaTema(); } }
 function aspettoDipingi() {
   const scelte = aspettoScelte(), dentro = !!(stato && stato.user);
-  const v = SB_ASPETTO.dipingi(ASPETTO_FUGA ? {} : scelte, aspettoPosto(), { css: dentro });
+  const v = SB_ASPETTO.dipingi(ASPETTO_FUGA ? {} : scelte, aspettoPosto(), { css: dentro, app: aspettoInApp() });
   if (stato && !DEMO) SB_ASPETTO.conserva(scelte);
   if (dentro) aspettoMoto(scelte.moto);
   return v;
@@ -6203,6 +6208,24 @@ function aspettoCambia(cambia, { salva = true, carta = true } = {}) {
     .catch(() => { tieniQui(); toast(L('Non sono riuscito a salvare l’aspetto sul server: per ora resta su questo dispositivo.', 'I could not save the look on the server: for now it stays on this device.', 'No he podido guardar el aspecto en el servidor: por ahora se queda en este dispositivo.')); });
 }
 
+const _aspCompleti = () => ({
+  '': [L('Disegnato', 'Hand-drawn', 'Dibujado'), L('Quello di SocialBot: carta, pennarello e inchiostro.', 'SocialBot’s own: paper, marker and ink.', 'El de SocialBot: papel, rotulador y tinta.')],
+  pulito: [L('Pulito', 'Clean', 'Limpio'), L('Niente disegni né ombre: solo quello che serve.', 'No drawings, no shadows: just what you need.', 'Sin dibujos ni sombras: solo lo necesario.')],
+  vetro: ['Liquid glass', L('Lastre di vetro su una luce colorata.', 'Panes of glass over coloured light.', 'Láminas de cristal sobre una luz de color.')],
+  regia: [L('Regia', 'Control room', 'Control'), L('Grigio e squadrato, come i programmi per andare in onda.', 'Grey and squared, like broadcasting software.', 'Gris y recto, como los programas para emitir.')],
+  notte: [L('Notte fonda', 'Late night', 'Madrugada'), L('Nero pieno e luce calda, per chi trasmette al buio.', 'True black and warm light, for streaming in the dark.', 'Negro puro y luz cálida, para emitir a oscuras.')],
+  lavagna: [L('Lavagna', 'Chalkboard', 'Pizarra'), L('Il disegno resta, col gesso o col pennarello blu.', 'The drawing stays, in chalk or blue marker.', 'El dibujo sigue, con tiza o rotulador azul.')],
+  cabinato: [L('Sala giochi', 'Arcade', 'Recreativos'), L('Cabinato al buio, console tascabile alla luce.', 'An arcade cabinet in the dark, a handheld in the light.', 'Una recreativa a oscuras, una consola portátil a la luz.')],
+  terminale: [L('Terminale', 'Terminal', 'Terminal'), L('Lettere a passo fisso, fosforo verde o tabulato.', 'Fixed-width letters, green phosphor or printout.', 'Letras de ancho fijo, fósforo verde o listado.')],
+  contrasto: [L('Massimo contrasto', 'High contrast', 'Máximo contraste'), L('Bianco, nero e tratti spessi, per leggere senza fatica.', 'White, black and thick lines, for effortless reading.', 'Blanco, negro y trazos gruesos, para leer sin esfuerzo.')],
+});
+function aspettoVesti(id) {
+  _aspCarta.prima = JSON.stringify(aspettoScelte());
+  aspettoCambia((s) => { const nuova = SB_ASPETTO.completo(id, s); for (const k of Object.keys(s)) delete s[k]; Object.assign(s, nuova); });
+}
+function aspettoVestiApp(id) {
+  aspettoCambia((s) => { s.studio = id; });
+}
 const _aspNomi = () => ({
   preset: { '': L('Di serie', 'Standard', 'De serie'), minimal: 'Minimal', neon: 'Neon', retro: 'Retro', sunset: 'Sunset', glass: 'Glass', brutal: 'Brutal', pastello: L('Pastello', 'Pastel', 'Pastel'), cyber: 'Cyberpunk', vapor: 'Vaporwave', oro: L('Oro', 'Gold', 'Oro'), oceano: L('Oceano', 'Ocean', 'Océano'), foresta: L('Foresta', 'Forest', 'Bosque'), ghiaccio: L('Ghiaccio', 'Ice', 'Hielo'), lava: 'Lava', bubblegum: 'Bubblegum' },
   ruoli: {
@@ -6213,7 +6236,7 @@ const _aspNomi = () => ({
   manopole: {
     carattere: L('Il carattere', 'The typeface', 'La tipografía'), titoli: L('I titoli', 'The headings', 'Los títulos'),
     angoli: L('Gli angoli', 'The corners', 'Las esquinas'), tratto: L('Il tratto', 'The stroke', 'El trazo'), ombre: L('Le ombre', 'The shadows', 'Las sombras'),
-    trama: L('La trama', 'The texture', 'La trama'), puntatore: L('Il puntatore', 'The pointer', 'El puntero'), moto: L('Il movimento', 'The motion', 'El movimiento'),
+    trama: L('La trama', 'The texture', 'La trama'), puntatore: L('Il puntatore', 'The pointer', 'El puntero'), contorni: L('I contorni', 'The outlines', 'Los contornos'), materia: L('Il materiale delle carte', 'What the cards are made of', 'El material de las tarjetas'), studio: L('L’app e lo Studio', 'The app and the Studio', 'La app y el Estudio'), moto: L('Il movimento', 'The motion', 'El movimiento'),
   },
   valori: {
     carattere: { serie: L('Di serie (Archivo)', 'Standard (Archivo)', 'De serie (Archivo)') },
@@ -6223,6 +6246,9 @@ const _aspNomi = () => ({
     tratto: { serie: L('Di serie', 'Standard', 'De serie'), sottile: L('Sottile', 'Thin', 'Fino'), marcato: L('Marcato', 'Bold', 'Marcado') },
     ombre: { serie: L('Di serie', 'Standard', 'De serie'), corte: L('Corte', 'Short', 'Cortas'), nessuna: L('Nessuna', 'None', 'Ninguna') },
     trama: { serie: L('Di serie (puntinata)', 'Standard (dotted)', 'De serie (punteada)'), liscia: L('Liscia', 'Plain', 'Lisa') },
+    contorni: { serie: L('Di serie (inchiostro)', 'Standard (ink)', 'De serie (tinta)'), morbidi: L('Morbidi', 'Soft', 'Suaves') },
+    materia: { serie: L('Di serie (carta)', 'Standard (paper)', 'De serie (papel)'), vetro: L('Vetro velato', 'Frosted glass', 'Cristal esmerilado'), limpido: L('Vetro limpido', 'Clear glass', 'Cristal transparente') },
+    studio: Object.fromEntries(SB_ASPETTO.MANOPOLE.studio.map((k) => [k, k === 'serie' ? L('Regia (di serie)', 'Control room (standard)', 'Control (de serie)') : k === 'sito' ? L('I miei colori del sito', 'My website colours', 'Mis colores de la web') : _aspCompleti()[k][0]])),
     puntatore: { serie: L('Di serie (disegnato)', 'Standard (drawn)', 'De serie (dibujado)'), sistema: L('Quello del sistema', 'The system one', 'El del sistema') },
     moto: { serie: L('Di serie (decide il dispositivo)', 'Standard (the device decides)', 'De serie (decide el dispositivo)'), leggero: L('Leggero', 'Light', 'Ligero'), pieno: L('Pieno', 'Full', 'Completo') },
   },
@@ -6287,7 +6313,7 @@ function disegnaAspetto() {
   const A = SB_ASPETTO, s = aspettoScelte(), posto = aspettoPosto(), mia = s[posto], v = A.veste(s, posto), N = _aspNomi();
   const att = document.activeElement, dentro = att && box.contains(att);
   const chi = !dentro ? '' : att.id ? '#' + att.id
-    : ['asTema', 'asPreset', 'asVia'].map((k) => (att.dataset[k] === undefined ? '' : `[data-${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${att.dataset[k]}"]`)).find(Boolean) || '';
+    : ['asTema', 'asApp', 'asIntero', 'asPreset', 'asVia'].map((k) => (att.dataset[k] === undefined ? '' : `[data-${k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())}="${att.dataset[k]}"]`)).find(Boolean) || '';
   const cssAperto = _aspCarta.css || !!box.querySelector('details.as-css')?.open;
   const op = (val, attuale, testo) => `<option value="${esc(val)}"${val === attuale ? ' selected' : ''}>${esc(testo)}</option>`;
 
@@ -6296,6 +6322,22 @@ function disegnaAspetto() {
     return `<button type="button" class="as-preset" data-as-preset="${esc(id)}" aria-pressed="${mia.preset === id && (id !== '' || !v.vestita) ? 'true' : 'false'}">
       <span class="as-campione" style="background:${r.pagina};border-color:${r.inchiostro}"><span class="as-c-carta" style="background:${r.carta};border-color:${r.bordo};color:${r.testo}">Aa<i style="background:${r.acc}"></i></span></span>
       <span class="as-preset-nome">${esc(N.preset[id] || id)}</span></button>`;
+  };
+  const qui = A.qualeCompleto(s);
+  const interoApp = (id) => {
+    const w = A.veste(id === 'serie' ? A.COMPLETI.regia : A.perApp({ ...s, studio: id }), posto), c = { ...A.FABBRICA[posto], ...w.ruoli };
+    const stile = Object.entries(c).map(([r, x]) => [_aspToken[r], x]).filter(([k]) => k).concat(Object.entries(w.vars)).map(([k, x]) => `${k}:${x}`).join(';');
+    const lastra = (x) => `<i class="as-lastra ${x}"></i>`;
+    return `<button type="button" class="as-intero" data-as-app="${id}" aria-pressed="${s.studio === id}">
+      <span class="as-scena as-regia" aria-hidden="true" style="${esc(stile)}">${['lato', 'tela', 'destra', 'uno', 'due', 'tre'].map(lastra).join('')}</span>
+      <span class="as-intero-nome">${esc(N.valori.studio[id])}</span></button>`;
+  };
+  const intero = ([id, [nome, dice]]) => {
+    const w = A.veste(A.completo(id, s), posto), fab = Object.entries(A.FABBRICA[posto]).map(([r, c]) => [_aspToken[r], c]).filter(([k]) => k);
+    const stile = fab.concat(Object.entries(w.vars)).map(([k, c]) => `${k}:${c}`).join(';');
+    return `<button type="button" class="as-intero" data-as-intero="${id}" aria-pressed="${qui === id}">
+      <span class="as-scena" aria-hidden="true" style="${esc(stile)}"><span class="as-finta"><b>${esc(nome)}</b><i></i><i></i><span class="as-finto-tasto">${L('In onda', 'On air', 'En directo')}</span></span></span>
+      <span class="as-intero-nome">${esc(nome)}</span><small>${esc(dice)}</small></button>`;
   };
   const colore = (r) => {
     const n = _aspNota(r, s, v, posto);
@@ -6308,6 +6350,11 @@ function disegnaAspetto() {
   const scelta = (k) => `<div><label class="campo" for="as-${k}">${esc(N.manopole[k])}</label>
     <select id="as-${k}" data-as-manopola="${k}">${A.MANOPOLE[k].map((val) => op(val, s[k], (N.valori[k] && N.valori[k][val]) || N.valori.pile[val] || val)).join('')}</select></div>`;
 
+  _aspCarta.sito = !!box.querySelector('details.as-del-sito')?.open;
+  const temiApp = `<h3>${L('L’app e lo Studio', 'The app and the Studio', 'La app y el Estudio')}</h3>
+    <p class="suggerimento">${L('Hanno un tema loro, che non segue quello del sito: compatto, senza disegni, fatto per stare aperto ore accanto al gioco.', 'They have a theme of their own that doesn’t follow the website’s: compact, no drawings, made to stay open for hours next to the game.', 'Tienen un tema propio que no sigue el de la web: compacto, sin dibujos, hecho para estar abierto horas junto al juego.')}</p>
+    <div class="as-interi">${A.MANOPOLE.studio.map(interoApp).join('')}</div>`;
+
   box.innerHTML = `
     ${ASPETTO_FUGA ? `<p class="riquadro-info">${L('Stai guardando SocialBot con l’aspetto di serie, perché l’indirizzo lo chiede. Le tue scelte sono ancora qui sotto: sistemale, poi', 'You are seeing SocialBot with the standard look, because the address asks for it. Your choices are still below: fix them, then', 'Estás viendo SocialBot con el aspecto de serie, porque la dirección lo pide. Tus elecciones siguen aquí abajo: arréglalas y luego')} <a href="/">${L('torna alla tua veste', 'go back to your look', 'vuelve a tu aspecto')}</a>.</p>` : ''}
     <div class="as-temi" role="group" aria-label="${esc(L('Quale tema stai vestendo', 'Which theme you are dressing', 'Qué tema estás vistiendo'))}">
@@ -6315,7 +6362,13 @@ function disegnaAspetto() {
       <button type="button" class="btn${posto === 'scuro' ? '' : ' secondario'} mini" data-as-tema="scuro" aria-pressed="${posto === 'scuro'}">${L('Tema scuro', 'Dark theme', 'Tema oscuro')}</button>
     </div>
     <p class="suggerimento">${L('Ogni tema ha la sua veste: scegli qui quale stai vestendo. Il tasto col sole e la luna, in alto, passa dall’una all’altra.', 'Each theme has its own look: choose here which one you are dressing. The sun and moon button at the top switches between them.', 'Cada tema tiene su aspecto: elige aquí cuál estás vistiendo. El botón del sol y la luna, arriba, pasa de uno a otro.')}</p>
-    <h3>${L('Parti da una veste pronta', 'Start from a ready-made look', 'Parte de un aspecto ya hecho')}</h3>
+    ${APP_SEZIONI ? temiApp + `<details class="as-del-sito spazio-sopra"${_aspCarta.sito ? ' open' : ''}><summary>${L('L’aspetto del sito', 'The website’s look', 'El aspecto de la web')}</summary>` : ''}
+    <h3>${L('Scegli un tema', 'Choose a theme', 'Elige un tema')}</h3>
+    <p class="suggerimento">${L('Cambia tutto insieme: colori, scrittura e forme, di giorno e di notte. Da lì ritocchi quello che vuoi qui sotto. La grandezza, il movimento e il tuo CSS restano i tuoi.', 'It changes everything at once: colours, writing and shapes, day and night. Then adjust whatever you like below. Size, motion and your CSS stay yours.', 'Lo cambia todo a la vez: colores, escritura y formas, de día y de noche. Después retoca lo que quieras aquí abajo. El tamaño, el movimiento y tu CSS siguen siendo tuyos.')}</p>
+    <div class="as-interi">${Object.entries(_aspCompleti()).map(intero).join('')}</div>
+    <p class="as-qui">${qui === null ? L('Adesso hai una veste tutta tua.', 'You are wearing a look of your own.', 'Ahora llevas un aspecto propio.') : ''}
+      <button type="button" class="btn secondario mini" id="as-prima"${_aspCarta.prima ? '' : ' hidden'}>${L('Torna a com’era prima', 'Go back to how it was', 'Vuelve a como estaba')}</button></p>
+    <h3>${L('Solo i colori', 'Just the colours', 'Solo los colores')}</h3>
     <div class="as-preset-griglia">${[''].concat(Object.keys(A.PRESET)).map(campione).join('')}</div>
     <h3>${L('I colori, uno per uno', 'The colours, one by one', 'Los colores, uno a uno')}</h3>
     <p class="suggerimento">${L('Se un colore non si leggerebbe lo ritocco quel tanto che basta, e te lo dico qui accanto. Una scritta che non si legge non è un gusto: è un guasto.', 'If a colour would not be readable I adjust it just enough, and tell you right here. Unreadable text is not a taste: it is a fault.', 'Si un color no se leería lo retoco lo justo, y te lo digo aquí al lado. Un texto que no se lee no es un gusto: es una avería.')}</p>
@@ -6326,8 +6379,9 @@ function disegnaAspetto() {
         <input type="range" id="as-grandezza" min="${A.GRANDEZZA.min}" max="${A.GRANDEZZA.max}" step="${A.GRANDEZZA.passo}" value="${s.grandezza}"></div>
     </div>
     <h3>${L('La forma', 'The shape', 'La forma')}</h3>
-    <div class="mm-campi">${['angoli', 'tratto', 'ombre', 'trama', 'puntatore', 'moto'].map(scelta).join('')}</div>
+    <div class="mm-campi">${['angoli', 'tratto', 'contorni', 'ombre', 'materia', 'trama', 'puntatore', 'moto'].map(scelta).join('')}</div>
     <p class="suggerimento">${L('Il movimento cambia del tutto alla prossima apertura.', 'Motion changes fully the next time you open it.', 'El movimiento cambia del todo la próxima vez que abras.')}</p>
+    ${APP_SEZIONI ? '</details>' : temiApp}
     <details class="as-css spazio-sopra"${cssAperto ? ' open' : ''}>
       <summary>${L('Il tuo CSS, per quello che le manopole non fanno', 'Your own CSS, for what the knobs don’t do', 'Tu CSS, para lo que los mandos no hacen')}</summary>
       <label class="campo" for="as-css">${L('Arriva per ultimo e vale solo qui dentro, solo per te', 'It comes last and applies only in here, only for you', 'Llega el último y vale solo aquí dentro, solo para ti')}</label>
@@ -6362,6 +6416,13 @@ function aspettoClic(ev) {
     TEMA = t.dataset.asTema === 'scuro' ? 'dark' : 'light';
     try { localStorage.setItem('tema', TEMA); } catch (e) {  }
     applicaTema(); disegnaAspetto();
+    return;
+  }
+  if (t.dataset.asApp !== undefined) { aspettoVestiApp(t.dataset.asApp); return; }
+  if (t.dataset.asIntero !== undefined) { aspettoVesti(t.dataset.asIntero); return; }
+  if (t.id === 'as-prima') {
+    const prima = _aspLeggiTesto(_aspCarta.prima); _aspCarta.prima = '';
+    if (prima) aspettoCambia((s) => { for (const k of Object.keys(s)) delete s[k]; Object.assign(s, prima); });
     return;
   }
   if (t.dataset.asPreset !== undefined) { aspettoCambia((s) => { s[posto] = { preset: t.dataset.asPreset }; }); return; }
@@ -29418,7 +29479,7 @@ async function guscioAvvia() {
   const [{ creaGuscio }] = await Promise.all([import('/js/app-guscio.js'), stileDi('studio-obs'), stileDi('app-guscio')]);
   if (GUSCIO) return GUSCIO;
   let gusto = 'sobrio'; try { gusto = localStorage.getItem('andrybot-app-aspetto') || gusto; } catch (e) {  }
-  document.body.classList.toggle('app-sobria', gusto !== 'sito');
+  document.body.classList.toggle('app-sobria', gusto !== 'sito'); aspettoLuogo();
   GUSCIO = creaGuscio({ L, esc, chi: studioChi, ico: (k) => _bIco(ICO[k]), icona: (id) => ICONA[id] || '', azioni: {
     mela: _dispositivo.apple, tasto: (k) => scorciatoia('mod', k), menu: menuMio, nomeGruppo: tGruppo, nomeVoce: voceDelMenu, voceDi: voceMenuDi, nuovo: nuovoDi, bloccata: schedaNonUsabile,
     vai: vaiAScheda, mia: menuGiraMia, stella: aggiornaStellaMia, sistema: apriMenuMisura, campana: disegnaCampana, cerca: () => window.SB_CERCA?.apri(), larga: (id) => SCHEDE_LARGHE.has(id), studio: studioAzione,
@@ -29444,7 +29505,8 @@ async function studioRegia() {
       vociDock: (d) => d === 'chat' ? [{ testo: L('Fai vedere i messaggi tolti', 'Show removed messages', 'Mostrar los mensajes quitados'), acceso: !studioToltiNascosti(), fai: () => studioToltiNascosti(!studioToltiNascosti()) }, '-'] : [],
       misura: studioMisuraTela, impostazioni: studioApriImpostazioni, avvisa: (m) => toast(m, 'errore'), sito: APP_SEZIONI ? null : () => studioFinestraFuori('stato'),
       stato: GUSCIO && ((b) => { GUSCIO.stato(b); for (const [x, f] of [['click', onStudioClick], ['input', onStudioInput], ['change', onStudioChange]]) b.addEventListener(x, f); }),
-      aspetto: APP_SEZIONI && ((v) => { try { localStorage.setItem('andrybot-app-aspetto', v); } catch (e) {  } document.body.classList.toggle('app-sobria', v !== 'sito'); }),
+      aspetto: APP_SEZIONI && ((v) => { try { localStorage.setItem('andrybot-app-aspetto', v); } catch (e) {  } document.body.classList.toggle('app-sobria', v !== 'sito'); aspettoLuogo(); }),
+      vesti: () => ({ qui: aspettoScelte().studio, elenco: Object.entries(_aspNomi().valori.studio) }), vestiCon: aspettoVestiApp, personalizza: () => vaiAScheda('personalizza'),
       tema: (v) => { TEMA = v; try { if (v === 'auto') localStorage.removeItem('tema'); else localStorage.setItem('tema', v); } catch (e) {  } applicaTema(); },
       dati: () => ({ registro: STUDIO.reg ? studioDurata(Date.now() - STUDIO.reg.da) : '', qualita: ({ '1440p30': '2K 30 fps', '1440p60': '2K 60 fps' })[STUDIO.qual] || STUDIO.qual.replace('p', 'p ') + ' fps' }),
     } });
@@ -29461,7 +29523,7 @@ async function studioRegia() {
       if (cosa === 'impostazioni') { studioApriImpostazioni(true); if (dato) STUDIO.regia.foglio(dato); }
     });
   }
-  document.body.classList.toggle('studio-obs', studioDavanti());
+  document.body.classList.toggle('studio-obs', studioDavanti()); aspettoLuogo();
   STUDIO.regia.monta();
 }
 
@@ -48963,7 +49025,7 @@ function vaiAScheda(id) {
   const prima = schedaAttiva;
   schedaAttiva = id;
   GUSCIO?.cambia(id);
-  document.body.classList.toggle('in-studio', id === 'studio');
+  document.body.classList.toggle('in-studio', id === 'studio'); aspettoLuogo();
   renderStudioPillola();
   chiudiMenuMobile();
 

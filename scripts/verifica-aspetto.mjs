@@ -22,6 +22,8 @@
 //   · il CSS della persona arriva per ultimo, e `url(` non arriva: nessuna
 //     chiamata parte verso un altro sito;
 //   · una veste incollata si indossa;
+//   · i temi interi si mettono con un tocco, nel pannello e nello Studio: ogni
+//     scritta si legge, anche attraverso il vetro, e si torna a com'era;
 //   · «Rimetti l'aspetto di serie» ripulisce la radice;
 //   · `tema.js` veste il primo disegno, prima che arrivi il resto;
 //   · con `?aspetto=serie` si entra con la veste di fabbrica, e la carta lo dice;
@@ -34,7 +36,7 @@
 //     sul computer.
 //
 // Uso: node scripts/verifica-aspetto.mjs [--foto <cartella>]
-//      --selftest serve i file rotti in diciotto modi e pretende diciotto rossi.
+//      --selftest serve i file rotti in venticinque modi e pretende venticinque rossi.
 import './_dati-usa-e-getta.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -68,6 +70,14 @@ const ROTTURE = [
   ['la veste si segna sulla radice con un nome che altri cercano', 'aspetto.js', "FIRMA = 'data-aspetto-firma'", "FIRMA = 'data-veste'"],
   ['le superfici scure possono schiarirsi troppo', 'aspetto.js', 'const LATO = { scuro: 0.035, chiaro: 0.56 }', 'const LATO = { scuro: 0.11, chiaro: 0.56 }'],
   ['l\'uscita di sicurezza non vale nel pannello', 'app.js', 'SB_ASPETTO.dipingi(ASPETTO_FUGA ? {} : scelte,', 'SB_ASPETTO.dipingi(scelte,'],
+  // L'ultima parola dice che il difetto riguarda i temi interi: il giro prova solo quelli.
+  ['le luci dietro al vetro non contano fra i fondi', 'aspetto.js', 'for (const l of luci) fondi.push(l, mescola(l, carta, velo));', '', 'temi'],
+  ['un tema intero si porta via la grandezza', 'aspetto.js', "const SUOI = ['grandezza', 'css', 'moto'];", "const SUOI = ['css', 'moto'];", 'temi'],
+  ['provato un tema non si torna indietro', 'app.js', "_aspCarta.prima = JSON.stringify(aspettoScelte());", "_aspCarta.prima = '{}';", 'temi'],
+  ['lo Studio resta grigio con ogni tema', 'aspetto.js', "el.toggleAttribute(DELL_APP, !!o.app && mie.studio !== 'serie');", "el.toggleAttribute(DELL_APP, false);", 'temi'],
+  ['il tema del sito entra nell\'app', 'app.js', 'app: aspettoInApp() });', 'app: false });', 'temi'],
+  ['l\'app prende la scrittura a mano', 'studio-obs.css', '--testo-font: var(--app-lettere); --mano: var(--testo-font);', '', 'temi'],
+  ['il tema in uso non risulta scelto', 'app.js', 'aria-pressed="${qui === id}"', 'aria-pressed="false"', 'temi'],
 ];
 
 // Le soglie di lettura sono quelle del modulo, non una copia: misurate sulla
@@ -140,10 +150,96 @@ async function giro(rottura, dice) {
       },
     };
   }); };
+  // Quello che c'e' scritto adesso, tutto: il colore vero di ogni scritta contro
+  // quello che ha sotto. Attraverso il vetro sotto c'e' lo sfondo, che ha piu'
+  // colori: vale il peggiore. Le scene finte (aria-hidden) non si leggono.
+  const scritte = (pg) => pg.evaluate(async () => {
+    // un colore a meta' strada non e' quello che si legge: si aspetta che arrivi
+    const inMoto = () => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().endTime < 3000);
+    await Promise.race([new Promise((ok) => setTimeout(ok, 2000)), (async () => { while (inMoto().length) await Promise.all(inMoto().map((a) => a.finished.catch(() => {}))); })()]);
+    const A = window.SB_ASPETTO, cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const rgba = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+    const esa = (c) => '#' + c.slice(0, 3).map((n) => Math.round(n).toString(16).padStart(2, '0')).join('');
+    const posa = (sopra, sotto) => sopra.slice(0, 3).map((n, i) => n * sopra[3] + sotto[i] * (1 - sopra[3])).concat(1);
+    const scena = document.documentElement.style.getPropertyValue('--scena');
+    const base = (scena.match(/#[0-9a-f]{6}/g) || [getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()]).map(rgba);
+    const deboli = new Map(); let quante = 0;
+    for (const e of document.body.querySelectorAll('*')) {
+      if (![...e.childNodes].some((n) => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.data)) || e.closest('[aria-hidden="true"], [hidden], svg, option, .obs-centro, .studio-palco, [disabled], [inert]')) continue;
+      if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
+      const pila = []; let disegno = false;
+      for (let n = e; n; n = n.parentElement) { const s = getComputedStyle(n), k = rgba(s.backgroundColor); if (/url\(/.test(s.backgroundImage)) disegno = true; if (k[3] > 0.01) pila.push(k); if (k[3] > 0.99) break; }
+      if (disegno) continue;
+      const pieno = pila.length && pila[pila.length - 1][3] > 0.99, sotto = pieno ? [pila.pop()] : base;
+      const testo = rgba(getComputedStyle(e).color); quante++;
+      const c = Math.min(...sotto.map((b) => { const f = pila.reduceRight((s, k) => posa(k, s), b); return A.contrasto(esa(posa(testo, f)), esa(f)); }));
+      if (c < 4.4) deboli.set((e.id ? '#' + e.id : e.closest('[id]').id + ' ' + e.tagName.toLowerCase() + '.' + String(e.className).trim().split(/\s+/).slice(0, 2).join('.')), c.toFixed(1));
+    }
+    return { quante, deboli: [...deboli].map(([k, c]) => `${k} ${c}`) };
+  });
   const scegli = async (pg, id, valore) => { await pg.selectOption('#' + id, valore); await pg.waitForTimeout(60); };
+  // I temi interi: si mettono con un tocco, si leggono dappertutto (nel pannello
+  // e nello Studio), lasciano stare quello che e' della persona, e si torna a
+  // com'era. Di giorno e di notte insieme, pannello e Studio insieme.
+  const temiInteri = async () => {
+    const temi = ['', ...Object.keys(globalThis.SB_ASPETTO.COMPLETI)], ore = { light: 'di giorno', dark: 'di notte' };
+    const pannello = async (tema) => {
+      const pg = await apri({ width: 1366, height: 900 }, { tema }), male = []; let lette = 0;
+      await carta(pg);
+      await pg.evaluate(() => aspettoCambia((s) => { s.grandezza = 110; s.angoli = 'vivi'; }));
+      const mio = await pg.evaluate(() => JSON.stringify(aspettoScelte()));
+      await pg.click('[data-as-intero="vetro"]'); await pg.click('#as-prima');
+      const tornato = await pg.evaluate(() => JSON.stringify(aspettoScelte()));
+      chiedi(tornato === mio, `${ore[tema]}: provato un tema, si torna a com'era`);
+      for (const id of temi) {
+        await pg.click(`[data-as-intero="${id}"]`);
+        const f = await pg.evaluate(() => ({ qui: SB_ASPETTO.qualeCompleto(aspettoScelte()), premuto: [...document.querySelectorAll('[data-as-intero][aria-pressed="true"]')].map((b) => b.dataset.asIntero).join(), fuoco: document.activeElement?.dataset.asIntero, grande: aspettoScelte().grandezza, tema: document.documentElement.getAttribute('data-theme') }));
+        if (f.qui !== id || f.premuto !== id || f.fuoco !== id || f.grande !== 110 || f.tema !== tema) male.push(`${id || 'disegnato'}: ${JSON.stringify(f)}`);
+        await dipinto(pg);
+        for (const pagina of ['personalizza', 'stato']) {
+          await pg.evaluate((x) => window.SB_APP.vai(x), pagina); await pg.waitForTimeout(350);
+          const s = await scritte(pg); lette += s.quante;
+          if (s.deboli.length) male.push(`${id || 'disegnato'} in ${pagina}: ${s.deboli.slice(0, 6).join(', ')}`);
+        }
+        await carta(pg);
+      }
+      chiedi(male.length === 0 && lette > temi.length * 150, `i ${temi.length} temi interi ${ore[tema]}: un tocco, si leggono tutte le scritte (${lette}), la grandezza resta${male.length ? ' — ' + male.slice(0, 40).join('; ') : ''}`);
+      await pg.context().close();
+    };
+    const regia = async (tema) => {
+      const pg = await apri({ width: 1366, height: 900 }, { tema, indirizzo: '/?demo=1&studio=1&lang=it&finestra=studio' }), male = []; let lette = 0;
+      await pg.waitForFunction(() => typeof STUDIO !== 'undefined' && !!STUDIO.regia && !!document.querySelector('.obs-corpo'), null, { timeout: 30000 });
+      const fondo = () => pg.evaluate(() => { const s = (q) => getComputedStyle(document.querySelector(q)); return [s('.obs-dock').backgroundColor, s('.obs-dock').borderColor, s('.obs-corpo').color, s('body').fontFamily, s('body').backgroundColor].join('|'); });
+      const neutro = await fondo(), visti = new Set(), appunto = Object.values(await pg.evaluate(() => SB_ASPETTO.MANOPOLE.studio));
+      // Il sito e l'app sono due cose: vestire l'uno non tocca l'altra.
+      await pg.evaluate(() => aspettoVesti('lavagna')); await pg.waitForTimeout(300);
+      if (await fondo() !== neutro) male.push('il tema del sito entra nell\'app');
+      await pg.evaluate(() => { document.querySelector('[data-obs="impostazioni"]').click(); });
+      await pg.waitForSelector('#obs-veste', { state: 'attached' });
+      for (const id of [...appunto.slice(1), 'serie']) {
+        await pg.evaluate((x) => { const s = document.getElementById('obs-veste'); s.value = x; s.dispatchEvent(new Event('change', { bubbles: true })); }, id);
+        await pg.waitForTimeout(300);
+        const ora = await fondo(); visti.add(ora);
+        if (id === 'serie' && ora !== neutro) male.push('tornare di serie non torna');
+        const f = await pg.evaluate(() => { const st = (q) => getComputedStyle(document.querySelector(q)); return { elenco: document.getElementById('obs-veste').value, sito: SB_ASPETTO.qualeCompleto(aspettoScelte()), mano: /SocialBot (Mano|Testo)/.test(st('.obs-testa .studio-dock-tit').fontFamily + st('body').fontFamily), alto: document.querySelector('.obs-testa').offsetHeight, ombra: st('.obs-dock').boxShadow }; });
+        if (f.elenco !== id || f.sito !== 'lavagna') male.push(`${id}: ${JSON.stringify(f)}`);
+        if (f.mano || f.alto > 30 || / [2-9]px [2-9]px 0px/.test(f.ombra)) male.push(`${id}: l'app prende i tratti del sito ${JSON.stringify(f)}`);
+        const s = await scritte(pg); lette += s.quante;
+        if (s.deboli.length) male.push(`${id}: ${s.deboli.slice(0, 6).join(', ')}`);
+      }
+      // «i colori del sito» sono quelli della lavagna, che il sito indossa: due uguali apposta
+      if (visti.size !== appunto.length - 1) male.push(`solo ${visti.size} vesti diverse`);
+      chiedi(male.length === 0 && lette > temi.length * 30, `lo Studio ${ore[tema]} ha un tema suo: non segue il sito, resta compatto, e si legge (${lette} scritte)${male.length ? ' — ' + male.slice(0, 40).join('; ') : ''}`);
+      await pg.context().close();
+    };
+    await Promise.all([pannello('light'), pannello('dark'), regia('light'), regia('dark')]);
+  };
   const larga = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
   try {
+    if (!rottura || rottura[4]) await temiInteri();
+    if (rottura?.[4]) { sito.chiudi(); return guai; }
     const pg = await apri({ width: 1366, height: 900 });
     await pg.waitForSelector('#menu-aspetto', { state: 'visible', timeout: 8000 });
     const nuda = await pg.evaluate(() => ({ scritte: window.SB_ASPETTO.NOMI.filter((n) => document.documentElement.style.getPropertyValue(n) !== ''), veste: document.documentElement.getAttribute('data-veste'), fogli: [...document.adoptedStyleSheets].reduce((n, f) => n + f.cssRules.length, 0), radice: document.documentElement.style.fontSize, tema: document.documentElement.getAttribute('data-theme') }));

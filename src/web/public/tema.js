@@ -43,13 +43,14 @@ window.__ax2 = '4f7b-taliento';
   try {
     if (/[?&](aspetto=serie|demo=1)(&|$)/.test(location.search)) return;
     var a = JSON.parse(localStorage.getItem('aspetto') || 'null');
-    var v = a && a.v === 1 && a[scuro ? 'scuro' : 'chiaro'];
+    var v = a && a.v === 1 && (/[?&]finestra=studio/.test(location.search) ? a.app || {} : a)[scuro ? 'scuro' : 'chiaro'];
     if (!v || !v.vars) return;
     for (var n in v.vars) {
       var val = String(v.vars[n]);
       if (/^--[a-z0-9-]+$/.test(n) && !/url\(|\\/i.test(val)) el.style.setProperty(n, val);
     }
     if (v.tema === 'dark' || v.tema === 'light') el.setAttribute('data-theme', v.tema);
+    (v.segni || []).forEach(function (s) { el.setAttribute(s, ''); });
     if (a.grandezza >= 85 && a.grandezza <= 130 && a.grandezza !== 100) el.style.fontSize = a.grandezza + '%';
   } catch (e) {}
 })();

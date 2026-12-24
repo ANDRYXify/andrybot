@@ -106,6 +106,18 @@ comandi diversi da quelli della riga italiana.
 - [Studio] In «Dispositivi» si vede chi è confermato, e puoi far entrare solo quelli.
   en: [Studio] “Devices” shows who is confirmed, and you can let in only those.
   es: [Studio] En «Dispositivos» se ve quién está confirmado, y puedes dejar entrar solo a esos.
+- [importante] [vai: personalizza] Otto temi interi per il pannello: pulito, liquid glass, regia, notte fonda, lavagna, sala giochi, terminale e massimo contrasto. Un tocco, poi ritocchi quello che vuoi.
+  > Otto temi pronti, dal pulito al liquid glass
+  > Il disegno a mano non è per tutti: adesso scegli tu che faccia ha SocialBot, di giorno e di notte.
+  en: Eight full themes for the panel: clean, liquid glass, control room, late night, chalkboard, arcade, terminal and high contrast. One tap, then adjust whatever you like.
+  en> Eight ready themes, from clean to liquid glass
+  en> Hand-drawn isn’t for everyone: now you choose what SocialBot looks like, day and night.
+  es: Ocho temas completos para el panel: limpio, liquid glass, control, madrugada, pizarra, recreativos, terminal y máximo contraste. Un toque y luego retocas lo que quieras.
+  es> Ocho temas listos, del limpio al liquid glass
+  es> El dibujo a mano no es para todos: ahora eliges tú qué cara tiene SocialBot, de día y de noche.
+- [Studio] L'app e lo Studio hanno un tema loro, staccato da quello del sito: nove da scegliere, tutti compatti e senza disegni.
+  en: [Studio] The app and the Studio have a theme of their own, separate from the website's: nine to choose from, all compact and with no drawings.
+  es: [Studio] La app y el Estudio tienen un tema propio, separado del de la web: nueve para elegir, todos compactos y sin dibujos.
 
 ## 2026-12-23
 

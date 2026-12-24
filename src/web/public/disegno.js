@@ -151,7 +151,7 @@
   }
 
   function fermo(el) {
-    return !!(el.closest && el.closest('[data-dg-no]'));
+    return !!(el.closest && el.closest('[data-dg-no], [data-contorni-morbidi]'));
   }
 
   function siVede(el) {
