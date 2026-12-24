@@ -74,7 +74,11 @@
     studio: ['serie', 'pulito', 'vetro', 'notte', 'lavagna', 'cabinato', 'terminale', 'contrasto', 'sito'],
     puntatore: ['serie', 'sistema'],
     moto: ['serie', 'leggero', 'pieno'],
+    parole: ['serie', 'piano', 'forte', 'spente'],
+    scritte: ['serie', 'nostre'],
   };
+  const MOMENTI = ['salva', 'acceso', 'avviso', 'volume', 'copia', 'stelle'], DETTA_MAX = 10;
+  const detta = (t) => (typeof t === 'string' ? Array.from(t.normalize('NFC').replace(/[\p{C}\s]+/gu, ' ').trim()).slice(0, DETTA_MAX).join('').trim() : '');
   const GRANDEZZA = { min: 85, max: 130, passo: 5, serie: 100 };
   const CSS_MAX = 6000;
   const SOGLIE = { testo: 12, tenue: 6, minimo: 4.5, rampa: 3 };
@@ -118,7 +122,7 @@
     },
   };
   const DELL_APP = 'data-studio-mio', MORBIDI = 'data-contorni-morbidi';
-  const SUOI = ['grandezza', 'css', 'moto', 'studio'];
+  const SUOI = ['grandezza', 'css', 'moto', 'studio', 'parole', 'scritte', 'dette'];
 
   const oggetto = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
   const suo = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
@@ -229,13 +233,15 @@
     const g = Math.round(Number(o.grandezza) / GRANDEZZA.passo) * GRANDEZZA.passo;
     out.grandezza = g >= GRANDEZZA.min && g <= GRANDEZZA.max ? g : GRANDEZZA.serie;
     out.css = cssSicuro(o.css);
+    out.dette = {};
+    for (const m of MOMENTI) { const d = detta(oggetto(o.dette)[m]); if (d) out.dette[m] = d; }
     return out;
   }
   const temaVuoto = (t) => !t.preset && RUOLI.every((r) => !t[r]);
   function diSerie(s) {
     const p = pulisci(s);
     return temaVuoto(p.chiaro) && temaVuoto(p.scuro) && Object.keys(MANOPOLE).every((k) => p[k] === 'serie')
-      && p.grandezza === GRANDEZZA.serie && !p.css;
+      && p.grandezza === GRANDEZZA.serie && !p.css && !Object.keys(p.dette).length;
   }
 
   function completo(id, scelte) {
@@ -428,7 +434,7 @@
 
   const ASPETTO = {
     PRESET, COMPLETI, PILE, FABBRICA, TEMI, RUOLI, MANOPOLE, GRANDEZZA, CSS_MAX, SOGLIE, LATO, NOMI, CHIAVE, FIRMA,
-    pulisci, diSerie, completo, qualeCompleto, perApp, veste, copia, cssSicuro, contrasto, luce, mescola, ruoliDi, dipingi, conserva,
+    MOMENTI, DETTA_MAX, pulisci, diSerie, completo, qualeCompleto, perApp, veste, copia, cssSicuro, contrasto, luce, mescola, ruoliDi, dipingi, conserva,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = ASPETTO;
   else radice.SB_ASPETTO = ASPETTO;

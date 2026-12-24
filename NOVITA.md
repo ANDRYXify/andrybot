@@ -145,6 +145,9 @@ comandi diversi da quelli della riga italiana.
 - [Studio] Arrivano anche i tuoi tasti di CONSOLify, che cambiano le scene dello Studio pure dal telefono, le azioni rapide, i numeri della serata e gli obiettivi.
   en: [Studio] Your CONSOLify keys are here too, and they switch Studio scenes even from your phone. So are quick actions, tonight's numbers and your goals.
   es: [Studio] También llegan tus teclas de CONSOLify, que cambian las escenas del Estudio incluso desde el móvil, las acciones rápidas, los números y los objetivos.
+- [vai: personalizza] Parole da manga: salvi e cade un ドン che butta giù la barra, accendi un interruttore e fa カチッ. In Personalizzazione scegli tu le parole, la scrittura e quanto si fanno sentire.
+  en: Manga words: you save and a ドン drops and knocks the bar down, you flip a switch and it goes カチッ. In Customisation you pick the words, the writing and how loud they are.
+  es: Palabras de manga: guardas y cae un ドン que tira la barra, enciendes un interruptor y hace カチッ. En Personalización eliges las palabras, la escritura y cuánto se notan.
 
 ## 2026-12-23
 

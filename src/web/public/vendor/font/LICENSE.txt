@@ -12,6 +12,8 @@ incorporata in un sito web.
   https://fonts.google.com/specimen/Zen+Kaku+Gothic+New
 - SocialBot Mano — Copyright (c) 2026 Andrea Taliento. Scritto a mano per SocialBot:
   non e' sotto la OFL, e' del progetto.
+- Reggae One — Copyright 2020 The Reggae Project Authors (solo i katakana, parole-kana.woff2)
+  https://github.com/fontworks-fonts/Reggae
 - Permanent Marker — Copyright (c) Font Diner
   https://fonts.google.com/specimen/Permanent+Marker
 

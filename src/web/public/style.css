@@ -310,6 +310,9 @@ html[data-theme="dark"] .as-scena { --su-acc: #1e0f18; }
 .as-colore small { color: var(--testo-2); font-size: .8rem; overflow-wrap: anywhere; }
 .as-colore small.as-ritocco { color: var(--ambra); font-weight: 600; }
 .as-css > summary { cursor: pointer; font-weight: 700; }
+.as-detta { display: flex; gap: .5rem; align-items: center; }
+.as-detta input { min-width: 0; flex: 1; }
+.as-dice { font-weight: 500; color: var(--testo-2); }
 .as-css-testo { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85rem; line-height: 1.45; }
 .as-incolla { margin-top: .7rem; }
 #as-grandezza-dice { font-weight: 400; color: var(--testo-2); }

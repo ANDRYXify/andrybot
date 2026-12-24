@@ -69,7 +69,7 @@ test('la ripulitura e\' una sola, arriva a un punto fermo e tiene solo la forma 
     carattere: 'serif', titoli: 'testo', grandezza: 117, angoli: 'tondi', tratto: 'marcato', ombre: 'nessuna', trama: 'liscia', puntatore: 'sistema', moto: 'leggero', css: 'a { color: red }', altro: true };
   const p = pulisci(sporca);
   assert.deepEqual(pulisci(p), p, 'ripulire due volte non cambia niente');
-  assert.deepEqual(Object.keys(p).sort(), ['angoli', 'carattere', 'chiaro', 'contorni', 'css', 'grandezza', 'materia', 'moto', 'ombre', 'puntatore', 'scuro', 'studio', 'titoli', 'trama', 'tratto']);
+  assert.deepEqual(Object.keys(p).sort(), ['angoli', 'carattere', 'chiaro', 'contorni', 'css', 'dette', 'grandezza', 'materia', 'moto', 'ombre', 'parole', 'puntatore', 'scritte', 'scuro', 'studio', 'titoli', 'trama', 'tratto']);
   assert.deepEqual(p.chiaro, { preset: 'neon', pagina: '#aabbcc', carta: '', testo: '#102030', tenue: '', bordo: '', acc: '', inchiostro: '' });
   assert.deepEqual(p.scuro, { preset: '', pagina: '', carta: '', testo: '', tenue: '', bordo: '', acc: '', inchiostro: '' });
   assert.equal(p.grandezza, 115, 'la grandezza sta sui passi');
@@ -270,7 +270,7 @@ test('il tema dipinto lo decide il colore della pagina, non il posto', () => {
 
 test('le manopole della forma scrivono solo token veri, e «di serie» non scrive', () => {
   for (const [k, valori] of Object.entries(A.MANOPOLE)) {
-    if (k === 'moto' || k === 'studio') continue;
+    if (['moto', 'studio', 'parole', 'scritte'].includes(k)) continue;
     for (const val of valori) {
       const vars = A.veste({ [k]: val }, 'chiaro').vars;
       if (val === 'serie') assert.deepEqual(vars, {}, `${k}: di serie`);
@@ -291,6 +291,15 @@ test('le manopole della forma scrivono solo token veri, e «di serie» non scriv
   assert.equal(A.veste({ titoli: 'testo' }, 'chiaro').vars['--mano'], 'var(--testo-font)');
   assert.equal(A.veste({ grandezza: 120 }, 'scuro').grandezza, 120);
   assert.deepEqual(A.veste({ moto: 'leggero' }, 'chiaro').vars, {}, 'il movimento non e\' un colore: lo porta l\'interruttore che c\'era');
+});
+
+test('le parole tue: corte, pulite, solo quelle dei momenti che ci sono', () => {
+  const p = A.pulisci({ dette: { salva: '  GO\u0000AL\n!  ', copia: 'ドーーーーーーーーーーーーン', acceso: '   ', altro: 'no', volume: 7 }, parole: 'urla' });
+  assert.deepEqual(p.dette, { salva: 'GO AL !', copia: 'ドーーーーーーーーー' });
+  assert.equal(p.parole, 'serie', 'un valore inventato torna di serie');
+  assert.equal(A.diSerie({ dette: { salva: '' } }), true);
+  assert.equal(A.diSerie({ dette: { salva: 'GOAL' } }), false);
+  assert.deepEqual(A.completo('', { dette: { salva: 'GOAL' }, parole: 'piano' }).dette, { salva: 'GOAL' }, 'un tema intero non se le porta via');
 });
 
 test('il CSS della persona non apre connessioni, nemmeno a strati', () => {
@@ -362,7 +371,7 @@ test('il server tiene le scelte della persona e basta', async () => {
 test('il documento dice quello che il codice fa', () => {
   const DOC = leggi('docs/ASPETTO.md');
   for (const k of Object.keys(A.MANOPOLE)) {
-    const nome = { carattere: 'carattere', titoli: 'titoli', angoli: 'angoli', tratto: 'tratto', ombre: 'ombre', trama: 'trama', contorni: 'contorni', materia: 'materia', studio: 'studio', puntatore: 'puntatore', moto: 'movimento' }[k];
+    const nome = { carattere: 'carattere', titoli: 'titoli', angoli: 'angoli', tratto: 'tratto', ombre: 'ombre', trama: 'trama', contorni: 'contorni', materia: 'materia', studio: 'studio', puntatore: 'puntatore', moto: 'movimento', parole: 'parole', scritte: 'scritte' }[k];
     assert.ok(new RegExp(`\\| ${nome} \\|`).test(DOC), `la manopola «${k}» e' nella tabella`);
   }
   assert.ok(DOC.includes(`${A.GRANDEZZA.min}–${A.GRANDEZZA.max} %`));

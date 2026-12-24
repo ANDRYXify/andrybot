@@ -97,6 +97,8 @@ e sopra c'è la veste di chi usa il pannello.
    | studio | di serie (regia), sette temi interi, i colori del sito | il tema dell'app e dello Studio: vedi «L'app non è il sito» |
    | puntatore | di serie (disegnato), del sistema | `--cursore`, `--cursore-mano` |
    | movimento | di serie, leggero | l'interruttore che c'era già (`SB_LEGGERO`, `docs/MOTO.md`) |
+   | parole | di serie, piano, forte, spente | quanto si fanno sentire le parole che cadono (`docs/PAROLE.md`) |
+   | scritte | giapponese, lettere nostre | la loro scrittura; sotto, le sei parole una per una |
 
    «Di serie» non scrive niente: ripete com'era.
 10. **Sotto le manopole, il CSS tuo.** Un elenco di manopole non è mai

@@ -4276,12 +4276,13 @@ function _mostraBarraSalva(mostra) {
   document.body.classList.toggle('con-salva', !!mostra);
   if (mostra) {
     if (_viaBarra) { clearTimeout(_viaBarra); _viaBarra = 0; b.classList.remove('esce'); }
+    b.classList.remove('colpita'); b.removeAttribute('data-dg-no');
     b.classList.add('dentro');
     return;
   }
   if (!b.classList.contains('dentro') || _viaBarra) return;
   b.classList.add('esce');
-  _viaBarra = setTimeout(() => { _viaBarra = 0; b.classList.remove('dentro', 'esce'); }, _duraUscita() + 20);
+  _viaBarra = setTimeout(() => { _viaBarra = 0; b.classList.remove('dentro', 'esce', 'colpita'); b.removeAttribute('data-dg-no'); }, b.classList.contains('colpita') ? 480 : _duraUscita() + 20);
 }
 
 function _inVista(b) {
@@ -4565,11 +4566,19 @@ function _annullaModifiche() {
   toast(L('Modifiche annullate', 'Changes discarded', 'Cambios descartados'));
 }
 
+function _parolaSalvato(f) {
+  const quanto = Math.min(1, (f.quante || 1) / 8), sua = _bottoniSalva(f.R).find(_inVista);
+  if (sua) { SB_PAROLE.di('salva', sua, quanto); return; }
+  const b = _salvaBarra;
+  if (!b?.classList.contains('dentro') || b.classList.contains('esce')) return;
+  if (SB_PAROLE.di('salva', b, quanto, 200) && !_menoMoto && !document.body.classList.contains('leggero')) { b.classList.add('colpita'); b.setAttribute('data-dg-no', ''); }
+}
+
 function _apriFilo(R) {
   const r = _daSalvare.get(R);
   if (!r || r.inViaggio) return;
   const ora = r.ignota ? null : _leggiRegione(R);
-  const f = { R, r, ora, scritte: [], legato: false, chiuso: false };
+  const f = { R, r, ora, quante: _cambiati(r).length, scritte: [], legato: false, chiuso: false };
   f.esito = new Promise((k) => { f.risolvi = k; });
   r.inViaggio = f;
   _filiAperti.push(f);
@@ -4593,6 +4602,7 @@ async function _chiudiFilo(f, ok) {
   const esiti = await Promise.all(f.scritte);
   const salvato = ok && esiti.length > 0 && esiti.every(Boolean);
   const r = f.r;
+  if (salvato) _parolaSalvato(f);
   if (r.inViaggio === f) r.inViaggio = null;
   if (_daSalvare.get(f.R) === r) {
     if (salvato) {
@@ -6206,6 +6216,7 @@ function aspettoDipingi() {
   const v = SB_ASPETTO.dipingi(ASPETTO_FUGA ? {} : scelte, aspettoPosto(), { css: dentro, app: aspettoInApp() });
   if (stato && !DEMO) SB_ASPETTO.conserva(scelte);
   if (dentro) aspettoMoto(scelte.moto);
+  SB_PAROLE.imposta(scelte);
   return v;
 }
 
@@ -6254,7 +6265,7 @@ const _aspNomi = () => ({
   manopole: {
     carattere: L('Il carattere', 'The typeface', 'La tipografía'), titoli: L('I titoli', 'The headings', 'Los títulos'),
     angoli: L('Gli angoli', 'The corners', 'Las esquinas'), tratto: L('Il tratto', 'The stroke', 'El trazo'), ombre: L('Le ombre', 'The shadows', 'Las sombras'),
-    trama: L('La trama', 'The texture', 'La trama'), puntatore: L('Il puntatore', 'The pointer', 'El puntero'), contorni: L('I contorni', 'The outlines', 'Los contornos'), materia: L('Il materiale delle carte', 'What the cards are made of', 'El material de las tarjetas'), studio: L('L’app e lo Studio', 'The app and the Studio', 'La app y el Estudio'), moto: L('Il movimento', 'The motion', 'El movimiento'),
+    trama: L('La trama', 'The texture', 'La trama'), puntatore: L('Il puntatore', 'The pointer', 'El puntero'), contorni: L('I contorni', 'The outlines', 'Los contornos'), parole: L('Quanto si fanno sentire', 'How loud they are', 'Cuánto se hacen notar'), scritte: L('In che scrittura', 'In which writing', 'En qué escritura'), materia: L('Il materiale delle carte', 'What the cards are made of', 'El material de las tarjetas'), studio: L('L’app e lo Studio', 'The app and the Studio', 'La app y el Estudio'), moto: L('Il movimento', 'The motion', 'El movimiento'),
   },
   valori: {
     carattere: { serie: L('Di serie (Archivo)', 'Standard (Archivo)', 'De serie (Archivo)') },
@@ -6268,6 +6279,8 @@ const _aspNomi = () => ({
     materia: { serie: L('Di serie (carta)', 'Standard (paper)', 'De serie (papel)'), vetro: L('Vetro velato', 'Frosted glass', 'Cristal esmerilado'), limpido: L('Vetro limpido', 'Clear glass', 'Cristal transparente') },
     studio: Object.fromEntries(SB_ASPETTO.MANOPOLE.studio.map((k) => [k, k === 'serie' ? L('Regia (di serie)', 'Control room (standard)', 'Control (de serie)') : k === 'sito' ? L('I miei colori del sito', 'My website colours', 'Mis colores de la web') : _aspCompleti()[k][0]])),
     puntatore: { serie: L('Di serie (disegnato)', 'Standard (drawn)', 'De serie (dibujado)'), sistema: L('Quello del sistema', 'The system one', 'El del sistema') },
+    parole: { serie: L('Di serie', 'Standard', 'De serie'), piano: L('Piano', 'Quiet', 'Suave'), forte: L('Forte', 'Loud', 'Fuerte'), spente: L('Spente', 'Off', 'Apagadas') },
+    scritte: { serie: L('Giapponese, come nei manga', 'Japanese, like in manga', 'Japonés, como en el manga'), nostre: L('Lettere nostre', 'Our letters', 'Letras nuestras') },
     moto: { serie: L('Di serie (decide il dispositivo)', 'Standard (the device decides)', 'De serie (decide el dispositivo)'), leggero: L('Leggero', 'Light', 'Ligero'), pieno: L('Pieno', 'Full', 'Completo') },
   },
 });
@@ -6368,6 +6381,21 @@ function disegnaAspetto() {
   const scelta = (k) => `<div><label class="campo" for="as-${k}">${esc(N.manopole[k])}</label>
     <select id="as-${k}" data-as-manopola="${k}">${A.MANOPOLE[k].map((val) => op(val, s[k], (N.valori[k] && N.valori[k][val]) || N.valori.pile[val] || val)).join('')}</select></div>`;
 
+  const momenti = {
+    salva: L('Salvato', 'Saved', 'Guardado'), acceso: L('Interruttore acceso', 'Switch turned on', 'Interruptor encendido'), avviso: L('Arriva una notifica', 'A notification arrives', 'Llega una notificación'),
+    volume: L('Volume di un avviso', 'Alert volume', 'Volumen de un aviso'), copia: L('Copiato', 'Copied', 'Copiado'), stelle: L('Quattro o cinque stelle', 'Four or five stars', 'Cuatro o cinco estrellas'),
+  };
+  const suggerita = (m) => (s.scritte === 'nostre' ? SB_PAROLE.VOCI[m].nostra : SB_PAROLE.VOCI[m].kana);
+  _aspCarta.parole = !!box.querySelector('details.as-parole')?.open;
+  const paroleHtml = `<h3>${L('Le parole che si muovono', 'The words that move', 'Las palabras que se mueven')}</h3>
+    <p class="suggerimento">${L('Quando succede qualcosa cade una parola da manga e dà la botta al tasto. Più cose hai salvato, più pesa.', 'When something happens a manga word drops and thumps the button. The more you saved, the harder it lands.', 'Cuando pasa algo cae una palabra de manga y golpea el botón. Cuanto más has guardado, más pesa.')}</p>
+    <div class="mm-campi">${scelta('parole')}${scelta('scritte')}</div>
+    <details class="as-parole spazio-sopra"${_aspCarta.parole ? ' open' : ''}>
+      <summary>${L('Scegli tu le parole', 'Pick your own words', 'Elige tus palabras')}</summary>
+      <p class="suggerimento">${L('Lascia vuoto per quella di serie. Le sillabe giapponesi (katakana) hanno il loro carattere, il resto usa quello dei titoli.', 'Leave empty for the standard one. Japanese syllables (katakana) have their own typeface, the rest uses the heading one.', 'Déjalo vacío para la de serie. Las sílabas japonesas (katakana) tienen su propia letra, el resto usa la de los títulos.')}</p>
+      <div class="mm-campi">${A.MOMENTI.map((m) => `<div><label class="campo" for="as-detta-${m}">${esc(momenti[m])}${s.scritte === 'nostre' ? '' : ` <span class="as-dice">${SB_PAROLE.VOCI[m].dice}</span>`}</label>
+        <div class="as-detta"><input type="text" id="as-detta-${m}" data-as-detta="${m}" maxlength="${A.DETTA_MAX}" autocomplete="off" spellcheck="false" placeholder="${esc(suggerita(m))}" value="${esc(s.dette[m] || '')}">${m === 'volume' ? '' : `<button type="button" class="btn secondario mini" data-as-senti="${m}" aria-label="${esc(L(`Prova: ${momenti[m]}`, `Try: ${momenti[m]}`, `Prueba: ${momenti[m]}`))}">${L('Prova', 'Try', 'Prueba')}</button>`}</div></div>`).join('')}</div>
+    </details>`;
   _aspCarta.sito = !!box.querySelector('details.as-del-sito')?.open;
   const temiApp = `<h3>${L('L’app e lo Studio', 'The app and the Studio', 'La app y el Estudio')}</h3>
     <p class="suggerimento">${L('Hanno un tema loro, che non segue quello del sito: compatto, senza disegni, fatto per stare aperto ore accanto al gioco.', 'They have a theme of their own that doesn’t follow the website’s: compact, no drawings, made to stay open for hours next to the game.', 'Tienen un tema propio que no sigue el de la web: compacto, sin dibujos, hecho para estar abierto horas junto al juego.')}</p>
@@ -6399,6 +6427,7 @@ function disegnaAspetto() {
     <h3>${L('La forma', 'The shape', 'La forma')}</h3>
     <div class="mm-campi">${['angoli', 'tratto', 'contorni', 'ombre', 'materia', 'trama', 'puntatore', 'moto'].map(scelta).join('')}</div>
     <p class="suggerimento">${L('Il movimento cambia del tutto alla prossima apertura.', 'Motion changes fully the next time you open it.', 'El movimiento cambia del todo la próxima vez que abras.')}</p>
+    ${paroleHtml}
     ${APP_SEZIONI ? '</details>' : temiApp}
     <details class="as-css spazio-sopra"${cssAperto ? ' open' : ''}>
       <summary>${L('Il tuo CSS, per quello che le manopole non fanno', 'Your own CSS, for what the knobs don’t do', 'Tu CSS, para lo que los mandos no hacen')}</summary>
@@ -6445,6 +6474,7 @@ function aspettoClic(ev) {
   }
   if (t.dataset.asPreset !== undefined) { aspettoCambia((s) => { s[posto] = { preset: t.dataset.asPreset }; }); return; }
   if (t.dataset.asVia) { aspettoCambia((s) => { s[posto][t.dataset.asVia] = ''; }); return; }
+  if (t.dataset.asSenti) { SB_PAROLE.di(t.dataset.asSenti, t, .5); return; }
   if (t.id === 'as-css-applica') {
     const scritto = String(document.getElementById('as-css')?.value || '');
     _aspCarta.css = true;
@@ -6481,7 +6511,13 @@ function aspettoCambio(ev) {
   if (!t?.closest?.('#aspetto-misura')) return;
   const posto = aspettoPosto();
   if (t.dataset.asRuolo) { aspettoCambia((s) => { s[posto][t.dataset.asRuolo] = t.value; }, { carta: false }); aspettoNote(); return; }
-  if (t.dataset.asManopola) { aspettoCambia((s) => { s[t.dataset.asManopola] = t.value; }); return; }
+  if (t.dataset.asManopola) {
+    const k = t.dataset.asManopola;
+    aspettoCambia((s) => { s[k] = t.value; });
+    if (k === 'parole' || k === 'scritte') SB_PAROLE.di('salva', document.getElementById(`as-${k}`)?.closest('.tendina') || document.getElementById(`as-${k}`), .5);
+    return;
+  }
+  if (t.dataset.asDetta) { aspettoCambia((s) => { s.dette[t.dataset.asDetta] = t.value; }, { carta: false }); return; }
   if (t.id === 'as-grandezza') aspettoCambia((s) => { s.grandezza = Number(t.value); });
 }
 
@@ -21859,7 +21895,7 @@ function disegnaCampana() {
   }
   const n = notificheInOrdine().accese, c = b.querySelector('.campana-conto');
   const nome = n ? L(`Notifiche: ${n} da guardare`, `Notifications: ${n} to check`, `Notificaciones: ${n} por ver`) : L('Notifiche', 'Notifications', 'Notificaciones');
-  if (n > (Number(b.dataset.n) || 0)) { b.classList.remove('suona'); void b.offsetWidth; b.classList.add('suona'); }
+  if (n > (Number(b.dataset.n) || 0)) { b.classList.remove('suona'); void b.offsetWidth; b.classList.add('suona'); SB_PAROLE.di('avviso', b, Math.min(1, n / 6)); }
   b.dataset.n = n; b.title = nome; b.setAttribute('aria-label', nome);
   c.hidden = !n; c.textContent = n > 9 ? '9+' : n;
 }
@@ -47286,6 +47322,7 @@ async function copiaTesto(testo, msgOk, finestra = {}) {
   if (!testo) { toast(L('Niente da copiare.', 'Nothing to copy.', 'Nada que copiar.'), 'errore'); return false; }
   try {
     await navigator.clipboard.writeText(testo);
+    SB_PAROLE.di('copia', SB_PAROLE.premuto(), .3);
     if (msgOk) toast(msgOk);
     return true;
   } catch {

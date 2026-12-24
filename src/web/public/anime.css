@@ -385,7 +385,7 @@ body.leggero .cerca-voce, body.leggero .cerca-sugg .chip-domanda, body.leggero .
 .dcs-imp-campo .suggerimento { display: block; }
 .dcs-imp-campo select { width: 100%; }
 
-.tendina { position: relative; display: inline-flex; }
+.tendina { position: relative; display: inline-flex; max-width: 100%; }
 .tendina-vero {
   position: absolute; width: 1px; height: 1px; margin: 0; padding: 0;
   clip-path: inset(50%); overflow: hidden; white-space: nowrap; border: 0; opacity: 0;
@@ -2370,3 +2370,17 @@ input[type="file"]::file-selector-button {
   .stat-vivo::before { animation: statPulsa 2s ease-in-out infinite; }
 }
 @keyframes statPulsa { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+@font-face { font-family: 'Parole'; src: url(/vendor/font/parole-kana.woff2) format('woff2'); font-display: block; unicode-range: U+0021, U+003F, U+30A0-30FF, U+FF01, U+FF1F; }
+.parola-viva {
+  --parola-ombra: #ffd23f;
+  position: fixed; z-index: 10050; left: 0; top: 0; margin: 0; padding: 0; border: 0;
+  pointer-events: none; user-select: none; -webkit-user-select: none; white-space: pre; width: max-content;
+  font-family: 'Parole', var(--mano), sans-serif; font-weight: 800; font-synthesis: none; line-height: 1; letter-spacing: .05em;
+  color: var(--acc); -webkit-text-stroke: .15em var(--contorno); paint-order: stroke fill;
+  filter: drop-shadow(.06em .07em 0 var(--parola-ombra));
+}
+.parola-viva > span { display: inline-block; transform-origin: 50% 90%; }
+.parola-lunga { transform-origin: 0 100%; }
+.sv-barra.colpita.esce { animation: sv-colpita .3s .16s cubic-bezier(.5, 0, 1, .6) both; }
+@keyframes sv-colpita { to { translate: -50% calc(100% + 40px); rotate: 2.5deg; } }
