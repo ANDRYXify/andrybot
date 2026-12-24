@@ -58,6 +58,9 @@ const RAD = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUB = join(RAD, 'src/web/public');
 
 const FINESTRE = new Set(['alert', 'confirm', 'prompt']);
+// Una dichiarazione nostra a colonna zero. «const vec3 Y = …» non lo e': due nomi
+// di fila sono la lingua della scheda video, dentro il testo di uno shader.
+const DICHIARA = /^(?:async\s+function|function|class|(?:const|let|var)(?!\s+[\w$]+\s+[\w$]))\s/gm;
 const IL_BROWSER = new Set(['window', 'self', 'globalThis', 'top', 'parent', 'frames', 'opener', 'defaultView', 'contentWindow']);
 const PRIMA_DI_REGEX = new Set(['return', 'typeof', 'case', 'in', 'of', 'void', 'delete', 'new', 'throw', 'else', 'do', 'yield', 'await', 'instanceof']);
 const NOME = /[A-Za-z_$][\w$]*/y;
@@ -281,7 +284,7 @@ export function esamina(files) {
   for (const f of letti) {
     if (f.prof[f.codice.length] !== 0) di(f, f.src.length - 1, `la lettura del file non torna: a fine file restano ${f.prof[f.codice.length]} graffe aperte`);
     let livello = null;
-    for (const m of f.src.matchAll(/^(?:async\s+function|function|class|const|let|var)\s/gm)) {
+    for (const m of f.src.matchAll(DICHIARA)) {
       livello ??= f.prof[m.index];
       if (f.codice.slice(m.index, m.index + m[0].length) !== m[0] || f.prof[m.index] !== livello) {
         di(f, m.index, 'la lettura del file si e\' persa: una dichiarazione a colonna zero non risulta codice, o sta a un\'altra profondita\' delle altre');
@@ -413,6 +416,7 @@ if (process.argv.includes('--selftest')) {
   caso('nomi che contengono la parola', giusto("function mostraAlertProssimo() {}\nconst codaAlert = [];\nfunction f() { codaAlert.push(1); mostraAlertProssimo(); }\n"), false);
   caso('un file chiuso in una funzione, letto giusto', giusto("(function(){try{\nvar a = 1;\nfunction f(){ return a; }\n}catch(e){}})();\n"), false);
   caso('valori messi in testo, con nomi di funzioni', giusto("function esc(s) { return s; }\nfunction q() {}\nfunction f(testo) {\n  const q = new URLSearchParams();\n  return '<b>' + esc(testo) + q.toString() + String(testo);\n}\n"), false);
+  caso('uno shader con le sue costanti a colonna zero', giusto("const P = `precision highp float;\nconst vec3 Y = vec3(.3);\nvoid main() {}`;\nfunction f() { return P; }\n"), false);
   caso('un ${...} dentro chi viaggia non e\' un nome', giusto("const $ = (s) => s;\nfunction giro() {\n  var n = 2;\n  alert(`sono ${n}`);\n}\nconst u = giro.toString();\n"), false);
 
   // Sui file veri: una finestra all'inizio, a meta' (prima di una dichiarazione
@@ -427,7 +431,7 @@ if (process.argv.includes('--selftest')) {
     const sue = new Set(esamina([{ file, src }]).proprie.map((p) => p.nome));
     const finestra = [...FINESTRE].find((n) => !sue.has(n));
     const PROVA = `${finestra}('prova del cancello');\n`;
-    const colonnaZero = [...src.matchAll(/^(?:async\s+function|function|class|const|let|var)\s/gm)].map((m) => m.index);
+    const colonnaZero = [...src.matchAll(DICHIARA)].map((m) => m.index);
     const meta = colonnaZero.find((i) => i >= src.length / 2) ?? src.length;
     for (const [dove, i] of [['inizio', 0], ['meta\'', meta], ['fine', src.length]]) {
       const prima = src.slice(0, i), dopo = src.slice(i);

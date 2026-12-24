@@ -64,7 +64,9 @@ async function fermo(cosa, x, y, { lista = 'body', muove = false, giu = false } 
   }
   ok(cosa, sotto === 0 && (!muove || corsa > 40), `la pagina si è mossa di ${sotto} px${muove ? `, la lista di ${corsa}` : ''}`);
 }
-const inFondo = (sel) => quieto(sel, true);
+// L'ultimo tratto lo fa il dito: `scrollTop` si ferma al pixel intero, il fondo
+// vero sta a mezzo pixel, e il gesto dopo consumerebbe quello invece di passare oltre.
+const inFondo = async (sel) => { await quieto(sel, true); const { x, mezzo } = await riga(sel); await dito(x, mezzo, 0, -90, sel); };
 const via = async (sel) => { await p.waitForFunction((s) => !document.querySelector(s), sel).catch(() => {}); };
 
 const prima = await guarda('body'); await dito(195, 500, 0, -180);
