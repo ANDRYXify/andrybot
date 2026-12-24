@@ -18,6 +18,7 @@ export function autoprova(difetti) {
     const giri = [...new Set(difetti.map(giroDi))], sfuggiti = [];
     for (const n of giri) {
       const g = spawnSync(process.execPath, [process.argv[1], `--rompi=${n}`], { encoding: 'utf8', env: process.env, timeout: 300_000 });
+      if (/collaudo saltato/.test(g.stdout)) { console.log('Chromium o Playwright non ci sono su questa macchina: autoprova saltata.'); process.exit(0); }
       const rossi = (g.stdout || '').split('\n').filter((l) => l.trim().startsWith('✗'));
       const persi = difetti.filter((d) => giroDi(d) === n && !rossi.some((l) => d[4].test(l))).map((d) => d[3]);
       if (persi.length) { sfuggiti.push(...persi); console.log(`${(g.stdout || '').slice(-1800)}${(g.stderr || '').slice(-500)}`); }
