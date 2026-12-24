@@ -105,6 +105,7 @@ import { montaIngresso } from './rotte-ingresso.js';
 import { montaAiutoAccesso } from './rotte-aiuto-accesso.js';
 import { montaContatti } from './rotte-contatti.js';
 import { montaApp } from './rotte-app.js';
+import { montaModera } from './rotte-modera.js';
 import { leggi as leggiApp } from '../features/app-studio.js';
 import { creaRilasci } from '../features/app-rilasci.js';
 import * as perContoDb from '../features/per-conto.js';
@@ -10226,6 +10227,11 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   montaDispositivi(app, {
     salotto, cancelliRegia: [requireOwner, studioAperto], loginDi: (req) => currentUser(req).login, studioPerMe, eLoginNostro,
     camHtml: guscio.pagina('cam.html', '/cam'), baseUrl: config.baseUrl, turnAcceso,
+  });
+
+  montaModera(app, {
+    requireOwner, wrap, currentUser, registra: registraAntibot, dillo: (login, cosa) => manager.toltoDallaChat?.(login, cosa),
+    piattaforme: { twitch: { puo: moderazioneOk, mod: helix }, kick: { puo: kickApi.puoModerare, mod: kickApi.moderatoreKick } },
   });
 
   app.get('/api/diretta', requireOwner, studioAperto, (req, res) => res.json(vestiDirettaDi(currentUser(req).login)));

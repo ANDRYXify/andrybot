@@ -15,7 +15,7 @@ import { apriStudio, entraStudio, autoprova, avvisi, promesse, CON_DISPOSITIVI }
 const DIFETTI = [
   ['/js/studio-audio.js', "[name=\"vie\"][value=\"${protetta ? 'live' : 'vod'}\"]", '[name="vie"][value="vod"]', 'la musica finisce nel VOD di serie', /Spotify è già scelta/],
   ['/js/studio-audio.js', "consiglio.textContent = campo('vie').value === 'vod' ?", "consiglio.textContent = campo('vie').value !== 'vod' ?", 'il consiglio sui diritti esce quando non serve', /il consiglio sui diritti/],
-  ['/app.js', 'for (const via in vie) vie[via].gain.value = studioVaIn(via, k) ? 1 : 0;', 'for (const via in vie) vie[via].gain.value = 1;', 'tutto finisce dappertutto', /in live si sente e nel VOD no/],
+  ['/app.js', ": studioVaIn(via, k) && !(via === 'cuffia' && STUDIO.sentiK === k)) ? 1 : 0;", ': true) ? 1 : 0;', 'tutto finisce dappertutto', /in live si sente e nel VOD no/],
   ['/app.js', "t.perche = c && studioSaAudio(c) ? 'chiusa' : 'mano';", "t.perche = 'mano';", 'un\'applicazione chiusa sembra da rimettere a mano', /si chiude/],
   ['/app.js', 'if ((await studioTracciaApri(c)).stream) nuove++; } catch (e) {  } }\n  if (nuove) { collegaTracce(); renderStudioMixer(); }\n  if (STUDIO.cap.scrPerso', 'nuove += 0; } catch (e) {  } }\n  if (nuove) { collegaTracce(); renderStudioMixer(); }\n  if (STUDIO.cap.scrPerso', 'un\'applicazione riaperta resta muta', /si ricollega da sola/],
   ['/app.js', "if (!k || !app.length) return null;", 'return null;', 'l\'audio doppio passa sotto silenzio', /si sente due volte/],

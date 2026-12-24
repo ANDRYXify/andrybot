@@ -236,8 +236,11 @@ try {
     ok(PROMESSE[6], vert.w === 720 && vert.h === 1280 && vert.pronta && vert.o > 50 && Math.abs(vert.rapporto - 1.5) < 0.08, JSON.stringify(vert));
     // Quasi tutti i margini dell'overlay sono in vw e vh: la fotografia li deve
     // misurare sulla finestra di 720×1280, come la pagina.
+    const prima = new Set(ovl.st.stream);
     await p.evaluate(() => { V.chiudi(); window.U = crea('/overlay/prova?key=x&studio=1', 1080, 1920, 1.5); giro(U); });
     await p.waitForFunction(() => U.stato().pronta, null, { timeout: 15000 }).catch(() => {});
+    // La foto può essere pronta prima che la pagina sia in ascolto: un avviso mandato adesso si perderebbe.
+    for (let i = 0; i < 200 && !ovl.st.stream.some((r) => !prima.has(r)); i++) await attesa(50);
     ovl.manda({ tipo: 'alert', kind: 'follow', testo: 'Marta segue il canale', durata: 6000, stile: { animazione: 'none' } });
     await p.waitForFunction(() => U.cornice().contentDocument.querySelector('#alert > *')?.getBoundingClientRect().height > 20, null, { timeout: 5000 }).catch(() => {});
     await attesa(700);

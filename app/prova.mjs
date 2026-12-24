@@ -6,7 +6,7 @@
 // devono mai comparire nella pagina.
 //
 //   node app/prova.mjs [percorso dell'app gia' impacchettata]
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -22,7 +22,8 @@ const chiedi = createRequire(import.meta.url);
 let gioca; try { gioca = chiedi('playwright-core'); } catch { gioca = createRequire('/opt/node22/lib/node_modules/')('playwright'); }
 const IMPACCHETTATA = process.argv[2] || '', ELECTRON = IMPACCHETTATA || process.env.ELECTRON || chiedi('electron');
 const dormi = (ms) => new Promise((ok) => setTimeout(ok, ms));
-const passo = (x) => console.log('  ✓ ' + x);
+let ultimo = 'l\'avvio';
+const passo = (x) => { ultimo = x; console.log('  ✓ ' + x); };
 
 // ── il sito finto: la beta, e una pagina che usa il codificatore vero ────
 const GETTONE = 'canale.id.' + crypto.randomBytes(24).toString('base64url'), CHIAVI = ['live_segreta_uno', 'live_segreta_due'];
@@ -62,6 +63,9 @@ porte = [uno.porta, due.porta];
 const casa = mkdtempSync(join(tmpdir(), 'app-prova-'));
 const apri = (altri = []) => gioca._electron.launch({ executablePath: ELECTRON, args: [...(IMPACCHETTATA ? [] : [QUI]), ...altri, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--user-data-dir=' + casa], env: { ...process.env, SB_SITO: SITO } });
 let app = await apri(), codice = 1;
+// Una finestra del sistema che aspetta una risposta terrebbe fermo tutto: si
+// dice dov'eravamo e si chiude.
+setTimeout(() => { console.error(`\n  ✗ ferma da troppo, dopo «${ultimo}»`); try { app.process().kill('SIGKILL'); } catch { /* gia' chiusa */ } process.exit(1); }, 5 * 60_000).unref();
 try {
   await app.evaluate(({ shell }) => { globalThis.aperti = []; shell.openExternal = async (u) => { globalThis.aperti.push(u); }; });
   let f = await app.firstWindow();
@@ -123,22 +127,27 @@ try {
   let finta = null;
   if (process.platform === 'win32') finta = spawn('notepad.exe', { detached: true, stdio: 'ignore' });
   if (process.platform === 'darwin') spawn('open', ['-g', '-a', 'TextEdit'], { stdio: 'ignore' });
-  if (process.platform !== 'linux') await dormi(4000);
-  const cattura = await f.evaluate(async () => {
-    const A = window.socialbotApp, chi = await A.audio('elenco');
-    const prova = async () => { try { const s = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { restrictOwnAudio: true } }); await new Promise((ok) => setTimeout(ok, 400)); const t = s.getAudioTracks()[0], r = [s.getVideoTracks().length, t?.readyState || 'niente audio']; s.getTracks().forEach((x) => x.stop()); return r; } catch (e) { return e.name; } };
+  // La prima volta che si prende l'audio del computer un Mac chiede il permesso,
+  // e ferma tutto l'audio finche' qualcuno risponde: qui non c'e' nessuno.
+  const SENZA_AUDIO = process.platform === 'darwin';
+  const cattura = await f.evaluate(async (senzaAudio) => {
+    const A = window.socialbotApp;
+    // il programma appena aperto ci mette il suo tempo a comparire
+    let chi = await A.audio('elenco');
+    for (let i = 0; i < 20 && A.sa.includes('audio-app') && !chi.app.some((x) => /notepad|blocco note|textedit/i.test(x.nome + x.chiave)); i++) { await new Promise((ok) => setTimeout(ok, 1000)); chi = await A.audio('elenco'); }
+    const prova = async () => { try { const s = await Promise.race([navigator.mediaDevices.getDisplayMedia({ video: true, audio: senzaAudio ? false : { restrictOwnAudio: true } }), new Promise((_, no) => setTimeout(() => no(new Error('nessuna risposta')), 20_000))]); await new Promise((ok) => setTimeout(ok, 400)); const t = s.getAudioTracks()[0], r = [s.getVideoTracks().length, t?.readyState || 'niente audio']; s.getTracks().forEach((x) => x.stop()); return r; } catch (e) { return [e.name, e.message]; } };
     // Aspetta che il gesto di prima sia scaduto: all'avvio non ce n'e' nessuno.
     for (let i = 0; i < 80 && navigator.userActivation.isActive; i++) await new Promise((ok) => setTimeout(ok, 100));
     const riaperto = await A.schermo('riapri', { tipo: 'schermo', id: '', nome: '' });
-    return { sa: A.sa, chi, riaperto: riaperto.ok ? [navigator.userActivation.isActive, ...await prova()] : riaperto.motivo, chiusa: await A.audio('prendi', 'non.esiste'), storto: await A.audio('prendi', '123:456'), computer: (await A.audio('prendi', 'computer')).ok && await prova(), schermo: await A.schermo('riapri', { tipo: 'finestra', id: 'x', nome: 'Una finestra che non c\'è' }) };
-  });
+    return { sa: A.sa, chi, riaperto: riaperto.ok ? [navigator.userActivation.isActive, ...await prova()] : riaperto.motivo, chiusa: await A.audio('prendi', 'non.esiste'), storto: await A.audio('prendi', '123:456'), computer: !senzaAudio && (await A.audio('prendi', 'computer')).ok && await prova(), schermo: await A.schermo('riapri', { tipo: 'finestra', id: 'x', nome: 'Una finestra che non c\'è' }) };
+  }, SENZA_AUDIO);
   console.log(`  · audio del computer: ${JSON.stringify(cattura.computer)}; applicazioni: ${cattura.chi.app.map((x) => x.nome).join(', ') || 'nessuna'}`);
   assert.ok(cattura.sa.includes('vod') && cattura.sa.includes('schermo'), JSON.stringify(cattura.sa));
   assert.deepEqual([cattura.chiusa.ok, cattura.storto.ok, cattura.schermo.ok], [false, false, false]);
-  if (cattura.sa.includes('audio-app')) assert.ok(cattura.chi.app.some((x) => /notepad|blocco note|textedit/i.test(x.nome + x.chiave)), 'l\'applicazione aperta non è nell\'elenco: ' + JSON.stringify(cattura.chi));
+  if (cattura.sa.includes('audio-app')) assert.ok(cattura.chi.app.some((x) => /notepad|blocco note|textedit/i.test(x.nome + x.chiave)), 'l\'applicazione aperta non è nell\'elenco: ' + JSON.stringify(cattura.chi) + (process.platform === 'darwin' ? '\n' + spawnSync('/usr/bin/lsappinfo', ['list'], { encoding: 'utf8', timeout: 8000 }).stdout?.slice(0, 3000) : ''));
   console.log(`  · schermo riaperto da solo: ${JSON.stringify(cattura.riaperto)}`);
   if (process.platform !== 'darwin') assert.deepEqual(cattura.riaperto.slice(0, 2), [false, 1], 'lo schermo dell\'altra volta non si riapre da solo');
-  if (cattura.chi.computer) assert.equal(cattura.computer[0], 1, 'la cattura non parte senza un gesto: ' + JSON.stringify(cattura.computer));
+  if (cattura.chi.computer && !SENZA_AUDIO) assert.equal(cattura.computer[0], 1, 'la cattura non parte senza un gesto: ' + JSON.stringify(cattura.computer));
   // Senza una risposta pronta si sceglie: la pagina sa poi che cosa, una volta.
   if (process.platform !== 'darwin') {
     const arriva = app.waitForEvent('window');
@@ -218,6 +227,19 @@ try {
   assert.ok((await app.evaluate(() => globalThis.aperti)).includes('https://example.com/'));
   passo('un altro sito si apre nel browser, non qui dentro');
 
+  await f.evaluate(() => { location.href = '/guide'; });
+  await dormi(500);
+  assert.equal(f.url(), SITO + PANNELLO);
+  assert.ok((await app.evaluate(() => globalThis.aperti)).includes(SITO + '/guide'));
+  passo('le guide e le altre pagine del sito si aprono nel browser');
+
+  await f.evaluate(() => { window.detti = []; window.socialbotApp.comando((c) => window.detti.push(c)); });
+  const quante = await app.evaluate(({ Menu }) => { const v = Menu.getApplicationMenu().items.find((m) => ['Vai', 'Go', 'Ir'].includes(m.label)).submenu.items.filter((x) => x.type === 'normal'); v.forEach((x) => x.click()); return v.length; });
+  await dormi(300);
+  const detti = await f.evaluate(() => window.detti);
+  assert.equal(detti.length, quante); assert.ok(detti.includes('vai:studio') && detti.includes('cerca') && detti.includes('storia:-1'), detti.join());
+  passo('dal menù «Vai» si arriva alle sezioni');
+
   // Chiudere l'app in diretta, con una piattaforma lenta a chiudere la sua parte.
   uno.p.chiudeDopo = 1500;
   const seconda = await f.evaluate(() => window.socialbotApp.diretta('/api/diretta/avvio', JSON.stringify({ formato: 'o', destinazioni: ['twitch', 'd1'], kbps: 1500, margine: 1, video: { codec: 'avc1', config: 'AU0AHw==', larghezza: 640, altezza: 360, fps: 30 }, audio: { codec: 'aac', config: 'EZA=', frequenza: 48000, canali: 2 } })));
@@ -245,12 +267,13 @@ try {
     const ponte = window.ponte ||= creaPonte(() => window.socialbotApp.overlay()), foto = { apri() {}, tic() {}, disegna: () => false, vivo: () => false, cornice: () => null, stato: () => ({}), chiudi() {} };
     const crea = (W, H, scala, key = 'k') => { const o = creaOverlayFuori({ ponte, k: [W, H, key].join(), foto, W, H, scala }); o.apri('/overlay/canale?key=' + key); return o; };
     const guarda = (o, W, H) => { const t = document.createElement('canvas'); t.width = W; t.height = H; const c = t.getContext('2d'); if (!o.disegna(c, 0, 0, W, H)) return null; return [[.1, .1], [.9, .9], [.5, .5], [.9, .1], [.19, .19], [.81, .81]].map(([x, y]) => [...c.getImageData(Math.round(x * W), Math.round(y * H), 1, 1).data].join()); };
+    const giallo = (x) => { const [r, g, b, a] = (x || '').split(',').map(Number); return r > 250 && g > 250 && b < 5 && a === 255; };
     const esito = {};
     for (const [nome, W, H, scala] of [['o', 1920, 1080, 1], ['v', 1080, 1920, 1.5]]) {
       const o = crea(W, H, scala);
       if (o.stato().perche === 'scheda') return { perche: 'scheda' };
       await finche(() => o.stato().fuori); const prima = guarda(o, W, H);
-      await finche(() => o.stato().foto > 1 && guarda(o, W, H)?.[2] === '255,255,0,255', 6000);
+      await finche(() => o.stato().foto > 1 && giallo(guarda(o, W, H)?.[2]), 6000);
       esito[nome] = { ...o.stato(), prima, dopo: guarda(o, W, H)?.[2] };
       if (nome === 'v') o.chiudi(); else window.OV = o;
     }
@@ -261,9 +284,11 @@ try {
   if (ov.perche) console.log('  · niente WebGL su questa macchina: l\'overlay a parte non si è potuto guardare, resta la fotografia');
   else {
     for (const x of ['o', 'v']) {
-      assert.deepEqual(ov[x].prima?.filter((_, i) => i !== 2), ['255,0,0,255', '0,0,255,255', '0,0,0,0', '255,0,0,255', '0,0,255,255'], x + ': ' + JSON.stringify(ov[x]));
-      assert.ok(['0,255,0,127', '0,255,0,128', '255,255,0,255'].includes(ov[x].prima[2]), 'la trasparenza: ' + ov[x].prima[2]);
-      assert.equal(ov[x].dopo, '255,255,0,255', x + ': il cambio non è arrivato');
+      // il colore passa dal profilo dello schermo: qualche unità non si vede
+      const vale = (a, b) => !!a && a.split(',').every((n, i) => Math.abs(n - b.split(',')[i]) <= 4);
+      for (const [i, atteso] of [[0, '255,0,0,255'], [1, '0,0,255,255'], [3, '0,0,0,0'], [4, '255,0,0,255'], [5, '0,0,255,255']]) assert.ok(vale(ov[x].prima?.[i], atteso), `${x}, punto ${i}: ` + JSON.stringify(ov[x]));
+      assert.ok(['0,255,0,128', '255,255,0,255'].some((b) => vale(ov[x].prima[2], b)), 'la trasparenza: ' + ov[x].prima[2]);
+      assert.ok(vale(ov[x].dopo, '255,255,0,255'), x + ': il cambio non è arrivato: ' + JSON.stringify(ov[x]));
     }
     assert.deepEqual(ov.storto, [false, 0], 'una pagina d\'errore è finita nel quadro');
     // chi chiude un overlay passa dal suo lavoratore: la finestra se ne va un attimo dopo

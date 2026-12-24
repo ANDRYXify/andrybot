@@ -1,0 +1,8 @@
+I modelli di questa cartella non sono opera di socialbot.live: arrivano dal
+pacchetto npm @vladmandic/human-models (licenza MIT) e sono ridistribuiti alle
+condizioni delle loro licenze.
+
+- @vladmandic/human-models — Copyright (c) 2021 Vladimir Mandic, MIT
+  https://github.com/vladmandic/human-models
+- selfie — MediaPipe Selfie Segmentation, Copyright Google LLC, Apache License 2.0
+  https://github.com/google-ai-edge/mediapipe

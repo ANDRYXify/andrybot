@@ -79,7 +79,7 @@ test('di lato non c\'e\' niente che serva solo al cassetto; a tutto schermo il m
 test('il tutto schermo: solo nelle pagine larghe, lo sceglie chi lavora, e fuori di li\' il menu torna', () => {
   assert.match(APP, /const SCHEDE_LARGHE = new Set\(\['alert', 'grafiche', 'pagina', 'donazioni'\]\);/);
   const applica = funzione('applicaSchermo');
-  assert.ok(applica.includes("const on = SCHEDE_LARGHE.has(schedaAttiva) && schermoPienoScelto();"), 'vale solo in quelle pagine, e solo se lo hai scelto');
+  assert.ok(applica.includes("const on = !APP_SEZIONI && SCHEDE_LARGHE.has(schedaAttiva) && schermoPienoScelto();"), 'vale solo in quelle pagine, e solo se lo hai scelto; nell\'app a sezioni la barra di lato e\' gia\' stretta, e resta');
   assert.ok(applica.includes("document.body.classList.toggle('tutto-schermo', on);"));
   assert.ok(funzione('aggiornaTestataPagina').includes('applicaSchermo();'), 'a ogni cambio di scheda si ricalcola: uscendo, il menu torna di lato');
   assert.ok(funzione('tastoSchermoHtml').includes('id="pt-schermo" aria-pressed="false"'), 'il tasto dice se e\' premuto');

@@ -22,7 +22,8 @@ const CARTELLA = 'src/web/public';
 const verifica = process.argv.includes('--verifica');
 let trovati = 0;
 
-for (const nome of readdirSync(CARTELLA).sort()) {
+// Anche i moduli in js/ li scarica il browser.
+for (const nome of [...readdirSync(CARTELLA).sort(), ...readdirSync(join(CARTELLA, 'js')).sort().map((n) => 'js/' + n)]) {
   if (!/\.(js|css|html)$/.test(nome)) continue;
   const via = join(CARTELLA, nome);
   const s = readFileSync(via, 'utf8');

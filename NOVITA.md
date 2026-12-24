@@ -49,6 +49,36 @@ comandi diversi da quelli della riga italiana.
 - [App] Chiudendo l'app in diretta la finestra sparisce subito, e le piattaforme sentono la fine anche se la linea ci mette qualche secondo.
   en: [App] Closing the app while live hides the window at once, and the platforms still hear the end even if your line needs a few seconds.
   es: [App] Si cierras la app en directo la ventana desaparece enseguida, y las plataformas reciben el final aunque tu línea tarde unos segundos.
+- [importante] Nell'app ora c'è tutto SocialBot: a sinistra lo Studio e tutte le altre sezioni, e la diretta resta accesa mentre ci lavori. [vai: studio]
+  > Tutto SocialBot in una finestra
+  > Mentre sistemi alert, giochi o grafiche vedi la diretta in piccolo, col tempo e il microfono. La ricerca ti propone la scheda dove di solito vai e quello che puoi fare in quel momento.
+  en: The app now holds all of SocialBot: the Studio and every other section on the left, and your stream stays on while you work in them.
+  en> All of SocialBot in one window
+  en> While you set up alerts, games or graphics you see your stream in small, with its time and microphone. Search suggests the tab you usually go to and what you can do right then.
+  es: En la app ahora está todo SocialBot: a la izquierda el Estudio y todas las demás secciones, y el directo sigue encendido mientras trabajas.
+  es> Todo SocialBot en una ventana
+  es> Mientras preparas alertas, juegos o gráficos ves el directo en pequeño, con el tiempo y el micrófono. El buscador te propone la pestaña a la que sueles ir y lo que puedes hacer en ese momento.
+- [importante] Studio: via lo sfondo dalla webcam, col telo verde o senza. Ci sono anche colori, forme, bordi e ritaglio: tasto destro sulla fonte, «Effetti…». [vai: studio]
+  > Via lo sfondo, anche senza telo
+  > Chi sei tu e cos'è stanza lo riconosce il tuo computer: nessuna immagine esce da lì. Se non ci riesce, al posto della stanza c'è il vuoto, mai casa tua.
+  en: Studio: take the background off your webcam, with or without a green screen. There are colours, shapes, borders and cropping too: right-click the source, “Effects…”.
+  en> No background, no green screen needed
+  en> Your computer tells you apart from the room: no picture leaves it. When it can't, there is an empty space where the room was, never your home.
+  es: Estudio: quita el fondo de la webcam, con o sin tela verde. También hay colores, formas, bordes y recorte: botón derecho en la fuente, «Efectos…».
+  es> Sin fondo, y sin tela verde
+  es> Tu ordenador distingue entre tú y la habitación: ninguna imagen sale de él. Si no lo consigue, donde estaba la habitación queda el vacío, nunca tu casa.
+- Il microfono ha i suoi filtri, anche sul telefono: tasto «fx» nel mixer, «Regola sul mio microfono», dieci secondi e toglie rumore e sbalzi. La musica può abbassarsi da sola quando parli.
+  en: Your microphone has its own filters, on your phone too: “fx” in the mixer, “Set it up for my microphone”, ten seconds and noise and volume jumps are gone. Music can lower itself while you talk.
+  es: El micrófono tiene sus filtros, también en el móvil: botón «fx» del mezclador, «Ajustar a mi micrófono», diez segundos y quita ruido y saltos de volumen. La música puede bajar sola cuando hablas.
+- Dalla chat dello Studio si modera: un clic sul nome per togliere il messaggio, mettere in pausa o bannare, su Twitch e su Kick. E ora ogni nome si legge, di qualunque colore sia.
+  en: You can moderate from the Studio chat: click a name to remove the message, time out or ban, on Twitch and on Kick. And every name is now readable, whatever its colour.
+  es: Desde el chat del Estudio se modera: un clic en el nombre para quitar el mensaje, poner en pausa o banear, en Twitch y en Kick. Y ahora cada nombre se lee, sea del color que sea.
+- App 0.4: menù «Vai» con le scorciatoie per passare da una sezione all'altra, e le altre pagine del sito si aprono nel browser.
+  en: App 0.4: a “Go” menu with shortcuts to move between sections, and the site's other pages open in your browser.
+  es: App 0.4: menú «Ir» con atajos para pasar de una sección a otra, y las demás páginas del sitio se abren en el navegador.
+- In Grafiche, QR e Il bot alcuni bottoni avevano ancora il carattere del browser: ora sono scritti come tutto il resto.
+  en: In Graphics, QR and The bot some buttons still used the browser's font: now they are written like everything else.
+  es: En Gráficos, QR y El bot algunos botones aún tenían la letra del navegador: ahora están escritos como todo lo demás.
 
 ## 2026-12-23
 
@@ -124,13 +154,13 @@ comandi diversi da quelli della riga italiana.
 - L'app dello Studio passa alla 0.2: si entra dalla sua finestra, registra sul computer e le scorciatoie valgono anche mentre giochi. Chi ha la 0.1 trova l'avviso dentro l'app.
   en: The Studio app moves to 0.2: you sign in from its own window, it records to your computer, and shortcuts work while you play. If you have 0.1, the app tells you.
   es: La app del Estudio pasa a la 0.2: se entra desde su ventana, graba en el ordenador y los atajos valen también mientras juegas. Si tienes la 0.1, la app te avisa.
-- [importante] Studio: aggiungendo una musica scegli subito se va solo in live o anche nel VOD. Nell'app, dalla 0.3, prendi l'audio di una sola applicazione, come Spotify. [vai: studio]
+- [importante] Studio: aggiungendo una musica scegli subito se va solo in live o anche nel VOD. Nell'app, dalla 0.4, prendi l'audio di una sola applicazione, come Spotify. [vai: studio]
   > La musica dove vuoi tu
   > Così la musica si sente in diretta e il video che resta non ha guai coi diritti. Se la lasci nel VOD ti diamo un consiglio, poi decidi tu.
-  en: Studio: when you add music you choose right away whether it goes to the live only or to the VOD too. In the app, from 0.3, you can take the sound of a single application, like Spotify.
+  en: Studio: when you add music you choose right away whether it goes to the live only or to the VOD too. In the app, from 0.4, you can take the sound of a single application, like Spotify.
   en> Music where you want it
   en> The music plays live and the video that stays has no rights trouble. If you leave it in the VOD we give you a tip, then it is up to you.
-  es: Estudio: al añadir música eliges enseguida si va solo en directo o también en el VOD. En la app, desde la 0.3, coges el audio de una sola aplicación, como Spotify.
+  es: Estudio: al añadir música eliges enseguida si va solo en directo o también en el VOD. En la app, desde la 0.4, coges el audio de una sola aplicación, como Spotify.
   es> La música donde tú quieras
   es> Así la música suena en directo y el vídeo que queda no tiene líos de derechos. Si la dejas en el VOD te damos un consejo, y luego decides tú.
 - Ogni canale del mixer ora va dove vuoi: live, VOD, registrazione, cuffia. Se un microfono o un'applicazione si stacca, il canale resta al suo posto e si ricollega da solo.
@@ -154,9 +184,9 @@ comandi diversi da quelli della riga italiana.
 - La bolla di sicurezza può aprirsi da sola quando vai in diretta, dai dispositivi che scegli tu. La chiave resta su quel dispositivo. [vai: account]
   en: The security bubble can open by itself when you go live, on the devices you choose. The key stays on that device.
   es: La burbuja de seguridad puede abrirse sola cuando sales en directo, en los dispositivos que elijas. La clave se queda en ese dispositivo.
-- App 0.3: i permessi si danno tutti insieme al primo avvio, e fotocamera, microfono e schermo si riaccendono da soli. La cartella dei video c'è da subito, con lo spazio libero vero.
-  en: App 0.3: permissions are given all at once at first launch, and camera, microphone and screen turn back on by themselves. The video folder is there from the start, with the real free space.
-  es: App 0.3: los permisos se dan todos juntos al primer inicio, y cámara, micrófono y pantalla se encienden solos. La carpeta de vídeos está desde el principio, con el espacio libre real.
+- App 0.4: i permessi si danno tutti insieme al primo avvio, e fotocamera, microfono e schermo si riaccendono da soli. La cartella dei video c'è da subito, con lo spazio libero vero.
+  en: App 0.4: permissions are given all at once at first launch, and camera, microphone and screen turn back on by themselves. The video folder is there from the start, with the real free space.
+  es: App 0.4: los permisos se dan todos juntos al primer inicio, y cámara, micrófono y pantalla se encienden solos. La carpeta de vídeos está desde el principio, con el espacio libre real.
 - Dal telefono, con le notifiche, la ricerca o il menù aperti, scorre il riquadro e non più la pagina che sta sotto.
   en: On your phone, with notifications, search or the menu open, the panel scrolls and no longer the page underneath.
   es: En el móvil, con las notificaciones, el buscador o el menú abiertos, se desplaza el panel y ya no la página de debajo.

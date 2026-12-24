@@ -212,8 +212,8 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
     const barra = el('div', 'obs-barra', '<span class="obs-dati" id="obs-dati"></span>');
     barra.prepend(doc.getElementById('studio-stato'), doc.getElementById('studio-ripresa'));
     barra.append(doc.getElementById('studio-salute'));
-    corpo.after(barra);
-    testa.prepend(el('div', 'obs-comandi', `<button type="button" class="btn testo mini" data-obs="pannelli" aria-haspopup="menu" aria-expanded="false">${esc(L('Pannelli', 'Docks', 'Paneles'))}</button><button type="button" class="btn testo mini" data-obs="impostazioni">${esc(L('Impostazioni', 'Settings', 'Ajustes'))}</button><button type="button" class="btn testo mini" data-obs="sito">${esc(L('Apri SocialBot', 'Open SocialBot', 'Abrir SocialBot'))}</button>`));
+    if (azioni.stato) azioni.stato(barra); else corpo.after(barra);
+    testa.prepend(el('div', 'obs-comandi', `<button type="button" class="btn testo mini" data-obs="pannelli" aria-haspopup="menu" aria-expanded="false">${esc(L('Pannelli', 'Docks', 'Paneles'))}</button><button type="button" class="btn testo mini" data-obs="impostazioni">${esc(L('Impostazioni', 'Settings', 'Ajustes'))}</button>${azioni.sito ? `<button type="button" class="btn testo mini" data-obs="sito">${esc(L('Apri SocialBot', 'Open SocialBot', 'Abrir SocialBot'))}</button>` : ''}`));
     montaImpostazioni();
     regia.hidden = true;
     carta.addEventListener('click', clic);
@@ -241,7 +241,8 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
     const aspetto = el('section', 'studio-dock', `<h3 class="studio-dock-tit">${ico('tavolozza')}${esc(L('Aspetto', 'Appearance', 'Aspecto'))}</h3>
       <p>${esc(L('Trascina un pannello dal titolo per spostarlo, o fuori dalla finestra per staccarlo: puoi metterlo su un altro schermo. I bordi lo allargano, e i tre puntini fanno tutto da tastiera.', 'Drag a dock by its title to move it, or out of the window to detach it: you can put it on another screen. Edges resize it, and the three dots do it all from the keyboard.', 'Arrastra un panel por el título para moverlo, o fuera de la ventana para separarlo: puedes ponerlo en otra pantalla. Los bordes lo ensanchan y los tres puntos lo hacen todo desde el teclado.'))}</p>
       <div class="obs-spunte"></div><p><button type="button" class="btn secondario mini" data-obs="serie">${esc(L('Rimetti tutto com’era', 'Reset the layout', 'Restablecer la disposición'))}</button></p>
-      <label class="campo" for="obs-tema">${esc(L('Colori', 'Colours', 'Colores'))}</label><select id="obs-tema" class="campo-largo">${[['auto', L('Come il computer', 'Same as the computer', 'Como el ordenador')], ['dark', L('Scuri', 'Dark', 'Oscuros')], ['light', L('Chiari', 'Light', 'Claros')]].map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('')}</select>`);
+      <label class="campo" for="obs-tema">${esc(L('Colori', 'Colours', 'Colores'))}</label><select id="obs-tema" class="campo-largo">${[['auto', L('Come il computer', 'Same as the computer', 'Como el ordenador')], ['dark', L('Scuri', 'Dark', 'Oscuros')], ['light', L('Chiari', 'Light', 'Claros')]].map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('')}</select>
+      ${azioni.aspetto ? `<label class="campo" for="obs-aspetto">${esc(L('Le altre sezioni', 'The other sections', 'Las otras secciones'))}</label><select id="obs-aspetto" class="campo-largo"><option value="sobrio">${esc(L('Semplici, come lo Studio', 'Plain, like the Studio', 'Sencillas, como el Estudio'))}</option><option value="sito">${esc(L('Disegnate a mano, come sul sito', 'Hand-drawn, like the site', 'Dibujadas a mano, como en la web'))}</option></select>` : ''}`);
     fogli.push(aspetto);
     const cartaApp = doc.getElementById('studio-app');
     if (cartaApp) { const s = el('section', 'studio-dock', `<h3 class="studio-dock-tit">${ico('monitor')}App</h3>`); s.append(cartaApp); fogli.push(s); }
@@ -268,6 +269,7 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
     });
     imp.addEventListener('change', (ev) => {
       if (ev.target.id === 'obs-tema') azioni.tema(ev.target.value);
+      if (ev.target.id === 'obs-aspetto') azioni.aspetto(ev.target.value);
       if (ev.target.dataset.obsVedi) commuta(ev.target.dataset.obsVedi);
     });
     vai(fogli[0].id);
@@ -281,7 +283,7 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
     if (!aperte) { tornaA?.isConnected && tornaA.focus(); tornaA = null; return; }
     if (!imp.contains(doc.activeElement)) tornaA = doc.activeElement;
     imp.querySelector('.obs-spunte').innerHTML = Object.entries(nomi()).map(([d, t]) => `<label class="riga-check"><input type="checkbox" data-obs-vedi="${d}"${stato.via.includes(d) ? '' : ' checked'}> ${esc(t)}</label>`).join('');
-    try { doc.getElementById('obs-tema').value = localStorage.getItem('tema') || 'auto'; } catch {}
+    try { doc.getElementById('obs-tema').value = localStorage.getItem('tema') || 'auto'; if (azioni.aspetto) doc.getElementById('obs-aspetto').value = localStorage.getItem('andrybot-app-aspetto') || 'sobrio'; } catch {}
     imp.querySelector('.obs-schede [aria-selected="true"]')?.focus();
   }
 

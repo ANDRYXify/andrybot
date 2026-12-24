@@ -40,6 +40,7 @@ jobs:
       - run: node app/prepara.mjs
       - name: si apre, si abbina e va in onda
         run: node app/prova.mjs
+        timeout-minutes: 8
       - name: il pacchetto
         run: npm run pacchetto
         working-directory: app

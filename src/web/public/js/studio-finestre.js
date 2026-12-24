@@ -2,6 +2,7 @@
 // Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 const EVENTI = ['click', 'dblclick', 'contextmenu', 'input', 'change', 'keydown', 'paste', 'dragover', 'drop'];
 const NOME = 'sb-pannello-';
+const SOLO_QUI = /^(obs-trascina|con-salva|con-nav|menu-aperto|app-sezioni|ga-.*)$/;
 
 export function creaFinestre({ doc = document, vista = window, radice, titolo, chiusa }) {
   const aperte = new Map();
@@ -29,7 +30,7 @@ export function creaFinestre({ doc = document, vista = window, radice, titolo, c
     const da = doc.documentElement, a = D.documentElement;
     for (const { name } of [...a.attributes]) if (!da.hasAttribute(name)) a.removeAttribute(name);
     for (const { name, value } of da.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
-    const classi = [...doc.body.classList].filter((c) => c !== 'obs-trascina').join(' ') + ' obs-fuori-corpo';
+    const classi = [...new Set([...[...doc.body.classList].filter((c) => !SOLO_QUI.test(c)), 'studio-obs', 'obs-fuori-corpo'])].join(' ');
     if (D.body.className !== classi) D.body.className = classi;
   }
 

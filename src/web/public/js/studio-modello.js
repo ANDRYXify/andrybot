@@ -1,8 +1,11 @@
 // © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
 // Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
+import { normalizzaFiltri } from './studio-filtri.js';
+import { eVoce, normalizzaVoce } from './studio-voce.js';
+
 export const FORMATI = Object.freeze({ o: Object.freeze({ W: 1280, H: 720 }), v: Object.freeze({ W: 720, H: 1280 }) });
 export const TIPI = Object.freeze(['webcam', 'schermo', 'immagine', 'video', 'testo', 'overlay', 'remota']);
-export const LIMITI = Object.freeze({ scene: 30, fonti: 40, preset: 20, nome: 40, testo: 120, byte: 262144, tracce: 12 });
+export const LIMITI = Object.freeze({ scene: 30, fonti: 40, preset: 20, nome: 40, testo: 120, byte: 262144, tracce: 12, filtri: 24 });
 export const TRACCE = Object.freeze(['ingresso', 'file', 'app']);
 export const VIE = Object.freeze(['live', 'vod', 'rec', 'cuffia']);
 export const TRANSIZIONI = Object.freeze(['taglio', 'dissolvenza']);
@@ -158,8 +161,16 @@ function audio(a) {
       out[via][k] = v;
     }
   }
+  const c1 = (k) => CANALE.test(k) && (!k.startsWith('aud:') || usati.has(k.slice(4))), cose = (x) => Object.entries(x && typeof x === 'object' ? x : {}).filter(([k]) => c1(k)).slice(0, LIMITI.filtri);
+  out.voci = Object.fromEntries(cose(o.voci).filter(([k, v]) => typeof v === 'boolean' && v !== eVoce(k)));
+  out.pulizia = Object.fromEntries(Object.keys(PULIZIA).filter((k) => typeof o.pulizia?.[k] === 'boolean').map((k) => [k, o.pulizia[k]]));
+  out.filtri = Object.fromEntries(cose(o.filtri).map(([k, v]) => [k, normalizzaVoce(v, k, out.voci[k] ?? eVoce(k))]).filter(([, v]) => v));
   return out;
 }
+export const faVoce = (scelte, k) => scelte?.audio?.voci?.[k] ?? eVoce(k);
+export function mettiVoce(scelte, k, si) { const v = (scelte.audio.voci ||= {}); if (si === eVoce(k)) delete v[k]; else v[k] = si; if (si && scelte.audio.filtri?.[k]) mettiFiltri(scelte, k, scelte.audio.filtri[k]); }
+export const filtriDi = (scelte, k) => scelte?.audio?.filtri?.[k] || null;
+export function mettiFiltri(scelte, k, v) { const f = (scelte.audio.filtri ||= {}), n = normalizzaVoce(v, k, faVoce(scelte, k)); if (n) f[k] = n; else delete f[k]; return n; }
 
 const diSerie = (via, k, canali) => via !== 'cuffia' || k === 'sfx' || k === 'media' || (canali || []).some((c) => 'aud:' + c.id === k && c.tipo === 'file');
 export function vaIn(scelte, via, canale) {
@@ -199,6 +210,7 @@ export function normalizzaFonte(f, usati) {
   const out = { id, tipo: f.tipo, nome: testo(f.nome, LIMITI.nome) || f.tipo, pos };
   if (m) out.media = m;
   if (INQUADRABILI.includes(f.tipo)) out.inq = { o: inq(f.inq?.o, f.tipo), v: inq(f.inq?.v, f.tipo) };
+  const fx = normalizzaFiltri(f.fx, f.tipo); if (fx) out.fx = fx;
   if (f.tipo === 'overlay') out.overlay = /^[A-Za-z0-9_-]{1,40}$/.test(String(f.overlay || '')) ? String(f.overlay) : '';
   if (f.tipo === 'remota') out.dispositivo = ID_DISPOSITIVO.test(String(f.dispositivo || '')) ? String(f.dispositivo) : '';
   if (f.tipo === 'testo') {
@@ -303,7 +315,7 @@ export function migraVecchie(vecchie) {
 
 export function impronteUsate(doc) {
   const out = new Set();
-  const giro = (scene) => { for (const s of scene || []) for (const f of s.fonti || []) if (f.media?.impronta) out.add(f.media.impronta); };
+  const giro = (scene) => { for (const s of scene || []) for (const f of s.fonti || []) for (const i of [f.media?.impronta, f.fx?.lut?.impronta]) if (i) out.add(i); };
   giro(doc?.scene);
   for (const p of doc?.preset || []) giro(p.scene);
   for (const c of doc?.scelte?.audio?.canali || []) if (c.file?.impronta) out.add(c.file.impronta);
@@ -362,8 +374,11 @@ export function escluse(scelteGiuste, destinazioni) {
   return destinazioni.filter((d) => !scelteGiuste.formati[formatoDi(d, scelteGiuste)]);
 }
 
-export function vincoliAudio(scenario) {
-  return { ...AUDIO[SCENARI[scenario]?.audio === 'musica' ? 'musica' : 'voce'] };
+export const PULIZIA = Object.freeze({ eco: 'echoCancellation', rumore: 'noiseSuppression', auto: 'autoGainControl' });
+export function vincoliAudio(scenario, audio) {
+  const v = { ...AUDIO[SCENARI[scenario]?.audio === 'musica' ? 'musica' : 'voce'] };
+  for (const [k, nome] of Object.entries(PULIZIA)) if (typeof audio?.pulizia?.[k] === 'boolean') v[nome] = audio.pulizia[k];
+  return v;
 }
 
 function pieno(tipo, extra = {}) {
@@ -456,4 +471,18 @@ export function scenaDiRipiego(doc, id, prima) {
   const p = doc.scene.find((s) => s.id === prima);
   if (senza(p)) return p.id;
   return doc.scene.find(senza)?.id || '';
+}
+
+export function creaFila({ attesa = 75000, tardi = () => {} } = {}) {
+  let coda = Promise.resolve();
+  return (fai, sceglie = false) => {
+    let libera; const dopo = new Promise((ok) => { libera = ok; });
+    const esito = coda.then(() => new Promise((ok, no) => {
+      let scaduto = false;
+      const t = setTimeout(() => { libera(); if (sceglie) return; scaduto = true; no(new Error('attesa')); }, attesa);
+      Promise.resolve().then(fai).then((x) => { clearTimeout(t); if (scaduto) tardi(x); else ok(x); }, (e) => { clearTimeout(t); no(e); });
+    }));
+    coda = dopo; esito.then(libera, libera);
+    return esito;
+  };
 }

@@ -180,6 +180,8 @@ async function collega(come = con) {
 const dal = (a, b = 0) => (([x, y]) => x > a || (x === a && y >= b))(VERSIONE_SISTEMA.split('.').map(Number));
 const computer = process.platform === 'win32' || (MAC && dal(14, 2));
 const audioApp = creaAudioApp({ versione: VERSIONE_SISTEMA, sparita: (k) => comanda('audio-sparito:' + k) });
+// Un sistema che non risponde (una domanda rimasta aperta) non ferma l'app.
+const fonti = (tipo, misura = { width: 0, height: 0 }) => Promise.race([desktopCapturer.getSources({ types: [tipo], thumbnailSize: misura }).catch(() => []), new Promise((ok) => setTimeout(ok, 10_000, []))]);
 let pronta = null, ultimo = null, turno = 0;
 function prepara(x) {
   clearTimeout(pronta?.scade);
@@ -202,21 +204,21 @@ function chiediFonte(req, rispondi) {
   // se' con «useSystemPicker», che pero' lascerebbe fuori l'audio.
   if (MAC && dal(15) && systemPreferences.getMediaAccessStatus('screen') !== 'granted') { ultimo = computer ? { tutto: true } : null; return di({ video: { id: `window:-4:${--turno}`, name: '' }, audio: computer && 'loopback' }); }
   // Una lista alla volta: se le finestre non si leggono, gli schermi restano.
-  Promise.all(['screen', 'window'].map((t) => desktopCapturer.getSources({ types: [t], thumbnailSize: { width: 320, height: 180 } }).catch(() => []))).then((liste) => {
-    const fonti = liste.flat();
+  Promise.all(['screen', 'window'].map((t) => fonti(t, { width: 320, height: 180 }))).then((liste) => {
+    const tutte = liste.flat();
     const w = new BrowserWindow({ parent: finestra, modal: true, width: 900, height: 680, autoHideMenuBar: true, title: L('Cosa mostri?', 'What do you want to show?', '¿Qué quieres mostrar?'), webPreferences: PREFERENZE });
     const suoni = !computer ? [] : SONORO.filter((x) => x !== 'finestra' || (audioApp.sa && !MAC));
     const chiudi = async (id, come) => {
       if (!scelta) return;
       scelta = null;
-      const f = fonti.find((x) => x.id === id);
+      const f = tutte.find((x) => x.id === id);
       if (f && suoni.includes(come)) { scelte.suono = come; ricorda(); }
       const x = f && await rispostaPer(f, suoni.includes(come) ? come : 'niente');
       ultimo = x?.quale || null;
       di(x);
       if (!w.isDestroyed()) w.close();
     };
-    scelta = { w, chiudi, dati: { cosa: 'scegli', suoni, suono: suoni.includes(scelte.suono) ? scelte.suono : 'tutto', fonti: fonti.map((f) => ({ id: f.id, nome: f.name, foto: f.thumbnail.toDataURL() })) } };
+    scelta = { w, chiudi, dati: { cosa: 'scegli', suoni, suono: suoni.includes(scelte.suono) ? scelte.suono : 'tutto', fonti: tutte.map((f) => ({ id: f.id, nome: f.name, foto: f.thumbnail.toDataURL() })) } };
     w.on('closed', () => chiudi(''));
     w.loadURL(pagina);
   }).catch(() => di(null));
@@ -237,10 +239,10 @@ async function schermo(cosa, quale) {
   if (cosa === 'ultimo') { const u = ultimo; ultimo = null; return u; }
   if (cosa !== 'riapri' || !quale || typeof quale !== 'object') return { ok: false };
   if (MAC && systemPreferences.getMediaAccessStatus('screen') !== 'granted') return { ok: false, motivo: 'permesso' };
-  const aSchermo = quale.tipo === 'schermo', fonti = await desktopCapturer.getSources({ types: [aSchermo ? 'screen' : 'window'], thumbnailSize: { width: 0, height: 0 } }).catch(() => []);
+  const aSchermo = quale.tipo === 'schermo', aperte = await fonti(aSchermo ? 'screen' : 'window');
   const coda = (n) => String(n || '').split(/ [-–—] /).pop().trim();
-  const f = aSchermo ? fonti.find((x) => x.display_id && x.display_id === quale.id) || (fonti.length === 1 ? fonti[0] : null)
-    : fonti.find((x) => x.id === quale.id && coda(x.name) === coda(quale.nome)) || fonti.find((x) => x.name === quale.nome) || (coda(quale.nome).length > 2 ? fonti.find((x) => coda(x.name) === coda(quale.nome)) : null);
+  const f = aSchermo ? aperte.find((x) => x.display_id && x.display_id === quale.id) || (aperte.length === 1 ? aperte[0] : null)
+    : aperte.find((x) => x.id === quale.id && coda(x.name) === coda(quale.nome)) || aperte.find((x) => x.name === quale.nome) || (coda(quale.nome).length > 2 ? aperte.find((x) => coda(x.name) === coda(quale.nome)) : null);
   if (!f) return { ok: false, motivo: 'chiusa' };
   const { quale: ora, ...x } = await rispostaPer(f, SONORO.includes(quale.audio) ? quale.audio : 'tutto');
   prepara(x);
@@ -251,7 +253,7 @@ async function schermo(cosa, quale) {
 let permessi = null, finestraPermessi = null;
 function creaIPermessi() {
   permessi = creaPermessi({ versione: VERSIONE_SISTEMA, pacchetto: app.isPackaged ? 'live.socialbot.studio' : '', preferenze: systemPreferences, ricorda: scelte.permessi ||= {},
-    apriFuori: (u) => shell.openExternal(u), toccaSchermo: () => desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 1, height: 1 } }).catch(() => {}) });
+    apriFuori: (u) => shell.openExternal(u), toccaSchermo: () => fonti('screen', { width: 1, height: 1 }) });
 }
 const daDire = () => ({ cosa: 'permessi', stati: permessi.stati(), mac: MAC, firmata: false, dopo: finestraPermessi ? 'chiudi' : 'avanti' });
 // Una volta per versione: senza il certificato di Apple il Mac puo' richiederli
@@ -295,6 +297,7 @@ function apri() {
     staccati.set(frameName, w);
     w.on('closed', () => { if (staccati.get(frameName) === w) staccati.delete(frameName); });
   });
+  finestra.on('app-command', (e, c) => { const d = { 'browser-backward': -1, 'browser-forward': 1 }[c]; if (d) { e.preventDefault(); comanda('storia:' + d); } });
   finestra.webContents.on('render-process-gone', () => { if (!chiudo) setTimeout(entra, 500); });
   finestra.webContents.on('did-fail-load', (_e, codice, _d, url, principale) => { if (principale && codice !== -3 && nostro(url)) daMostrare('rete'); });
   finestra.on('close', (e) => {
@@ -321,7 +324,9 @@ function recinto(wc) {
       if (p === '/auth/logout') { e.preventDefault(); cambiaCanale(); return; }
       if (gettone) {
         if (p.startsWith('/auth/')) { e.preventDefault(); fuori(u); }
-        if (/^\/(ingresso|seconda-prova)$/.test(p)) { e.preventDefault(); rientra(); }
+        else if (/^\/(ingresso|seconda-prova)$/.test(p)) { e.preventDefault(); rientra(); }
+        // Guide, novita' e le altre pagine nel browser: qui si resta nel pannello.
+        else if (p !== '/' && p !== '/app/entra') { e.preventDefault(); fuori(u); }
         return;
       }
       if (p === '/') { e.preventDefault(); collegaDaQui(); }
@@ -417,6 +422,10 @@ function menu() {
       { type: 'separator' }, { label: L('Esci', 'Quit', 'Salir'), accelerator: 'CmdOrCtrl+Q', click: () => finestra?.close() } ] },
     { role: 'editMenu', label: L('Modifica', 'Edit', 'Editar') },
     { label: L('Visualizza', 'View', 'Ver'), submenu: [{ role: 'zoomIn', label: L('Ingrandisci', 'Zoom in', 'Acercar') }, { role: 'zoomOut', label: L('Riduci', 'Zoom out', 'Alejar') }, { role: 'resetZoom', label: L('Dimensione normale', 'Actual size', 'Tamaño normal') }, { role: 'togglefullscreen', label: L('Schermo intero', 'Full screen', 'Pantalla completa') }, ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' }])] },
+    { label: L('Vai', 'Go', 'Ir'), submenu: [
+      ...Object.entries({ studio: 'Studio', stato: L('Stato', 'Status', 'Estado'), personalita: L('Il bot', 'The bot', 'El bot'), moduli: L('Comandi', 'Commands', 'Comandos'), giochi: L('Giochi', 'Games', 'Juegos'), alert: 'Overlay Studio', scudo: L('Scudo', 'Shield', 'Escudo'), statistiche: L('Statistiche', 'Statistics', 'Estadísticas') }).map(([k, n]) => voce(n, 'vai:' + k)),
+      { type: 'separator' }, voce(L('Cerca o fai…', 'Search or do…', 'Busca o haz…'), 'cerca'),
+      voce(L('Indietro', 'Back', 'Atrás'), 'storia:-1'), voce(L('Avanti', 'Forward', 'Adelante'), 'storia:1')] },
     { label: L('Pannelli', 'Docks', 'Paneles'), submenu: [...Object.entries(PANNELLI).map(([k, n]) => voce(n, 'dock:' + k)), { type: 'separator' }, voce(L('Rimetti tutto com’era', 'Reset the layout', 'Restablecer la disposición'), 'disposizione')] },
     { label: L('Strumenti', 'Tools', 'Herramientas'), submenu: [voce(L('Scorciatoie…', 'Hotkeys…', 'Atajos…'), 'impostazioni:studio-tasti-box'), voce(L('Registrazione…', 'Recording…', 'Grabación…'), 'impostazioni:studio-reg-box'), voce(L('Destinazioni…', 'Destinations…', 'Destinos…'), 'impostazioni:studio-dest-box'), { type: 'separator' }, { label: L('Apri SocialBot nel browser', 'Open SocialBot in the browser', 'Abrir SocialBot en el navegador'), click: () => fuori(SITO + '/') }] },
     { label: L('Aiuto', 'Help', 'Ayuda'), submenu: [{ label: L('Guida allo Studio', 'Studio guide', 'Guía del Estudio'), click: () => fuori(SITO + '/guide/diretta-dal-sito') }, { label: L('Novità', 'What’s new', 'Novedades'), click: () => fuori(SITO + '/novita') }, { type: 'separator' }, { label: 'SocialBot Studio ' + app.getVersion(), enabled: false }] },

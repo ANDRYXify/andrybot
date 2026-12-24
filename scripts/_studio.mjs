@@ -32,6 +32,8 @@ export function autoprova(difetti) {
     if (t.split(da).length !== 2) { console.log(`Autoprova: «${da}» non si trova una volta sola in ${via}.`); process.exit(1); }
     rotti.set(via, t.replace(da, () => a));
   }
+  // Rimettendo i difetti si rifanno solo le prove che devono accorgersene.
+  rotti.serve = (...detti) => !giro || difetti.some((d) => giroDi(d) === giro && detti.some((x) => d[4].test(x)));
   return rotti;
 }
 

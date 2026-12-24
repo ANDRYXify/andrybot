@@ -642,7 +642,7 @@ console.log('Regia da telefono (390×844, a tocco):');
 
   const mic = await p.evaluate(() => {
     const g = () => ({ gain: { value: 1 } });
-    STUDIO.audio = { gMic: g(), gDesk: g(), gSfx: g(), gMedia: g(), gMaster: g() };
+    STUDIO.audio = { gMic: g(), gDesk: g(), gSfx: g(), gMedia: g(), gMaster: g(), giro: { imposta() {} } };
     const pausa = STUDIO.doc.scene.find((x) => x.muta), io = STUDIO.doc.scene.find((x) => !x.muta);
     if (!pausa || !io) return { mancano: true };
     STUDIO.doc.inOnda = pausa.id; applicaMix(); const inPausa = STUDIO.audio.gMic.gain.value;

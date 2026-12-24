@@ -1,15 +1,17 @@
 /* © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live */
 /* Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live */
-body.studio-obs {
-  --bg: #e4e6e9; --surface: #ffffff; --surface-2: #f3f4f6; --surface-3: #e2e5e9; --border: #cdd1d7; --border-2: #aeb4bd;
+body.studio-obs, body.app-sobria, .ga, body.studio-obs.tel-aperta .bv-velo {
+  --bg: #e4e6e9; --surface: #ffffff; --surface-2: #f3f4f6; --surface-2-tinta: #f3f4f6; --surface-3: #e2e5e9; --surface-3-tinta: #e2e5e9; --tono-carta: none; --border: #cdd1d7; --border-2: #aeb4bd;
   --testo: #1b1d21; --testo-2: #474c55; --testo-3: #5a606a;
   --mano: var(--semplice); --testo-font: var(--semplice);
   --r-s: 4px; --r-m: 5px; --contorno-sp: 1px;
   --ombra-ink: none; --ombra-ink-alta: none; --ombra-ink-salto: none; --ombra-ink-timbro: none;
+}
+body.studio-obs {
   margin: 0; min-width: 820px; height: 100dvh; overflow: hidden; background: var(--bg); color: var(--testo); font: 14px/1.4 var(--semplice);
 }
-html[data-theme="dark"] body.studio-obs {
-  --bg: #17181c; --surface: #24262c; --surface-2: #1f2126; --surface-3: #33363e; --border: #34373f; --border-2: #4b505b;
+html[data-theme="dark"] body.studio-obs, html[data-theme="dark"] body.app-sobria, html[data-theme="dark"] .ga, body.studio-obs.tel-aperta .bv-velo {
+  --bg: #17181c; --surface: #24262c; --surface-2: #1f2126; --surface-2-tinta: #1f2126; --surface-3: #33363e; --surface-3-tinta: #33363e; --border: #34373f; --border-2: #4b505b;
   --testo: #eceef1; --testo-2: #c0c4cc; --testo-3: #a0a6b0;
 }
 body.studio-obs::before, body.studio-obs::after, body.studio-obs #anime-sfondo { display: none !important; }

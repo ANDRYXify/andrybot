@@ -6,7 +6,7 @@
 // che i media sono segnaposto e non file, e che la transizione va da 0 a 1.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizza, nuovaFonte, migraVecchie, impronteUsate, lega, mescola, dispostoRapido, pesa, formatoDi, dirette, escluse, FORMATI, LIMITI, SCENARI, AUDIO, TESTI_PRONTE, scenePronte, applicaPronte, sceneVuote, scenaAccanto, vincoliAudio, overlayDi, inquadra, modoAdatta, spostaCentro, prossimoZoom, orientamentoStorto, nomeCamera, nomeBreveCamera, TAGLIO_MAX, ZOOM_DIGITALE_MAX, INQUADRABILI, microfoniInOnda, scenaProtagonista, scenaDelProtagonista, tallyDi, scenaDiRipiego, copreTutto, AUDIO_SCENA, nelVod, vodServe, vaIn, mettiIn, daDiritti, VIE } from '../../src/web/public/js/studio-modello.js';
+import { normalizza, nuovaFonte, migraVecchie, impronteUsate, lega, mescola, dispostoRapido, pesa, formatoDi, dirette, escluse, FORMATI, LIMITI, SCENARI, AUDIO, TESTI_PRONTE, scenePronte, applicaPronte, sceneVuote, scenaAccanto, vincoliAudio, overlayDi, inquadra, modoAdatta, spostaCentro, prossimoZoom, orientamentoStorto, nomeCamera, nomeBreveCamera, TAGLIO_MAX, ZOOM_DIGITALE_MAX, INQUADRABILI, microfoniInOnda, scenaProtagonista, scenaDelProtagonista, tallyDi, scenaDiRipiego, copreTutto, AUDIO_SCENA, nelVod, vodServe, vaIn, mettiIn, daDiritti, VIE, faVoce, filtriDi, mettiFiltri, mettiVoce } from '../../src/web/public/js/studio-modello.js';
 
 const IMP = 'a'.repeat(64), IMP2 = 'b'.repeat(64);
 
@@ -416,4 +416,32 @@ test('i documenti di prima, col solo VOD, valgono ancora', () => {
 test('si riconosce chi suona roba d\'altri, e un gioco o un programma per far musica no', () => {
   for (const n of ['Spotify.exe', 'com.spotify.client', 'chrome.exe Google Chrome', 'com.apple.Safari', 'com.apple.Music Musica', 'com.operasoftware.Opera', 'YouTube Music', 'vlc.exe', 'company.thebrowser.Browser Arc', 'Plex HTPC.exe']) assert.equal(daDiritti(n), true, n);
   for (const n of ['Discord.exe', 'cs2.exe Counter-Strike 2', 'ARC Raiders', 'Braveheart.exe', 'Operation Flashpoint', 'Ableton Live 12 com.ableton.live', 'com.apple.garageband10 GarageBand', 'Safarini.exe', 'Minecraft']) assert.equal(daDiritti(n), false, n);
+});
+
+// I filtri dei canali e chi fa abbassare la musica (docs/DIRETTA.md, «Filtri dell'audio»).
+test('i filtri si ricordano per canale, puliti, e se ne va con lui quello del canale tolto', () => {
+  const via = { livello: 6, cede: { acceso: true } }, d = normalizza({ scelte: { audio: { canali: [{ id: 'sp', tipo: 'app', nome: 'Spotify' }], filtri: { mic: via, 'aud:sp': via, 'aud:sparito': via, '../x': via, sfx: 'no', desk: {} } } } }), s = d.scelte;
+  assert.deepEqual(Object.keys(s.audio.filtri).sort(), ['aud:sp', 'mic']);
+  assert.equal(filtriDi(s, 'mic').cede.acceso, false, 'chi parla non abbassa se stesso'); assert.equal(filtriDi(s, 'aud:sp').cede.acceso, true); assert.equal(filtriDi(s, 'desk'), null);
+  assert.equal(mettiFiltri(s, 'mic', { livello: 0 }), null); assert.equal('mic' in s.audio.filtri, false, 'filtri che non fanno niente non restano scritti');
+  assert.equal(mettiFiltri(s, 'mic', { livello: 99 }).livello, 30);
+  assert.deepEqual(normalizza(JSON.parse(JSON.stringify(d))).scelte.audio, s.audio, 'salvato e riletto è lo stesso');
+  const tanti = normalizza({ scelte: { audio: { filtri: Object.fromEntries(Array.from({ length: 90 }, (_, i) => ['rem:t' + i, via])) } } }); assert.equal(Object.keys(tanti.scelte.audio.filtri).length, LIMITI.filtri);
+  assert.ok(pesa(tanti) < LIMITI.byte / 8, 'anche pieno, il documento resta piccolo');
+});
+
+test('la musica si abbassa per il microfono e i telefoni, e per un altro ingresso solo se lo dici tu', () => {
+  const { scelte: s } = normalizza({ scelte: { audio: { canali: [{ id: 'mix', tipo: 'ingresso', nome: 'Mixer' }] } } });
+  assert.deepEqual(['mic', 'rem:t1', 'aud:mix', 'desk'].map((k) => faVoce(s, k)), [true, true, false, false]);
+  mettiFiltri(s, 'aud:mix', { livello: 3, cede: { acceso: true } }); mettiVoce(s, 'aud:mix', true); mettiVoce(s, 'mic', false);
+  assert.deepEqual([faVoce(s, 'aud:mix'), faVoce(s, 'mic'), filtriDi(s, 'aud:mix').cede.acceso], [true, false, false]);
+  const poi = normalizza(JSON.parse(JSON.stringify({ scelte: s }))).scelte; assert.deepEqual(poi.audio.voci, { 'aud:mix': true, mic: false });
+  assert.equal(mettiFiltri(s, 'mic', { cede: { acceso: true } }), null, 'il microfono non si abbassa nemmeno se non comanda');
+  mettiVoce(s, 'aud:mix', false); mettiVoce(s, 'mic', true); assert.deepEqual(s.audio.voci, {}, 'tornare com\'era non lascia segni');
+});
+
+test('quello che il browser fa da sé sul microfono si può spegnere, una cosa per volta', () => {
+  const v = (pulizia, sc) => { const x = vincoliAudio(sc, normalizza({ scelte: { audio: { pulizia } } }).scelte.audio); return [x.echoCancellation, x.noiseSuppression, x.autoGainControl]; };
+  assert.deepEqual(v(undefined), [true, true, true]); assert.deepEqual(v({ auto: false }), [true, true, false]); assert.deepEqual(v({ rumore: 'x', altro: true }), [true, true, true]);
+  assert.deepEqual(v({ eco: true }, 'musica'), [true, false, false], 'la scelta vince sullo scenario'); assert.deepEqual(vincoliAudio(''), AUDIO.voce);
 });

@@ -54,6 +54,7 @@ const NON_TESTO = [
   /^Europe\/Rome$/, // il nome di un fuso orario, uguale in ogni lingua
   /^px$/, // l'unita' di una misura CSS
   /^@font-face\{/, // una regola CSS scritta in un <style>
+  /^\$\{[^}]*\} · SocialBot Studio$/, // il nome dell'app dopo quello della sezione, nel titolo della finestra
 ];
 function fuoriDaL(s) {
   const trovate = [];

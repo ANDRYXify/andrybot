@@ -18,11 +18,12 @@ export function creaMenu({ esc }) {
     if (fuoco) (ritrova?.() || da || torna)?.focus?.();
   }
   const viaSubito = () => chiudi();
-  function apri({ da = null, x, y, voci, casa, ritrova }) {
+  function apri({ da = null, x, y, voci, casa, ritrova, titolo = '' }) {
     if (da && ora?.da === da) return chiudi(true);
     chiudi();
     const doc = (da || casa).ownerDocument, vista = doc.defaultView, e = doc.createElement('div');
     e.className = 'obs-menu'; e.setAttribute('role', 'menu');
+    if (titolo) { e.setAttribute('aria-label', titolo); e.innerHTML = `<p class="obs-menu-chi" aria-hidden="true">${esc(titolo)}</p>`; }
     const buone = voci.filter(Boolean).filter((v, i, t) => v !== '-' || (i && i < t.length - 1 && t[i - 1] !== '-'));
     for (const v of buone) {
       if (v === '-') { e.append(doc.createElement('hr')); continue; }

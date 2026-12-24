@@ -12,21 +12,23 @@
   var disegni = I.disegni, DUE = I.DUE, RITORNO = I.RITORNO;
 
   var SP = window.SB_SPUNTA;
-  var spColore = null;
+  var spColore = new WeakMap();
   var spMemo = {};
 
-  function spColori() {
-    if (spColore) return spColore;
-    var r = getComputedStyle(document.documentElement);
-    spColore = {
-      china: (r.getPropertyValue('--contorno') || '').trim() || '#150910',
-      matita: (r.getPropertyValue('--testo-3') || '').trim() || '#5f5a54'
-    };
-    return spColore;
+  function spColori(el) {
+    var zona = el.closest('.bv-velo') || document.documentElement;
+    if (!spColore.has(zona)) {
+      var r = getComputedStyle(zona);
+      spColore.set(zona, {
+        china: (r.getPropertyValue('--contorno') || '').trim() || '#150910',
+        matita: (r.getPropertyValue('--testo-3') || '').trim() || '#5f5a54'
+      });
+    }
+    return spColore.get(zona);
   }
 
-  function spImmagine(tipo, seme, quanto) {
-    var c = spColori();
+  function spImmagine(el, seme, quanto) {
+    var c = spColori(el), tipo = el.type;
     var url = function () { return 'url("data:image/svg+xml,' + encodeURIComponent(SP.svg(tipo, seme, quanto, c)) + '")'; };
     if (quanto > 0 && quanto < 1) return url();
     var k = tipo + seme + ':' + quanto + ':' + c.china + c.matita;
@@ -60,7 +62,7 @@
     var st = el._sp;
     if (!st) {
       st = el._sp = { v: spSeme(el), q: el.checked ? 1 : 0, t: 0 };
-      el.style.borderImageSource = spImmagine(el.type, st.v, st.q);
+      el.style.borderImageSource = spImmagine(el, st.v, st.q);
       el.classList.add('sp-disegnata');
       el.dataset.sp = el.checked ? 'si' : 'no';
       return;
@@ -70,7 +72,7 @@
     clearTimeout(st.t);
     if (!animata || !spSiVede(el)) {
       st.q = meta;
-      el.style.borderImageSource = spImmagine(el.type, st.v, meta);
+      el.style.borderImageSource = spImmagine(el, st.v, meta);
       return;
     }
     var n = meta ? disegni(330) : disegni(330 * RITORNO);
@@ -78,7 +80,7 @@
     (function avanti() {
       passo++;
       st.q = passo >= n ? meta : da + (meta - da) * passo / n;
-      el.style.borderImageSource = spImmagine(el.type, st.v, Math.round(st.q * 8) / 8);
+      el.style.borderImageSource = spImmagine(el, st.v, Math.round(st.q * 8) / 8);
       if (passo < n) st.t = setTimeout(avanti, DUE);
     })();
   }
@@ -99,9 +101,9 @@
   }
 
   function spRifai() {
-    spColore = null;
+    spColore = new WeakMap();
     [].slice.call(document.querySelectorAll('input.sp-disegnata')).forEach(function (x) {
-      if (x._sp) x.style.borderImageSource = spImmagine(x.type, x._sp.v, x.checked ? 1 : 0);
+      if (x._sp) x.style.borderImageSource = spImmagine(x, x._sp.v, x.checked ? 1 : 0);
     });
   }
 

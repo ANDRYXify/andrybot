@@ -699,6 +699,11 @@
     });
   }
 
+  function adesso() {
+    var A = window.SB_APP, v = filtro || !A || !A.adesso ? [] : A.adesso();
+    return v.map(function (x) { return Object.assign({ gruppoId: '' }, x); });
+  }
+
   function piuUsate(tutto, quante) {
     var m = memoria();
     return tutto.filter(function (v) { return m.u[chiaveDi(v)]; })
@@ -714,21 +719,19 @@
       _radAttuali = [];
       var hs = '';
       var sezioni = tutto.filter(function (v) { return v._base; });
+      var ora = adesso();
       var usate = piuUsate(tutto, 5);
-      if (usate.length) {
-        correnti = usate.concat(sezioni.filter(function (v) { return usate.indexOf(v) < 0; }));
-        hs += righe(usate, [], L('Dove torni più spesso', 'Where you go most', 'Donde vuelves más'));
-      } else {
-        correnti = sezioni;
-      }
+      var resto = sezioni.filter(function (v) { return usate.indexOf(v) < 0; });
+      correnti = ora.concat(usate, resto);
+      if (ora.length) hs += righe(ora, [], L('Adesso', 'Now', 'Ahora'));
+      if (usate.length) hs += righe(usate, [], L('Dove torni più spesso', 'Where you go most', 'Donde vuelves más'), ora.length);
       var dd = DOMANDE().filter(function (d) { return !filtro || (indice().find(function (v) { return v.id === d[1]; }) || {}).gruppoId === filtro; });
       if (dd.length) {
         hs += '<div class="cerca-sugg-tit">' + esc(L('Cosa cerchi?', 'What are you looking for?', '¿Qué buscas?')) + '</div><div class="cerca-sugg">';
         dd.forEach(function (d) { hs += '<button class="chip-domanda" data-id="' + esc(d[1]) + '"><span class="pip"></span>' + esc(d[0]) + '</button>'; });
         hs += '</div>';
       }
-      var resto = usate.length ? sezioni.filter(function (v) { return usate.indexOf(v) < 0; }) : sezioni;
-      hs += righe(resto, [], L('Tutte le sezioni', 'All sections', 'Todas las secciones'), usate.length);
+      hs += righe(resto, [], L('Tutte le sezioni', 'All sections', 'Todas las secciones'), ora.length + usate.length);
       lista.innerHTML = hs;
       aggancia();
       disegnaLista();
@@ -736,10 +739,11 @@
     }
 
     var r = cerca(testo, tutto);
+    var fatti = adesso().filter(function (v) { return v.fai && normal(testo).split(' ').every(function (w) { return normal(v.label + ' ' + v.sotto).indexOf(w) >= 0; }); }).slice(0, 4);
     _radAttuali = r.rad || [];
     var evid = r.evid || _radAttuali;
-    correnti = r.voci;
-    var h = '';
+    correnti = fatti.concat(r.voci);
+    var h = fatti.length ? righe(fatti, evid, L('Adesso', 'Now', 'Ahora')) : '';
     if (r.corretto) {
       h += '<div class="cerca-forse">' + esc(L('Cerco anche', 'Also searching', 'Busco también')) +
         ' <b>' + esc(r.corretto.a) + '</b> ' + esc(L('al posto di', 'instead of', 'en vez de')) +
@@ -749,10 +753,10 @@
       h += '<div class="cerca-forse">' + esc(L('Niente di esatto per «', 'Nothing exact for “', 'Nada exacto para «')) +
         esc(testo) + esc(L('». Quello che ci somiglia di più:', '”. The closest matches:', '». Lo más parecido:')) + '</div>';
     }
-    h += righe(r.voci, evid, '');
+    h += righe(r.voci, evid, '', fatti.length);
     if (r.extra && r.extra.length) {
-      h += righe(r.extra, [], L('Forse invece cercavi', 'Maybe you meant', 'Quizás buscabas'), r.voci.length);
-      correnti = r.voci.concat(r.extra);
+      h += righe(r.extra, [], L('Forse invece cercavi', 'Maybe you meant', 'Quizás buscabas'), fatti.length + r.voci.length);
+      correnti = correnti.concat(r.extra);
     }
     lista.innerHTML = h;
     aggancia();
@@ -772,7 +776,7 @@
       h += '<div class="cerca-voce' + (idx === sel ? ' sel' : '') + '" data-id="' + esc(v.id) + '" data-i="' + idx + '">' +
         '<span class="pip"></span>' +
         '<span class="txt"><b>' + evidenzia(v.label, rad) + '</b><small>' + esc(v.gruppo) + (v.sotto ? ' · ' + esc(v.sotto) : '') + '</small></span>' +
-        '<span class="via">' + esc(L('apri', 'open', 'abrir')) + '</span></div>';
+        '<span class="via">' + esc(v.fai ? L('fallo', 'do it', 'hazlo') : L('apri', 'open', 'abrir')) + '</span></div>';
     });
     h += '</div>';
     return h;
@@ -805,6 +809,7 @@
   }
 
   function vaiVoce(v) {
+    if (v.fai) { chiudi(); v.fai(); return; }
     try { ricorda(_radAttuali, chiaveDi(v)); } catch (e) {  }
     invalida();
     chiudi();

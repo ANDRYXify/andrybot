@@ -461,7 +461,9 @@ piattaforme senza passare dal server. Il codice sta in `app/`.
   interruttori della privacy. Il permesso dello schermo vale dal riavvio
   dell'app: c'è il tasto. Senza certificato il Mac può richiederli a ogni
   versione nuova, e un permesso vecchio può sembrare acceso e non valere: in
-  quel caso si azzera quello di quest'app, e solo quello.
+  quel caso si azzera quello di quest'app, e solo quello. La domanda sull'audio
+  del computer resta aperta un minuto e intanto il Mac tiene fermo tutto l'audio
+  dell'app: si aspetta, e chi non risponde non ha detto di no, può richiederlo.
 - **Quello che era acceso si riaccende**: fotocamera, microfono, schermo e
   applicazioni della volta prima. Si spegne da Impostazioni, App.
 - **La bolla di sicurezza si apre da sola** quando si va in onda
@@ -479,6 +481,42 @@ piattaforme senza passare dal server. Il codice sta in `app/`.
 - **Non è firmata** con un certificato a pagamento: Windows mostra SmartScreen e
   macOS chiede di aprirla da Impostazioni, Privacy e sicurezza. Il modulo lo dice
   prima dello scarico.
+
+### Tutto SocialBot in una finestra
+
+L'app non è solo la diretta: dentro c'è tutto il pannello. Le schede sono le
+stesse del sito, con lo stesso codice; cambia quello che sta attorno
+(`js/app-guscio.js`, `app-guscio.css`), che esiste solo dentro l'app.
+
+- **Una barra a lato, una voce per gruppo.** Lo Studio in cima, poi le tue voci
+  con la stella, poi i gruppi del menù nell'ordine che hai scelto. Una voce
+  riapre la scheda di quel gruppo dov'eri rimasto. Le sue schede stanno in riga
+  in alto. Nessuna sezione compare due volte.
+- **Ci stanno sempre tutte.** Se la finestra è bassa le voci diventano icone, e
+  quelle che non entrano si trovano sotto «Altro». La barra non scorre mai.
+- **La diretta resta sott'occhio.** In onda o in registrazione, dalle altre
+  schede vedi un'anteprima piccola con il tempo, la scena e il microfono. La
+  barra di stato dello Studio resta in fondo a tutte le schede: è la stessa, non
+  una copia.
+- **La ricerca sa cosa serve adesso** (`appAdesso()`). In cima propone la scheda
+  dove di solito vai da lì, poi quello che si può fare: zittire il microfono,
+  cambiare scena, ritrovare un file, registrare. L'abitudine si conta sul
+  computer e non esce da lì: tre volte almeno, e quattro su dieci
+  (`dopoDiSolito`).
+- **Scorciatoie da programma.** Ctrl (⌘ sul Mac) con un numero apre la voce in
+  quella posizione, Alt con le frecce (⌘ con le quadre) torna indietro e avanti,
+  come i tasti laterali del mouse. Ci sono anche nel menù «Vai».
+- **Aspetto da programma, o quello del sito.** Di serie le schede perdono tratti
+  spessi e ombre, come lo Studio. Chi vuole il disegno del sito lo rimette da
+  Impostazioni, Aspetto.
+- **Le altre pagine del sito** (guide, privacy, novità) si aprono nel browser:
+  dentro l'app non resta mai una pagina senza la strada per tornare.
+
+Le versioni vecchie dell'app caricano lo stesso pannello e quindi hanno la barra
+anche loro; mancano solo le voci del menù nativo. Nel browser non cambia niente.
+
+Lo prova `scripts/verifica-app-sezioni.mjs`: passa da ogni voce e da ogni scheda,
+e controlla che si apra, che non scorra di lato e che non sia doppia.
 
 ### Chi comprime il video, su Windows e sul Mac
 
@@ -678,6 +716,34 @@ la si guarda:
 
 Lo guarda `scripts/verifica-studio-mani.mjs`.
 
+### Moderare dalla chat
+
+Un clic sul nome (o tasto destro sul messaggio, o Invio da tastiera: fra i nomi
+ci si muove con le frecce) apre il menu di quella riga: togli il messaggio,
+pausa di 1 minuto, 10 minuti, 1 ora o quanto scrivi tu («2 ore», «3 giorni»),
+banna. La durata scritta l'ultima volta resta nel menu. Il ban chiede conferma e
+accetta un motivo; se la persona è già fuori, il menu offre di riammetterla.
+
+- Vale su **Twitch e Kick**, sulla piattaforma della riga: un id di Kick dato a
+  Twitch sarebbe un'altra persona. Su YouTube il codice non ha ancora la
+  moderazione, quindi lì resta «Copia il messaggio». Lo stesso, col profilo, sulle
+  proprie righe e per chi non è proprietario del canale.
+- La pagina chiede a `POST /api/studio/modera` (`src/web/rotte-modera.js`), che
+  controlla permessi e misure (al massimo 14 giorni su Twitch, 7 su Kick, che
+  conta in minuti interi: si arrotonda in su, mai più corta di quella chiesta).
+  Se la piattaforma rifiuta, la riga resta com'era e si legge perché.
+- Gli schermi lo sanno subito, senza aspettare che la piattaforma lo racconti
+  (`toltoDallaChat`, docs/SCUDO.md), e resta scritto nel registro dello scudo
+  con «dallo Studio».
+- Il motivo del ban va alla piattaforma, dove lo vede chi modera e può vederlo
+  chi è stato bannato. Si manda solo quello che lo streamer ha scritto.
+- Sul telefono si fa dalla chat aperta a tutta altezza; nella chat piccola sopra
+  il video un tocco apre quella, così non si banna nessuno per sbaglio.
+- I nomi hanno il colore scelto da chi scrive, con la luce corretta quanto serve
+  perché si leggano sempre (`--luce-nomi` in tema.css: mai sotto 4,5 a 1).
+
+Lo guarda `scripts/verifica-tolto.mjs`, con `test/unita/studio-modera.test.mjs`.
+
 Le proprietà di una fonte si aprono dalla fonte. Le impostazioni (ingressi,
 qualità, destinazioni, riserva, formati) stanno in **Impostazioni**, nei
 Controlli. I nomi sono quelli di OBS, così chi viene da OBS si ritrova.
@@ -697,6 +763,36 @@ direttamente su quella. La scelta si ricorda sull'account.
 sulla posizione delle fonti in ogni formato. La scena è una sola, le posizioni
 sono due. Se il verticale non è acceso, non compare da nessuna parte: chi non
 lo vuole non lo vede.
+
+### Gli effetti sulle fonti
+
+Tasto destro su una fonte, «Effetti…»: green screen, sfondo tolto o sfocato senza
+telo, colori, forma, bordo, ombra e ritaglio. Vale per fotocamera, schermo,
+immagini, video e telefoni collegati. Si vede subito sulla fonte vera, e col tasto
+premuto si rivede com'era; Annulla torna indietro come per il resto.
+
+- **Lavora la scheda video** (`js/studio-luce.js`): una passata sola fa sfondo,
+  colori e riflesso del telo. Il quadro si rifà solo se cambia l'immagine o
+  l'effetto.
+- **Senza telo la persona la riconosce il dispositivo** (`js/studio-persona.js`, in
+  un lavoro a parte): nessuna immagine esce da lì. Prende al massimo metà del
+  tempo della scheda video, così restano fluidi il gioco e la codifica.
+- **L'immagine e la sua sagoma vanno insieme.** Si disegna il quadro da cui è nata
+  la sagoma, non quello di adesso: su un computer lento la figura va a scatti, ma
+  non si porta dietro un pezzo di stanza.
+- **Nel dubbio la stanza non si vede.** Finché la persona non è riconosciuta, o se
+  il riconoscitore si rompe, al suo posto c'è il vuoto (o la stanza tutta sfocata),
+  e lo Studio lo dice.
+- **Il ritaglio e le forme sono della fonte**, non dell'immagine: valgono per il
+  formato che si sta componendo, e «Togli tutti gli effetti» ridà il riquadro di
+  prima.
+- **I colori accettano una tabella `.cube`**, come nei programmi di montaggio.
+
+Il modello è Selfie Segmentation di MediaPipe (Apache 2.0), preso dal pacchetto
+`@vladmandic/human-models` 3.0.4 e servito da noi (`vendor/human-models`).
+
+Lo prova `scripts/verifica-studio-effetti.mjs`, fotogramma per fotogramma sulla
+tela che va in onda.
 
 ### Gli overlay: i tuoi, uno per scena
 
@@ -1130,11 +1226,47 @@ scheda o tutto il computer.
   «Solo live» ma lo schermo va nel VOD, dice anche quello.
 - **La pagina non sceglie processi**: nomina una chiave dell'elenco che le ha dato
   l'app, e la sorgente la compone il processo principale.
+- **Una richiesta alla volta, e nessuna può bloccare le altre** (`creaFila` in
+  `studio-modello.js`): l'app tiene pronta una risposta sola. Se il sistema non
+  risponde entro 75 secondi la traccia lo dice e tocca alla prossima; quel che
+  arriva tardi si chiude. Chi sta scegliendo una finestra ha tutto il tempo che vuole.
 - **Quello che non serve si spegne**: tolta l'ultima fonte che la usa, la
   fotocamera si spegne davvero, spia compresa. L'audio dei video va in onda solo
   se la loro scena c'è.
 
 Lo guarda `scripts/verifica-studio-audio.mjs`.
+
+### I filtri dell'audio
+
+Il tasto «fx» di ogni canale del mixer (o «Filtri…» nel suo menu) apre la
+finestra dei filtri: rumore, toni, volume, limite e ritardo. Il suono si vede
+scorrere, prima e dopo.
+
+- **Si parte da un risultato, non dalle manopole.** «Regola sul mio microfono»
+  ascolta tre secondi di silenzio e sette di voce, e mette soglia e livello su
+  misura. Oppure si sceglie una ricetta. Le manopole restano tutte.
+- **La musica si abbassa quando parli.** Vale per ogni canale, e la voce che
+  comanda può essere il microfono, un telefono collegato o un ingresso segnato
+  «Qui dentro parla qualcuno». Un microfono muto non abbassa niente.
+- **Ci si ascolta senza andare in onda.** «Ascoltati in cuffia» manda il canale
+  solo in cuffia, e tenendo premuto l'altro tasto si sente senza filtri. Sul
+  telefono non c'è: dalle casse tornerebbe nel microfono.
+- **Quello che il browser fa da sé** (eco, rumore, volume) si spegne dalla stessa
+  finestra. Prima era sempre acceso e non lo diceva nessuno.
+
+I conti li fa `js/studio-voce-conti.js` in un AudioWorklet; `js/studio-voce-giro.js`
+lo mette in mezzo solo dove serve. Il suono ha sempre **una strada sola aperta**: i
+filtri partono neutri, e quando dicono di essere pronti le due strade si scambiano
+allo stesso istante. Quindi accenderli in diretta non lascia buchi né raddoppi, e se
+non partono il canale va avanti com'era.
+
+Le scelte stanno nel documento dello Studio (`scelte.audio.filtri`, `voci`,
+`pulizia`), quindi si ritrovano anche sull'altro computer. Lo prova
+`scripts/verifica-studio-suono.mjs`, misurando il suono che parte per la diretta.
+
+Dal telefono ci si arriva dalla regia: «Altro», «Filtri della voce». Gli effetti
+della fotocamera stanno in «Fotocamera». Ascoltarsi in cuffia lì non c'è: il telefono
+suonerebbe dalla cassa e il microfono lo riprenderebbe.
 
 ### Registrare
 
@@ -1446,9 +1578,10 @@ a taglio, dissolvenza o con un video.
 
 Ogni sorgente audio è un canale del mixer (Web Audio): volume, muto, misuratore,
 ascolto in cuffia. Per canale: porta del rumore, compressore, equalizzatore,
-limitatore (AudioWorklet, sul dispositivo). Abbassamento automatico della musica
-quando lo streamer parla. Premi-per-parlare. I suoni degli alert e degli
-effetti passano dal mixer come un canale, non da un'uscita a parte.
+limitatore (AudioWorklet, sul dispositivo) e abbassamento automatico della musica
+quando lo streamer parla: ci sono, vedi «I filtri dell'audio». Manca ancora il
+premi-per-parlare. I suoni degli alert e degli effetti passano dal mixer come un
+canale, non da un'uscita a parte.
 
 Mix diversi per uscite diverse: per esempio la traccia per i VOD di Twitch
 senza musica (il problema dei diritti), e la diretta con. Il dispositivo

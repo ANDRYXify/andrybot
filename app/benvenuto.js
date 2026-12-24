@@ -28,16 +28,20 @@ const VOCI = {
   schermo: [L('Registrare lo schermo', 'Screen recording', 'Grabar la pantalla'), L('per mostrare giochi e finestre', 'to show games and windows', 'para mostrar juegos y ventanas')],
 };
 let chiesti = false, chiedo = false;
+// La domanda del Mac resta aperta un minuto, e fino ad allora l'audio aspetta.
+// Chi non risponde non ha detto di no: si potra' richiedere.
 async function provaAudio() {
   await fai('permesso-audio');
-  let ok = false;
+  const da = performance.now(), prova = navigator.mediaDevices.getDisplayMedia({ video: true, audio: { restrictOwnAudio: true } });
+  let ok = null, tardi = false;
+  prova.then((s) => { if (tardi) s.getTracks().forEach((t) => t.stop()); }, () => {});
   try {
-    const s = await Promise.race([navigator.mediaDevices.getDisplayMedia({ video: true, audio: { restrictOwnAudio: true } }), new Promise((_, no) => setTimeout(() => no(new Error('tempo')), 8000))]);
+    const s = await Promise.race([prova, new Promise((_, no) => setTimeout(() => { tardi = true; no(new Error('tempo')); }, 65_000))]);
     await new Promise((x) => setTimeout(x, 500));
     ok = s.getAudioTracks()[0]?.readyState === 'live';
     s.getTracks().forEach((t) => t.stop());
-  } catch { /* detto di no */ }
-  await fai('permesso-audio-esito', ok);
+  } catch { if (performance.now() - da < 55_000) ok = false; }
+  if (ok !== null) await fai('permesso-audio-esito', ok);
 }
 // Lo schermo per ultimo: e' l'unico che vuole il riavvio.
 async function chiediTutti(stati) {
@@ -65,7 +69,7 @@ function permessi({ stati, mac, dopo }) {
     return li;
   });
   const chiediOra = el('button', { type: 'button', className: 'primo', textContent: L('Chiedi tutto adesso', 'Ask for everything now', 'Pedir todo ahora') });
-  chiediOra.addEventListener('click', () => { chiediOra.disabled = true; chiediTutti(stati); });
+  chiediOra.addEventListener('click', () => { chiediOra.disabled = true; if (mac) chiediOra.textContent = L('Rispondi alle finestre del Mac', 'Answer the Mac’s windows', 'Responde a las ventanas del Mac'); chiediTutti(stati); });
   const azzera = el('button', { type: 'button', className: 'testo', textContent: L('Avevi già detto di sì e non funziona? Azzera e richiedi', 'Already said yes and it does not work? Reset and ask again', '¿Ya habías dicho que sí y no funciona? Reinicia y pide otra vez') });
   azzera.addEventListener('click', async () => { azzera.disabled = true; chiesti = false; mostra(await fai('permesso-azzera')); });
   return [
