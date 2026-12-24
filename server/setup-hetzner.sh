@@ -58,11 +58,12 @@ else
 fi
 
 # ---- e. Firewall (ufw) -------------------------------------
-passo "Firewall: in entrata solo SSH, HTTP (80) e HTTPS (443)"
+passo "Firewall: in entrata solo SSH, HTTP (80), HTTPS (443) e il ponte dello Studio (3478)"
 ufw default deny incoming
 ufw allow OpenSSH
 ufw allow 80/tcp
 ufw allow 443/tcp
+ufw allow 3478
 ufw --force enable
 ufw status
 
@@ -128,6 +129,7 @@ echo "File .env completo: procedo con l'avvio."
 # ---- j. Avvio con docker compose ---------------------------
 passo "Avvio di SocialBot (docker compose up -d --build)"
 docker compose up -d --build
+docker compose up -d --build ponte || echo "il ponte dello Studio non e' partito: il resto funziona lo stesso"
 
 # ---- k. Hardening SSH (solo se c'è già una chiave) ---------
 passo "Hardening SSH"

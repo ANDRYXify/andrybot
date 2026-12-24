@@ -3,39 +3,62 @@
 # Le porte del server: cosa è aperto, e perché
 
 Una scansione ha trovato tre porte aperte sul server: **22**, **80** e **443**.
-Questo documento dice quali devono restare così, quale merita un intervento, e
-come farlo senza chiudersi fuori.
+Dopo se n'è aggiunta una, voluta: la **3478**, il ponte dello Studio. Questo
+documento dice quali devono restare così, quale merita un intervento, e come
+farlo senza chiudersi fuori.
 
-## Le tre porte
+## Le quattro porte
 
 | porta | cosa è | va chiusa? |
 |---|---|---|
 | **443** | HTTPS: il sito | **No.** Chiuderla vuol dire spegnere socialbot.live |
 | **80** | HTTP: il rimbalzo su HTTPS e la sfida di Let's Encrypt | **No.** Senza, il certificato scade in tre mesi e il sito diventa irraggiungibile lo stesso |
-| **22** | SSH: l'accesso al server | Non si chiude, si **stringe**. È l'unica delle tre su cui abbia senso lavorare |
+| **3478** | Il ponte fra i dispositivi dello Studio, UDP e TCP. **Passa solo chi è entrato nel sito** | Si può: chi collega il telefono da fuori casa e ha una rete difficile resta senza. Il resto non se ne accorge |
+| **22** | SSH: l'accesso al server | Non si chiude, si **stringe**. È l'unica su cui abbia senso lavorare |
 
-Il livello che la scansione dà a ognuna — medio alla 22, basso alle altre due —
-è corretto: SSH aperto a tutto internet raccoglie tentativi di accesso in
-continuazione, giorno e notte, da macchine che provano nomi e password a caso.
+La scansione dava un livello alle tre che c'erano già, medio alla 22 e basso a
+443 e 80, ed è corretto: SSH aperto a tutto internet raccoglie tentativi di
+accesso in continuazione, giorno e notte, da macchine che provano nomi e
+password a caso.
 
-## La notizia vera: non c'era una quarta porta
+## La notizia vera: nessuna porta per sbaglio
 
 Il bot ascolta sulla 8090, il cervello ha la sua, i dati stanno su disco. Niente
 di tutto questo si vede da fuori: sta dentro la rete di Docker, dove da internet
-non si bussa. Dal `docker-compose.yml` esce **solo Caddy**, con 80, 443 e
-443/udp per HTTP/3.
+non si bussa. Dal `docker-compose.yml` escono **solo Caddy**, con 80, 443 e
+443/udp per HTTP/3, e **il ponte** dello Studio, con la 3478.
 
 Un servizio interno finito su internet per sbaglio è il difetto che fa male
 davvero, e non dà nessun segnale: basta una riga `ports:` aggiunta per provare
 una cosa al volo, e da quel momento è aperto. Nessun errore, nessun avviso.
 
 Per questo il patto adesso si controlla da solo:
-`scripts/verifica-esposizione.mjs` legge il compose e pretende che **una sola
-porta di casa** esista — quella di Caddy — che le porte aperte siano solo le
-tre dichiarate, che l'elenco non marcisca (una porta dichiarata che non c'è più
-è rossa come una di troppo), e che nessun servizio usi `network_mode: host`,
-che toglierebbe di mezzo la mappatura e metterebbe tutto sulla scheda di rete
-del server. Il suo collaudo rimette i quattro guasti uno per volta.
+`scripts/verifica-esposizione.mjs` legge il compose e pretende che le porte
+aperte siano solo quelle dichiarate, col servizio che le apre, che l'elenco non
+marcisca (una porta dichiarata che non c'è più è rossa come una di troppo), e
+che nessun servizio usi `network_mode: host`, che toglierebbe di mezzo la
+mappatura e metterebbe tutto sulla scheda di rete del server. Il suo collaudo rimette i guasti uno per volta.
+
+### La 3478, l'unica che non passa da Caddy
+
+Il ponte parla un protocollo suo e Caddy non può fargli da portiere. Quindi ha
+regole più strette di tutti gli altri:
+
+- **passa solo chi è autenticato**: se nessuno ha lo Studio aperto il ponte non
+  ascolta, e se c'è qualcuno agli altri indirizzi non risponde. Come fa sta in
+  `docs/DIRETTA.md`; lo provano `verifica-studio-ponte.mjs`, che bussa da
+  estraneo, e `test/unita/ponte.test.mjs`;
+- **non sa niente**: niente `.env`, niente variabili, niente dati. Vede una
+  cartella con la parola e la lista che il bot gli lascia, e solo in lettura;
+- **sta da solo**: una rete tutta sua. Da dentro il ponte il bot, il cervello e
+  i dati non si raggiungono;
+- **non può scrivere né alzare i permessi**: disco in sola lettura, nessuna
+  capacità, un utente qualunque, memoria e processi contati;
+- **non porta fuori**: gli indirizzi che dà esistono solo dentro di lui
+  (`docs/DIRETTA.md`, «Quando le reti non si parlano»).
+
+Per chiuderla: `docker compose stop ponte`. Resta chiusa anche dopo gli
+aggiornamenti, e lo Studio dice da solo che il ponte non risponde.
 
 ## Se rimandi
 
@@ -160,7 +183,10 @@ storto, quella sessione ancora aperta è la tua via di rientro.
 
 Il Cloud Firewall di Hetzner è gratuito e sta **fuori dalla macchina**: filtra
 prima che il pacchetto arrivi, quindi vale anche se sul server sbagli qualcosa.
-Regola: 80 e 443 da tutti, 22 solo dal tuo indirizzo.
+Regola: 80 e 443 da tutti, 3478 (UDP e TCP) da tutti (chi passa lo decide
+il ponte), 22 solo dal tuo indirizzo.
+Se la regola c'è già da prima del ponte, la 3478 va aggiunta a mano: il server
+da solo non può, e il ponte sembrerebbe acceso senza che nessuno ci arrivi.
 
 Il rischio è chiaro e va detto: **se il tuo indirizzo di casa cambia, resti
 fuori**. La via di scampo c'è ed è la console web di Hetzner, che passa dalla

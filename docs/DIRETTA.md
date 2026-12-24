@@ -1577,6 +1577,17 @@ server passa solo i segnali per trovarsi. Da qui gli invarianti:
   collegamento rimasto appeso); il telefono a ogni apertura chiede un
   biglietto nuovo, monouso, perché la sua chiave non stia in un indirizzo.
 
+**Cosa si vede sul telefono.** La propria fotocamera, dal vivo e senza ritardo,
+perché è presa lì e non fa il giro dal computer. Sopra, la chat: il tasto «Chat»
+la apre e la chiude, in «Altro» si sceglie la grandezza delle scritte, e il
+telefono se lo ricorda. La vede ogni dispositivo, anche chi non fa regia; dal
+computer si toglie a chi si vuole («Vede la chat», `scelte.senzaChat`). Aprendola
+arrivano le ultime venti righe; chiusa, o col telefono in un'altra app, non si
+manda niente. Passa dal canale cifrato fra i due, non dal server, e un messaggio
+tolto dai moderatori sparisce anche lì. L'immagine finita della regia non torna
+sul telefono: fra andata, composizione e ritorno arriverebbe troppo in ritardo
+per inquadrarsi.
+
 **Quanti.** Ricordati fino a 8 per canale, collegati insieme fino a 4; il
 nono prende il posto di quello visto meno di recente e non collegato. Il
 computer decodifica un video per dispositivo: quattro 720p a 30 fotogrammi
@@ -1588,8 +1599,9 @@ regia, dispositivo per dispositivo.
   l'impronta (sha256), il nome dato al dispositivo (cifrato), se comanda, e
   quando è stato creato e visto. Togliere un dispositivo spegne subito la sua
   chiave, e il telefono lo dice.
-- Il video è cifrato da un capo all'altro (DTLS-SRTP) e non passa dal server;
-  con il ponte TURN passa dal ponte, sempre cifrato, senza essere registrato.
+- Il video è cifrato da un capo all'altro (DTLS-SRTP). Di solito non passa dal
+  server; quando le reti non si parlano passa dal ponte, che non può vederlo e
+  non registra niente.
 - I segnali passano solo fra la regia di un canale e i dispositivi di quel
   canale; messaggi piccoli (24 KB), a numero limitato.
 - Inviti e biglietti per ascoltare stanno solo in memoria: monouso, dieci
@@ -1601,40 +1613,89 @@ regia, dispositivo per dispositivo.
 
 **Quando le reti non si parlano.** Quasi sempre telefono e computer si
 trovano da soli, coi server STUN pubblici (Google, Cloudflare). Alcune reti
-mobili o aziendali non lo permettono: serve un ponte TURN. È facoltativo, e
-si fa con coturn:
+mobili o aziendali non lo permettono, e allora si passa dal **ponte**: un
+ripetitore TURN nostro (RFC 8656, `src/ponte/`), senza librerie, in un
+container tutto suo sulla porta 3478, UDP e TCP.
 
-```
-# /etc/turnserver.conf
-listening-port=3478
-tls-listening-port=5349
-min-port=49152
-max-port=65535
-use-auth-secret
-static-auth-secret=<una parola lunga e casuale>
-realm=socialbot.live
-cert=/etc/letsencrypt/live/turn.socialbot.live/fullchain.pem
-pkey=/etc/letsencrypt/live/turn.socialbot.live/privkey.pem
-no-cli
-no-multicast-peers
-denied-peer-ip=10.0.0.0-10.255.255.255
-denied-peer-ip=172.16.0.0-172.31.255.255
-denied-peer-ip=192.168.0.0-192.168.255.255
-denied-peer-ip=127.0.0.0-127.255.255.255
-```
+È l'idea di Tailscale, che prova la strada dritta e tiene un ripetitore di
+riserva, senza far installare una VPN: il telefono apre una pagina e basta. Una
+VPN vera chiederebbe un'app da scaricare e il permesso di instradare tutto il
+traffico del telefono, per portare un video che sa già andare da solo.
 
-Nel firewall: 3478 (UDP e TCP), 5349 (TCP), e 49152-65535 UDP. Nel `.env`:
-`TURN_URL=turn:turn.socialbot.live:3478,turns:turn.socialbot.live:5349` e
-`TURN_SEGRETO=` la stessa parola. Ai browser escono solo credenziali a tempo
-(sei ore), firmate con quella parola: la parola non esce mai. Il video che
-passa dal ponte conta nella banda del server. Senza ponte, la regia dice di
-mettere il telefono sulla stessa Wi-Fi del computer.
+**La porta è di chi è entrato.** È la regola del padrone di casa: se sei
+autenticato passi, se no no. Il portinaio (`creaPortinaio`, in
+`src/features/ponte.js`) mette in lista l'indirizzo di chi è collegato adesso:
+la regia con la sua sessione, il telefono con la sua chiave. In lista c'è un
+segno dell'indirizzo, mai l'indirizzo, e vale per il canale di chi l'ha portato.
+
+- **Di serie è spento.** Serve solo a chi usa il telefono come camera fuori dalla
+  rete di casa: finché lo streamer non lo accende («Uso il telefono come camera
+  anche fuori casa») il server non mette in lista nessuno e non firma permessi.
+  La scelta sta nello Studio e la fa rispettare il salotto, non la pagina.
+  Spento, chi era dentro esce subito; chiuso lo Studio, niente permessi nuovi.
+- Se in lista non c'è nessuno, il ponte non ascolta nemmeno.
+- Se c'è qualcuno, a tutti gli altri non risponde: in UDP niente, nemmeno un no;
+  in TCP il collegamento cade appena nato, prima di leggere un byte. Chi fa una
+  scansione può accorgersi che lì c'è qualcosa, non cosa.
+- Essere in lista non basta: serve anche il permesso firmato, qui sotto.
+- La lista si rinnova finché dispositivo e regia sono collegati al sito e scade
+  da sola due minuti dopo. Un dispositivo tolto esce subito, col video che aveva.
+- Capita che il video esca da un indirizzo diverso da quello con cui si apre il
+  sito (reti mobili, relay della privacy). Quello lo dice il dispositivo, da
+  autenticato, nei messaggi con cui si presenta: al massimo quattro.
+- Se la lista manca o è rovinata, non passa nessuno.
+
+Due apparecchi dietro lo stesso indirizzo pubblico per il ponte sono uguali: un
+vicino di rete può vedere che risponde, ma senza il permesso non entra.
+
+Per il resto il ponte è chiuso per costruzione:
+
+- **Non sa niente.** Non vede né il `.env` né i dati: ha in comune col bot una
+  cartella con la lista e una parola, che il bot inventa la prima volta. Il bot ci
+  firma permessi a tempo (sei ore), il ponte li riconosce. Del canale ci sta
+  scritto un segno, non il nome: il permesso viaggia in chiaro, e su una rete
+  aperta nessuno deve poter legare un indirizzo a uno streamer. I pacchetti che
+  gli passano sono già cifrati fra i due dispositivi (DTLS-SRTP): non può vederli.
+- **Non è una porta verso internet.** Gli indirizzi che dà sono finti
+  (192.0.2.1, quelli dei manuali): esistono solo dentro il ponte, e portano solo
+  da un dispositivo all'altro **dello stesso canale**. Verso ogni altro
+  indirizzo, compresi quelli della rete del server, risponde no.
+- **Ha dei tetti** (`LIMITI_PONTE`): 64 collegamenti e 5 MB/s per canale (una
+  decina di 1080p), 4000 e 25 MB/s in tutto, 40 risposte al secondo per
+  indirizzo a chi è in lista ma non si è ancora presentato. A canale pieno si libera il posto
+  fermo da più tempo, perché un telefono che cambia rete non saluta. Un messaggio
+  che lo fa inciampare non lo spegne agli altri.
+- **Se manca non si ferma niente.** Sta in un profilo suo e parte dopo che il
+  bot è già su: se la porta è occupata l'aggiornamento finisce lo stesso, e lo
+  dice. Chi lo ferma a mano lo ritrova fermo.
+
+Nello Studio, accanto al segnale di ogni dispositivo, si legge la strada che fa
+il video: «stessa rete», «dritto», «dal ponte». Il pannello prova il ponte dalla
+rete dello streamer, perché dal server non si vedrebbe un firewall che lo
+chiude, e dice se risponde. La spunta «Uso il telefono come camera anche
+fuori casa» lo accende. Chi se la dimentica non resta a piedi: se dopo 12 secondi
+il video non ha trovato la strada, la riga del dispositivo chiede se è fuori casa
+e lo accende con un tocco. Dal telefono c'è «Sono fuori casa»: con un dispositivo
+che può fare regia il ponte si accende da solo, con gli altri il computer lo dice
+e decide lo streamer. Coi dati del telefono
+un 720p consuma circa 1,1 GB l'ora, un 1080p circa 2, dritto o dal ponte che sia.
+
+Quello che resta fuori: le reti che lasciano passare solo la 443. Lì il ponte
+non risponde, e la regia dice di usare la stessa Wi-Fi.
+
+Chi ha già un coturn può usare il suo: con `TURN_URL` e `TURN_SEGRETO` nel
+`.env` (`use-auth-secret`, e la stessa parola in `static-auth-secret`) i
+dispositivi passano da quello, e il nostro non serve. Gli intervalli privati
+vanno negati a mano, con `denied-peer-ip`: coturn di suo porta ovunque.
 
 **Dove sta.** Il salotto dei segnali in `src/features/studio-dispositivi.js`
 (puro, provato in `test/unita/studio-dispositivi.test.mjs`); le rotte in
 `src/web/rotte-dispositivi.js`; la pagina del telefono `cam.html`, `cam.js`
 e `js/studio-camera-remota.js`; la regia in `js/studio-remoti.js` e nello
-Studio. Il modello (fonte `remota`, microfoni della scena, protagonista,
+Studio. Il ponte in `src/ponte/` (il protocollo in `ripetitore.js`, puro, provato
+in `test/unita/ripetitore.test.mjs`; la rete in `avvio.js`), la parola in
+`src/features/ponte.js`, e `verifica-studio-ponte.mjs` che ci fa passare due
+telefoni senza altra strada. Il modello (fonte `remota`, microfoni della scena, protagonista,
 tally, ripiego) in `studio-modello.js`.
 
 **Il collaudo** (`scripts/verifica-studio-dispositivi.mjs`): una regia e dei

@@ -20,7 +20,8 @@ shift
 case "$1" in
   ps) echo "\${DOCKER_PS-bot-1 running · bot healthy}"; exit 0 ;;
   build) exit "\${DOCKER_BUILD_ESITO:-0}" ;;
-  up) exit "\${DOCKER_UP_ESITO:-0}" ;;
+  up) case "$*" in *ponte*) exit "\${PONTE_UP_ESITO:-0}" ;; esac; exit "\${DOCKER_UP_ESITO:-0}" ;;
+  --profile) echo "\${PONTE_SPENTO:-}"; exit 0 ;;
   exec)
     case "$*" in
       *backup.js*) echo "copia fatta e riaperta ok" ;;

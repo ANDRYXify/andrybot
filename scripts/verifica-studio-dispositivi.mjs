@@ -40,6 +40,8 @@ const DIFETTI = {
     ["      if (!collegato && v.pc?.connectionState !== 'connected') {", '      if (!collegato) {', 'il buco dei segnali non stacca il video (regia)', 3, /buco dei segnali del telefono/],
   ],
   '/app.js': [
+    ["{ t: 'chat', daCapo: true, righe: R.chat }", "{ t: 'chat', daCapo: true, righe: [] }", 'riaperta, la chat ha le ultime righe', 1, /ci sono le ultime righe/],
+    ["if (!si) s.senzaChat.push(id);", '', 'dal computer si decide chi vede la chat', 1, /si decide chi la vede/],
     ['  if (!vivo && !P.auto && d.inOnda === P.scena && ora - P.persoDa >= REM_RIPIEGO_MS) {', '  if (false) {', 'perso il protagonista si torna indietro', 4, /si torna alla scena di prima/],
     ['    if (d.inOnda === P.ripiego && studioScena(P.scena)) {', '    if (false) {', 'tornato il protagonista si torna a lui', 6, /si torna a lui da soli/],
     ["  if (!v.comanda) { R.regia.manda(v.id, { t: 'avviso',", "  if (false) { R.regia.manda(v.id, { t: 'avviso',", 'chi entra col QR non comanda', 1, /col QR non cambia scena/],
@@ -54,6 +56,8 @@ const DIFETTI = {
     ["  return normalizzaScena({ nome, audio: 'dispositivi', fonti:", "  return normalizzaScena({ nome, audio: 'computer', fonti:", 'il protagonista porta la sua voce', 1, /microfono del computer tace|la sua voce/],
   ],
   '/cam.js': [
+    ["  $('chat').hidden = !S.vede || !S.gusti.chat;", "  $('chat').hidden = !S.comanda || !S.gusti.chat;", 'la chat si legge anche senza comandi', 1, /sopra la fotocamera/],
+    ["  scriviMemoria({ ...memoria(), gusti: S.gusti });\n", '', 'il telefono ricorda la grandezza delle scritte', 1, /se lo ricorda/],
     ["muto: S.muto, batteria: S.batteria, qual: S.qual,", 'muto: S.muto, batteria: S.batteria,', 'la qualita\' scelta si vede', 1, /qualita' scelta dalla regia/],
     ["  cam.classList.toggle('onda', collegato && t.onda);", "  cam.classList.toggle('onda', false);", 'in onda il bordo e\' rosso', 1, /bordo rosso/],
     ['      if (mio) { S.riprendi =', '      if (false) { S.riprendi =', 'il telefono dello streamer non si moltiplica', 5, /non si moltiplica/],
@@ -197,6 +201,20 @@ try {
   ok('chi entra col QR non cambia scena: lo decide il computer', ospite === prot.nuova, `in onda ${ospite}`);
   const senzaTasti = await tel.evaluate(() => !document.querySelector('[data-cam="protagonista"]') && document.getElementById('scene').hidden);
   ok('e sul suo telefono non ci sono i comandi della regia', senzaTasti);
+  await regia.evaluate(() => { for (const [chi, mid, testo] of [['marta', 't1', 'ciao dal pubblico'], ['spammone', 't2', 'compra qui']]) studioChatPanelPush({ user: chi, chi, mid, testo }); });
+  const sulTel = (si, no, ms = 6000) => aspetta(tel, ([a, b]) => { const c = document.getElementById('chat'), t = c.hidden ? '' : c.innerText; return (!a || t.includes(a)) && (!b || !t.includes(b)); }, [si, no], ms);
+  ok('la chat si legge sopra la fotocamera, anche senza comandi', await sulTel('ciao dal pubblico') && await tel.evaluate(() => document.getElementById('anteprima').videoWidth > 0));
+  await tel.evaluate(() => document.querySelector('[data-cam="chat"]').click());
+  const chiusa = await sulTel('', 'ciao dal pubblico') && await aspetta(regia, (i) => STUDIO.rem.regia.remoti.get(i).legge === false, id, 4000);
+  await regia.evaluate(() => studioChatPanelPush({ user: 'gino', chi: 'gino', mid: 't3', testo: 'intanto era chiusa' }));
+  await tel.evaluate(() => document.querySelector('[data-cam="chat"]').click());
+  ok('chiusa non le si manda piu\' niente, e riaprendola ci sono le ultime righe', chiusa && await sulTel('intanto era chiusa') && await sulTel('ciao dal pubblico'));
+  await tel.evaluate(() => { document.querySelector('[data-cam="altro"]').click(); document.querySelector('[data-testo="g"]').click(); document.querySelector('[data-cam="chiudi-foglio"]').click(); });
+  ok('le scritte si ingrandiscono, e il telefono se lo ricorda', await tel.evaluate(() => getComputedStyle(document.getElementById('chat')).fontSize === '22px' && JSON.parse(localStorage.getItem('andrybot-cam') || Object.values(localStorage).find((x) => /gusti/.test(x)) || '{}').gusti?.testo === 'g'));
+  await regia.evaluate((i) => { document.querySelector(`#studio-remoti [data-rem-chat="${i}"]`).click(); }, id);
+  const tolta = await aspetta(tel, () => document.getElementById('chat').hidden && !document.querySelector('[data-cam="chat"]'), null, 6000);
+  await regia.evaluate((i) => { document.querySelector(`#studio-remoti [data-rem-chat="${i}"]`).click(); }, id);
+  ok('dal computer si decide chi la vede', tolta && await sulTel('ciao dal pubblico'));
   await regia.evaluate((i) => { document.querySelector(`#studio-remoti [data-rem-comanda="${i}"]`).click(); }, id);
   const comandi = await aspetta(tel, () => !!document.querySelector('[data-cam="protagonista"]') && !document.getElementById('scene').hidden && document.querySelectorAll('[data-scena]').length >= 2, null, 8000);
   ok('dato il comando dalla regia, il telefono ha scene e «Prendi la scena»', comandi);
@@ -204,13 +222,10 @@ try {
     await tel.evaluate((a) => document.querySelector(`[data-scena="${a}"]`).click(), altra);
     const cambiata = await aspetta(regia, (a) => STUDIO.doc.inOnda === a, altra, 6000);
     ok('e dal telefono si cambia scena davvero', cambiata);
-    await tel.evaluate(() => document.querySelector('[data-cam="chat"]').click());
-    await regia.evaluate(() => { for (const [chi, mid, testo] of [['marta', 't1', 'ciao dal pubblico'], ['spammone', 't2', 'compra qui']]) studioChatPanelPush({ user: chi, chi, mid, testo }); });
     const letta = await aspetta(tel, () => /ciao dal pubblico/.test(document.body.innerText) && /compra qui/.test(document.body.innerText), null, 6000);
     await regia.evaluate(() => studioChatTolta({ tipo: 'chat_tolta', cosa: 'ban', piattaforma: 'twitch', id: '', chi: 'spammone', uid: '', durata: 0 }));
     const sparita = await aspetta(tel, () => !/compra qui/.test(document.body.innerText) && /ciao dal pubblico/.test(document.body.innerText), null, 6000);
     ok('un messaggio tolto dalla chat sparisce anche dal telefono', letta && sparita, `letta ${letta}, sparita ${sparita}`);
-    await tel.evaluate(() => document.querySelector('[data-cam="chat"]').click());
     await regia.evaluate((i) => studioRemotoProtagonista(i), id);
   }
 

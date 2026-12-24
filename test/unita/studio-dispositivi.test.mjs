@@ -182,12 +182,16 @@ test('il biglietto per ascoltare vale una volta e un minuto', () => {
 test('il ponte TURN usa credenziali a tempo, mai la parola fissa', () => {
   const c = credenzialiTurn({ url: 'turn:ponte.esempio:3478,turns:ponte.esempio:5349', segreto: 's3greto', ttlS: 3600 }, 'Andrea', 1_000_000_000);
   assert.deepEqual(c.urls, ['turn:ponte.esempio:3478', 'turns:ponte.esempio:5349']);
-  assert.equal(c.username, `${1_000_000 + 3600}:andrea`);
+  const [scade, segno] = c.username.split(':'), con = (login, segreto = 's3greto') => credenzialiTurn({ url: 'turn:x', segreto }, login, 0).username.split(':')[1];
+  assert.equal(scade, String(1_000_000 + 3600));
+  assert.ok(segno.length === 16 && !/andrea/i.test(JSON.stringify(c)), 'il nome del canale non viaggia');
+  assert.equal(con('ANDREA'), segno, 'i dispositivi di un canale portano lo stesso segno');
+  assert.ok(con('altro') !== segno && con('andrea', 'altra parola') !== segno, 'e un altro canale, o un altro sito, un altro');
   assert.ok(c.credential && c.credential !== 's3greto');
   assert.equal(credenzialiTurn({ url: 'http://x', segreto: 's' }, 'a', 0), null);
   assert.equal(credenzialiTurn(null, 'a', 0), null);
   const { s } = banco();
-  assert.deepEqual(s.ice('andrea'), { iceServers: [{ urls: [...STUN_PUBBLICI] }], turn: false });
+  assert.deepEqual(s.ice('andrea'), { iceServers: [{ urls: [...STUN_PUBBLICI] }], turn: false, ponte: false });
 });
 
 test('cancellare l\'account dimentica tutto: inviti, biglietti, collegamenti', () => {

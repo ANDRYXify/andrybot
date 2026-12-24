@@ -28,12 +28,13 @@
 //    indirizzo: chi prova da mille indirizzi non indovina un codice di sei
 //    cifre nei dieci minuti in cui vale.
 import { randomBytes, createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { segnoCanale } from './ponte.js';
 
 export const LIMITI_DISPOSITIVI = Object.freeze({
   ricordati: 8, collegati: 4, invitoMs: 10 * 60_000, bigliettoMs: 60_000,
   segnaleByte: 24_000, nome: 40, messaggiMinuto: 600, messaggiRegiaMinuto: 1200, codiciSbagliatiMinuto: 200,
 });
-export const TIPI_DAL_DISPOSITIVO = Object.freeze(['offerta', 'ice', 'fine']);
+export const TIPI_DAL_DISPOSITIVO = Object.freeze(['offerta', 'ice', 'fine', 'fuori']);
 export const TIPI_DALLA_REGIA = Object.freeze(['risposta', 'ice', 'fine']);
 export const STUN_PUBBLICI = Object.freeze(['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478']);
 
@@ -50,13 +51,17 @@ function stessaImpronta(a, b) {
 
 // Le credenziali a tempo per un server TURN (coturn con «use-auth-secret»):
 // il nome dice fino a quando valgono, la parola e' la firma del nome. Nessuna
-// parola fissa esce dal server.
+// parola fissa esce dal server. Il nome viaggia in chiaro, e del canale porta un
+// segno: su una rete aperta nessuno puo' legare un indirizzo a uno streamer, e
+// il ponte non sa chi serve.
 export function credenzialiTurn(turn, login, ora) {
   if (!turn?.url || !turn?.segreto) return null;
   const urls = String(turn.url).split(',').map((s) => s.trim()).filter((s) => /^turns?:/.test(s));
   if (!urls.length) return null;
-  const username = `${Math.floor(ora / 1000) + (Number(turn.ttlS) || 6 * 3600)}:${String(login).toLowerCase()}`;
-  return { urls, username, credential: createHmac('sha1', String(turn.segreto)).update(username).digest('base64') };
+  const firma = (come, x) => createHmac(come, String(turn.segreto)).update(x);
+  const segno = segnoCanale(String(turn.segreto), login);
+  const username = `${Math.floor(ora / 1000) + (Number(turn.ttlS) || 6 * 3600)}:${segno}`;
+  return { urls, username, credential: firma('sha1', username).digest('base64') };
 }
 
 function valida(msg, tipi) {
@@ -66,6 +71,10 @@ function valida(msg, tipi) {
   if (testo.length > LIMITI_DISPOSITIVI.segnaleByte) return null;
   return { tipo: msg.tipo, dati: JSON.parse(testo) };
 }
+
+// L'indirizzo con cui la rete di un dispositivo si vede da fuori, scritto da lui
+// nei segnali: serve al portinaio del ponte (src/features/ponte.js).
+const daFuori = (dati) => [...`${dati?.sdp || ''}\n${dati?.c?.candidate || ''}`.matchAll(/candidate:\S+ \d+ \w+ \d+ ((?:\d{1,3}\.){3}\d{1,3}) \d+ typ srflx/gi)].map((m) => m[1]);
 
 export function creaSalotto({ archivio, ora = () => Date.now(), casuale = randomBytes, turn = null } = {}) {
   const inviti = new Map();
@@ -97,8 +106,26 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
   };
   const vestito = (login, r) => ({ id: r.id, nome: r.nome, comanda: !!r.comanda, creato: r.creato, visto: r.visto, collegato: !!canali.get(login)?.disp.has(r.id) });
 
+  // IL PONTE E' SPENTO FINCHE' LO STREAMER NON LO ACCENDE («Uso il telefono anche
+  // fuori casa»). Senza la sua scelta, e senza la sua regia aperta, nessuno entra
+  // in lista e nessuno riceve un permesso: la porta resta chiusa.
+  const porta = turn?.portinaio;
+  const fuori = (l) => !!canali.get(l)?.regia?.fuori;
+  const cambiaFuori = (l, c, si) => {
+    if (c.regia.fuori === si) return;
+    c.regia.fuori = si;
+    for (const [chi, x] of [['regia', c.regia], ...c.disp]) { if (!si) porta?.esce(l, chi); else if (x.ip) porta?.entra(l, chi, x.ip); }
+  };
   return {
     permesso,
+
+    // chi e' entrato, da dove, e finche' resta (il ponte fa passare solo lui)
+    daQui(login, chi, ip) {
+      const l = String(login).toLowerCase(), c = canali.get(l), x = chi === 'regia' ? c?.regia : c?.disp.get(chi);
+      if (x) x.ip = ip;
+      return fuori(l) ? porta?.entra(l, chi, ip) || 0 : 0;
+    },
+    ancoraQui(login, chi) { if (fuori(String(login).toLowerCase())) porta?.resta(login, chi); },
 
     invita(login) {
       pulisci();
@@ -165,13 +192,14 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
       return { login: v.login, id: v.id };
     },
 
-    apriRegia(login, { id, scrivi, live = false }) {
+    apriRegia(login, { id, scrivi, live = false, fuori: vaFuori = false }) {
       pulisci();
       const l = String(login).toLowerCase(), c = canale(l), rid = String(id);
       if (c.regia && c.regia.id !== rid && c.regia.live) return { ok: false, motivo: 'occupata' };
       if (c.regia && c.regia.id !== rid) manda(c.regia.scrivi, 'altrove', {});
       const giro = createHash('sha256').update(l + '/' + rid).digest('base64url').slice(0, 12);
-      c.regia = { id: rid, scrivi, live: !!live, giro };
+      c.regia = { id: rid, scrivi, live: !!live, giro, fuori: !!c.regia?.fuori };
+      cambiaFuori(l, c, !!vaFuori);
       for (const [did, d] of c.disp) {
         manda(d.scrivi, 'regia', { c: true, giro });
         manda(scrivi, 'presenza', { id: did, nome: d.nome, comanda: d.comanda, collegato: true });
@@ -188,10 +216,11 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
       return true;
     },
 
-    statoRegia(login, id, { live }) {
-      const c = canali.get(String(login).toLowerCase());
+    statoRegia(login, id, { live, fuori: vaFuori }) {
+      const l = String(login).toLowerCase(), c = canali.get(l);
       if (!c?.regia || c.regia.id !== String(id)) return false;
       c.regia.live = !!live;
+      if (typeof vaFuori === 'boolean') cambiaFuori(l, c, vaFuori);
       return true;
     },
 
@@ -223,6 +252,7 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
       if (!v) return { ok: false, motivo: 'messaggio' };
       if (!permesso(`d:${l}:${id}`, LIMITI_DISPOSITIVI.messaggiMinuto)) return { ok: false, motivo: 'fretta' };
       if (!c.regia) return { ok: false, motivo: 'nessuna-regia' };
+      if (c.regia.fuori) for (const ip of daFuori(v.dati)) porta?.entra(l, String(id), ip);
       manda(c.regia.scrivi, 'segnale', { da: String(id), tipo: v.tipo, dati: v.dati });
       return { ok: true };
     },
@@ -235,6 +265,7 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
       const v = valida(msg, TIPI_DALLA_REGIA);
       if (!v) return { ok: false, motivo: 'messaggio' };
       if (!permesso(`r:${l}`, LIMITI_DISPOSITIVI.messaggiRegiaMinuto)) return { ok: false, motivo: 'fretta' };
+      if (c.regia.fuori) for (const ip of daFuori(v.dati)) porta?.entra(l, 'regia', ip);
       manda(d.scrivi, 'segnale', { tipo: v.tipo, dati: v.dati });
       return { ok: true };
     },
@@ -268,6 +299,7 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
     togli(login, id) {
       const l = String(login).toLowerCase(), c = canali.get(l), d = c?.disp.get(String(id));
       archivio.togli(l, String(id));
+      porta?.esce(l, String(id));
       if (d) {
         manda(d.scrivi, 'tolto', {});
         c.disp.delete(String(id));
@@ -278,13 +310,14 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
     },
 
     ice(login) {
-      const t = credenzialiTurn(turn, login, ora());
-      return { iceServers: [{ urls: [...STUN_PUBBLICI] }, ...(t ? [t] : [])], turn: !!t };
+      const t = credenzialiTurn(turn, login, ora()), si = !!t && fuori(String(login).toLowerCase());
+      return { iceServers: [{ urls: [...STUN_PUBBLICI] }, ...(si ? [t] : [])], turn: si, ponte: !!t };
     },
 
     dimentica(login) {
       const l = String(login).toLowerCase(), c = canali.get(l);
       if (c) {
+        for (const id of [...c.disp.keys(), 'regia']) porta?.esce(l, id);
         for (const d of c.disp.values()) manda(d.scrivi, 'tolto', {});
         if (c.regia) manda(c.regia.scrivi, 'altrove', {});
         canali.delete(l);

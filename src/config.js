@@ -117,12 +117,14 @@ export const config = {
   // Il file lo cambia chi pubblica; vuoto, il sito dice che sta arrivando.
   appStudio: (() => { try { return { versione: '', scarichi: {}, ...JSON.parse(readFileSync(new URL('./app-pubblicata.json', import.meta.url), 'utf8')) }; } catch { return { versione: '', scarichi: {} }; } })(),
   direttaBandaMbps: Math.max(10, parseInt(env('DIRETTA_BANDA_MBPS', '300'), 10) || 300),
-  // Il ponte TURN per i dispositivi dello Studio (docs/DIRETTA.md, «Più
-  // dispositivi, una regia»): serve quando due reti non si parlano da sole.
-  // Facoltativo. TURN_URL e' un elenco separato da virgole (turn:host:3478,
-  // turns:host:5349), TURN_SEGRETO lo stesso «static-auth-secret» di coturn.
+  // Il ponte TURN per i dispositivi dello Studio (docs/DIRETTA.md, «Quando le
+  // reti non si parlano»). Il nostro sta nel docker-compose.yml, che dice al bot
+  // in che cartella lasciargli la parola. Chi ne ha gia' uno suo mette TURN_URL
+  // (un elenco separato da virgole: turn:host:3478, turns:host:5349) e
+  // TURN_SEGRETO, lo «static-auth-secret» di coturn: vale quello.
   turnUrl: env('TURN_URL', ''),
   turnSegreto: env('TURN_SEGRETO', ''),
+  ponteCartella: env('PONTE_CARTELLA', ''),
 
   // web
   port: parseInt(env('PORT', '8090'), 10),

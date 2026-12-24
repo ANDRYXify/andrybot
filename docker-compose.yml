@@ -43,6 +43,11 @@ services:
       # Il repository privato del cervello, in sola lettura: da qui il sito prende il
       # pannello per l'amministratore e le novita' del cervello. Niente altro.
       - ${LIA_DIR:-../lia}:/app/lia:ro
+      # La cartella in comune col ponte: dentro c'e' solo la parola con cui il bot
+      # firma i permessi e il ponte li riconosce (src/features/ponte.js).
+      - ponte_parola:/ponte
+    environment:
+      - PONTE_CARTELLA=/ponte
     expose:
       # Porta interna: la vede solo Caddy, NON è aperta su internet.
       - "8090"
@@ -209,7 +214,37 @@ services:
     depends_on:
       - bot
 
+  # ── IL PONTE fra i dispositivi dello Studio (docs/DIRETTA.md, «Quando le reti
+  # non si parlano») ── Telefono e computer di solito si trovano da soli; quando la
+  # rete non lo permette, il loro video cifrato fa tappa qui. E' l'altra porta su
+  # internet oltre a Caddy, quindi non sa niente: niente .env, niente dati, una rete
+  # tutta sua da cui bot, cervello e Caddy non si vedono, root in sola lettura, nessuna
+  # capability, utente non privilegiato. E non esce mai: collega fra loro i dispositivi
+  # di uno stesso canale e basta.
+  #
+  # Sta in un profilo suo perche' un ponte che non parte (la 3478 gia' presa) non deve
+  # fermare il bot: `docker compose up -d` non lo guarda, lo accende server/aggiorna.sh.
+  # A mano: docker compose up -d --build ponte
+  ponte:
+    <<: *comune
+    profiles: ["ponte"]
+    build: ./src/ponte
+    volumes:
+      - ponte_parola:/parola:ro
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+    networks:
+      - ponte
+    read_only: true
+    cap_drop:
+      - ALL
+    mem_limit: 256m
+    cpu_shares: 512
+    pids_limit: 64
+
 volumes:
+  ponte_parola:
   caddy_data:
   caddy_config:
   lia_home:            # la "casa" persistente dell'ambiente del cervello
@@ -221,4 +256,7 @@ networks:
   # l'ambiente non raggiunge bot/Caddy né i loro dati. Per togliere anche
   # internet, aggiungi `internal: true` qui sotto.
   sandbox:
+    driver: bridge
+  # `ponte`: ci sta solo il ponte. Da li' bot, cervello e Caddy non si raggiungono.
+  ponte:
     driver: bridge
