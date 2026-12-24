@@ -705,8 +705,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
   // senza e' la proprieta' per esteso. Percio' chi togliesse il cancello
   // dell'avvio si ritroverebbe un bot che dichiara di chi e' a ogni risposta.
   app.use((req, res, next) => {
-    filigrana.applicaHeader(res);
-    try { res.setHeader('X-Licenza', licenza.firma()); } catch { /* header gia' inviati */ }
+    filigrana.applicaHeader(res, licenza.firma());
     next();
   });
   // E ogni pagina HTML composta qui esce con la firma dentro (watermark.js).

@@ -136,8 +136,25 @@ test('e chi togliesse il cancello non otterrebbe un software pulito', async () =
 
   // e quel nome viaggia con ogni risposta del server
   const web = readFileSync(join(RAD, 'src/web/server.js'), 'utf8');
-  assert.match(web, /res\.setHeader\('X-Licenza', licenza\.firma\(\)\)/,
+  assert.match(web, /filigrana\.applicaHeader\(res, licenza\.firma\(\)\)/,
     'la firma esce a ogni risposta, non solo all\'avvio');
+
+  // Guardata su una risposta vera: Node rifiuta il «—», e un errore ingoiato
+  // l'ha tenuta fuori da ogni risposta finche' si leggeva solo il sorgente.
+  const { createServer } = await import('node:http');
+  const { applicaHeader, COPYRIGHT, FIRMA } = await import('../../src/watermark.js');
+  const srv = createServer((_q, res) => {
+    try { applicaHeader(res, `${senza.firma}\n`); } catch { /* lo dicono i confronti sotto */ }
+    res.end();
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  try {
+    const r = await fetch(`http://127.0.0.1:${srv.address().port}/`, { headers: { connection: 'close' } });
+    const letto = (n) => Buffer.from(r.headers.get(n) || '', 'latin1').toString('utf8');
+    assert.equal(letto('x-licenza').trim(), senza.firma);
+    assert.equal(letto('x-copyright'), COPYRIGHT);
+    assert.equal(letto('x-content-owner'), FIRMA);
+  } finally { srv.close(); }
 });
 
 test('la chiave PRIVATA non e\' in nessun file del progetto', async () => {

@@ -65,12 +65,17 @@ export const FILIGRANA_ZW = zeroWidth(PROPRIETA);
 // ─────────────── Header HTTP: viaggiano con OGNI risposta ───────────────
 // Invisibili all'utente (si vedono solo in DevTools/curl), presenti su ogni
 // risposta del server: viaggiano con qualunque copia o deploy del bot.
-export function applicaHeader(res) {
-  try {
-    res.setHeader('X-Author', `${AUTORE} (${ALIAS})`);
-    res.setHeader('X-Copyright', COPYRIGHT);
-    res.setHeader('X-Content-Owner', FIRMA);
-  } catch { /* header già inviati: ignora */ }
+// Node accetta in un header solo caratteri fino a 255 e lancia sul «—»: si
+// mandano i byte UTF-8, che e' quello che fa anche Caddy. Gli a capo si tolgono:
+// un nome scritto male nella licenza non deve fermare le risposte.
+const inHeader = (t) => Buffer.from(t.replace(/[\x00-\x1f\x7f]+/g, ' '), 'utf8').toString('latin1');
+
+export function applicaHeader(res, presentazione = '') {
+  if (res.headersSent) return;
+  res.setHeader('X-Author', inHeader(`${AUTORE} (${ALIAS})`));
+  res.setHeader('X-Copyright', inHeader(COPYRIGHT));
+  res.setHeader('X-Content-Owner', inHeader(FIRMA));
+  if (presentazione) res.setHeader('X-Licenza', inHeader(presentazione));
 }
 
 // ─────────────── Iniezione invisibile nelle pagine HTML ───────────────
