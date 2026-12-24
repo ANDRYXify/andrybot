@@ -1480,8 +1480,9 @@ regia, dispositivo per dispositivo.
   l'impronta (sha256), il nome dato al dispositivo (cifrato), se comanda, e
   quando è stato creato e visto. Togliere un dispositivo spegne subito la sua
   chiave, e il telefono lo dice.
-- Il video è cifrato da un capo all'altro (DTLS-SRTP) e non passa dal server;
-  con il ponte TURN passa dal ponte, sempre cifrato, senza essere registrato.
+- Il video è cifrato da un capo all'altro (DTLS-SRTP). Di solito non passa dal
+  server; quando le reti non si parlano passa dal ponte, che non può vederlo e
+  non registra niente.
 - I segnali passano solo fra la regia di un canale e i dispositivi di quel
   canale; messaggi piccoli (24 KB), a numero limitato.
 - Inviti e biglietti per ascoltare stanno solo in memoria: monouso, dieci
@@ -1493,40 +1494,59 @@ regia, dispositivo per dispositivo.
 
 **Quando le reti non si parlano.** Quasi sempre telefono e computer si
 trovano da soli, coi server STUN pubblici (Google, Cloudflare). Alcune reti
-mobili o aziendali non lo permettono: serve un ponte TURN. È facoltativo, e
-si fa con coturn:
+mobili o aziendali non lo permettono, e allora si passa dal **ponte**: un
+ripetitore TURN nostro (RFC 8656, `src/ponte/`), senza librerie, in un
+container tutto suo sulla porta 3478, UDP e TCP.
 
-```
-# /etc/turnserver.conf
-listening-port=3478
-tls-listening-port=5349
-min-port=49152
-max-port=65535
-use-auth-secret
-static-auth-secret=<una parola lunga e casuale>
-realm=socialbot.live
-cert=/etc/letsencrypt/live/turn.socialbot.live/fullchain.pem
-pkey=/etc/letsencrypt/live/turn.socialbot.live/privkey.pem
-no-cli
-no-multicast-peers
-denied-peer-ip=10.0.0.0-10.255.255.255
-denied-peer-ip=172.16.0.0-172.31.255.255
-denied-peer-ip=192.168.0.0-192.168.255.255
-denied-peer-ip=127.0.0.0-127.255.255.255
-```
+È l'idea di Tailscale, che prova la strada dritta e tiene un ripetitore di
+riserva, senza far installare una VPN: il telefono apre una pagina e basta. Una
+VPN vera chiederebbe un'app da scaricare e il permesso di instradare tutto il
+traffico del telefono, per portare un video che sa già andare da solo.
 
-Nel firewall: 3478 (UDP e TCP), 5349 (TCP), e 49152-65535 UDP. Nel `.env`:
-`TURN_URL=turn:turn.socialbot.live:3478,turns:turn.socialbot.live:5349` e
-`TURN_SEGRETO=` la stessa parola. Ai browser escono solo credenziali a tempo
-(sei ore), firmate con quella parola: la parola non esce mai. Il video che
-passa dal ponte conta nella banda del server. Senza ponte, la regia dice di
-mettere il telefono sulla stessa Wi-Fi del computer.
+Il ponte è chiuso per costruzione, non perché qualcuno lo sorveglia:
+
+- **Non sa niente.** Non vede né il `.env` né i dati: ha in comune col bot una
+  cartella con una parola sola, che il bot inventa la prima volta. Il bot ci
+  firma permessi a tempo (sei ore), il ponte li riconosce. Del canale ci sta
+  scritto un segno, non il nome: il permesso viaggia in chiaro, e su una rete
+  aperta nessuno deve poter legare un indirizzo a uno streamer. I pacchetti che
+  gli passano sono già cifrati fra i due dispositivi (DTLS-SRTP): non può vederli.
+- **Non è una porta verso internet.** Gli indirizzi che dà sono finti
+  (192.0.2.1, quelli dei manuali): esistono solo dentro il ponte, e portano solo
+  da un dispositivo all'altro **dello stesso canale**. Verso ogni altro
+  indirizzo, compresi quelli della rete del server, risponde no.
+- **Ha dei tetti** (`LIMITI_PONTE`): 64 collegamenti e 5 MB/s per canale (una
+  decina di 1080p), 4000 e 25 MB/s in tutto, 40 risposte al secondo per
+  indirizzo a chi non si è ancora presentato. A canale pieno si libera il posto
+  fermo da più tempo, perché un telefono che cambia rete non saluta. Un messaggio
+  che lo fa inciampare non lo spegne agli altri.
+- **Se manca non si ferma niente.** Sta in un profilo suo e parte dopo che il
+  bot è già su: se la porta è occupata l'aggiornamento finisce lo stesso, e lo
+  dice. Chi lo ferma a mano lo ritrova fermo.
+
+Nello Studio, accanto al segnale di ogni dispositivo, si legge la strada che fa
+il video: «stessa rete», «dritto», «dal ponte». Il pannello prova il ponte dalla
+rete dello streamer, perché dal server non si vedrebbe un firewall che lo
+chiude, e dice se risponde. La spunta «Da fuori casa, passa dal ponte se serve»
+lo toglie di mezzo: tolta quella, il video va solo dritto. Coi dati del telefono
+un 720p consuma circa 1,1 GB l'ora, un 1080p circa 2, dritto o dal ponte che sia.
+
+Quello che resta fuori: le reti che lasciano passare solo la 443. Lì il ponte
+non risponde, e la regia dice di usare la stessa Wi-Fi.
+
+Chi ha già un coturn può usare il suo: con `TURN_URL` e `TURN_SEGRETO` nel
+`.env` (`use-auth-secret`, e la stessa parola in `static-auth-secret`) i
+dispositivi passano da quello, e il nostro non serve. Gli intervalli privati
+vanno negati a mano, con `denied-peer-ip`: coturn di suo porta ovunque.
 
 **Dove sta.** Il salotto dei segnali in `src/features/studio-dispositivi.js`
 (puro, provato in `test/unita/studio-dispositivi.test.mjs`); le rotte in
 `src/web/rotte-dispositivi.js`; la pagina del telefono `cam.html`, `cam.js`
 e `js/studio-camera-remota.js`; la regia in `js/studio-remoti.js` e nello
-Studio. Il modello (fonte `remota`, microfoni della scena, protagonista,
+Studio. Il ponte in `src/ponte/` (il protocollo in `ripetitore.js`, puro, provato
+in `test/unita/ripetitore.test.mjs`; la rete in `avvio.js`), la parola in
+`src/features/ponte.js`, e `verifica-studio-ponte.mjs` che ci fa passare due
+telefoni senza altra strada. Il modello (fonte `remota`, microfoni della scena, protagonista,
 tally, ripiego) in `studio-modello.js`.
 
 **Il collaudo** (`scripts/verifica-studio-dispositivi.mjs`): una regia e dei

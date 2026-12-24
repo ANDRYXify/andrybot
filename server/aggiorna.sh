@@ -704,6 +704,21 @@ aspetta_sano() {   # esce 0 se entro 60 secondi il bot risponde sano o degradato
   return 1
 }
 
+# Il ponte fra i dispositivi dello Studio sta in un profilo suo del
+# docker-compose.yml: si accende qui, a bot gia' sano, cosi' un ponte che non
+# parte (la porta gia' presa, l'immagine che non si scarica) non ferma niente.
+# Spento a mano (docker compose stop ponte) resta spento.
+accendi_ponte() {
+  passo "Il ponte fra i dispositivi dello Studio"
+  if contiene ponte docker compose --profile ponte ps -a --status exited --format '{{.Service}}' ponte; then
+    echo "e' spento a mano, e resta spento (per riaccenderlo: docker compose up -d ponte)"
+  elif timeout 600 docker compose up -d --build --no-deps ponte; then
+    echo "acceso ✓ (porta 3478, UDP e TCP: se davanti al server c'e' un firewall, va aperta anche li')"
+  else
+    echo "ATTENZIONE: il ponte non e' partito. Il resto non ne risente; per capire: docker compose logs ponte"
+  fi
+}
+
 passo "Controllo che sia tornato su"
 if aspetta_sano; then
   echo "il bot e' rimasto giu' circa $(( $(date +%s) - FERMO_DA )) secondi."
@@ -713,6 +728,7 @@ if aspetta_sano; then
   mkdir -p "$(dirname "$SEGNO")" && firma_codice > "$SEGNO"
   rm -f "$RIMANDATO_FILE"
   if [ "$FORZATO" = "1" ]; then scrivi_esito aggiornato "riavviato con qualcuno in diretta: la versione nuova aspettava da più di $ATTESA_TETTO_ORE ore"; else scrivi_esito aggiornato ""; fi
+  accendi_ponte
   echo "aggiornato a $(git rev-parse --short HEAD) — se nei log c'è «chiavi degli overlay rinnovate», i link degli overlay vanno rimessi nelle sorgenti di regia."
   exit 0
 fi

@@ -24457,7 +24457,7 @@ const STUDIO = {
   qual: '720p30',
   dev: { cams: [], mics: [], camId: '', micId: '', facing: '', lente: { user: '', environment: '' } },
   cam: { zoom: 1, specchio: false, hw: null, facing: '', id: '', luce: null, luceV: 0, torcia: false, zoomInVolo: false, zoomDopo: false },
-  rem: { M: null, regia: null, flusso: null, id: '', elenco: [], presenza: null, invito: null, invitoT: 0, prot: null, zoom: {}, stato: 'spento', giro: 0, turn: false, liveDetto: null, visti: new Set(), tick: 0, renderT: 0 },
+  rem: { M: null, regia: null, flusso: null, id: '', elenco: [], presenza: null, invito: null, invitoT: 0, prot: null, zoom: {}, stato: 'spento', giro: 0, turn: false, ponte: '', ponteFino: 0, liveDetto: null, visti: new Set(), tick: 0, renderT: 0 },
   ov: { list: [], sel: '', key: '', base: '' },
   emote: {},
   chatFeed: [],
@@ -25241,6 +25241,7 @@ async function studioRemotiAvvia() {
     R.regia = R.M.creaRegiaRemota({
       trasporto: { manda: (a, tipo, dati) => fetch('/api/studio/regia/segnale', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: R.id, a, tipo, dati }) }).catch(() => {}) },
       chiediIce: () => fetch('/api/studio/regia/ice', { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.json()),
+      ponte: studioPonteAcceso,
       suCambio: studioRemotoCambiato,
       suMessaggio: studioRemotoMessaggio,
       creaVideo: () => { const el = document.createElement('video'); el.muted = true; el.playsInline = true; el.autoplay = true; el.addEventListener('resize', studioRidisegna); return el; },
@@ -25283,6 +25284,43 @@ async function studioRemotiElenco() {
     for (const x of R.elenco) if (R.regia && !R.regia.remoti.has(x.id)) R.regia.presenza({ id: x.id, nome: x.nome, comanda: x.comanda, collegato: false });
   } catch (e) { void e; }
   renderStudioRemoti();
+  if (R.elenco.length) studioPonteProva();
+}
+
+const studioPonteAcceso = () => STUDIO.doc?.scelte.ponte !== false;
+function studioPonteDisegna() { renderStudioRemoti(); if (STUDIO.tel?.foglio === 'dispositivi') renderStudioTelFoglio(); }
+async function studioPonteProva(ancora) {
+  const R = STUDIO.rem;
+  if (!R.turn || !R.regia || !studioPonteAcceso() || (!ancora && performance.now() < R.ponteFino)) return;
+  R.ponte = 'prova'; R.ponteFino = performance.now() + 600000; studioPonteDisegna();
+  R.ponte = (await R.regia.provaPonte().catch(() => false)) ? 'ok' : 'muto';
+  studioPonteDisegna();
+}
+function studioPonteMetti(si) {
+  if (!STUDIO.doc) return;
+  STUDIO.doc.scelte.ponte = si; studioSporco();
+  STUDIO.rem.regia?.cambiaPonte();
+  if (si) studioPonteProva(true);
+  studioPonteDisegna();
+}
+function studioPonteDetto() {
+  const R = STUDIO.rem;
+  if (!R.turn) return L('Il video va dritto dal dispositivo al computer. Se le due reti non si parlano (capita con alcune reti mobili), collega il telefono alla stessa Wi-Fi del computer.', 'The video goes straight from the device to the computer. If the two networks cannot reach each other (it happens with some mobile networks), connect the phone to the computer’s Wi-Fi.', 'El vídeo va directo del dispositivo al ordenador. Si las dos redes no se comunican (pasa con algunas redes móviles), conecta el teléfono a la misma Wi-Fi del ordenador.');
+  if (!studioPonteAcceso()) return L('Il video va solo dritto dal dispositivo al computer: se le due reti non si parlano, il telefono deve stare sulla stessa Wi-Fi.', 'The video only goes straight from the device to the computer: if the two networks cannot reach each other, the phone has to be on the same Wi-Fi.', 'El vídeo solo va directo del dispositivo al ordenador: si las dos redes no se comunican, el teléfono tiene que estar en la misma Wi-Fi.');
+  if (R.ponte === 'prova') return L('Provo il ponte da questa rete…', 'Testing the bridge from this network…', 'Pruebo el puente desde esta red…');
+  if (R.ponte === 'muto') return L('Da questa rete il ponte non risponde: da fuori il telefono si collega solo se le due reti si parlano da sole. Sulla stessa Wi-Fi del computer il ponte non serve.', 'The bridge is not answering from this network: from outside, the phone connects only if the two networks can reach each other. On the computer’s own Wi-Fi the bridge is not needed.', 'Desde esta red el puente no responde: desde fuera, el teléfono se conecta solo si las dos redes se comunican. En la misma Wi-Fi del ordenador el puente no hace falta.');
+  return L('Se le due reti non si parlano, il video passa dal ponte di SocialBot, cifrato: noi non lo vediamo. Coi dati del telefono: circa 1,1 GB l’ora a 720p, 2 GB a 1080p.', 'If the two networks cannot reach each other, the video goes through SocialBot’s bridge, encrypted: we cannot see it. On mobile data: about 1.1 GB an hour at 720p, 2 GB at 1080p.', 'Si las dos redes no se comunican, el vídeo pasa por el puente de SocialBot, cifrado: no lo vemos. Con los datos del teléfono: unos 1,1 GB por hora a 720p, 2 GB a 1080p.');
+}
+function htmlStudioPonte(piccolo) {
+  const R = STUDIO.rem, si = studioPonteAcceso(), detto = `data-rem-ponte-detto="${R.turn && si ? R.ponte : ''}">${studioPonteDetto()}`;
+  if (!R.turn) return `<p class="${piccolo ? 'tel-nota' : 'suggerimento'}" ${detto}</p>`;
+  const ancora = si && R.ponte === 'muto' ? ` <button type="button" class="${piccolo ? 'tel-chip' : 'btn secondario mini'}" data-rem-riponte="1">${L('Riprova', 'Try again', 'Reintentar')}</button>` : '';
+  if (piccolo) return `<div class="tel-riga">
+    <span class="tel-etichetta">${L('Da fuori casa', 'Away from home', 'Desde fuera de casa')}</span>
+    <div class="tel-gruppo"><button type="button" class="tel-chip${si ? ' attivo' : ''}" data-rem-ponte="1" aria-pressed="${si}">${L('Usa il ponte se serve', 'Use the bridge if needed', 'Usa el puente si hace falta')}</button>${ancora}</div>
+    <p class="tel-nota" ${detto}</p>
+  </div>`;
+  return `<label class="riga-check"><input type="checkbox" data-rem-ponte="1"${si ? ' checked' : ''}> ${L('Da fuori casa, passa dal ponte se serve', 'Away from home, use the bridge when needed', 'Desde fuera de casa, usa el puente si hace falta')}</label><p class="suggerimento" ${detto}${ancora}</p>`;
 }
 
 function studioRemotoPresenza(d) {
@@ -25417,6 +25455,7 @@ async function studioRemotiInvita() {
     if (R.stato !== 'regia' && !R.flusso) { R.stato = 'spento'; studioRemotiAvvia(); }
     renderStudioRemoti();
     if (STUDIO.tel?.foglio === 'dispositivi') renderStudioTelFoglio();
+    studioPonteProva();
   } catch (e) { toast(e.message, 'errore'); }
 }
 
@@ -25476,8 +25515,9 @@ function htmlInvitoRemoti(piccolo) {
 function htmlVoceRemoto(x, piccolo) {
   const R = STUDIO.rem, v = x.v, [cl, testo] = studioRemotoStato(x), st = v?.stats || {}, info = v?.info || {};
   const prot = R.prot?.id === x.id, on = v?.stato === 'collegato';
-  const misure = on ? [st.h > 0 ? `${st.h}p` : '', st.kbps > 0 ? `${st.kbps} kbps` : '', st.rtt > 0 ? `${Math.round(st.rtt * 1000)} ms` : ''].filter(Boolean) : [];
-  const q = misure.length ? `<span class="sr-q ${st.qualita || ''}" title="${esc(L('Il segnale che arriva al computer', 'The signal reaching the computer', 'La señal que llega al ordenador'))}">${misure.join(' · ')}</span>` : '';
+  const via = { casa: L('stessa rete', 'same network', 'misma red'), diretta: L('dritto', 'direct', 'directo'), ponte: L('dal ponte', 'via the bridge', 'por el puente') }[st.via] || '';
+  const misure = on ? [st.h > 0 ? `${st.h}p` : '', st.kbps > 0 ? `${st.kbps} kbps` : '', st.rtt > 0 ? `${Math.round(st.rtt * 1000)} ms` : '', via].filter(Boolean) : [];
+  const q = misure.length ? `<span class="sr-q ${st.qualita || ''}" title="${esc(L('Il segnale che arriva al computer, e la strada che fa', 'The signal reaching the computer, and the way it travels', 'La señal que llega al ordenador, y el camino que hace'))}">${misure.join(' · ')}</span>` : '';
   const batt = info.batteria ? `<span class="sr-q">${L('batteria', 'battery', 'batería')} ${Math.round((info.batteria.livello || 0) * 100)}%${info.batteria.carica ? ' · ' + L('in carica', 'charging', 'cargando') : ''}</span>` : '';
   const qual = info.qual === '1080p30' ? '1080p30' : '720p30';
   const muto = info.muto ? `<span class="sr-q male">${L('microfono spento', 'mic off', 'micro apagado')}</span>` : '';
@@ -25506,7 +25546,7 @@ function renderStudioRemoti() {
   el.innerHTML = `${st ? `<p class="suggerimento">${esc(st)}${['altrove', 'telefono'].includes(R.stato) ? ` <button type="button" class="btn secondario mini" data-rem-qui="1">${L('Fai la regia da qui', 'Run the control room from here', 'Lleva el control desde aquí')}</button>` : ''}</p>` : ''}
     ${htmlInvitoRemoti(false)}
     ${voci.length ? `<ul class="studio-lista studio-remoti-lista">${voci.map((x) => htmlVoceRemoto(x, false)).join('')}</ul>` : `<p class="suggerimento">${L('Nessun dispositivo ancora. Un telefono collegato diventa un’inquadratura in più, o il protagonista quando cambi stanza o esci: la regia resta qui.', 'No devices yet. A connected phone becomes an extra shot, or the main shot when you change room or go out: the control room stays here.', 'Ningún dispositivo todavía. Un teléfono conectado se convierte en un plano más, o en el protagonista cuando cambias de habitación o sales: el control se queda aquí.')}</p>`}
-    ${R.turn ? '' : `<p class="suggerimento">${L('Il video va dritto dal dispositivo al computer. Se le due reti non si parlano (capita con alcune reti mobili), collega il telefono alla stessa Wi-Fi del computer.', 'The video goes straight from the device to the computer. If the two networks cannot reach each other (it happens with some mobile networks), connect the phone to the computer’s Wi-Fi.', 'El vídeo va directo del dispositivo al ordenador. Si las dos redes no se hablan (pasa con algunas redes móviles), conecta el teléfono a la misma Wi-Fi del ordenador.')}</p>`}`;
+    ${htmlStudioPonte(false)}`;
   studioRemotiScadenza();
 }
 
@@ -27974,7 +28014,8 @@ function renderStudioTelFoglio() {
     el.innerHTML = `<div class="tel-foglio-testa"><h3>${L('Dispositivi', 'Devices', 'Dispositivos')}</h3>${chiudi}</div>
       <p class="tel-nota">${L('Un altro telefono collegato diventa un’inquadratura in più, o il protagonista: la regia resta qui.', 'Another connected phone becomes an extra shot, or the main shot: the control room stays here.', 'Otro teléfono conectado se convierte en un plano más, o en el protagonista: el control se queda aquí.')}</p>
       ${htmlInvitoRemoti(true)}
-      ${voci.length ? `<ul class="tel-check studio-remoti-lista">${voci.map((x) => htmlVoceRemoto(x, true)).join('')}</ul>` : ''}`;
+      ${voci.length ? `<ul class="tel-check studio-remoti-lista">${voci.map((x) => htmlVoceRemoto(x, true)).join('')}</ul>` : ''}
+      ${htmlStudioPonte(true)}`;
     studioRemotiScadenza();
     return;
   }
@@ -28495,6 +28536,8 @@ async function onStudioClick(ev) {
   const rr = t.closest('[data-rem-rilascia]'); if (rr) return studioRemotoRilascia(rr.dataset.remRilascia);
   const ra = t.closest('[data-rem-aggiungi]'); if (ra) return studioRemotoAggiungi(ra.dataset.remAggiungi);
   const rcm = t.closest('[data-rem-cmd]'); if (rcm) { STUDIO.rem.regia?.manda(rcm.dataset.remId, { t: 'cam', cmd: rcm.dataset.remCmd, v: rcm.dataset.remV || '' }); return; }
+  if (t.closest('[data-rem-riponte]')) return conErrore(() => studioPonteProva(true));
+  const rpo = t.closest('button[data-rem-ponte]'); if (rpo) return studioPonteMetti(rpo.getAttribute('aria-pressed') !== 'true');
   if (t.closest('[data-rem-copia]')) { await copiaTesto(STUDIO.rem.invito?.url || '', L('Link copiato: mandalo al telefono che fa da fotocamera.', 'Link copied: send it to the phone that will be the camera.', 'Enlace copiado: mándalo al teléfono que hará de cámara.')); return; }
   if (t.closest('[data-rem-qui]')) { STUDIO.rem.stato = 'spento'; studioRemotiAvvia(); renderStudioRemoti(); if (STUDIO.tel?.aperta) { STUDIO.tel.foglio = ''; renderStudioTelFoglio(); } return; }
   const rn = t.closest('[data-rem-nome]');
@@ -28757,6 +28800,7 @@ function onStudioInput(ev) {
   if (t.id === 'studio-qual-sel') { studioApplicaQualita(t.value); studioControllaSupporto(); return; }
   if (t.dataset.camZoom !== undefined) { studioCamZoom(Number(t.value), false); return; }
   if (t.id === 'studio-scena-audio') { const sc = studioSceneAttiva(); if (sc) { if (t.value === 'muta') sc.muta = true; else { sc.muta = false; sc.audio = STUDIO.M.AUDIO_SCENA.includes(t.value) ? t.value : 'computer'; } applicaMix(); studioSporco(); renderStudioMixer(); if (STUDIO.tel?.aperta) renderStudioTel(); } return; }
+  if (t.dataset.remPonte !== undefined) return studioPonteMetti(t.checked);
   if (t.dataset.remComanda !== undefined) { const id = t.dataset.remComanda; conErrore(async () => { await apiServer('/api/studio/dispositivi/' + encodeURIComponent(id), { method: 'POST', body: { comanda: t.checked } }); studioRemotiElenco(); }); return; }
   if (t.dataset.camLuce !== undefined) { studioCamLuce(t.value); return; }
   if (t.dataset.telMic !== undefined) { conErrore(() => studioCambiaMic(t.value)); return; }

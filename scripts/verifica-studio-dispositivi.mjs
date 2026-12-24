@@ -19,21 +19,12 @@
 //      node scripts/verifica-studio-dispositivi.mjs --selftest  (rimette un difetto per promessa, e li vuole rossi tutti)
 
 import './_dati-usa-e-getta.mjs';
-import { apriSito, chromiumQui, PUB } from './_sito.mjs';
+import { chromiumQui, PUB } from './_sito.mjs';
+import { aspetta, bancoDispositivi, collegatoAllaRegia, fotogrammi, LOGIN } from './_dispositivi.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const CHROMIUM = chromiumQui();
-const PLAYWRIGHT = process.env.PLAYWRIGHT || '/opt/node22/lib/node_modules/playwright/index.mjs';
-let chromium, express;
-if (!CHROMIUM) { console.log('Chromium non c\'e\' su questa macchina: collaudo saltato.'); process.exit(0); }
-try { ({ chromium } = await import(PLAYWRIGHT)); }
-catch { console.log('Playwright non c\'e\' su questa macchina: collaudo saltato.'); process.exit(0); }
-try { ({ default: express } = await import('express')); }
-catch { console.log('Express non c\'e\': collaudo saltato.'); process.exit(0); }
-const { creaSalotto } = await import('../src/features/studio-dispositivi.js');
-const { montaDispositivi } = await import('../src/web/rotte-dispositivi.js');
-const { studioDispositivi } = await import('../src/db.js');
+if (!chromiumQui()) { console.log('Chromium non c\'e\' su questa macchina: collaudo saltato.'); process.exit(0); }
 
 // L'AUTOPROVA: un difetto per promessa, ognuno in un giro a parte (--rompi=N),
 // perche' alcuni si coprirebbero a vicenda (un telefono che non si collega
@@ -106,79 +97,11 @@ if (ROMPI) {
 }
 
 // ---------------------------------------------------------------- il banco
-// Le rotte vere, col salotto vero e l'archivio vero. La sessione del
-// proprietario e' un biscotto del collaudo: e' l'unica cosa finta, ed e'
-// esattamente quello che il server vero controlla con requireOwner.
-const LOGIN = 'prova';
-const aperti = { cam: new Set(), regia: new Set() };
-const dispositivi = express();
-dispositivi.use(express.json({ limit: '2mb' }));
-dispositivi.use((req, res, next) => {
-  const k = req.path === '/api/cam/eventi' ? 'cam' : (req.path === '/api/studio/regia/eventi' ? 'regia' : '');
-  if (k) { aperti[k].add(res); res.on('close', () => aperti[k].delete(res)); }
-  next();
-});
-const sessione = (req, res, next) => (/(?:^|;\s*)sb-prova=1(?:;|$)/.test(String(req.headers.cookie || '')) ? next() : res.status(401).json({ errore: 'serve la sessione' }));
-const PER_LE_ROTTE = /^\/(cam(\/|$)|api\/cam\/|api\/studio\/dispositivi|api\/studio\/regia\/)/;
-const sito = await apriSito({ rotte: (req, res, q) => { if (!PER_LE_ROTTE.test(q)) return false; dispositivi(req, res); return true; } });
-const { porta: PORTA, base: BASE, chiudi: chiudiSito } = sito;
-const salotto = creaSalotto({ archivio: studioDispositivi });
-montaDispositivi(dispositivi, {
-  salotto, cancelliRegia: [sessione], loginDi: () => LOGIN, studioPerMe: () => true, eLoginNostro: (l) => l === LOGIN,
-  camHtml: path.join(PUB, 'cam.html'), baseUrl: BASE, turnAcceso: false,
-});
-const taglia = (k) => { for (const r of [...aperti[k]]) { try { r.socket?.destroy(); } catch { /* gia' chiuso */ } } };
-
-const b = await chromium.launch({ executablePath: CHROMIUM,
-  args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--disable-dev-shm-usage',
-    '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required',
-    '--disable-features=WebRtcHideLocalIpsWithMdns'] });
+const banco = await bancoDispositivi({ rotti: serviti });
+if (!banco) { console.log('Playwright o Express non ci sono su questa macchina: collaudo saltato.'); process.exit(0); }
+const { b, base: BASE, taglia, errori, pagina, contesto, apriRegia, prendiLaRegia } = banco;
 const esiti = [];
 const ok = (cosa, vero, dettaglio = '') => { esiti.push({ cosa, vero: !!vero }); console.log(`  ${vero ? '✓' : '✗'} ${cosa}${!vero && dettaglio ? ' (' + dettaglio + ')' : ''}`); };
-const errori = [];
-
-async function pagina(ctx, nome) {
-  const p = await ctx.newPage();
-  p.on('pageerror', (e) => errori.push(`${nome}: ${e.message}`));
-  if (serviti.size) {
-    await p.route((u) => u.host === `127.0.0.1:${PORTA}` && serviti.has(u.pathname), async (route) => {
-      const r = await route.fetch();
-      await route.fulfill({ response: r, body: serviti.get(new URL(route.request().url()).pathname) });
-    });
-  }
-  return p;
-}
-async function contesto({ telefono = false, sessione: conSessione = false, w = 390, h = 844 } = {}) {
-  const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: telefono, hasTouch: telefono, serviceWorkers: 'block', permissions: ['camera', 'microphone'] });
-  if (conSessione) await ctx.addCookies([{ name: 'sb-prova', value: '1', url: BASE }]);
-  return ctx;
-}
-async function apriRegia(ctx) {
-  const p = await pagina(ctx, 'regia');
-  await p.addInitScript(() => { try { localStorage.setItem('sb-giro', JSON.stringify({ viste: {}, mai: true })); } catch {} });
-  await p.goto(`${BASE}/?demo=1&studio=1&lang=it`, { waitUntil: 'domcontentloaded' });
-  await p.waitForFunction(() => window.SB_APP, null, { timeout: 20000 });
-  await p.evaluate(() => { document.getElementById('cookie-banner')?.remove(); window.SB_APP.vai('studio'); });
-  await prendiLaRegia(p);
-  return p;
-}
-// Lo Studio e' uno per browser: se un'altra finestra ce l'ha, questa mostra il
-// cartello «Lo Studio e' aperto in un'altra scheda» e lo prende solo a richiesta.
-async function prendiLaRegia(p) {
-  await p.waitForFunction(() => typeof STUDIO !== 'undefined' && (!!STUDIO.doc || !document.getElementById('studio-fuori')?.hidden), null, { timeout: 20000 });
-  if (await p.evaluate(() => !STUDIO.doc)) await p.click('#studio-fuori [data-fin="qui"]');
-  await p.waitForFunction(() => !!STUDIO.doc && !!STUDIO.tele.o, null, { timeout: 20000 });
-  // In demo la regia dei dispositivi non parte da sola (non c'e' un account):
-  // qui c'e', e la si avvia come fa lo Studio vero all'apertura.
-  // Le transizioni le prova il collaudo dello Studio: qui il taglio, perche'
-  // ogni cambio di scena si possa leggere subito.
-  await p.evaluate(() => { STUDIO.doc.scelte.transizione.tipo = 'taglio'; studioRemotiAvvia(); });
-  await p.waitForFunction(() => STUDIO.rem.stato === 'regia', null, { timeout: 10000 });
-  await p.evaluate(() => document.getElementById('studio-palco-prog')?.scrollIntoView({ block: 'center' }));
-}
-const aspetta = async (p, f, arg, ms = 20000) => { try { await p.waitForFunction(f, arg, { timeout: ms, polling: 100 }); return true; } catch { return false; } };
-const collegatoAllaRegia = (p, id, ms = 20000) => aspetta(p, (i) => { const v = i ? STUDIO.rem.regia?.remoti.get(i) : [...(STUDIO.rem.regia?.remoti.values() || [])].find((x) => x.stato === 'collegato'); return !!v && v.stato === 'collegato' && v.video?.videoWidth > 0; }, id, ms);
-const fotogrammi = (p, id) => p.evaluate((i) => STUDIO.rem.regia.remoti.get(i)?.video?.getVideoPlaybackQuality?.().totalVideoFrames || 0, id);
 const tally = (t) => t.evaluate(() => ({ testo: document.getElementById('tally').textContent, onda: document.getElementById('cam').classList.contains('onda'), anteprima: document.getElementById('cam').classList.contains('anteprima') }));
 
 // I pixel della tela dentro un riquadro che non sono il fondo (#0b0b0f). Le
@@ -390,14 +313,14 @@ try {
     STUDIO.tel.foglio = ''; studioTelFoglio('regia-altrove');
     const r = (s) => { const q = document.querySelector(s)?.getBoundingClientRect(); return q ? { lato: Math.min(q.width, q.height), dentro: q.top >= 0 && q.bottom <= innerHeight + 1 } : null; };
     const altrove = { unisciti: r('#tel-foglio [data-tel="unisciti"]'), qui: r('#tel-foglio [data-rem-qui]') };
-    STUDIO.tel.foglio = ''; studioTelFoglio('dispositivi');
-    const disp = { invita: r('#tel-foglio [data-rem-invita]'), largo: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    STUDIO.rem.turn = true; STUDIO.tel.foglio = ''; studioTelFoglio('dispositivi');
+    const disp = { ponte: r('#tel-foglio [data-rem-ponte]'), invita: r('#tel-foglio [data-rem-invita]'), largo: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     STUDIO.tel.foglio = ''; studioTelFoglio('regia-altrove');
     return { altrove, disp };
   });
   const tastoOk = (t) => !!t && t.lato >= 48 && t.dentro;
   ok('sul telefono, con la regia al computer, si sceglie: fotocamera o regia da qui', tastoOk(fogli.altrove.unisciti) && tastoOk(fogli.altrove.qui), JSON.stringify(fogli.altrove));
-  ok('e dal foglio «Dispositivi» si collega un altro telefono', tastoOk(fogli.disp.invita) && fogli.disp.largo <= 0, JSON.stringify(fogli.disp));
+  ok('e dal foglio «Dispositivi» si collega un altro telefono, e si sceglie il ponte', tastoOk(fogli.disp.invita) && tastoOk(fogli.disp.ponte) && fogli.disp.largo <= 0, JSON.stringify(fogli.disp));
   // Lo stato e' una parola accanto al suo pallino: due classi dal nome comune («spento»,
   // «attesa») l'avevano ristretto a sette pixel, una lettera per riga sopra tutto il resto.
   const stati = await st.evaluate(() => {
@@ -442,8 +365,7 @@ try {
 } catch (e) {
   ok('il collaudo arriva in fondo', false, e?.message || String(e));
 } finally {
-  await b.close().catch(() => {});
-  chiudiSito();
+  await banco.chiudi();
 }
 
 const rossi = esiti.filter((e) => !e.vero);

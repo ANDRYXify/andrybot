@@ -310,3 +310,16 @@ test('col bot che non è acceso e sano una diretta in corso non fa aspettare', (
     } finally { b.pulisci(); }
   }
 });
+
+test('il ponte si accende dopo, a bot sano, e se non parte l\'aggiornamento e\' riuscito lo stesso', () => {
+  const giro = (env) => { const b = banco(); try { const r = b.lancia([], env); return { ...r, docker: b.docker().split('\n'), esito: b.esito() }; } finally { b.pulisci(); } };
+  const ponte = (d) => d.findIndex((r) => /^compose up .*\bponte$/.test(r));
+  const bene = giro({});
+  assert.equal(bene.codice, 0, bene.uscita.slice(-600));
+  const bot = bene.docker.indexOf('compose up -d'), sano = bene.docker.findLastIndex((r) => r.includes('/health'));
+  assert.ok(bot >= 0 && sano > bot && ponte(bene.docker) > sano, 'prima il bot, poi il controllo, poi il ponte');
+  const male = giro({ PONTE_UP_ESITO: '1' });
+  assert.equal(male.codice, 0); assert.equal(male.esito.esito, 'aggiornato'); assert.match(male.uscita, /ATTENZIONE: il ponte non e' partito/);
+  const spento = giro({ PONTE_SPENTO: 'ponte' });
+  assert.equal(ponte(spento.docker), -1, 'spento a mano resta spento'); assert.match(spento.uscita, /resta spento/);
+});

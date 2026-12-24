@@ -85,6 +85,15 @@ comandi diversi da quelli della riga italiana.
 - L'informativa ora dice anche chi aiuta telefono e computer a trovarsi nello Studio: i server pubblici di Google e Cloudflare, che vedono solo l'indirizzo di rete.
   en: The privacy notice now also says who helps your phone and computer find each other in the Studio: Google's and Cloudflare's public servers, which only see the network address.
   es: La política de privacidad ahora también dice quién ayuda al teléfono y al ordenador a encontrarse en el Estudio: los servidores públicos de Google y Cloudflare, que solo ven la dirección de red.
+- [importante] Un telefono fuori casa si collega allo Studio anche quando le due reti non si parlano: il video passa cifrato dal ponte di SocialBot. [vai: studio]
+  > La seconda camera anche da fuori casa
+  > Apri il link sul telefono, senza app e senza VPN. Se può il video va dritto al computer, se no passa dal ponte, che non può vederlo: lo Studio ti dice che strada fa, e la spunta per escluderlo è tua.
+  en: A phone away from home joins the Studio even when the two networks cannot reach each other: the video goes encrypted through SocialBot's bridge.
+  en> A second camera, away from home too
+  en> Open the link on the phone, no app and no VPN. If it can, the video goes straight to the computer; if not, it goes through the bridge, which cannot see it: the Studio tells you which way it goes, and you can turn the bridge off.
+  es: Un teléfono fuera de casa se conecta al Estudio aunque las dos redes no se comuniquen: el vídeo pasa cifrado por el puente de SocialBot.
+  es> La segunda cámara, también fuera de casa
+  es> Abre el enlace en el teléfono, sin app ni VPN. Si puede, el vídeo va directo al ordenador; si no, pasa por el puente, que no puede verlo: el Estudio te dice qué camino sigue, y puedes quitar el puente.
 
 ## 2026-12-23
 

@@ -50,13 +50,17 @@ function stessaImpronta(a, b) {
 
 // Le credenziali a tempo per un server TURN (coturn con «use-auth-secret»):
 // il nome dice fino a quando valgono, la parola e' la firma del nome. Nessuna
-// parola fissa esce dal server.
+// parola fissa esce dal server. Il nome viaggia in chiaro, e del canale porta un
+// segno: su una rete aperta nessuno puo' legare un indirizzo a uno streamer, e
+// il ponte non sa chi serve.
 export function credenzialiTurn(turn, login, ora) {
   if (!turn?.url || !turn?.segreto) return null;
   const urls = String(turn.url).split(',').map((s) => s.trim()).filter((s) => /^turns?:/.test(s));
   if (!urls.length) return null;
-  const username = `${Math.floor(ora / 1000) + (Number(turn.ttlS) || 6 * 3600)}:${String(login).toLowerCase()}`;
-  return { urls, username, credential: createHmac('sha1', String(turn.segreto)).update(username).digest('base64') };
+  const firma = (come, x) => createHmac(come, String(turn.segreto)).update(x);
+  const segno = firma('sha256', 'canale ' + String(login).toLowerCase()).digest('base64url').slice(0, 16);
+  const username = `${Math.floor(ora / 1000) + (Number(turn.ttlS) || 6 * 3600)}:${segno}`;
+  return { urls, username, credential: firma('sha1', username).digest('base64') };
 }
 
 function valida(msg, tipi) {

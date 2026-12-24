@@ -29,6 +29,7 @@ import { db, tokens, streamers, memory, clips, knowledge, modiDiChiedere, notifi
 import { points, vips, tgConf, tgDest, amici, tgVisti, feedFonti, dcConf, passkeys, managers, quotes, battute, compleanni, membri, subscriptions, giochi as giochiDb, guide, GUIDE_MAX, pointAlerts, tgLogin, contatori, rapporti, postaStreamer, dcRuoli, dcLink, dcGiri, dcAccesso, dcDest, avvisiConf, ingressoDb, negozio as negozioDb, recapiti as recapitiDb } from '../db.js';
 import { direttaDest, MAX_DESTINAZIONI, studioScene, studioDispositivi } from '../db.js';
 import { creaSalotto } from '../features/studio-dispositivi.js';
+import { ponteDaUsare } from '../features/ponte.js';
 import { montaDispositivi } from './rotte-dispositivi.js';
 import { linkPage, visitePagina, TEMPLATE_LINKPAGE, LIMITI_LINKPAGE, FONT_LINKPAGE, ICONE_LINKPAGE, TIPI_BLOCCO, TIPI_PAGINA_NEGOZIO, contiDonazioni, contiSatispay, registroDonazioni, registroColpi, pewBit, pewZaino, segnoInstagram, paginaDona, paginaNegozio, paginaPannello, cartePagina, accessi, recensioni as recensioniDb, campagneDb, sito } from '../db.js';
 import { puoRecensire, validaRecensione, statoDopo, invitoAperto, rimandaFino, vetrinaDi, votoBasso, percheAperto, percheDopo, validaPerche, TESTO_MAX } from '../features/recensioni.js';
@@ -10216,8 +10217,8 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   // PIU' DISPOSITIVI, UNA REGIA (docs/DIRETTA.md): telefoni e altri computer
   // come fotocamere della regia. Le rotte in rotte-dispositivi.js, che monta
   // anche il collaudo da browser; qui le si danno i cancelli veri.
-  const turnAcceso = !!(config.turnUrl && config.turnSegreto);
-  const salotto = creaSalotto({ archivio: studioDispositivi, turn: turnAcceso ? { url: config.turnUrl, segreto: config.turnSegreto } : null });
+  const ponte = ponteDaUsare(config), turnAcceso = !!ponte;
+  const salotto = creaSalotto({ archivio: studioDispositivi, turn: ponte });
   // LA VERSIONE, A CHI LA CHIEDE (docs/AGGIORNARE.md): il pannello con la sua
   // sessione, il telefono-fotocamera da una porta sua (una sessione non ce
   // l'ha). Le fonti di OBS la chiedono con la chiave del canale, piu' sotto.
