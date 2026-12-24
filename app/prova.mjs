@@ -10,7 +10,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import http from 'node:http';
 import crypto from 'node:crypto';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -65,7 +65,11 @@ porte = [uno.porta, due.porta];
 const casa = mkdtempSync(join(tmpdir(), 'app-prova-'));
 // Sul Mac la scheda simulata non c'e': l'overlay si prova con quella della macchina.
 const SCHEDA = process.platform === 'darwin' ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-const apri = (altri = []) => gioca._electron.launch({ executablePath: ELECTRON, args: [...(IMPACCHETTATA ? [] : [QUI]), ...altri, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--user-data-dir=' + casa], env: { ...process.env, SB_SITO: SITO } });
+// CIFRATA=1: su Linux si fa come se il sistema avesse un posto cifrato, cioe' il
+// percorso di Mac e Windows, che qui altrimenti non si proverebbe mai.
+const cifra = process.env.CIFRATA ? join(casa, 'cifra.cjs') : '';
+if (cifra) writeFileSync(cifra, "const { app, safeStorage } = require('electron'); app.whenReady().then(() => safeStorage.setUsePlainTextEncryption(true));");
+const apri = (altri = []) => gioca._electron.launch({ executablePath: ELECTRON, args: [...(cifra ? ['-r', cifra, '--password-store=basic'] : []), ...(IMPACCHETTATA ? [] : [QUI]), ...altri, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--user-data-dir=' + casa], env: { ...process.env, SB_SITO: SITO } });
 let app = await apri(), codice = 1;
 // Una finestra del sistema che aspetta una risposta terrebbe fermo tutto: si
 // dice dov'eravamo e si chiude.
@@ -312,7 +316,9 @@ try {
   // L'aggiornamento: lo trova, lo scarica, lo dice alla pagina, e alla chiusura
   // prova a installarlo. Il pacchetto e' finto: lo scambio non riesce, e la volta
   // dopo non ci riprova da sola. Quello vero lo fa app/prova-aggiorna.mjs.
-  if (!sa) { await f.waitForURL(SITO + '/ingresso'); await f.click('#mail'); }
+  // Dove la sessione resta (Mac, Windows) la pagina di prova e' ancora aperta: si torna allo Studio.
+  if (sa) await f.evaluate((via) => { location.href = via; }, PANNELLO).catch(() => {});
+  else { await f.waitForURL(SITO + '/ingresso'); await f.click('#mail'); }
   await f.waitForURL(SITO + PANNELLO);
   await f.evaluate(() => { window.dette = []; window.socialbotApp.quandoAggiorna((x) => window.dette.push(x.fase)); });
   assert.equal(await f.evaluate(async () => (await window.socialbotApp.aggiorna('cerca')).fase), 'pari');
