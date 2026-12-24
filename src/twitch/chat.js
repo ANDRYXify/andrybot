@@ -150,7 +150,7 @@ export class ChatBot extends EventEmitter {
     this._queue.push({ channel: c, text: t, rispondiA: idRisposta(rispondiA), ts: Date.now() });
     while (this._queue.length > QUEUE_MAX) this._queue.shift();   // non accumulare all'infinito
     this._pump();
-    inOnda.segnaLavoro(c);
+    inOnda.segnaLavoro(c, { daSolo: !rispondiA });
   }
 
   // ------------------------------------------------------------- connessione

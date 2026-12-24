@@ -112,9 +112,15 @@ body[data-mini^="giu"]:not(.in-studio) .contenuto { padding-bottom: 220px; }
 body.app-sezioni dialog.ntf-finestra { margin: auto auto calc(var(--stato-h) + 8px) calc(var(--rail) + 8px); max-height: calc(100dvh - var(--stato-h) - 24px); }
 body.app-sezioni.menu-destra dialog.ntf-finestra { margin: auto calc(var(--rail) + 8px) calc(var(--stato-h) + 8px) auto; }
 
-body.sito-app :is(#barra-top, #barra-giu, #backdrop, #bordo-menu, #drawer, #cerca-lancia), body.sito-app.in-studio :is(#pagina-testata, #plancia-lancia, .pie, .pie-mano) { display: none !important; }
+body.sito-app :is(#barra-top, #barra-giu, #backdrop, #bordo-menu, #drawer), body.sito-app:not(.ga-scorre) #cerca-lancia, body.sito-app.in-studio :is(#pagina-testata, #plancia-lancia, .pie, .pie-mano) { display: none !important; }
 body:not(.app-sezioni) :is(.ga-barra, .ga-testa, .ga-stato, .ga-mini, .ga-nome) { display: none; }
-body.sito-app:not(.in-studio) { --stato-h: 0px; }
+body.sito-app:not(.in-studio) { --stato-h: 0px; min-width: 0; }
+@media (min-height: 421px) { body.sito-app #cerca-lancia { display: none !important; } }
+@media (max-height: 420px) { body.sito-app.ga-scorre .ga-voce[data-ga="cerca"] { display: none; } }
+@media (max-width: 63.99rem) {
+  body.sito-app .area-principale { margin-left: var(--rail); }
+  body.sito-app.menu-destra .area-principale { margin: 0 var(--rail) 0 0; }
+}
 body.sito-app:not(.in-studio) .ga-stato { display: none; }
 .ga-tu b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--acc); color: var(--su-acc); font-size: 13px; line-height: 1; }
 .ga-io { position: fixed; inset: auto auto 10px calc(var(--rail) + 8px); width: min(300px, calc(100vw - 100px)); max-height: calc(100dvh - 20px); margin: 0; padding: 10px; overflow-y: auto; border: 1px solid var(--border-2); border-radius: 8px; background: var(--surface); color: var(--testo); box-shadow: 0 12px 32px rgb(0 0 0 / .28); }

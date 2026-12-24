@@ -74,7 +74,7 @@ import { rapporto as rapportoBonifica, anteprima as anteprimaBonifica } from '..
 import { stato as statoRete, elenco as elencoRete, dimentica as dimenticaRete } from '../features/rete.js';
 import { statoListaBot, registro as registroAntibot, segnalazioniAperte, risolviSegnalazione, sintesiRegistro, registra as registraAntibot, assetto as assettoAntibot, sogliaRaffica, codaBan } from '../features/antibot.js';
 import { statoBackup, backupOra } from '../backup.js';
-import { esitoAggiornamento } from '../aggiornamento-server.js';
+import { esitoAggiornamento, staAspettando, chiediSubito } from '../aggiornamento-server.js';
 import { risolviCanaleId } from '../features/youtube.js';
 import * as abbonamenti from '../features/abbonamenti.js';
 import * as presenze from '../features/presenze.js';
@@ -13820,7 +13820,16 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   // Salute del sistema (admin): un colpo d'occhio per capire subito se qualcosa
   // non va — riavvii (uptime basso = crash loop), canali scollegati, disco che
   // cresce, backup vecchio. Solo numeri, nessun dato sensibile.
+  // «Aggiorna adesso»: la versione nuova e' gia' collaudata e aspetta solo la
+  // fine di una diretta. Senza un giro che aspetta non c'e' niente da saltare.
+  app.post('/api/admin/aggiorna-subito', requireAdmin, wrap(async (req, res) => {
+    if (!chiediSubito(config.dataDir)) return res.status(409).json({ errore: 'Adesso nessun aggiornamento sta aspettando una diretta.' });
+    log.info('aggiornamento: riavvio subito, chiesto dal pannello');
+    res.json({ ok: true });
+  }));
+
   app.get('/api/admin/salute', requireAdmin, (req, res) => {
+    const aggiornamento = esitoAggiornamento(config.dataDir), dalloStudio = new Set(tramite.canali());
     const st = manager.status();
     let dbBytes = 0;
     try { dbBytes = statSync(join(config.dataDir, 'andrybot.db')).size; } catch { /* niente */ }
@@ -13845,7 +13854,8 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       node: process.version,
       backup: statoBackup(),
       // l'ultimo giro di server/aggiorna.sh, a mano o da solo (docs/AGGIORNARE.md)
-      aggiornamento: esitoAggiornamento(config.dataDir),
+      aggiornamento: aggiornamento && { ...aggiornamento,
+        aspetta: staAspettando(aggiornamento) ? inOnda.canali().map((c) => ({ canale: c, ...(dalloStudio.has(c) ? { perche: 'studio' } : manager.percheInOnda(c)) })) : null },
       cifratura: statoCifratura(),
       risorse: risorse.stato(),
       betaStudio: streamers.list().filter((x) => x.settings?.betaStudio).length,

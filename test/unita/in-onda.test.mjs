@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, writeFileSync, utimesSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaUsaEGetta } from '../aiuto.mjs';
-import { creaInOnda, RIAVVIO_VALE_MS, LAVORATO_MS } from '../../src/in-onda.js';
+import { creaInOnda, RIAVVIO_VALE_MS, LAVORATO_MS, DA_SOLO_VALE } from '../../src/in-onda.js';
 import { creaTramite } from '../../src/features/diretta.js';
 import { creaRisorse } from '../../src/risorse.js';
 
@@ -115,7 +115,7 @@ test('il segnale di riavvio vale tre minuti, e lo toglie il processo nuovo', () 
   io.dimenticaRiavvio();
 });
 
-test('un canale e\' al lavoro da quando il bot ci fa qualcosa, per la durata di una diretta lunga', () => {
+test('un canale e\' al lavoro da quando il bot ci fa qualcosa, per due ore', () => {
   let adesso = 1_000_000;
   const io = creaInOnda({ dataDir: nuova(), ora: () => adesso });
   assert.equal(io.haLavorato('anna'), false, 'mai visto');
@@ -128,10 +128,28 @@ test('un canale e\' al lavoro da quando il bot ci fa qualcosa, per la durata di 
   assert.equal(io.haLavorato('anna'), false);
 });
 
+test('un messaggio che nessuno ha chiesto, da solo, non è lavoro; una risposta sì', () => {
+  let adesso = 1_000_000;
+  const dir = nuova(), io = creaInOnda({ dataDir: dir, ora: () => adesso });
+  io.fonte('piattaforme', () => ['anna', 'bruno'].filter((c) => io.haLavorato(c)));
+  const letto = () => JSON.parse(readFileSync(join(dir, '.in-onda'), 'utf8')).canali;
+  for (let i = 1; i < DA_SOLO_VALE; i++) { io.segnaLavoro('anna', { daSolo: true }); adesso += 60_000; }
+  assert.deepEqual(letto(), [], 'il saluto di inizio diretta non tiene fermo niente');
+  io.segnaLavoro('anna', { daSolo: true });
+  assert.deepEqual(letto(), ['anna'], 'chi ha i messaggi automatici lo usa');
+  assert.equal(io.ultimoLavoro('anna'), adesso);
+  io.segnaLavoro('bruno');
+  assert.deepEqual(letto(), ['anna', 'bruno']);
+  adesso += LAVORATO_MS + 1; io.cambiato();
+  assert.deepEqual(letto(), []);
+  io.segnaLavoro('anna', { daSolo: true });
+  assert.deepEqual(letto(), [], 'quelli vecchi non si sommano ai nuovi');
+});
+
 test('parlare e moderare contano, su Twitch e su Kick', () => {
   const src = (f) => readFileSync(new URL('../../src/' + f, import.meta.url), 'utf8');
   const chat = src('twitch/chat.js'), helix = src('twitch/helix.js'), kick = src('kick/api.js'), bot = src('bot.js');
-  assert.match(chat, /this\._pump\(\);\n\s*inOnda\.segnaLavoro\(c\);/);
+  assert.match(chat, /this\._pump\(\);\n\s*inOnda\.segnaLavoro\(c, \{ daSolo: !rispondiA \}\);/);
   for (const f of ['deleteMessage', 'timeoutUser']) {
     assert.match(helix, new RegExp(`async ${f}\\([^\\n]*\\) \\{\\n\\s*inOnda\\.segnaLavoro\\(channelLogin\\);`), f);
     assert.match(kick, new RegExp(`${f}: \\([^)]*\\) => \\{ inOnda\\.segnaLavoro\\(canale\\);`), f + ' su Kick');

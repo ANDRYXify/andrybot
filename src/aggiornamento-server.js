@@ -10,7 +10,7 @@
 // legge per il pannello dell'amministratore (/api/admin/salute). Il file lo
 // scrive uno script di shell: si prende solo la forma nota, e un file guasto o
 // assente vale «niente da dire», mai un errore.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const ESITI = ['aggiornato', 'tornato indietro', 'aspetta una diretta', 'fermo'];
@@ -21,6 +21,18 @@ const coppia = (c) => (c && typeof c === 'object' && !Array.isArray(c) ? { da: s
 // anche quello che non trova niente di nuovo (e che percio' non scrive l'esito).
 function controllato(cartella) {
   try { const t = Date.parse(readFileSync(join(cartella, '.aggiorna-controllato'), 'utf8').trim()); return Number.isFinite(t) ? t : null; } catch { return null; }
+}
+
+// UN GIRO CHE STA ASPETTANDO ADESSO, con lo script ancora in piedi: solo quello
+// legge data/.aggiorna-subito. Fra un giro e l'altro l'esito e' lo stesso ma
+// comincia con «dopo N minuti», e il segnale lo butterebbe il giro nuovo.
+export const staAspettando = (a) => a?.esito === 'aspetta una diretta' && /^in diretta adesso/.test(a.motivo || '');
+
+// La stessa strada di `aggiorna.sh --subito` detto mentre un giro aspetta.
+export function chiediSubito(cartella) {
+  if (!staAspettando(esitoAggiornamento(cartella))) return false;
+  writeFileSync(join(cartella, '.aggiorna-subito'), '');
+  return true;
 }
 
 export function esitoAggiornamento(cartella) {

@@ -2218,16 +2218,18 @@ export class BotManager {
   // qualcosa: parlato o moderato. Solo queste un riavvio le disturba. Collegato
   // alla chat non basta: chi si registra ha il bot acceso anche se non lo usa
   // mai, e trasmettendo non deve tenere fermo un aggiornamento.
+  // Torna il motivo ('overlay', 'voce', 'chat'), che il pannello dell'admin
+  // mostra accanto al canale che si aspetta, o niente.
   _lavoraSu(ch) {
     const c = String(ch || '').toLowerCase();
-    if (!c) return false;
-    try { if (this.effects?.collegati?.(c) > 0) return true; } catch { /* senza overlay si guarda il resto */ }
-    if (this.listeners.has(c)) return true;
-    if (!inOnda.haLavorato(c)) return false;
-    if (this.units.has(c) || this.chatYT?.giri?.has?.(c)) return true;
+    if (!c) return '';
+    try { if (this.effects?.collegati?.(c) > 0) return 'overlay'; } catch { /* senza overlay si guarda il resto */ }
+    if (this.listeners.has(c)) return 'voce';
+    if (!inOnda.haLavorato(c)) return '';
+    if (this.units.has(c) || this.chatYT?.giri?.has?.(c)) return 'chat';
     const s = streamers.get(c);
-    if (!s) return false;
-    try { return kickCollegati().some((x) => String(x).toLowerCase() === c) && alLavoro(s, { inDiretta: true }); } catch { return false; }
+    if (!s) return '';
+    try { return kickCollegati().some((x) => String(x).toLowerCase() === c) && alLavoro(s, { inDiretta: true }) ? 'chat' : ''; } catch { return ''; }
   }
 
   _scriviInOnda() {
@@ -3935,6 +3937,11 @@ export class BotManager {
     if (p === 'youtube') return !!this.chatYT?.stato(l)?.inDiretta;
     if (p === 'kick') return !!tokenKick(l)?.accessToken && alLavoro(streamers.get(l), { inDiretta: this.inDirettaSu(l, 'kick') });
     return null;
+  }
+
+  percheInOnda(canale) {
+    const perche = this._lavoraSu(canale);
+    return { perche, ...(perche === 'chat' && { da: inOnda.ultimoLavoro(canale) }) };
   }
 
   status() {

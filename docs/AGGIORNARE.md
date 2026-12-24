@@ -96,6 +96,13 @@ Se un giro è già partito, `--subito` non ne apre un secondo: lascia
 `data/.aggiorna-subito` e quel giro, finite le prove, riavvia senza aspettare le
 dirette (se le stava già aspettando, entro un minuto). Vale una volta sola.
 
+La stessa cosa la fa «Aggiorna adesso» nel pannello dell'admin («Stato del
+sistema»), che compare solo mentre un giro aspetta. Accanto a ogni canale c'è il
+motivo per cui lo si aspetta: trasmette dallo Studio, ha un overlay aperto, il
+bot ne ascolta la voce, o nelle ultime due ore ci ha risposto o moderato. Un
+messaggio mandato da solo, senza che nessuno chiedesse, conta da tre in su: il
+saluto di inizio diretta arriva anche a chi il bot non lo usa.
+
 ## La versione
 
 La versione è l'**impronta di tutto quello che una pagina aperta può avere

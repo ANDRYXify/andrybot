@@ -214,6 +214,9 @@ comandi diversi da quelli della riga italiana.
 - Se giochi col pannello aperto su un altro schermo, il controller non clicca più niente lì.
   en: If you play with the panel open on another screen, your controller no longer clicks anything there.
   es: Si juegas con el panel abierto en otra pantalla, el mando ya no pulsa nada allí.
+- Sul telefono girato la barra di icone c'è anche sugli schermi più piccoli, e la pagina le sta accanto senza finirci sotto.
+  en: On a rotated phone the icon bar now shows on smaller screens too, and the page sits next to it instead of under it.
+  es: Con el móvil girado, la barra de iconos aparece también en pantallas más pequeñas y la página queda al lado, no debajo.
 
 ## 2026-12-23
 

@@ -3162,7 +3162,9 @@ function render() {
 }
 
 const MENU_DI_LATO = '(min-width: 64rem)';
+const BARRA_DI_LATO = MENU_DI_LATO + ', (min-width: 721px) and (max-height: 560px) and (orientation: landscape)';
 try {
+  window.matchMedia(BARRA_DI_LATO).addEventListener('change', () => guscioSito());
   window.matchMedia(MENU_DI_LATO).addEventListener('change', (ev) => {
     const b = document.body.classList;
     guscioSito();
@@ -29896,11 +29898,11 @@ const guscioGusto = () => { let v = ''; try { v = localStorage.getItem(APP_SEZIO
 const guscioGustoTieni = (v) => { try { localStorage.setItem(APP_SEZIONI ? 'andrybot-app-aspetto' : 'andrybot-sito-aspetto', v); } catch (e) {  } guscioVeste(); };
 function guscioVeste() { document.body.classList.toggle('app-sobria', guscioAcceso() && guscioGusto() !== 'sito'); aspettoLuogo(); }
 const sitoLargo = () => !STUDIO_FINESTRA && document.body.classList.contains('con-nav')
-  && (window.matchMedia(MENU_DI_LATO).matches || (schedaAttiva === 'studio' && !!STUDIO.regia));
+  && (window.matchMedia(BARRA_DI_LATO).matches || (schedaAttiva === 'studio' && !!STUDIO.regia));
 async function guscioCarica() {
   [{ creaGuscio: _creaGuscio }] = await Promise.all([import('/js/app-guscio.js'), stileDi('/studio-obs.css'), stileDi('/app-guscio.css')]);
 }
-const guscioPrepara = () => (stato?.user && !STUDIO_FINESTRA && window.matchMedia(MENU_DI_LATO).matches ? guscioCarica().catch(() => {}) : null);
+const guscioPrepara = () => (stato?.user && !STUDIO_FINESTRA && window.matchMedia(BARRA_DI_LATO).matches ? guscioCarica().catch(() => {}) : null);
 function guscioSito() {
   if (STUDIO_FINESTRA) return;
   const largo = sitoLargo();
@@ -48149,7 +48151,34 @@ function saluteAggiornamento(a) {
   const come = a.come === 'da solo' ? L('da solo', 'by itself', 'solo') : L('a mano', 'by hand', 'a mano');
   const pezzi = [tratto(L('bot', 'bot', 'bot'), a.bot), tratto(L('cervello', 'brain', 'cerebro'), a.cervello), [quando, come].filter(Boolean).join(', ')].filter(Boolean);
   return `<p class="spazio-sopra" id="salute-aggiornamento" data-esito="${esc(a.esito)}">${tit}: <span class="badge ${colore}">${esc(nome)}</span> &nbsp;${pezzi.join(' &nbsp;·&nbsp; ')}${visto && a.controllato > (a.quando || 0) + 60000 ? ` &nbsp;·&nbsp; ${visto}` : ''}</p>
-    ${a.motivo && a.esito !== 'aggiornato' ? `<p class="suggerimento">${esc(a.motivo)}</p>` : ''}`;
+    ${a.aspetta ? aggiornamentoAspetta(a.aspetta, fa) : a.motivo && a.esito !== 'aggiornato' ? `<p class="suggerimento">${esc(a.motivo)}</p>` : ''}`;
+}
+
+const AGG_PERCHE = (x, fa) => ({
+  studio: L('trasmette dallo Studio: riavviando, la sua diretta cade', 'streaming from the Studio: restarting would drop the stream', 'emite desde el Studio: al reiniciar, su directo se corta'),
+  overlay: L('ha un overlay aperto', 'has an overlay open', 'tiene un overlay abierto'),
+  voce: L('il bot sta ascoltando la sua voce', 'the bot is listening to their voice', 'el bot está escuchando su voz'),
+  chat: L(`il bot ha scritto o moderato da lui ${fa(x.da)}`, `the bot wrote or moderated there ${fa(x.da)}`, `el bot escribió o moderó allí ${fa(x.da)}`),
+})[x.perche] || '';
+
+function aggiornamentoAspetta(chi, fa) {
+  const righe = chi.map((x) => `<li><strong>${esc(x.canale)}</strong>${x.perche ? `: ${esc(AGG_PERCHE(x, fa))}` : ''}</li>`).join('');
+  return `<p class="suggerimento">${chi.length ? L('La versione nuova è pronta e aspetta che finiscano queste dirette:', 'The new version is ready and is waiting for these streams to end:', 'La versión nueva está lista y espera a que terminen estos directos:') : L('La versione nuova è pronta: il riavvio parte entro un minuto.', 'The new version is ready: the restart starts within a minute.', 'La versión nueva está lista: el reinicio empieza en un minuto.')}</p>
+    ${righe ? `<ul class="salute-motivi">${righe}</ul>
+    <p><button type="button" class="btn mini" id="btn-agg-subito"${chi.some((x) => x.perche === 'studio') ? ' data-studio="1"' : ''}>${L('Aggiorna adesso', 'Update now', 'Actualizar ahora')}</button></p>` : ''}`;
+}
+
+async function aggiornaSubito(b) {
+  const cade = !!b.dataset.studio;
+  if (!await chiediSe({
+    titolo: L('Aggiorno senza aspettare?', 'Update without waiting?', '¿Actualizo sin esperar?'),
+    testo: cade ? L('Chi trasmette dallo Studio perde la diretta. Agli altri chat e overlay si fermano qualche secondo.', 'Anyone streaming from the Studio loses their stream. For the others, chat and overlays stop for a few seconds.', 'Quien emite desde el Studio pierde el directo. A los demás se les paran chat y overlays unos segundos.')
+      : L('A chi è in diretta chat e overlay si fermano qualche secondo, poi ripartono da soli.', 'For whoever is live, chat and overlays stop for a few seconds, then come back by themselves.', 'A quien está en directo se le paran chat y overlays unos segundos, y luego vuelven solos.'),
+    si: L('Aggiorna adesso', 'Update now', 'Actualizar ahora'), pericolo: cade,
+  })) return;
+  b.disabled = true;
+  try { await api('/api/admin/aggiorna-subito', { method: 'POST' }); toast(L('Fatto: il server si riavvia entro un minuto.', 'Done: the server restarts within a minute.', 'Hecho: el servidor se reinicia en un minuto.')); }
+  catch (e) { toast(e.message, 'errore'); caricaSalute(); }
 }
 
 async function caricaSalute() {
@@ -48200,6 +48229,7 @@ async function caricaSalute() {
       <button class="btn secondario mini" id="btn-misura">${_bIco(ICO.grafico)}${L('Misura 60 secondi', 'Measure 60 seconds', 'Medir 60 segundos')}</button></p>
     <div id="misura-esito" class="spazio-sopra"></div>`;
   document.getElementById('btn-salute-agg')?.addEventListener('click', () => caricaSalute());
+  document.getElementById('btn-agg-subito')?.addEventListener('click', (ev) => aggiornaSubito(ev.currentTarget));
   document.getElementById('btn-misura')?.addEventListener('click', (ev) => misuraServer(ev.currentTarget));
 }
 

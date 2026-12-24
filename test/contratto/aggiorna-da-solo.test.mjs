@@ -19,7 +19,7 @@ import { spawnSync, spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { banco, VERO, git } from '../banco-aggiorna.mjs';
-import { esitoAggiornamento } from '../../src/aggiornamento-server.js';
+import { esitoAggiornamento, chiediSubito } from '../../src/aggiornamento-server.js';
 
 const RAD = new URL('../..', import.meta.url).pathname;
 
@@ -286,11 +286,36 @@ test('il lettore del pannello prende solo la forma nota', () => {
     assert.equal(e.quando, Date.parse('2026-11-23T10:00:00Z'));
   } finally { rmSync(dir, { recursive: true, force: true }); }
   const SERVER = readFileSync(join(RAD, 'src/web/server.js'), 'utf8');
-  assert.match(SERVER, /aggiornamento: esitoAggiornamento\(config\.dataDir\),/, 'la salute dell\'amministratore lo porta');
+  assert.match(SERVER, /aggiornamento = esitoAggiornamento\(config\.dataDir\)/, 'la salute dell\'amministratore lo porta');
   const APP = readFileSync(join(RAD, 'src/web/public/app.js'), 'utf8');
   assert.match(APP, /\$\{saluteAggiornamento\(d\.aggiornamento\)\}/, 'e il pannello lo mostra');
   assert.match(APP, /aggiornato: \[L\('aggiornato', 'updated', 'actualizado'\), BADGE\.ok\]/, 'verde se e\' andato');
   assert.match(APP, /'tornato indietro': \[L\('tornato indietro', 'rolled back', 'vuelto atrás'\), BADGE\.attenzione\]/, 'ambra se e\' tornato indietro');
+});
+
+test('«Aggiorna adesso» vale solo mentre un giro aspetta, e il pannello dice chi e perché', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'subito-')), segnale = join(dir, '.aggiorna-subito');
+  const scrivi = (esito, motivo) => writeFileSync(join(dir, 'aggiorna.json'), JSON.stringify({ quando: '2026-12-24T20:00:00Z', esito, motivo }));
+  try {
+    assert.equal(chiediSubito(dir), false, 'mai aggiornato');
+    scrivi('aggiornato', ''); assert.equal(chiediSubito(dir), false);
+    scrivi('aspetta una diretta', 'dopo 360 minuti c\'era ancora qualcuno in diretta (anna)');
+    assert.equal(chiediSubito(dir), false, 'fra un giro e l\'altro il segnale andrebbe perso');
+    assert.equal(existsSync(segnale), false);
+    scrivi('aspetta una diretta', 'in diretta adesso: anna. La versione nuova è collaudata e pronta');
+    assert.equal(chiediSubito(dir), true); assert.equal(existsSync(segnale), true);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const AGG = readFileSync(join(RAD, 'server/aggiorna.sh'), 'utf8');
+  assert.match(AGG, /scrivi_esito "aspetta una diretta" "in diretta adesso: /, 'le parole che il pannello riconosce sono queste');
+
+  const APP = readFileSync(join(RAD, 'src/web/public/app.js'), 'utf8');
+  const pezzo = APP.slice(APP.indexOf('const AGG_PERCHE ='), APP.indexOf('async function aggiornaSubito('));
+  const disegna = new Function('L', 'esc', pezzo + 'return aggiornamentoAspetta;')((it) => it, (x) => String(x).replace(/</g, '&lt;'));
+  const html = disegna([{ canale: 'an<na', perche: 'overlay' }, { canale: 'bruno', perche: 'chat', da: 1 }], () => '5 min fa');
+  assert.match(html, /an&lt;na<\/strong>: ha un overlay aperto/); assert.match(html, /scritto o moderato da lui 5 min fa/);
+  assert.match(html, /btn-agg-subito"/); assert.doesNotMatch(html, /data-studio/);
+  assert.match(disegna([{ canale: 'c', perche: 'studio' }], () => ''), /data-studio="1"/, 'chi trasmette da qui perde la diretta: la domanda lo dice');
+  assert.doesNotMatch(disegna([], () => ''), /button/);
 });
 
 // UN BOT CHE CADE NON PROTEGGE NESSUNO: con il bot che riparte in tondo (o

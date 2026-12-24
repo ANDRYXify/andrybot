@@ -104,8 +104,8 @@ regole di questo documento per il menù di lato.
 
 **Sul telefono** resta la barra in basso. Il titolo della pagina sta nella barra in
 alto e le pagine del gruppo si scorrono in una striscia sotto: è il menù che lì non
-è a schermo, quindi vale la regola 2. Girato in orizzontale, se la pagina è larga
-quanto quella di un computer (64rem), ha la barra di icone anche lui, e così i
+è a schermo, quindi vale la regola 2. Girato in orizzontale
+(da 721 px di larghezza, alto al massimo 560) ha la barra di icone anche lui, e così i
 tablet: conta lo spazio, non il dito. Come si misura la barra dipende da con cosa la
 si usa (`docs/CONTROLLER.md`, «Dita, mouse o controller»). Lo Studio lì resta
 quello del telefono, dentro una pagina normale. In demo `?menu=elenco` apre l'elenco.

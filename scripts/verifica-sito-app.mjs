@@ -21,6 +21,7 @@ const DIFETTI = [
   ['/app.js', "&& (menuMio().forma === 'barra' || studioVero())", "&& menuMio().forma === 'barra'", 'con l’elenco lo Studio resta spoglio', /con l’elenco lo Studio/, 3],
   ['/app.js', "id === 'studio' && stato?.studio?.attivo !== false", "id === 'studio'", 'chi non è nella prova trova lo Studio spoglio', /non è nella prova/, 4],
   ['/app.js', 'const sitoLargo = () => !STUDIO_FINESTRA && document', 'const sitoLargo = () => !STUDIO_FINESTRA && !studioTelefono() && document', 'sul telefono girato resta il menù di prima', /largo quanto un computer/, 4],
+  ['/app-guscio.css', '  body.sito-app .area-principale { margin-left: var(--rail); }', '', 'sul telefono girato la barra copre la pagina', /telefono piccolo girato/, 5],
   ['/vetrina.css', '.vt-mappa { position: fixed; inset: auto 0 0;', '.vt-mappa {', 'sulla home da telefono la barra in basso non c’è', /pagina iniziale, telefono/, 4],
   ['/vetrina.css', 'position: fixed; inset: 0 0 auto; z-index: 60; height: 58px;', 'height: 58px;', 'la barra della home scappa scorrendo', /pagina iniziale, computer/, 4],
   ['/app.js', '    guscioSito();\n    if (ev.matches)', '    if (ev.matches)', 'stringendo la finestra resta la barra', /finestra stretta/, 3],
@@ -163,18 +164,19 @@ async function telefono() {
   await p.context().close();
 
   const GIRATO = 'su uno schermo da toccare largo quanto un computer c’è la barra di icone, con voci da dito';
-  for (const [nome, w, h] of [['telefono girato', 1106, 440], ['tablet', 1180, 760]]) {
+  for (const [nome, w, h] of [['telefono girato', 832, 340], ['telefono piccolo girato', 724, 330], ['tablet', 1180, 760]]) {
     const g = await apri({ w, h, tel: true }); await finche(g, () => document.body.classList.contains('app-sezioni'));
     const v = await visti(g), t = await g.evaluate(() => {
       const b = document.getElementById('app-barra')?.getBoundingClientRect(); if (!b) return { quante: 0 };
       const voci = [...document.querySelectorAll('#app-barra :is(.ga-voce, .campana)')].filter((x) => x.getClientRects().length), ferme = voci.filter((x) => !x.closest('.ga-mezzo'));
-      return { basse: voci.filter((x) => x.offsetHeight < 44).length, fuori: ferme.filter((x) => x.getBoundingClientRect().bottom > innerHeight + 1).length, quante: voci.length, lato: document.documentElement.scrollWidth - innerWidth, largo: b.width };
+      const carta = document.querySelector('.area-principale').getBoundingClientRect(), mezzo = document.querySelector('.ga-mezzo').clientHeight, cerca = [...document.querySelectorAll('#cerca-lancia, .ga-voce[data-ga="cerca"]')].filter((x) => x.getClientRects().length).length;
+      return { coperto: carta.left < b.right - 1, mezzo, cerca, basse: voci.filter((x) => x.offsetHeight < 44).length, fuori: ferme.filter((x) => x.getBoundingClientRect().bottom > innerHeight + 1).length, quante: voci.length, lato: document.documentElement.scrollWidth - innerWidth, largo: b.width };
     });
-    ok(`${GIRATO} (${nome})`, v.barra && v.schede && !v.alto && !v.sotto && !v.elenco && t.quante > 5 && !t.basse && !t.fuori && t.lato <= 0, JSON.stringify([v, t]));
-    await scatta(g, nome.replace(' ', '-'));
+    ok(`${GIRATO} (${nome})`, v.barra && v.schede && !v.alto && !v.sotto && !v.elenco && t.quante > 5 && !t.basse && !t.coperto && t.mezzo >= 110 && t.cerca === 1 && !t.fuori && t.lato <= 0, JSON.stringify([v, t]));
+    await scatta(g, nome.replaceAll(' ', '-'));
     await vai(g, 'studio'); await g.waitForTimeout(500);
     ok(`e lo Studio resta quello del telefono, senza la regia da computer (${nome})`, await g.evaluate(() => !STUDIO.regia && !document.body.classList.contains('studio-obs') && !document.body.classList.contains('in-studio')));
-    await scatta(g, nome.replace(' ', '-') + '-studio'); await g.context().close();
+    await scatta(g, nome.replaceAll(' ', '-') + '-studio'); await g.context().close();
   }
 }
 
