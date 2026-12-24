@@ -166,7 +166,8 @@ async function telefono() {
   for (const [nome, w, h] of [['telefono girato', 1106, 440], ['tablet', 1180, 760]]) {
     const g = await apri({ w, h, tel: true }); await finche(g, () => document.body.classList.contains('app-sezioni'));
     const v = await visti(g), t = await g.evaluate(() => {
-      const b = document.getElementById('app-barra').getBoundingClientRect(), voci = [...document.querySelectorAll('#app-barra :is(.ga-voce, .campana)')].filter((x) => x.getClientRects().length), ferme = voci.filter((x) => !x.closest('.ga-mezzo'));
+      const b = document.getElementById('app-barra')?.getBoundingClientRect(); if (!b) return { quante: 0 };
+      const voci = [...document.querySelectorAll('#app-barra :is(.ga-voce, .campana)')].filter((x) => x.getClientRects().length), ferme = voci.filter((x) => !x.closest('.ga-mezzo'));
       return { basse: voci.filter((x) => x.offsetHeight < 44).length, fuori: ferme.filter((x) => x.getBoundingClientRect().bottom > innerHeight + 1).length, quante: voci.length, lato: document.documentElement.scrollWidth - innerWidth, largo: b.width };
     });
     ok(`${GIRATO} (${nome})`, v.barra && v.schede && !v.alto && !v.sotto && !v.elenco && t.quante > 5 && !t.basse && !t.fuori && t.lato <= 0, JSON.stringify([v, t]));

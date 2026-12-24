@@ -31,7 +31,7 @@ test('veste il select vero, non lo sostituisce', () => {
   const f = app.slice(i, app.indexOf('\nfunction ', i + 10));
   assert.ok(/sel\.selectedIndex = i/.test(f), 'la scelta finisce nel select');
   assert.ok(/dispatchEvent\(new Event\('change'/.test(f), 'e chi ascoltava il change continua a funzionare');
-  assert.ok(/pointer: coarse/.test(f), 'su schermo tattile resta la ruota del sistema');
+  assert.ok(/if \(tocco\(\)\) return;/.test(f), 'su schermo tattile resta la ruota del sistema');
   assert.ok(/MutationObserver/.test(f), 'e se il select cambia da codice, il bottone lo segue');
 });
 
