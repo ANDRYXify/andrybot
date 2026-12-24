@@ -1230,6 +1230,7 @@ input[type="file"]::file-selector-button:hover { background: var(--acc-600); }
 .regia-gioco-cur { font-size: .9rem; color: var(--testo-2); margin-bottom: .35rem; }
 .cat-cerca { position: relative; }
 .cat-cerca input { width: 100%; }
+body:not(.studio-obs) .studio-dock-pan { display: none; }
 .can-barra { min-width: 0; max-width: 34rem; overflow: hidden; white-space: nowrap; }
 .can-barra svg { flex: none; }
 .can-b-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

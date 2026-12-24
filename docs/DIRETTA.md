@@ -1317,6 +1317,38 @@ scrivi nel pannello lo ritrovi nella finestra.
 
 `js/studio-canale.js`; lo prova `scripts/verifica-studio-canale.mjs`.
 
+### I pannelli di chi sta in onda
+
+Quello che serve durante la diretta sta nello Studio, in pannelli da comporre
+(`js/studio-pannelli.js`):
+
+| Pannello | Cosa mostra | Da dove |
+|---|---|---|
+| Attività | follow, abbonamenti, Bit, Kicks, raid, donazioni, dal più recente | `features/attivita.js`: gli eventi già scritti fra i messaggi e il registro delle donazioni, ultimi tre giorni |
+| Come va | spettatori e numeri della serata, o dell'ultima | `/api/streamer/adesso`, ogni minuto se si vede |
+| Obiettivi | quanto manca | `/api/streamer/obiettivi`, poi il messaggio `goal` del flusso |
+| Tasti | la plancia di CONSOLify | la stessa plancia, le stesse regole |
+| Azioni rapide | segna il momento, clip, pubblicità, raid, solo emote, prova un avviso | le porte della Regia |
+
+- **Il cenno senza nomi.** Quando succede qualcosa il flusso dell'overlay porta
+  solo `{tipo:'attivita'}`: lo Studio rilegge dalla porta autenticata. Le
+  donazioni le vede il proprietario, non chi modera.
+- **Rimandare un avviso** lo fa rivedere e basta: niente conti, niente effetti
+  (`alerts.rimanda`). Se quell'avviso è spento, lo si dice.
+- **Più follow vicini sono una riga sola**, altrimenti una raffica spinge via
+  il raid e l'abbonamento appena arrivati.
+- **A schede.** Ogni posto (`sx`, `dx`, `giu`) contiene pannelli in vista;
+  `sotto` dice chi gli sta dietro, `davanti` quale si vede. `normalizza` mette
+  ogni pannello in un posto solo, qualunque cosa ci sia salvata: chi aveva la sua
+  disposizione la ritrova, coi nuovi a scheda dietro i vecchi. Un pannello nuovo
+  dietro un altro si segna con un punto finché non lo si guarda.
+- **Le disposizioni salvate** stanno nel browser, al massimo otto.
+- **I tasti comandano lo Studio.** Se OBS non è collegato, i passi «scena» e
+  «muto» valgono per le scene e l'audio dello Studio, anche quando si preme dal
+  telefono o da una tastiera fisica: passano dal ponte della Regia.
+- **Ogni voce si nasconde** dal menù del pannello, e la scelta viaggia con le
+  scene (`scelte.pannelli`).
+
 ### Registrare
 
 «Avvia registrazione» salva sul computer quello che è in onda, con o senza una

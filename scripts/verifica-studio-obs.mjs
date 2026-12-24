@@ -14,7 +14,7 @@ import { apriStudio, autoprova, promesse, CON_DISPOSITIVI } from './_studio.mjs'
 
 const DIFETTI = [
   ['/studio-obs.css', 'min(var(--z-giu), 100% - 200px)', '620px', 'i pannelli mangiano la tela', /tela e pannelli stanno/],
-  ['/js/studio-obs.js', "e.type === 'pointerup') cambia(sposta(stato, d, meta.zona, meta.posto));", "e.type === 'pointerup') sposta(stato, d, meta.zona, meta.posto);", 'il pannello trascinato non si sposta', /trascinato/],
+  ['/js/studio-obs.js', "e.type === 'pointerup') cambia(meta.con ? unisci(stato, d, meta.con) : sposta(stato, d, meta.zona, meta.posto));", "e.type === 'pointerup') sposta(stato, d, meta.zona, meta.posto);", 'il pannello trascinato non si sposta', /trascinato/],
   ['/js/studio-obs.js', 'localStorage.setItem(chiave(), JSON.stringify(stato))', 'void 0', 'la disposizione non si ricorda', /alla riapertura/],
   ['/js/studio-obs.js', 'muove(inizio(), passo); misura(); salva();', 'misura(); salva();', 'i divisori non si muovono da tastiera', /divisore/],
   ['/js/studio-obs.js', "doc.getElementById(b.dataset.k).classList.toggle('qui', si);", "doc.getElementById(b.dataset.k).classList.add('qui');", 'le impostazioni mostrano tutte le schede insieme', /una scheda per volta/],
@@ -32,7 +32,7 @@ const salvaQui = () => { window.showSaveFilePicker = async (o) => { window.__pez
 const apri = (ctx, come) => apriStudio(ctx, base, { ...come, rotti, errori, prima: salvaQui });
 const quadro = (p) => p.evaluate(() => {
   const r = (e) => { const x = e.getBoundingClientRect(); return { x: x.left, y: x.top, w: x.width, h: x.height, giu: x.bottom, dx: x.right }; };
-  const docks = [...document.querySelectorAll('.obs-corpo .obs-dock')].map((d) => ({ d: d.dataset.dock, z: d.parentElement.className.split('-').pop(), ...r(d) }));
+  const docks = [...document.querySelectorAll('.obs-corpo .obs-dock[data-dock]')].filter((d) => d.checkVisibility()).map((d) => ({ d: d.dataset.dock, z: d.closest('.obs-zona').className.split('-').pop(), ...r(d) }));
   return { docks, tela: r(document.getElementById('studio-palco-prog')), barra: r(document.querySelector('.obs-barra')), scorre: Math.max(document.documentElement.scrollHeight - innerHeight, document.documentElement.scrollWidth - innerWidth), H: innerHeight, W: innerWidth };
 });
 

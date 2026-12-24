@@ -124,6 +124,15 @@ comandi diversi da quelli della riga italiana.
 - [Studio] Prima di andare live ti chiede se vuoi partire col titolo e la categoria dell'ultima diretta, e li cambi lì. Se non ti serve, lo spegni.
   en: [Studio] Before you go live it asks whether to start with the title and category of your last stream, and you can change them right there. Turn it off if you don't need it.
   es: [Studio] Antes de salir en directo te pregunta si quieres empezar con el título y la categoría del último directo, y los cambias ahí. Si no lo necesitas, lo apagas.
+- [Studio] I pannelli ora si mettono insieme a schede: trascinane uno sull'intestazione di un altro. Le disposizioni che ti piacciono le salvi col loro nome.
+  en: [Studio] Docks can now share a spot as tabs: drag one onto another's header. Layouts you like can be saved with their own name.
+  es: [Studio] Los paneles ahora se juntan en pestañas: arrastra uno sobre la cabecera de otro. Las disposiciones que te gustan se guardan con su nombre.
+- [Studio] Dietro la chat trovi l'attività: chi segue, si abbona, lancia Bit, fa un raid o dona. Se ti è sfuggito un avviso, lo rimandi in scena con un tocco.
+  en: [Studio] Behind the chat you'll find the activity: follows, subs, Bits, raids and donations. If you missed an alert, one tap shows it again.
+  es: [Studio] Detrás del chat está la actividad: follows, suscripciones, Bits, raids y donaciones. Si se te escapó un aviso, lo repites con un toque.
+- [Studio] Arrivano anche i tuoi tasti di CONSOLify, che cambiano le scene dello Studio pure dal telefono, le azioni rapide, i numeri della serata e gli obiettivi.
+  en: [Studio] Your CONSOLify keys are here too, and they switch Studio scenes even from your phone. So are quick actions, tonight's numbers and your goals.
+  es: [Studio] También llegan tus teclas de CONSOLify, que cambian las escenas del Estudio incluso desde el móvil, las acciones rápidas, los números y los objetivos.
 
 ## 2026-12-23
 

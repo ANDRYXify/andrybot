@@ -831,7 +831,8 @@ test('dal telefono un passo di regia passa dal ponte, non muore lì', () => {
   const app = readFileSync(join(RAD, 'src/web/public/app.js'), 'utf8');
   const f = app.slice(app.indexOf('async function premiTasto('), app.indexOf('async function eseguiPassoRegia('));
   assert.match(f, /const diRegia = /, 'un passo di regia si riconosce');
-  assert.match(f, /diRegia && window\.RegiaEsterna && RegiaEsterna\.collegato\(\)/, 'e lo fa questa pagina SOLO se è lei quella collegata');
+  assert.match(f, /if \(diRegia && \(window\.RegiaEsterna\?\.collegato\(\) \|\| studioRegge\(\)\)\) \{/, 'e lo fa questa pagina SOLO se è collegata a OBS, o se lo Studio è qui');
+  assert.match(app, /const studioRegge = \(\) => !!STUDIO\.doc && studioDavanti\(\) && studioSonoRegia\(\);/, 'e lo Studio è qui solo se la regia ce l’ha questa finestra');
   // e se non lo è, finisce nella strada normale: quella che chiede al server
   assert.match(f, /passo\/\$\{k\}/, 'altrimenti lo chiede al server, che ha il ponte');
 });

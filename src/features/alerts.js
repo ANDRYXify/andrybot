@@ -218,6 +218,15 @@ export class AlertsEngine {
     return { avviso: !!pa, offerta, effetto, obiettivo };
   }
 
+  // Rimanda l'avviso di un evento gia' passato: si rivede e si risente, e basta.
+  // Niente conti e niente effetti, come una donazione riproposta. Dice se e'
+  // partito: con quell'avviso spento non c'e' niente da rimandare.
+  rimanda(channel, type, data) {
+    const sc = this._scenaEvento(this.cfg(channel), type, data);
+    if (!sc?.avviso) return false;
+    return this._vaInOnda(channel, { ...sc, evento: null, chi: '' }).avviso;
+  }
+
   // LA PROVA DI UN EVENTO: una scena finta, messa in onda come quella vera, con
   // le scelte che lo streamer ha davanti, anche non salvate. Niente conti e
   // niente pausa. Ritorna quello che e' partito, per dirlo nel pannello.
@@ -319,6 +328,7 @@ export class AlertsEngine {
         this.subathonEvento(channel, { fonte: 'euro', quanti: importo, chi: vars.user, id: d.id ? 'euro:' + d.id : '' });
       }
       this._vaInOnda(channel, sc);
+      if (!soloAvviso) this.effects?.emit?.(channel, { tipo: 'attivita' });
       const cfgD = s.donazioni || {};
       if (!soloAvviso && cfgD.annunciaChat && this.say) this.say(channel, riempi(cfgD.testoChat || 'Grazie {user} per {importo}!', vars));
       // il muro delle emote, dalla soglia in su: nella valuta del canale, come l'obiettivo

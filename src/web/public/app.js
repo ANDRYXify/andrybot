@@ -1623,6 +1623,10 @@ function _demoSubathon(via, metodo, body) {
 }
 
 const _demoInfo = {};
+function _demoAttivita() {
+  const ora = Date.now(), v = (min, cosa, chi, quanto = 0, extra = {}) => ({ id: 'e' + (900 - min), ts: ora - min * 60000, cosa, chi, quanto, ...extra });
+  return { voci: [v(0, 'follow', 'giada_ttv'), v(3, 'bit', 'lucaplays', 200, { testo: L('questa la rivedo in clip', 'that one is going in a clip', 'esta la quiero en clip') }), v(8, 'sub', 'marco99', 7), v(14, 'raid', 'nottambula', 23), v(15, 'follow', 'pixel_ale'), v(21, 'dono', 'Sere', 5, { id: 'dstripe:demo', valuta: 'EUR', testo: L('grande serata!', 'great stream!', '¡gran noche!') }), v(34, 'regalo', 'tommy_b', 5)] };
+}
 function _demoRegia() {
   return { permessi: { broadcast: true, raid: true, commercial: true, ads: true, annunci: true }, live: { online: false },
     canale: { title: _demoInfo.titolo || L('Ranked fino al Diamante, poi si chiacchiera', 'Ranked to Diamond, then we chat', 'Ranked hasta Diamante y luego charlamos'), gameId: '', gameName: _demoInfo.giocoNome || 'VALORANT', tags: _demoInfo.tags || [L('italiano', 'english', 'español'), 'chill'], language: LINGUA },
@@ -1637,6 +1641,8 @@ function apiDemo(percorso, opzioni = {}) {
   const via = percorso.split('?')[0];
   const domanda = new URLSearchParams(percorso.split('?')[1] || '').get('q') || '';
   if (metodo === 'GET' && via === '/api/streamer/adesso') return Promise.resolve(_demoAdesso());
+  if (metodo === 'GET' && via === '/api/streamer/attivita') return Promise.resolve(_demoAttivita());
+  if (metodo === 'GET' && via === '/api/streamer/obiettivi') return Promise.resolve({ goals: [{ id: 'g1', attivo: true, tipo: 'follower', obiettivo: 500, partenza: 380, titolo: '' }, { id: 'g2', attivo: true, tipo: 'sub', obiettivo: 20, partenza: 0, titolo: L('Serata horror', 'Horror night', 'Noche de terror') }], conti: { g1: 32, g2: 14 } });
   if (via === '/api/paginacarta') return Promise.resolve(_demoGet('/api/paginacarta?quale=' + (new URLSearchParams(percorso.split('?')[1] || '').get('quale') || 'link')));
   if (via === '/api/streamer/knowledge/prova') {
     const t = String(opzioni.body?.testo || '').toLowerCase();
@@ -22167,20 +22173,23 @@ function pannelloConsolify() {
 
 let _cons = { azioni: [], plancia: { pagine: [] }, base: '', chiave: '', login: '', pagina: 0, modifica: false, aperto: null, scoperta: false, overlay: false, passoFile: 0, scene: [], fonti: [], transizioni: [], regia: false, regiaAppesa: false, regiaProvata: false, regiaFerma: false };
 
+async function consLeggi() {
+  const d = await api('/api/streamer/console');
+  const p = await api('/api/streamer/console/plancia');
+  _cons.azioni = Array.isArray(d?.azioni) ? d.azioni : [];
+  _cons.base = d?.base || '';
+  _cons.login = String(_cons.base).split('/').pop() || '';
+  _cons.chiave = d?.chiave || '';
+  _cons.overlay = !!d?.overlay;
+  _cons.limiti = d?.limiti || null;
+  _cons.plancia = p?.plancia || { pagine: [{ nome: 'Principale', tasti: [] }] };
+  if (_cons.pagina >= _cons.plancia.pagine.length) _cons.pagina = 0;
+  _cons.letta = true;
+}
+
 async function caricaConsolify() {
   const esito = document.getElementById('cons-esito');
-  try {
-    const d = await api('/api/streamer/console');
-    const p = await api('/api/streamer/console/plancia');
-    _cons.azioni = Array.isArray(d?.azioni) ? d.azioni : [];
-    _cons.base = d?.base || '';
-    _cons.login = String(_cons.base).split('/').pop() || '';
-    _cons.chiave = d?.chiave || '';
-    _cons.overlay = !!d?.overlay;
-    _cons.limiti = d?.limiti || null;
-    _cons.plancia = p?.plancia || { pagine: [{ nome: 'Principale', tasti: [] }] };
-    if (_cons.pagina >= _cons.plancia.pagine.length) _cons.pagina = 0;
-  } catch (e) {
+  try { await consLeggi(); } catch (e) {
     if (esito) esito.textContent = L('non riesco a leggere i tasti', 'cannot read the keys', 'no puedo leer las teclas');
     return;
   }
@@ -22341,7 +22350,7 @@ function collegaRegiaRicordata() {
 function disegnaSpiaRegia(msg) {
   const su = !!(window.RegiaEsterna && RegiaEsterna.collegato());
   _cons.regia = su;
-  if (su) apriPonteRegia(); else chiudiPonteRegia();
+  if (su || studioRegge()) apriPonteRegia(); else chiudiPonteRegia();
   const el = document.getElementById('re-spia');
   if (!el) return;
   el.className = 'cons-spia' + (su ? ' su' : ' giu');
@@ -22460,7 +22469,7 @@ function preparaRegia() {
 async function caricaScene() {
   const box = document.getElementById('re-scene');
   if (!window.RegiaEsterna || !RegiaEsterna.collegato()) {
-    _cons.scene = []; _cons.fonti = []; _cons.transizioni = [];
+    _cons.scene = (STUDIO.doc?.scene || []).map((s) => s.nome); _cons.fonti = STUDIO.doc ? studioFontiAudio().map((x) => x[1]) : []; _cons.transizioni = [];
     if (box) box.innerHTML = '';
     return;
   }
@@ -22503,7 +22512,7 @@ async function premiTasto(t, stato) {
     if (p.incompleto) continue;
     if (p.tipo === 'attesa') { await attendi(Math.min(30000, Number(p.ms) || 0)); esiti.push({ ok: true, mostra: '' }); continue; }
     const diRegia = p.tipo === 'scena' || p.tipo === 'muto' || p.tipo === 'transizione';
-    if (diRegia && window.RegiaEsterna && RegiaEsterna.collegato()) { esiti.push(await eseguiPassoRegia(p)); continue; }
+    if (diRegia && (window.RegiaEsterna?.collegato() || studioRegge())) { esiti.push(await eseguiPassoRegia(p)); continue; }
     try {
       const r = await fetch(`${consUrlTasto(t)}`.replace(/\?/, `/passo/${k}?`), { method: 'POST' });
       const d = await r.json().catch(() => null);
@@ -22518,7 +22527,28 @@ async function premiTasto(t, stato) {
   return { ok: !guaio, mostra: guaio ? `${riusciti}/${esiti.length} · ${guaio.mostra}` : (esiti.map((e) => e.mostra).filter(Boolean).pop() || `${riusciti}`) };
 }
 
+const studioRegge = () => !!STUDIO.doc && studioDavanti() && studioSonoRegia();
+const STUDIO_AUDIO = { mic: ['Microfono', 'Microphone', 'Micrófono'], desk: ['Audio del computer', 'Computer audio', 'Audio del ordenador'] };
+const studioFontiAudio = () => Object.entries(STUDIO_AUDIO).map(([k, n]) => [k, L(...n)]);
+function studioPasso(p) {
+  if (p.tipo === 'scena') {
+    const s = STUDIO.doc.scene.find((x) => x.nome.toLowerCase() === String(p.scena || '').toLowerCase());
+    if (!s) return { ok: false, mostra: L(`nello Studio non c’è «${p.scena}»`, `“${p.scena}” isn’t in the Studio`, `en el Studio no está «${p.scena}»`) };
+    studioVaiInOnda(s.id); return { ok: true, mostra: s.nome };
+  }
+  if (p.tipo === 'muto') {
+    const f = studioFontiAudio().find(([k]) => STUDIO_AUDIO[k].some((n) => n.toLowerCase() === String(p.fonte || '').toLowerCase()));
+    if (!f) return { ok: false, mostra: L(`nello Studio non c’è «${p.fonte}»`, `“${p.fonte}” isn’t in the Studio`, `en el Studio no está «${p.fonte}»`) };
+    const m = STUDIO.mix[f[0]]; m.mute = p.come === 'inverti' ? !m.mute : p.come === 'muta';
+    studioMixRicorda(); applicaMix(); renderStudioMixer();
+    return { ok: true, mostra: f[1] };
+  }
+  return { ok: false, mostra: L('questo passo è solo per OBS', 'this step is for OBS only', 'este paso es solo para OBS') };
+}
+function studioPonte() { if (!DEMO && studioRegge()) apriPonteRegia(); }
+
 async function eseguiPassoRegia(p) {
+  if (!window.RegiaEsterna?.collegato() && studioRegge()) return studioPasso(p);
   if (!window.RegiaEsterna || !RegiaEsterna.collegato()) return { ok: false, mostra: L('regia non collegata', 'program not connected', 'programa no conectado') };
   try {
     if (p.tipo === 'scena') {
@@ -24382,6 +24412,26 @@ function pannelloStudio() {
           <h3 class="studio-dock-tit" id="studio-t-canale">${_bIco(ICO.scrivi)}${L('Titolo e categoria', 'Title and category', 'Título y categoría')}</h3>
           <div id="studio-canale-box"></div>
         </section>
+        <section class="studio-dock studio-dock-pan" aria-labelledby="studio-t-attivita">
+          <h3 class="studio-dock-tit" id="studio-t-attivita">${_bIco(ICO.cuore)}${L('Attività', 'Activity', 'Actividad')}</h3>
+          <div class="pan" data-pan="attivita"></div>
+        </section>
+        <section class="studio-dock studio-dock-pan" aria-labelledby="studio-t-plancia">
+          <h3 class="studio-dock-tit" id="studio-t-plancia">${_bIco(ICO.lista)}${L('Tasti', 'Buttons', 'Botones')}</h3>
+          <div class="pan" data-pan="tasti"></div>
+        </section>
+        <section class="studio-dock studio-dock-pan" aria-labelledby="studio-t-azioni">
+          <h3 class="studio-dock-tit" id="studio-t-azioni">${_bIco(ICO.fulmine)}${L('Azioni rapide', 'Quick actions', 'Acciones rápidas')}</h3>
+          <div class="pan" data-pan="azioni"></div>
+        </section>
+        <section class="studio-dock studio-dock-pan" aria-labelledby="studio-t-numeri">
+          <h3 class="studio-dock-tit" id="studio-t-numeri">${_bIco(ICO.grafico)}${L('Come va', 'How it’s going', 'Cómo va')}</h3>
+          <div class="pan" data-pan="numeri"></div>
+        </section>
+        <section class="studio-dock studio-dock-pan" aria-labelledby="studio-t-obiettivi">
+          <h3 class="studio-dock-tit" id="studio-t-obiettivi">${_bIco(ICO.target)}${L('Obiettivi', 'Goals', 'Objetivos')}</h3>
+          <div class="pan" data-pan="obiettivi"></div>
+        </section>
         <section class="studio-dock studio-dock-chat" aria-labelledby="studio-t-chat">
           <h3 class="studio-dock-tit" id="studio-t-chat">${_bIco(ICO.moduli)}${L('Chat live', 'Live chat', 'Chat en directo')}</h3>
           <div id="studio-chat" class="studio-chat" role="log" aria-labelledby="studio-t-chat" data-vuota="${esc(L('Qui arriva la chat. Premi un nome per togliere un messaggio, mettere in pausa o bannare.', 'Your chat shows up here. Press a name to remove a message, time out or ban.', 'Aquí llega el chat. Pulsa un nombre para quitar un mensaje, poner en pausa o banear.'))}"></div>
@@ -25061,6 +25111,8 @@ function studioSSE(sseUrl) {
     let d; try { d = JSON.parse(ev.data); } catch { return; }
     if (d.tipo === 'alert') studioTelAlert(String(d.testo || ''));
     else if (d.tipo === 'chat_raw') studioChatPanelPush(d);
+    else if (d.tipo === 'attivita') STUDIO.pannelli?.cenno();
+    else if (d.tipo === 'goal') STUDIO.pannelli?.traguardi(d);
     else if (d.tipo === 'chat_tolta') studioChatTolta(d);
   } });
 }
@@ -26967,6 +27019,21 @@ async function studioCanaleConferma() {
   if (!STUDIO.canale || STUDIO.tel?.aperta) return true;
   return STUDIO.canale.primaDiAndare(Object.values(studioDirettePerFormato()).flat());
 }
+function studioPannelliMonta() {
+  if (!STUDIO.pannelli) return;
+  for (const el of document.querySelectorAll('[data-pan]')) STUDIO.pannelli.monta(el.dataset.pan, el);
+}
+async function studioPannelliAvvia() {
+  if (STUDIO.pannelli) return;
+  const { creaPannelli } = await import('/js/studio-pannelli.js');
+  STUDIO.pannelli = creaPannelli({ L, esc, api: (...a) => api(...a), avvisa: toast, soldi: _soldi, numero: (n) => Number(n || 0).toLocaleString(localePannello()), ico: (k) => _bIco(ICO[k]),
+    scegli: ({ scelte, ...d }) => chiediScelta({ ...d, azioni: [...scelte.map((x) => ({ id: x.id, testo: x.nome, tono: 'secondario' })), { id: '', testo: L('Annulla', 'Cancel', 'Cancelar'), tono: 'testo' }] }),
+    chiedi: chiediTesto, conferma: (nome) => chiediSe({ titolo: L(`Faccio partire «${nome}»?`, `Run “${nome}”?`, `¿Lanzo «${nome}»?`), si: L('Fallo partire', 'Run it', 'Lánzala') }),
+    vai: vaiAScheda, nuovo: (d) => STUDIO.regia?.avvisa(d), scelte: () => STUDIO.doc?.scelte, salva: studioSporco, proprietario: () => stato?.ruolo !== 'moderatore',
+    tasti: { plancia: () => (_cons.letta ? _cons.plancia : null), leggi: consLeggi, premi: premiTasto, nome: (t) => consNome(t, consAzione(t)), icona: (t) => consIcona(t, consAzione(t)) } });
+  window.addEventListener('focus', () => { if (studioDavanti()) STUDIO.pannelli.rileggi(); });
+  setInterval(() => { if (!document.hidden && studioDavanti()) { STUDIO.pannelli.rileggi('numeri'); STUDIO.pannelli.tic(); } }, 60000);
+}
 function studioCanaleApri() {
   const campo = document.querySelector('#studio-canale-box textarea');
   if (!campo?.offsetParent) return STUDIO.canale?.apri(false);
@@ -27559,7 +27626,7 @@ async function caricaStudio() {
   if (btnLive) { btnLive.disabled = modStudio; if (modStudio) btnLive.title = L('Solo il proprietario del canale può andare in diretta.', 'Only the channel owner can go live.', 'Solo el propietario del canal puede emitir.'); }
   if (modStudio) studioLog(L('Come moderatore prepari scene, fonti e overlay, e si salvano sul canale; la diretta la avvia solo il proprietario.', 'As a moderator you set up scenes, sources and overlays, and they save to the channel; only the owner starts the stream.', 'Como moderador preparas escenas, fuentes y overlays, y se guardan en el canal; solo el propietario inicia el directo.'));
   if (studioTelefono() && !modStudio && !studioTelStato().chiusa && !STUDIO.tel.aperta) studioTelApri();
-  studioCanaleMonta().catch(() => {});
+  studioCanaleMonta().catch(() => {}); studioPannelliMonta(); studioPonte();
   if (DEMO) { studioCaricaOverlays(); if (!modStudio) studioLog(L('Anteprima demo: qui componi le scene, le mandi in onda e vai in diretta senza OBS.', 'Demo preview: here you compose scenes, put them on air and go live without OBS.', 'Vista previa demo: aquí compones escenas, las pones en el aire y emites sin OBS.')); return; }
   if (!modStudio) { try { await caricaDiretta(); } catch (e) {  } }
   try { await studioPopolaDispositivi(); } catch (e) {  }
@@ -29550,8 +29617,8 @@ async function studioRegia() {
     await stileDi('studio-obs');
     const { creaRegia } = await import('/js/studio-obs.js');
     STUDIO.regia = creaRegia({ L, esc, chi: studioChi, app: APP_PC, ico: (k) => _bIco(ICO[k === 'menu' ? 'altri' : k]), azioni: {
-      vociDock: (d) => d === 'chat' ? [{ testo: L('Fai vedere i messaggi tolti', 'Show removed messages', 'Mostrar los mensajes quitados'), acceso: !studioToltiNascosti(), fai: () => studioToltiNascosti(!studioToltiNascosti()) }, '-'] : [],
-      misura: studioMisuraTela, impostazioni: studioApriImpostazioni, avvisa: (m) => toast(m, 'errore'), sito: APP_SEZIONI ? null : () => studioFinestraFuori('stato'),
+      vociDock: (d) => d === 'chat' ? [{ testo: L('Fai vedere i messaggi tolti', 'Show removed messages', 'Mostrar los mensajes quitados'), acceso: !studioToltiNascosti(), fai: () => studioToltiNascosti(!studioToltiNascosti()) }, '-'] : STUDIO.pannelli?.voci(d) || [],
+      misura: studioMisuraTela, impostazioni: studioApriImpostazioni, avvisa: (m) => toast(m, 'errore'), davanti: (d) => STUDIO.pannelli?.rileggi(d), chiedi: chiediTesto, sito: APP_SEZIONI ? null : () => studioFinestraFuori('stato'),
       stato: GUSCIO && ((b) => { GUSCIO.stato(b); for (const [x, f] of [['click', onStudioClick], ['input', onStudioInput], ['change', onStudioChange]]) b.addEventListener(x, f); }),
       aspetto: APP_SEZIONI && ((v) => { try { localStorage.setItem('andrybot-app-aspetto', v); } catch (e) {  } document.body.classList.toggle('app-sobria', v !== 'sito'); aspettoLuogo(); }),
       vesti: () => ({ qui: aspettoScelte().studio, elenco: Object.entries(_aspNomi().valori.studio) }), vestiCon: aspettoVestiApp, personalizza: () => vaiAScheda('personalizza'),
@@ -29573,6 +29640,7 @@ async function studioRegia() {
   }
   document.body.classList.toggle('studio-obs', studioDavanti()); aspettoLuogo();
   STUDIO.regia.monta();
+  await studioPannelliAvvia(); if (STUDIO.doc) studioPannelliMonta();
 }
 
 function studioFinestraAvvia() {
