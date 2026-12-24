@@ -551,6 +551,8 @@ canale (un canale su Twitch con Kick collegato riceve persone da tutte e due).
 In chat su Kick lo scudo lavora solo col permesso di moderazione di Kick, come
 l'antispam. Le prove stanno in `test/unita/scudo-kick.test.mjs` (con le
 rotture) e `test/contratto/scudo-kick-console.test.mjs`.
+Chi vende visualizzazioni lo riconosce anche senza: non può toglierlo, ma lo dice subito
+allo streamer (docs/NOTIFICHE.md, «Quello che è fermo»).
 
 ## Permessi
 

@@ -148,6 +148,21 @@ comandi diversi da quelli della riga italiana.
 - [vai: personalizza] Parole da manga: salvi e cade un ドン che butta giù la barra, accendi un interruttore e fa カチッ. In Personalizzazione scegli tu le parole, la scrittura e quanto si fanno sentire.
   en: Manga words: you save and a ドン drops and knocks the bar down, you flip a switch and it goes カチッ. In Customisation you pick the words, the writing and how loud they are.
   es: Palabras de manga: guardas y cae un ドン que tira la barra, enciendes un interruptor y hace カチッ. En Personalización eliges las palabras, la escritura y cuánto se notan.
+- [importante] Se qualcosa è fermo ora lo vedi subito, da ogni pagina: una striscia rossa in cima dice cosa non va, col tasto per rimediare. [vai: stato]
+  > Quello che è fermo ti salta all'occhio
+  > Lo spam che passa su Kick perché manca un permesso, il bot fuori dalla chat, le donazioni bloccate: lo leggi in cima e lo sistemi da lì, senza cercarlo fra le schede.
+  en: If something is stuck you now see it right away, on every page: a red strip at the top says what is wrong, with a button to fix it.
+  en> What is stuck jumps out at you
+  en> Spam getting through on Kick because a permission is missing, the bot out of chat, donations on hold: you read it at the top and fix it from there, with no digging through tabs.
+  es: Si algo está parado ahora lo ves enseguida, en cada página: una franja roja arriba dice qué falla, con el botón para arreglarlo.
+  es> Lo que está parado salta a la vista
+  es> El spam que pasa en Kick porque falta un permiso, el bot fuera del chat, las donaciones bloqueadas: lo lees arriba y lo arreglas desde ahí, sin buscar entre pestañas.
+- Quando il bot riconosce uno spam e non può toglierlo, te lo scrive su Telegram o per mail, col link per dargli il permesso. [vai: regole]
+  en: When the bot spots spam and cannot remove it, it writes to you on Telegram or by email, with the link to grant the permission.
+  es: Cuando el bot reconoce un spam y no puede quitarlo, te escribe por Telegram o por correo, con el enlace para darle el permiso.
+- Lo scudo riconosce anche chi offre visualizzazioni e follower parlando come una persona, senza un sito scritto storto. Vale su Twitch e su Kick. [vai: scudo]
+  en: The shield now spots people offering views and followers in plain, everyday words, with no oddly spelled website. It works on Twitch and Kick.
+  es: El escudo reconoce también a quien ofrece visualizaciones y seguidores hablando como una persona, sin una web mal escrita. Vale en Twitch y en Kick.
 
 ## 2026-12-23
 

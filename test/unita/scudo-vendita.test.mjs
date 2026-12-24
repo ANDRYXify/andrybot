@@ -212,3 +212,26 @@ test('se si toglie soltanto, vanno via anche le sue righe di prima; col ban di T
   assert.ok(await aspetta(() => s.chiamate.some((c) => c[0] === 'ban')));
   assert.ok(!tolti().includes(altre[0].id));
 });
+
+// CHI OFFRE PUBBLICO PARLANDO COME UNA PERSONA: niente «compra», niente sito
+// scritto storto. Conta che offra lui, a te, del pubblico.
+const { giudicaVendita: legge } = await import('../../src/features/vendita.js');
+const livello = (t, primo = true) => legge(t, { primo }).livello;
+
+test('l\'offerta in prima persona: certa da chi e\' appena arrivato, probabile da chi c\'era', () => {
+  for (const t of ['Vuoi più spettatori su Kick? Ti porto 100 viewer reali a 5 euro', 'Get real Kick viewers fast, dm me on telegram @growkick',
+    'Offriamo servizi di crescita: follower, viewer e chat attiva. Contattaci su Discord', 'ciao, ti faccio crescere il canale con spettatori veri, pacchetti da 10€, scrivimi su instagram',
+    'te traigo 50 espectadores reales por 5€', 'we can get you 50 live viewers for $10', 'visualizzazioni e follower per il tuo canale, offerta su stream-boost . it']) {
+    assert.equal(livello(t), 'certo', t);
+    assert.equal(livello(t, false), t.includes('. it') ? 'certo' : 'probabile', `da chi c'era gia': ${t}`);
+  }
+  assert.equal(livello('Hi, I can boost your stream with live viewers and chatters, interested?'), 'probabile', 'senza prezzo ne\' contatto nessun castigo');
+});
+
+test('chi parla di viewer, li porta con un raid o li critica non vende niente', () => {
+  for (const t of ['ti porto 30 viewer in raid tra poco', 'vi porto i miei follower con un raid, 5 euro che ridete', 'real viewers know the lore', 'i get more viewers when i play horror',
+    'mi ha offerto 100 viewer a 5 euro, che tristezza', 'per 10€ ti danno 100 follower finti, assurdo', 'ti aiuto a crescere, metti i follower goal', 'we can get you the boss, more viewers more damage',
+    'that stream . it was full of viewers', 'i can help you with the setup, add me on discord', 'ma le visualizzazioni a pagamento le hai mai comprate?', 'odio chi compra i viewer']) {
+    assert.equal(livello(t), '', t); assert.equal(livello(t, false), '', t);
+  }
+});

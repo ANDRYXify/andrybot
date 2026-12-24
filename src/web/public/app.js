@@ -3088,6 +3088,7 @@ function render() {
   const salta = document.getElementById('salta');
   if (salta) salta.textContent = L('Vai al contenuto', 'Skip to content', 'Ir al contenido');
   aggiornaTestataPagina();
+  disegnaFermi();
 
   if (conPiattaforma) attivaPiattaforma();
   if (stato.isAdmin) { caricaTabellaAdmin(); caricaSalute(); caricaLicenza(); caricaBackup(); caricaAnima(); caricaLLM(); caricaVita(); caricaEcosistema(); }
@@ -7166,20 +7167,71 @@ function bannerProvaHtml() {
   </div>`;
 }
 
-function strisciaChatKO() {
-  if (stato.user?.role !== 'proprietario') return '';
-  const ch = String(stato.streamer?.login || stato.user?.login || '').toLowerCase();
-  if (!(stato.status?.chatKO || []).includes(ch)) return '';
-  return `<div class="carta evidenziata avviso-rosso striscia-chat" role="alert">
-      <p><strong>${L('Il bot è scollegato dalla chat:', 'The bot is disconnected from chat:', 'El bot está desconectado del chat:')}</strong> ${L('il permesso Twitch è scaduto o è stato revocato, quindi non legge e non scrive.', 'the Twitch permission expired or was revoked, so it neither reads nor writes.', 'el permiso de Twitch caducó o fue revocado, así que no lee ni escribe.')}</p>
-      <p><a class="btn" href="/auth/permessi">${L('Ricollega i permessi', 'Reconnect permissions', 'Reconecta los permisos')}</a></p>
-    </div>`;
+const FERMI_DICE = (id) => ({
+  permessi: { tit: L('Il bot non può ancora lavorare', 'The bot cannot work yet', 'El bot aún no puede trabajar'),
+    testo: L('Twitch non gli ha dato i permessi: non legge la chat e non risponde.', 'Twitch has not granted its permissions: it does not read chat and does not answer.', 'Twitch no le ha dado los permisos: no lee el chat ni responde.'),
+    tasto: L('Concedi i permessi', 'Grant permissions', 'Conceder los permisos'), via: '/auth/permessi' },
+  chat: { tit: L('Il bot è scollegato dalla chat', 'The bot is disconnected from chat', 'El bot está desconectado del chat'),
+    testo: L('Il permesso di Twitch è scaduto o è stato tolto: il bot non legge e non scrive.', 'The Twitch permission expired or was removed: the bot neither reads nor writes.', 'El permiso de Twitch caducó o se quitó: el bot no lee ni escribe.'),
+    tasto: L('Ricollega i permessi', 'Reconnect permissions', 'Reconecta los permisos'), via: '/auth/permessi' },
+  'difesa-twitch': { tit: L('Lo spam su Twitch non lo ferma nessuno', 'Nobody is stopping spam on Twitch', 'Nadie frena el spam en Twitch'),
+    testo: L('Le difese della chat sono accese, ma Twitch non ha dato al bot il permesso di togliere i messaggi.', 'Chat defenses are on, but Twitch has not given the bot permission to remove messages.', 'Las defensas del chat están activas, pero Twitch no le ha dado al bot permiso para quitar mensajes.'),
+    tasto: L('Concedi i permessi', 'Grant permissions', 'Conceder los permisos'), via: '/auth/permessi', lascia: L('Su Twitch va bene così', 'Fine like this on Twitch', 'En Twitch está bien así') },
+  'difesa-kick': { tit: L('Lo spam su Kick non lo ferma nessuno', 'Nobody is stopping spam on Kick', 'Nadie frena el spam en Kick'),
+    testo: L('Le difese della chat sono accese, ma Kick non ha dato al bot il permesso di togliere i messaggi. Chi vende visualizzazioni passa.', 'Chat defenses are on, but Kick has not given the bot permission to remove messages. View sellers get through.', 'Las defensas del chat están activas, pero Kick no le ha dado al bot permiso para quitar mensajes. Quien vende visualizaciones pasa.'),
+    tasto: L('Concedi la moderazione', 'Grant moderation', 'Conceder la moderación'), via: '/auth/kick?mod=1', lascia: L('Su Kick va bene così', 'Fine like this on Kick', 'En Kick está bien así') },
+  'kick-voce': { tit: L('Su Kick il bot non riesce a scrivere', 'The bot cannot write on Kick', 'El bot no consigue escribir en Kick'),
+    testo: L('Legge la chat, ma l’ultima risposta non è partita. Di solito basta ricollegare Kick.', 'It reads chat, but its last reply did not go out. Reconnecting Kick usually fixes it.', 'Lee el chat, pero su última respuesta no salió. Suele bastar con volver a conectar Kick.'),
+    tasto: L('Guarda le piattaforme', 'Check the platforms', 'Ver las plataformas'), vai: 'account' },
+  'youtube-chat': { tit: L('La chat di YouTube è accesa, ma il bot non può leggerla', 'YouTube chat is on, but the bot cannot read it', 'El chat de YouTube está activo, pero el bot no puede leerlo'),
+    testo: L('Il permesso per la chat è arrivato dopo che avevi collegato il canale.', 'The chat permission came after you connected your channel.', 'El permiso del chat llegó después de que conectaras el canal.'),
+    tasto: L('Ricollega YouTube', 'Reconnect YouTube', 'Volver a conectar YouTube'), via: '/auth/youtube' },
+  donazioni: { tit: L('Le donazioni sono ferme', 'Donations are paused', 'Las donaciones están en pausa'),
+    testo: L('La loro chiave è nella tua bolla di sicurezza, che è chiusa.', 'Their key is in your security bubble, which is locked.', 'Su clave está en tu burbuja de seguridad, que está cerrada.'),
+    tasto: L('Apri la bolla', 'Unlock the bubble', 'Abrir la burbuja'), vai: 'account', a: 'bolla-carta' },
+}[id]);
+
+const fermiAdesso = () => (CAMPANA.d ? CAMPANA.d.attese.map((a) => (a.tipo === 'fermo' ? a.id : a.tipo === 'bolla-donazioni' ? 'donazioni' : '')) : (stato?.fermi || []).map((f) => f.id)).filter((id) => id && FERMI_DICE(id));
+
+function fermoHtml(id, mini = '') {
+  const f = FERMI_DICE(id);
+  return `<div class="fermo" data-fermo="${esc(id)}">${_bIco(ICO.avviso)}<p><strong>${esc(f.tit)}</strong> ${esc(f.testo)}</p>
+    <p class="fermo-fai">${f.via ? `<a class="btn${mini}" href="${esc(f.via)}">${esc(f.tasto)}</a>` : `<button type="button" class="btn${mini}" data-nov-vai="${esc(f.vai)}"${f.a ? ` data-nov-a="${f.a}"` : ''}>${esc(f.tasto)}</button>`}
+    ${f.lascia ? `<button type="button" class="btn testo mini" data-fermo-lascia="${esc(id)}">${esc(f.lascia)}</button>` : ''}</p></div>`;
 }
+
+const fermiHtml = () => fermiAdesso().filter((id) => schedaAttiva !== 'stato' || (id !== 'chat' && id !== 'permessi')).map((id) => fermoHtml(id)).join('');
+
+function disegnaFermi() {
+  const testata = document.getElementById('pagina-testata'), html = fermiHtml();
+  let casa = document.getElementById('fermi');
+  if (!casa && testata) {
+    casa = document.createElement('div');
+    Object.assign(casa, { id: 'fermi', className: 'fermi', hidden: true });
+    casa.setAttribute('role', 'status'); casa.setAttribute('data-dg-no', '');
+    testata.before(casa);
+  }
+  if (!casa || (casa.dataset.cosa || '') === html) return;
+  casa.dataset.cosa = html; casa.innerHTML = html; casa.hidden = !html;
+}
+
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-fermo-lascia]'), casa = b && document.getElementById('fermi');
+  if (!b) return;
+  const id = b.dataset.fermoLascia;
+  conErrore(async () => {
+    await api('/api/streamer/avvisi', { method: 'POST', body: { id, come: 'mai' } });
+    stato.fermi = (stato.fermi || []).filter((f) => f.id !== id);
+    if (CAMPANA.d) CAMPANA.d.attese = CAMPANA.d.attese.filter((a) => a.id !== id);
+    b.closest('li')?.remove();
+    disegnaFermi(); disegnaCampana();
+    if (casa && !casa.contains(document.activeElement)) document.querySelector('.pannello-scheda.visibile')?.focus?.({ preventScroll: true });
+  });
+});
 
 function vistaPiattaforma() {
 
   return `
-    ${strisciaChatKO()}
     ${pannelloStato()}
     ${pannelloAccount()}
     ${pannelloPersonalizza()}
@@ -21862,7 +21914,7 @@ async function caricaNotifiche() {
   if (nov?.primo) { segnaNovita(nov); CAMPANA.nov = null; } else CAMPANA.nov = nov?.ok ? nov : null;
   CAMPANA.d = d;
   if (d.inOnda) bollaApriDaSola();
-  disegnaCampana();
+  disegnaCampana(); disegnaFermi();
   clearTimeout(CAMPANA.foglietto);
   CAMPANA.foglietto = setTimeout(d.presenta ? presentaCampanella : strisciaNotifiche, 2500);
 }
@@ -21901,6 +21953,7 @@ function disegnaCampana() {
 }
 
 const ATTESA_DICE = (a) => ({
+  fermo: FERMI_DICE(a.id)?.tit,
   moderatore: a.quante === 1
     ? L(`${a.da} chiede di darti una mano nel pannello.`, `${a.da} asks to help you in the panel.`, `${a.da} pide echarte una mano en el panel.`)
     : L(`${a.quante} persone chiedono di darti una mano nel pannello.`, `${a.quante} people ask to help you in the panel.`, `${a.quante} personas piden echarte una mano en el panel.`),
@@ -21932,6 +21985,7 @@ const portaA = (vai) => {
 };
 
 function ntfAttesaHtml(a) {
+  if (a.tipo === 'fermo') return FERMI_DICE(a.id) ? `<li class="ntf ntf-attesa">${fermoHtml(a.id, ' mini')}</li>` : '';
   if (a.tipo === 'permesso') {
     const nomi = AREE_BOT()[a.area];
     if (!nomi) return '';
@@ -22128,7 +22182,7 @@ function strisciaNotifiche() {
   const o = notificheInOrdine(), d = CAMPANA.d;
   if (DEMO || !o.accese || d.scelte.striscia === false || d.inOnda || occupatoPerInvito() || document.getElementById('finestra-notifiche') || document.getElementById('striscia-notifiche')) return;
   const come = (g) => d.scelte[g] === 'subito';
-  const righe = [...(come('attese') ? o.attese.map((a) => [`a:${a.tipo}:${a.area || a.quante}`, a.tipo === 'permesso' ? L('Il bot ti chiede un permesso', 'The bot is asking for a permission', 'El bot te pide un permiso') : ATTESA_DICE(a)]) : []),
+  const righe = [...(come('attese') ? o.attese.map((a) => [`a:${a.tipo}:${a.id || a.area || a.quante}`, a.tipo === 'permesso' ? L('Il bot ti chiede un permesso', 'The bot is asking for a permission', 'El bot te pide un permiso') : ATTESA_DICE(a)]) : []),
     ...(come('canale') ? o.fatti.map((a) => [`f:${a.tipo}:${a.quante}`, ATTESA_DICE(a)]) : []),
     ...o.nuove.filter((v) => come(v.genere)).map((v) => [`v:${v.id}:${v.ts}`, v.titolo]), ...(come('novita') ? o.novita.map((v) => [`n:${v.id}`, v.titolo || v.testo]) : [])];
   let dette = [];
@@ -40370,7 +40424,7 @@ function scudoPermessi(s) {
   };
   const manca = (s.senzaPermesso || []).map((x) => cosa[x]).filter(Boolean);
   if (!s.moderazioneOk && !manca.length) manca.push(cosa['moderator:manage:chat_messages']);
-  if (!manca.length) return s.attivo ? `<p class="suggerimento spazio-sopra">${L('Ha tutti i permessi che gli servono.', 'It has all the permissions it needs.', 'Tiene todos los permisos que necesita.')}</p>` : '';
+  if (!manca.length) return s.attivo && !(stato.kick?.collegato && !stato.kick.moderazione) ? `<p class="suggerimento spazio-sopra">${L('Ha tutti i permessi che gli servono.', 'It has all the permissions it needs.', 'Tiene todos los permisos que necesita.')}</p>` : '';
   return `<p class="tg-stato guaio spazio-sopra">${_bIco(ICO.avviso)}${L('Twitch non gli permette di:', 'Twitch does not let it:', 'Twitch no le deja:')} ${esc(manca.join(', '))}. <a class="btn secondario mini" href="/auth/permessi">${L('Concedi i permessi', 'Grant permissions', 'Concede los permisos')}</a></p>`;
 }
 
@@ -49263,6 +49317,7 @@ function vaiAScheda(id) {
   if (window.SB_VERSIONE?.momentoBuono({ hash: id })) return;
   const prima = schedaAttiva;
   schedaAttiva = id;
+  disegnaFermi();
   GUSCIO?.cambia(id);
   document.body.classList.toggle('in-studio', id === 'studio'); aspettoLuogo();
   renderStudioPillola();

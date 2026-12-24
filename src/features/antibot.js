@@ -33,7 +33,7 @@ import { esamina, profiloDa } from './infornate.js';
 import { linguaChat } from './lingua-canale.js';
 import { punteggio as punteggia, inCentesimi, nomeGenerato, canaliInsieme, segnaGiudizio, erroriDi, GIUDIZI_CHIAVE, SOGLIA_SEGNALA } from './punteggio.js';
 import * as rete from './rete.js';
-import { Esecutore, verdetto, AZIONI, daFare } from './enforcement.js';
+import { Esecutore, verdetto, AZIONI, daFare, FERMATA, CANCELLATO } from './enforcement.js';
 import { NOMI_MAX, nomeAccount } from '../web/impostazioni-moderazione.js';
 import * as inc from './incidenti.js';
 import { daToccare, dominante, appartiene } from './gruppi.js';
@@ -41,6 +41,7 @@ import * as LIV from './livelli.js';
 import * as bon from './bonifica.js';
 import * as rep from './reputazione.js';
 import { config } from '../config.js';
+import { diInerme } from './inerme.js';
 import { nomeIn } from './comandi-registro.js';
 import { giudicaVendita, senzaTravestimento } from './vendita.js';
 
@@ -1818,15 +1819,29 @@ export class AntiBot {
   // Ha i suoi comandi (azione, pausa, avviso, frase, nomi) perche' lavora anche
   // a scudo spento, quando quelli dello scudo nel pannello sono spenti; la
   // sola osservazione dello scudo vale solo a scudo acceso, dove si vede.
-  async _vendita(msg, cfg) {
-    if (Number(msg.bits) > 0) return false;
+  _leggeVendita(msg, cfg) {
+    if (Number(msg.bits) > 0) return null;
     const login = norm(msg.user || msg.username), p = piattaformaScudo(msg.piattaforma);
-    if (!login || BUONI.has(login) || esente(cfg, login, p)) return false;
+    if (!login || BUONI.has(login) || esente(cfg, login, p)) return null;
     // Chi e' nuovo si legge intero: un bot spezza l'annuncio in quattro messaggi,
     // e nessuno dei quattro, da solo, e' una pubblicita' (features/esordienti.js).
     const { nuovo, prima } = msg.esordio || { nuovo: !!msg.isFirst, prima: [] };
     const g = giudicaVendita(msg.text || msg.message || '', { primo: nuovo, servizi: cfg.venditaServizi, prima: prima.map((r) => r.testo) });
-    if (!g.livello) return false;
+    return g.livello ? { login, p, prima, g } : null;
+  }
+  // Dove il permesso di moderare manca (Kick), lo scudo non tocca nessuno, ma
+  // chi vende visualizzazioni lo riconosce lo stesso: lo streamer deve sapere
+  // che e' passato e perche'. true: e' spam, e il bot non ci risponde.
+  vendeERestaLi(msg) {
+    const cfg = this.cfg(msg.channel);
+    if (cfg.vendita === false || msg.isBroadcaster || msg.isMod || msg.isVip || msg.isSub || !this._leggeVendita(msg, cfg)) return false;
+    diInerme(msg.channel, msg.piattaforma, 'permesso mancante');
+    return true;
+  }
+  async _vendita(msg, cfg) {
+    const letto = this._leggeVendita(msg, cfg);
+    if (!letto) return false;
+    const { login, p, prima, g } = letto;
     const viewer = g.tipo === 'viewer';
     const channel = msg.channel;
     const certo = g.livello === 'certo';
@@ -1850,6 +1865,7 @@ export class AntiBot {
       if (p === 'twitch' && castigo?.ok && !castigo.aVuoto && !castigo.doppione) { try { rete.segnala(channel, login, 'vendita'); } catch (e) { /* la rete e' un di piu' */ } }
     }
     const fatto = castigo?.ok ? (scelta === 'ban' ? 'bannato' : 'in pausa') : tolto?.ok ? 'messaggio tolto' : '';
+    if (tolto?.ok === false && !fatto && ![FERMATA, CANCELLATO].includes(tolto.motivo)) diInerme(channel, p, tolto.motivo || castigo?.motivo || '');
     if (fatto && cfg.venditaAvvisa !== false && !tolto?.aVuoto) {
       const testo = String(cfg.venditaTesto || '').trim() || `🛡️ @{nome}: niente ${viewer ? 'vendita di viewer e follower' : 'pubblicità di bot'} qui ({cosa}).`;
       this.say?.(channel, testo.replace(/\{nome\}/g, login).replace(/\{cosa\}/g, fatto).slice(0, 400));

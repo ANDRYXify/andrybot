@@ -38,6 +38,8 @@ const FINALI = 'com|net|org|ru|xyz|shop|store|site|online|top|pro|io|gg|me|cc|bi
 const FINALI_NETTI = 'com|net|org|ru|xyz|cc|biz';
 const DOPO = "(?![a-z0-9'’])";
 const TRAVESTITO = new RegExp(`\\b[a-z0-9][a-z0-9-]{2,}(?:\\s*(?:\\(\\s*(?:\\.|dot|punto)\\s*\\)|\\[\\s*(?:\\.|dot|punto)\\s*\\]|\\{\\s*(?:\\.|dot)\\s*\\})\\s*|\\s(?:dot|punto|punkt)\\s|\\s*。\\s*)(?:${FINALI})${DOPO}|\\b[a-z0-9][a-z0-9-]{2,}(?:\\s\\.\\s?|\\.\\s)(?:${FINALI_NETTI})${DOPO}`);
+// «.it» staccato vale solo in fondo: in inglese «that stream . it was» e' una frase.
+const IT_IN_FONDO = /\b[a-z0-9][a-z0-9-]{2,}\s\.\s?it(?=\s*(?:$|[/)!]))/;
 const TOGLI_SPAZI = /\b(remove|delete|without|no) (the )?spaces?\b|\btogli(endo)? (gli |lo )?spazi\b|\bsenza (gli )?spazi\b|\b(quita|sin) (los )?espacios\b/;
 
 // Le parti di un discorso di vendita, in italiano, inglese e spagnolo.
@@ -49,6 +51,14 @@ const COSA = /\b(viewers?|viewer ?bots?|followers?|follows|spettator[ei]|seguaci
 // (non «sale», che in italiano e' «il livello sale»)
 const VENDE = /\b(buy|cheap|cheapest|price|prices|pricing|discount|offer|sell|selling|compra(re|te)?|economic[oi]|prezz[oi]|scont[oi]|offert[ae]|comprar|barat[oa]s?|precios?|ofertas?|100 ?% ?(real|reali|reales|safe)|real (and|&) active|guaranteed|garantit[oi])\b/;
 const SPINGE = /\b(promo|promotion|promote|promoting|boost|boosting|grow|growth|gain|promozione|promuov\w*|crescere|crescita|aumentare|promocion|crecer)\b/;
+// CHI OFFRE PUBBLICO. Non serve la parola «compra»: chi vende spettatori parla in
+// prima persona a chi trasmette («ti porto 100 viewer», «we can get you»), o
+// mette in mostra la merce («real kick viewers fast»). Chi porta gente davvero la
+// porta con un raid, e lo dice.
+const OFFRE = /\b(?:i|we) (?:can |could |will |do |'?ll )?(?:help you|get you|bring you|give you|boost|grow|promote|offer|provide|sell|deliver)\b|\b(?:ti|vi|te|os) (?:porto|portiamo|offro|offriamo|garantisco|garantiamo|procuro|traigo|traemos|ofrezco|ofrecemos|garantizo|consigo)\b|\b(?:ti|te) (?:faccio|facciamo|aiutiamo a|hago|hacemos|ayudamos a) (?:crescere|arrivare|avere|crecer|llegar|tener)\b|\b(?:offriamo|vendiamo|forniamo|ofrecemos|vendemos)\b|\b(?:get|real|organic|active) (?:(?:real|live|active|more|kick|twitch) ){0,3}(?:viewers|followers|chatters)\b/;
+const RAID = /\braid(?:s|o|iamo|are)?\b/;
+// un prezzo scritto e' un'offerta quanto la parola «prezzo»
+const COSTA = /(?:\b\d+(?:[.,]\d+)? ?(?:€|euro?s?\b|\$|usd\b|dollar[iso]*\b)|[€$] ?\d)/;
 const CONTATTO = /\b(dm me|dm|message me|text me|write me|contact me|add me|reach me|scrivimi|contattami|mandami un messaggio|aggiungimi|escribeme|contactame|discord|telegram|whatsapp|wa\.me|t\.me|my bio|in bio|nel mio profilo|check my profile|my profile)\b/;
 const COPIONE = /\b(i (just )?(noticed|came across|found|saw) your (channel|stream|content)|your (stream|channel|content) (is|looks) (great|awesome|amazing|nice)|you have (a lot of |great )?potential|small streamers?|ho notato il tuo canale|ho visto il tuo canale|hai (del |molto )?potenziale|tu canal tiene potencial|vi tu canal|(wanna|want to) (become|be) famous|vuoi diventare famos[oa]|quieres ser famos[oa])\b/;
 
@@ -106,15 +116,17 @@ export function giudicaVendita(testo, { primo = false, servizi = [], prima = [] 
   const disdetta = una('disdetta'), annuncio = una('annuncio'), senzaPunto = una('senzaPunto');
   // questi due, da soli, li scrive chiunque: valgono solo nella riga dell'annuncio
   const sempre = una('annuncio', 'sempre'), etichetta = una('annuncio', 'etichetta');
-  const dominio = TRAVESTITO.test(t), spazi = TOGLI_SPAZI.test(t);
+  const dominio = TRAVESTITO.test(t) || IT_IN_FONDO.test(t), spazi = TOGLI_SPAZI.test(t);
   const servizio = SERVIZI.test(t) || suoi.some((n) => new RegExp(`(?<![a-z0-9])${n}(?![a-z0-9])`).test(t));
   const cosa = COSA.test(t), vende = VENDE.test(t), spinge = SPINGE.test(t), contatto = CONTATTO.test(t), copione = COPIONE.test(t);
-  const offerta = vende || spinge;
+  const offre = cosa && OFFRE.test(t) && !RAID.test(t), costa = offre && COSTA.test(t);
+  const offerta = vende || spinge || offre;
   if (dominio) { punti += 60; motivi.push('indirizzo travestito'); }
   if (spazi) { punti += 40; motivi.push('«togli gli spazi»'); }
   if (servizio) { punti += 60; motivi.push('servizio che vende viewer'); }
   const discorso = [cosa && 'cosa vende', offerta && 'offerta', contatto && 'contatto'].filter(Boolean);
   if (cosa && vende) punti += 40; else if (cosa && spinge) punti += 20;
+  if (offre) { punti += costa ? 45 : 25; motivi.push(costa ? 'offre pubblico a pagamento' : 'offre pubblico'); }
   if (cosa && contatto) punti += 30;
   if (offerta && contatto) punti += 25;
   if (discorso.length >= 2) motivi.push('discorso di vendita (' + discorso.join(', ') + ')');
@@ -135,6 +147,9 @@ export function giudicaVendita(testo, { primo = false, servizi = [], prima = [] 
   //    (un indirizzo travestito di un servizio noto e' una pubblicita'); chi
   //    vende e lascia il contatto; chi spinge e lascia il contatto al primo
   //    messaggio; contatto e copione con un pezzo di discorso.
+  //  · chi offre pubblico in prima persona: certo se e' appena arrivato e lascia
+  //    il contatto o dice quanto costa; probabile da chi c'era gia', o se al primo
+  //    messaggio promette solo di far crescere il canale.
   //  · la pubblicita' di un servizio, solo da chi e' appena arrivato e sommando
   //    le sue righe: certa se l'annuncio ha un indirizzo o la disdetta, o se la
   //    disdetta sta accanto a un'offerta; probabile la disdetta da sola, o
@@ -147,7 +162,7 @@ export function giudicaVendita(testo, { primo = false, servizi = [], prima = [] 
   const indirizzo = forti > 0 || senzaPunto;
   const pubblicita = (annuncio && (indirizzo || disdetta)) || (disdetta && (offerta || indirizzo)) ? 'certo'
     : disdetta || (annuncio && (sempre || etichetta)) ? 'probabile' : '';
-  const livello = pubblicita === 'certo' || (forti && discorso.length) || (cosa && vende && contatto && (copione || primo)) || (cosa && spinge && contatto && copione) ? 'certo'
-    : pubblicita || forti >= 2 || (cosa && vende && contatto) || (cosa && spinge && contatto && primo) || (contatto && copione && (cosa || offerta)) ? 'probabile' : '';
+  const livello = pubblicita === 'certo' || (forti && discorso.length) || (cosa && vende && contatto && (copione || primo)) || (offre && (contatto || costa) && primo) || (cosa && spinge && contatto && copione) ? 'certo'
+    : pubblicita || forti >= 2 || (cosa && vende && contatto) || (offre && (contatto || costa || (spinge && primo))) || (cosa && spinge && contatto && primo) || (contatto && copione && (cosa || offerta)) ? 'probabile' : '';
   return { punti, motivi, livello, ...(livello ? { tipo: cosa || servizio ? 'viewer' : 'pubblicita' } : {}) };
 }

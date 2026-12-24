@@ -1501,6 +1501,7 @@ export class BotManager {
     // ferma subito, prima di ogni altra cosa.
     try {
       if (scudoQui && await this.antibot?.controllaChat(msg)) return;
+      if (!scudoQui && msg.piattaforma === 'kick' && this.antibot?.vendeERestaLi(msg)) return;
     } catch (e) { log.error(`#${login} anti-bot chat:`, e?.message || e); }
     // Chi scrive e' arrivato, anche se l'antispam qui sotto lo ferma: la prima
     // presenza si segna prima dei controlli (presenze.segnaArrivo). Dopo
@@ -1512,7 +1513,7 @@ export class BotManager {
     try { scriventi.segna(msg); } catch (e) { log.debug(`#${login} chi scrive:`, e?.message || e); }
     // 1) ANTISPAM: se è spam lo elimina e stop (il bot non "reagisce" allo spam)
     try {
-      if (moderatore && await antispam.tryAntispam(moderatore, msg, parla, { casa: this._casaDi(login, msg) })) return;
+      if ((moderatore || msg.piattaforma === 'kick') && await antispam.tryAntispam(moderatore, msg, parla, { casa: this._casaDi(login, msg) })) return;
     } catch (e) { log.error(`#${login} antispam:`, e?.message || e); }
     // 2) GIOCHI DEL SITO: se è un comando gestito dal sito, risponde e stop
     try {

@@ -19,6 +19,8 @@
 // Restano nel server, non nel browser: una risposta tenuta nel browser torna a
 // galla sul telefono o sull'altro computer.
 
+import { LASCIABILI } from './fermi.js';
+
 // Il catalogo, nell'ordine in cui conta: prima quello che rompe qualcosa che
 // c'e' gia', poi quello che non si scopre da soli. `scheda` e' dove si rimedia.
 // Ogni `manca` guarda un fatto solo, e dice di si' solo se il fatto e' noto: un
@@ -63,7 +65,7 @@ export const PROVE = [
 ];
 export const PROVE_ID = PROVE.map((p) => p.id);
 export const eProva = (id) => PROVE_ID.includes(id);
-const TUTTI_ID = [...AVVISI_ID, ...PROVE_ID];
+const TUTTI_ID = [...AVVISI_ID, ...PROVE_ID, ...LASCIABILI];
 export const GIORNI_PRIMA = 7;
 export const PAUSA_PROVE = 3 * 86_400_000;
 

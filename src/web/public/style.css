@@ -384,6 +384,15 @@ body.con-nav .drawer-piede { background: var(--piede-fondo); }
 .carta.avviso h2, .carta.avviso p { color: var(--ambra); }
 .carta.avviso-rosso { border-color: var(--rosso-bordo); background: var(--rosso-soft); }
 .carta.avviso-rosso h2 { color: var(--rosso); }
+.fermi { display: grid; gap: .6rem; margin-bottom: 1rem; }
+.fermi[hidden] { display: none; }
+.fermo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .9rem; }
+.fermo > svg { flex: none; width: 1.5rem; height: 1.5rem; color: var(--rosso); }
+.fermo p { margin: 0; }
+.fermo > p:not(.fermo-fai) { flex: 1 1 12rem; line-height: 1.4; }
+.fermo strong { display: block; font-size: 1.08em; }
+.fermo-fai { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.fermi .fermo { padding: .85rem 1rem; border: 2px solid var(--rosso); border-radius: 12px; background: var(--rosso-soft); color: var(--testo); }
 .problema { margin: 12px 0; padding: 10px 14px; border: var(--contorno-sp) solid var(--ambra-bordo); border-width: var(--tratto-mano);
   border-radius: var(--ang-mano-l); background: var(--ambra-soft); }
 .problema > strong { display: block; color: var(--ambra); }

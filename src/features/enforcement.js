@@ -401,8 +401,8 @@ export class Esecutore {
 }
 
 const FILE = () => join(config.dataDir, 'azioni-fallite.json');
-const FERMATA = 'il bot si è fermato prima di farla';
-const CANCELLATO = 'l\'account è stato cancellato';
+export const FERMATA = 'il bot si è fermato prima di farla';
+export const CANCELLATO = 'l\'account è stato cancellato';
 
 // Tutti gli esecutori vivi: la cancellazione di un account non sa quale scudo
 // stia lavorando per quel canale, e li avvisa tutti.

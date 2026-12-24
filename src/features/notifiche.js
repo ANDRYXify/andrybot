@@ -62,8 +62,10 @@ function laBolla(l, proponi) {
 
 // Le domande aperte adesso. Un moderatore vede quelle a cui puo' rispondere:
 // chi entra nella squadra lo decide solo il proprietario.
-export function attese(login, { proprietario = true, permesso = null, gruppo = 0, rapporti = 0, attacchi = 0, proponiBolla = false } = {}) {
+export function attese(login, { proprietario = true, permesso = null, gruppo = 0, rapporti = 0, attacchi = 0, proponiBolla = false, fermi = [] } = {}) {
   const l = String(login || '').toLowerCase(), out = [];
+  // quello che e' fermo viene prima di tutto, e lo rimette in moto solo il proprietario
+  if (proprietario) for (const f of fermi) out.push({ tipo: 'fermo', quante: 1, ...f });
   if (permesso) out.push({ tipo: 'permesso', ...permesso });
   const dentro = (tipo, vai, elenco) => { if (elenco.length) out.push({ tipo, vai, quante: elenco.length, da: elenco[0] || '' }); };
   if (proprietario) dentro('moderatore', 'account', managers.richiesteByChannel(l).map((r) => r.display || r.login));

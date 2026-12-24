@@ -7,6 +7,32 @@
 > pannello notifiche in cui inserire, appunto, notifiche importanti e non ma ordinate
 > in modo smart»
 
+## Quello che è fermo
+
+Una funzione accesa che non può lavorare è peggio di una spenta: chi l'ha accesa ci conta.
+Quando succede si vede da ogni scheda, in una striscia rossa sopra il titolo, col tasto
+che rimedia. La campanella la mette per prima. L'elenco è uno solo e lo calcola il server
+(`src/features/fermi.js`, `fermiDi` in `server.js`), così i due posti non si contraddicono:
+
+- `permessi`, `chat`: Twitch non ha dato i permessi, o li ha tolti;
+- `difesa-twitch`, `difesa-kick`: una difesa della chat è accesa e il bot non può togliere
+  i messaggi. Conta anche quella contro chi vende visualizzazioni, accesa di serie;
+- `kick-voce`: l'ultima risposta su Kick non è partita;
+- `youtube-chat`: la chat è accesa e manca il permesso di leggerla.
+
+Le donazioni ferme per la bolla chiusa stanno nella stessa striscia. Solo le due difese si
+possono lasciare così («Su Kick va bene così», in `settings.avvisi`): quando il permesso
+arriva la risposta si cancella, e se si perde di nuovo lo si ridice. Un moderatore non vede
+niente, perché non può rimediare.
+
+Chi non apre il pannello lo sa lo stesso. Se il bot riconosce uno spam e non può toglierlo,
+lo scrive allo streamer una volta al giorno (`src/features/inerme.js`), e non risponde a
+quel messaggio.
+
+**Una cosa nuova che può fermarsi** va aggiunta lì: un fatto in `fermiDi`, una riga in
+`fermi.js`, le parole in `FERMI_DICE`. Un avviso scritto dentro una scheda non basta.
+Lo prova `scripts/verifica-fermi.mjs`.
+
 ## Com'era
 
 Tre cose diverse finivano in tre posti:
@@ -105,4 +131,4 @@ tastiera aperta. Prova: `scripts/verifica-sotto-fermo.mjs`, con dita vere.
 Sessanta righe per canale, novanta giorni. All'amministratore si salva solo il titolo: il
 testo può portare il messaggio di chi ha scritto dal sito.
 
-Prove: `test/unita/notifiche.test.mjs`, `test/contratto/notifiche.test.mjs`.
+Prove: `test/unita/notifiche.test.mjs`, `test/unita/fermi.test.mjs`, `test/contratto/notifiche.test.mjs`.

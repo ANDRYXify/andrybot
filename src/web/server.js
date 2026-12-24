@@ -36,6 +36,7 @@ import { puoRecensire, validaRecensione, statoDopo, invitoAperto, rimandaFino, v
 import { funzioniCanale, concessioneDi } from '../features/accesso.js';
 import { canaleHa } from '../features/accesso.js';
 import * as cosaManca from '../features/cosa-manca.js';
+import { fermi, superate, difeseAccese } from '../features/fermi.js';
 import { commands as comandiDb, arrivi as arriviDb } from '../db.js';
 import { renderLinkPage, renderInformativa, accentoDi, aspettoDi, coloriDi } from '../features/linkpagina.js';
 import { montaEsche, riepilogoEsche } from './esche.js';
@@ -3930,7 +3931,7 @@ ${abbonamenti.prezziPerAssistenti()}
     res.json({
       ok: true,
       attese: notifiche.attese(u.login, { proprietario, permesso: manager.autonomia?.(u.login)?.richiesta || null,
-        gruppo: tgScudo.quanteDaDecidere(u.login), rapporti: proprietario ? rapporti.nuovi(u.login) : 0, attacchi: proprietario ? attacchiNuovi(u.login) : 0, proponiBolla: !s.bollaInvito?.mai }),
+        gruppo: tgScudo.quanteDaDecidere(u.login), rapporti: proprietario ? rapporti.nuovi(u.login) : 0, attacchi: proprietario ? attacchiNuovi(u.login) : 0, proponiBolla: !s.bollaInvito?.mai, fermi: fermiDi(req, u) }),
       voci: notifiche.elenco(u.login, { proprietario, lingua: linguaNovita(req) }),
       scelte: notifiche.normScelte(s.notifiche),
       // Lo Studio: come sta adesso, e se e' iscritto (per dirgli il passo dopo).
@@ -4769,6 +4770,32 @@ ${abbonamenti.prezziPerAssistenti()}
     } catch { return []; }
   };
 
+  // Quello che e' acceso e non puo' lavorare (features/fermi.js). Solo cose che
+  // sono gia' in casa: si calcola a ogni giro della campanella, e non deve
+  // aspettare nessuna piattaforma.
+  const fermiDi = (req, user) => {
+    const s = streamers.get(user.login);
+    if (!isOwner(req) || s?.status !== 'approved') return [];
+    const f = {}, prova = (k, fn) => { try { f[k] = fn(); } catch { /* resta ignoto */ } };
+    prova('twitch', () => piattaformaDi(user.login) === 'twitch');
+    prova('permessiOk', () => permessiOk(user.login));
+    prova('chatScollegata', () => (manager.status().chatKO || []).includes(user.login));
+    prova('difese', () => difeseAccese(s.settings));
+    prova('twitchModera', () => moderazioneOk(user.login));
+    prova('kick', () => !!kickApi.tokenDi(user.login)?.accessToken);
+    prova('kickModera', () => kickApi.puoModerare(user.login));
+    prova('kickScrive', () => kickDiario.stato(user.login).ultimoInvio?.ok);
+    prova('youtubeChat', () => !!config.youtubeAperto && s.settings?.youtube?.chat === true && !!ytApi.tokenDi(user.login)?.accessToken);
+    prova('youtubePermesso', () => (ytApi.tokenDi(user.login)?.scopes || []).some((x) => /force-ssl/.test(String(x))));
+    const vecchie = superate(f, s.settings?.avvisi);
+    if (vecchie.length) {
+      const avvisi = { ...s.settings.avvisi };
+      for (const id of vecchie) delete avvisi[id];
+      streamers.setSettings(user.login, { ...s.settings, avvisi });
+    }
+    return fermi(f, s.settings?.avvisi);
+  };
+
   // l'esito di una porta andata male (Kick, YouTube, Discord): una volta sola
   const prendiAvvisoPorta = (req) => { const a = req.session?.avvisoPorta || null; if (a && req.session) delete req.session.avvisoPorta; return a; };
   app.get('/api/me', wrap(async (req, res) => {
@@ -4880,6 +4907,7 @@ ${abbonamenti.prezziPerAssistenti()}
       // invece la risposta resta con lo streamer, dovunque entri.
       inviti: invitiAperti(req, user, isOwner),
       avvisi: avvisiDi(req, user),
+      fermi: fermiDi(req, user),
       avvisiSpenti: isOwner(req) ? streamers.get(user.login)?.settings?.avvisiSpenti === true : undefined,
       // il riquadro che si presenta da solo, uno al giorno: gli altri stanno nella campanella
       avvisoOggi: isOwner(req) && Date.now() - (Number(streamers.get(user.login)?.settings?.avvisoVisto) || 0) < 20 * 3600_000,
