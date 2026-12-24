@@ -2837,6 +2837,30 @@ dialog.ntf-finestra[open] { display: flex; flex-direction: column; }
   background: transparent; color: var(--testo-2); font-size: 1.25rem; line-height: 1; cursor: pointer;
 }
 @media (hover: hover) { .ntf-via:hover { background: var(--surface-2); color: var(--testo); } }
+#app-agg p { margin: .3rem 0 .55rem; }
+.app-agg-barra { display: block; width: min(22rem, 100%); height: .7rem; margin: .5rem 0; accent-color: var(--acc); }
+.campana-arriva {
+  position: fixed; z-index: 190; left: 50%; bottom: max(1.4rem, env(safe-area-inset-bottom, 0px)); width: min(24rem, calc(100vw - 2rem)); margin-left: calc(min(24rem, 100vw - 2rem) / -2);
+  padding: .95rem 1.1rem 1.05rem; background: var(--surface); color: var(--testo); border: 1px solid var(--contorno); border-width: var(--tratto-2);
+  border-radius: var(--ang-mano-l); box-shadow: var(--ombra-ink-timbro);
+}
+.campana-arriva h2 { display: flex; align-items: center; gap: .45rem; margin: 0 0 .5rem; font-family: var(--mano); font-size: 1.15rem; font-weight: 700; }
+body.con-nav .campana-arriva { bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)); }
+#ntf-studio p { margin: .5rem 0 .7rem; line-height: 1.45; }
+.campana-arriva ul { margin: 0 0 .8rem; padding-left: 1.1rem; line-height: 1.5; }
+.campana-arriva p { margin: 0 0 .8rem; line-height: 1.45; }
+.campana-dice {
+  --punta: 80%; position: fixed; z-index: 190; min-height: 2.75rem; padding: .5rem .9rem; background: var(--acc); color: var(--su-acc); border: 0; border-radius: var(--ang-mano-l);
+  font: inherit; font-weight: 700; cursor: pointer; transition: opacity .2s ease, transform .2s ease;
+}
+.campana-dice::before { content: ''; position: absolute; left: calc(var(--punta) - 8px); top: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: var(--acc); }
+.campana-dice:focus-visible { outline: 3px solid var(--testo); outline-offset: 2px; }
+.campana-dice.esce { opacity: 0; transform: translateY(-6px); }
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style { .campana-arriva { opacity: 0; transform: translateY(14px); } .campana-dice { opacity: 0; transform: translateY(-6px); } }
+  .campana-arriva { transition: opacity .25s ease, transform .25s ease; }
+}
+body.tel-aperta .campana-arriva, body.tel-aperta .campana-dice { display: none; }
 .ntf-altre, .ntf-scelte { margin-top: .7rem; }
 .ntf-altre > .nov-grande { margin-top: .75rem; }
 .ntf-altre .nov-data { font-size: .85rem; font-weight: 700; color: var(--testo-2); margin: 0 0 .3rem; }

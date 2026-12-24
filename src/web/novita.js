@@ -72,6 +72,15 @@ const VAI = /\s*\[vai:\s*([a-z0-9-]{2,40})\]\s*$/i;
 // l'impronta di «gia' vista»): il titolo e il perche' le si mettono accanto.
 // Solo le importanti ce l'hanno, tutte: e' questo che le fa pesare di piu'
 // (verifica-novita.mjs).
+// LO STUDIO E LA SUA APP sono in beta: le loro righe interessano a chi li prova,
+// e agli altri si tengono da parte (docs/NOVITA.md, «Le righe dello Studio»).
+// Sono quelle che portano alla scheda `studio`; una riga che la freccia non la
+// vuole si marca davanti, in ogni lingua, e il segno non si vede:
+//
+//     - [Studio] Il tasto destro funziona anche sulle scene.
+const DI_STUDIO = /^\[(?:studio|app)\]\s*/i;
+export const diStudio = (v) => v?.vai === 'studio';
+
 const CITA = /^\s+>\s?(.*?)\s*$/;
 
 // UNA RIGA, TRE LINGUE, NELLO STESSO POSTO. La pagina e il pannello si leggono
@@ -130,7 +139,7 @@ function leggiRighe(testo) {
       if (t) {
         const suo = ((ultima.lingue ||= {})[t[1]] ||= {});
         if (suo.testo != null || !t[2]) sperse.push({ riga: n + 1, testo: riga, perche: suo.testo != null ? 'doppia' : 'vuota' });
-        else suo.testo = t[2];
+        else suo.testo = t[2].replace(DI_STUDIO, '');
         continue;
       }
       const ct = riga.match(CITA_TRADOTTA);
@@ -153,14 +162,16 @@ function leggiRighe(testo) {
       let resto = v[1];
       let privata = false;
       let importante = false;
+      let studio = false;
       for (;;) {
         if (PRIVATA.test(resto)) { privata = true; resto = resto.replace(PRIVATA, ''); continue; }
         if (IMPORTANTE.test(resto)) { importante = true; resto = resto.replace(IMPORTANTE, ''); continue; }
+        if (DI_STUDIO.test(resto)) { studio = true; resto = resto.replace(DI_STUDIO, ''); continue; }
         break;
       }
       const dove = resto.match(VAI);
       const testo = resto.replace(VAI, '');
-      ultima = { testo, privata, importante, vai: dove ? dove[1].toLowerCase() : null };
+      ultima = { testo, privata, importante, vai: dove ? dove[1].toLowerCase() : studio ? 'studio' : null };
       gruppi[gruppi.length - 1].voci.push(ultima);
     }
   }
@@ -229,6 +240,24 @@ export function inSezioni(voci) {
 }
 
 // Le destinazioni nominate nel file, per chi deve controllare che esistano.
+// Le righe di sempre da una parte, quelle dello Studio dall'altra.
+export function dividi(gruppi) {
+  const solo = (vuole) => gruppi.map((g) => ({ ...g, voci: g.voci.filter((v) => diStudio(v) === vuole) })).filter((g) => g.voci.length);
+  return { altre: solo(false), studio: solo(true) };
+}
+
+// Le ultime, importanti e no, come un diario: dalla piu' recente.
+export function ultimeRighe(gruppi, quante = 14) {
+  const fuori = [];
+  for (const g of gruppi) {
+    if (quante <= 0) break;
+    const voci = [...g.voci].reverse().slice(0, quante);
+    quante -= voci.length;
+    fuori.push({ data: g.data, voci });
+  }
+  return fuori;
+}
+
 export function destinazioni(gruppi) {
   const out = new Set();
   for (const g of gruppi) for (const v of g.voci) if (v.vai) out.add(v.vai);

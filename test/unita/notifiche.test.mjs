@@ -76,3 +76,16 @@ test('non cresce per sempre, e non tocca gli altri canali', () => {
   notificheDb.svuota('fabio');
   assert.equal(n.elenco('fabio').length, 1, 'si svuotano solo quelle lette');
 });
+
+test('le novità dello Studio: chi usa l\'app le ha fra le altre, chi no in un diario; e la sua scelta vince', async () => {
+  assert.equal(n.comeStudio({}, false), 'zitta'); assert.equal(n.comeStudio({}, true), 'subito');
+  assert.equal(n.comeStudio({ studio: 'mai' }, true), 'mai'); assert.equal(n.comeStudio({ studio: 'subito' }, false), 'subito');
+  assert.equal('studio' in n.normScelte({ canale: 'mai' }), false, 'finche\' non sceglie lui non si salva niente');
+  assert.equal(n.normScelte({ studio: 'zitta' }).studio, 'zitta'); assert.equal('studio' in n.normScelte({ studio: 'boh' }), false);
+  const app = await import('../../src/features/app-studio.js');
+  const { iscritto } = app.iscrizioneDa({ sistemi: ['macos'], impegno: true });
+  app.presa('dora'); assert.equal(app.laUsa('dora'), false, 'senza iscrizione lo scarico non conta');
+  app.iscrivi('dora', iscritto); assert.equal(app.laUsa('dora'), false, 'iscritta, ma senza l\'app');
+  app.presa('dora'); assert.equal(app.laUsa('dora'), true);
+  app.esci('dora'); assert.equal(app.laUsa('dora'), false);
+});

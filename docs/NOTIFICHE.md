@@ -35,9 +35,26 @@ al massimo un foglietto in basso. L'ordine non è l'ora: è **quanto ti riguarda
 4. Chiuso, a un tocco: le piccole cose cambiate, quello che è da sistemare con
    calma (`stato.avvisi`, e le attese segnate `calma`, che non accendono niente), le già lette, le novità di poco fa, le scelte.
 
+5. **SocialBot Studio, in beta.** Le sue novità interessano a chi lo prova. Chi è iscritto
+   alla beta e ha preso l'app (`appStudio.laUsa`) le trova in mezzo alle altre; per tutti
+   gli altri sono un diario chiuso in fondo, con il modo di provarlo, che non accende il
+   numero né il foglietto. In «Cosa vuoi sapere» ognuno decide per sé, e la sua scelta
+   vale più di tutto (`comeStudio`).
+
+Nell'app, fra le cose da sapere c'è anche la versione nuova pronta, col suo tasto.
+
 Il numero sulla campanella conta le domande aperte e le cose non lette dei generi
 che hai messo su «Avvisami». Leggere azzera le seconde, non le prime: quelle si
 spengono rispondendo.
+
+## La prima volta
+
+Le novità stavano in un riquadro che si apriva da solo. Per dire dove sono finite, una volta
+per account (`settings.campanellaVista`) il pannello delle novità esce in basso, e dopo sei
+secondi, o al tocco, vola nella campanella: lei suona, e un fumetto dice «Le novità ora stanno
+qui». Toccarlo le apre. Aspetta il suo turno se sei in diretta o c'è un altro riquadro aperto,
+e con «riduci movimento» non vola. Aprire la campanella vale come averlo visto.
+Prova: `scripts/verifica-campanella.mjs`.
 
 ## Da dove arrivano
 

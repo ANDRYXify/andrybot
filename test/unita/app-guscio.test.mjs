@@ -18,10 +18,10 @@ import { creaDirettaQui } from '../../app/diretta-qui.js';
 const leggi = (f) => readFileSync(new URL('../../app/' + f, import.meta.url), 'utf8');
 const L = (it) => it;
 
-test('la porta della pagina: quindici cose, e nessuna dà chiavi, processi o un file a scelta sua', () => {
+test('la porta della pagina: diciassette cose, e nessuna dà chiavi, processi o un file a scelta sua', () => {
   const p = leggi('ponte.cjs');
   const porta = p.slice(p.indexOf("exposeInMainWorld('socialbotApp'"), p.indexOf('} else {'));
-  assert.deepEqual([...porta.matchAll(/^ {4}(\w+):/gm)].map((m) => m[1]), ['versione', 'sa', 'diretto', 'usaDiretto', 'diretta', 'racconta', 'registra', 'tasti', 'sopra', 'audio', 'schermo', 'permessi', 'misure', 'overlay', 'comando']);
+  assert.deepEqual([...porta.matchAll(/^ {4}(\w+):/gm)].map((m) => m[1]), ['versione', 'sa', 'diretto', 'usaDiretto', 'diretta', 'racconta', 'registra', 'tasti', 'sopra', 'audio', 'schermo', 'permessi', 'misure', 'aggiorna', 'quandoAggiorna', 'overlay', 'comando']);
   const m = leggi('principale.js');
   for (const x of ['contextIsolation: true', 'sandbox: true', 'nodeIntegration: false']) assert.ok(m.includes(x), x);
   for (const r of m.matchAll(/ipcMain\.handle\('([^']+)', \((e[^)]*)\) => (.*)/g)) assert.ok(/daPannello\(e\)|daNoi\(e\)|\{$/.test(r[3]), r[1] + ' non guarda chi chiama');
@@ -44,6 +44,12 @@ test('si offre la versione piu\' alta che ha tutti e due i pacchetti, e senza Gi
   assert.equal(scegliRilascio([{ tag_name: 'v9.9.9', assets: r('1.0.0').assets }, { tag_name: 'app-v1.0.0/../../altro' }, null]), null);
   assert.equal(scegliRilascio({ message: 'troppe richieste' }), null);
   assert.equal(scegliRilascio([r('0.3.0')]).scarichi.macos, 'https://github.com/ANDRYXify/andrybot/releases/download/app-v0.3.0/SocialBot-Studio-macos.dmg');
+  // il pacchetto per chi ha gia' l'app: indirizzo, peso e impronta, o niente
+  const sha = 'a'.repeat(64), conPeso = r('0.5.0'); conPeso.assets.forEach((a, i) => Object.assign(a, { size: 100 + i, digest: i ? 'sha256:' + sha : null }));
+  const y = creaRilasci({ partenza: { versione: '', scarichi: {} }, prendi: async () => ({ ok: true, json: async () => [conPeso] }) });
+  assert.equal(y.pacchetto('macos'), null); await y.guarda();
+  assert.deepEqual(y.pacchetto('macos'), { url: 'https://github.com/ANDRYXify/andrybot/releases/download/app-v0.5.0/SocialBot-Studio-macos.dmg', sha256: sha, peso: 101 });
+  assert.equal(y.pacchetto('windows'), null); assert.equal(y.pacchetto('linux'), null);
   const partenza = { versione: '0.2.0', scarichi: {} }; let risposta = async () => { throw new Error('rete'); };
   const x = creaRilasci({ partenza, prendi: () => risposta() });
   assert.equal((await x.guarda()).versione, '0.2.0');

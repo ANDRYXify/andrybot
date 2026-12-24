@@ -52,6 +52,7 @@ export function montaApp(app, d) {
   app.get('/app/scarica/:sistema', requireOwner, (req, res) => {
     const dove = beta.leggi(mio(req)).iscritto && beta.SISTEMI.includes(req.params.sistema) ? scarichi()[req.params.sistema] : '';
     if (!dove) return res.redirect('/#studio');
+    beta.presa(mio(req));
     res.redirect(dove);
   });
 
@@ -100,7 +101,7 @@ export function montaApp(app, d) {
     if (!aperta() || !beta.diretta(mio(req), req.body, { ora: ora() })) return no(res, 'diretta');
     res.json({ ok: true });
   });
-  app.get('/api/app/versione', chiApp, (req, res) => res.json({ versione: d.versioneApp?.() || '' }));
+  app.get('/api/app/versione', chiApp, (req, res) => res.json({ versione: d.versioneApp?.() || '', pacchetto: beta.SISTEMI.includes(req.query.sistema) ? d.pacchettoApp?.(req.query.sistema) || null : null }));
 
   app.get('/api/admin/app-studio', requireAdmin, (req, res) => { res.set('Cache-Control', 'private, no-store'); res.json(beta.riassunto(ora())); });
 }

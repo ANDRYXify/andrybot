@@ -650,7 +650,7 @@ function invitoRecensione() {
 
 function occupatoPerInvito() {
   const cookie = document.getElementById('cookie-banner');
-  return document.hidden || !!document.querySelector('dialog[open], .bv-velo, .giro-velo, .aiuto-banner, .rec-invito, .manca-avviso, #cerca-overlay.aperto, .tel:not([hidden]), .striscia-notifiche, #giro')
+  return document.hidden || !!document.querySelector('dialog[open], .bv-velo, .giro-velo, .aiuto-banner, .rec-invito, .manca-avviso, #cerca-overlay.aperto, .tel:not([hidden]), .striscia-notifiche, .campana-arriva, .campana-dice, #giro')
     || document.body.classList.contains('menu-aperto') || !!(cookie && !cookie.hidden);
 }
 
@@ -2342,10 +2342,10 @@ function _demoNotifiche(metodo, via) {
   const o = Date.now();
   if (metodo === 'DELETE') { const id = Number(via.split('/').pop()); if (id) _demoTolte.add(id); else _demoTolte.add(3); }
   if (metodo !== 'GET') return { ok: true };
-  if (via.startsWith('/api/novita/')) return { ok: true, segnalibro: '', altre: 0, recenti: [], evidenza: [{ id: 'd1', titolo: L('Il bot ti chiede il permesso', 'The bot asks for permission', 'El bot te pide permiso'), perche: L('Rispondere, salutare, dire la sua: per ogni cosa scegli se la fa da solo, se prima osserva o mai.', 'Answering, greeting, joining in: for each one choose whether it does it alone, watches first, or never.', 'Responder, saludar, participar: para cada cosa eliges si lo hace solo, si antes observa o nunca.'), vai: 'personalita' }],
+  if (via.startsWith('/api/novita/')) return { ok: true, segnalibro: '', altre: 0, recenti: [], studio: [{ data: new Date(o).toISOString().slice(0, 10), voci: [{ testo: L('Lo Studio sfoca lo sfondo della webcam, col telo verde o senza.', 'The Studio blurs your webcam background, with or without a green screen.', 'El Estudio desenfoca el fondo de la cámara, con croma o sin él.') }] }], evidenza: [{ id: 'd1', titolo: L('Il bot ti chiede il permesso', 'The bot asks for permission', 'El bot te pide permiso'), perche: L('Rispondere, salutare, dire la sua: per ogni cosa scegli se la fa da solo, se prima osserva o mai.', 'Answering, greeting, joining in: for each one choose whether it does it alone, watches first, or never.', 'Responder, saludar, participar: para cada cosa eliges si lo hace solo, si antes observa o nunca.'), vai: 'personalita' }],
     gruppi: [{ data: new Date(o).toISOString().slice(0, 10), sezioni: [{ vai: 'conoscenza', voci: [L('Quando ha un dubbio, il bot chiede «intendi il microfono?».', 'When in doubt, the bot asks “you mean the mic?”.', 'Cuando duda, el bot pregunta «¿dices el micrófono?».')] }] }] };
   const permesso = _demoAutonomia('GET', {}).richiesta;
-  return { ok: true, proprietario: stato?.user?.role !== 'moderatore', inOnda: false, scelte: { attese: 'subito', canale: 'subito', conto: 'subito', novita: 'subito', piccole: 'zitta', server: 'subito', striscia: true, ...(stato?.streamer?.settings?.notifiche || {}) },
+  return { ok: true, proprietario: stato?.user?.role !== 'moderatore', inOnda: false, presenta: false, studio: { come: stato?.streamer?.settings?.notifiche?.studio || 'zitta', iscritto: false }, scelte: { attese: 'subito', canale: 'subito', conto: 'subito', novita: 'subito', piccole: 'zitta', server: 'subito', striscia: true, ...(stato?.streamer?.settings?.notifiche || {}) },
     attese: [...(permesso ? [{ tipo: 'permesso', ...permesso }] : []), { tipo: 'consegna', vai: 'negozio', quante: 1, da: 'marta' }],
     voci: [{ id: 1, genere: 'canale', titolo: L('Spotify si è scollegato', 'Spotify got disconnected', 'Spotify se ha desconectado'), testo: L('Qualcuno ha chiesto una canzone, ma il collegamento è scaduto. Si rifà in due clic.', 'Someone asked for a song, but the connection expired. Two clicks and it’s back.', 'Alguien pidió una canción, pero la conexión caducó. Se rehace en dos clics.'), vai: 'musica', quante: 3, ts: o - 40 * 60000, letta: false },
       { id: 3, genere: 'canale', titolo: L('Un avviso non è arrivato su Discord', 'An announcement did not reach Discord', 'Un aviso no llegó a Discord'), testo: L('Il bot non può più scrivere in quel canale.', 'The bot can no longer write in that channel.', 'El bot ya no puede escribir en ese canal.'), vai: 'dcavvisi', quante: 1, ts: o - 3 * 86400000, letta: true }].filter((v) => !_demoTolte.has(v.id)) };
@@ -21749,7 +21749,7 @@ async function caricaNotifiche() {
   if (d.inOnda) bollaApriDaSola();
   disegnaCampana();
   clearTimeout(CAMPANA.foglietto);
-  CAMPANA.foglietto = setTimeout(strisciaNotifiche, 2500);
+  CAMPANA.foglietto = setTimeout(d.presenta ? presentaCampanella : strisciaNotifiche, 2500);
 }
 const segnaNovita = (n) => { const fino = n?.segnalibro || n?.ultima; if (fino) api('/api/novita/viste', { method: 'POST', body: { fino } }).catch(() => {}); };
 
@@ -21762,7 +21762,7 @@ function notificheInOrdine() {
   const calma = stanno.filter((a) => a.calma), domande = stanno.filter((a) => !a.calma && !ATTESA_FATTO.has(a.tipo)), fatti = stanno.filter((a) => ATTESA_FATTO.has(a.tipo));
   const nuove = voci.filter((v) => !v.letta), subito = (g) => come[g] === 'subito';
   const accese = (subito('attese') ? domande.length : 0) + (subito('canale') ? fatti.length : 0) + nuove.filter((v) => subito(v.genere)).length
-    + (subito('novita') ? novita.length : 0) + (subito('piccole') && quantePiccole ? 1 : 0);
+    + (subito('novita') ? novita.length : 0) + (subito('piccole') && quantePiccole ? 1 : 0) + (appAggVoce() ? 1 : 0);
   return { attese: domande, calma, fatti, nuove, viste: voci.filter((v) => v.letta), novita, piccole, quantePiccole, recenti: come.novita === 'mai' ? [] : nov?.recenti || [], accese };
 }
 
@@ -21864,10 +21864,11 @@ const GENERI_NOTIFICA = () => [
   ['canale', L('Se qualcosa nel canale non va', 'If something in your channel breaks', 'Si algo del canal no va')],
   ['novita', L('Le novità importanti', 'Important news', 'Las novedades importantes')],
   ['piccole', L('Le piccole cose cambiate', 'Small changes', 'Los pequeños cambios')],
+  ['studio', L('SocialBot Studio e la sua app', 'SocialBot Studio and its app', 'SocialBot Studio y su app')],
   ...(stato?.isAdmin ? [['server', L('Il server e il sito', 'The server and the site', 'El servidor y el sitio')]] : []),
 ];
 function scelteNotificheHtml() {
-  const s = CAMPANA.d?.scelte || {};
+  const s = { studio: CAMPANA.d?.studio?.come, ...CAMPANA.d?.scelte };
   return `<details class="ntf-scelte" id="ntf-scelte"><summary>${L('Cosa vuoi sapere', 'What you want to know', 'Qué quieres saber')}</summary>
     ${GENERI_NOTIFICA().map(([g, nome]) => `<div class="ntf-scelta"><label for="ntf-${g}">${nome}</label><select id="ntf-${g}" data-ntf-come="${g}">${COME_NOTIFICA().filter(([v]) => g !== 'attese' || v !== 'mai').map(([v, t]) => `<option value="${v}"${s[g] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('')}
     <label class="ntf-scelta"><span>${L('Il foglietto in basso quando entri', 'The note at the bottom when you come in', 'La notita de abajo al entrar')}</span><input type="checkbox" id="ntf-striscia"${s.striscia === false ? '' : ' checked'}></label>
@@ -21882,6 +21883,18 @@ const bollaCalmaHtml = (a) => (a.tipo === 'bolla'
     <p>${L('Facoltativa: chiude le chiavi delle tue dirette con la tua passkey o una parola tua, che sul server non resta mai.', 'Optional: it locks your stream keys with your passkey or a passphrase of yours, which is never kept on the server.', 'Opcional: cierra las claves de tus directos con tu passkey o una frase tuya, que nunca se queda en el servidor.')}</p>
     <p class="ntf-piede"><button type="button" class="btn secondario mini" data-nov-vai="account" data-nov-a="bolla-carta">${L('Guardala', 'Have a look', 'Mírala')}</button> <button type="button" class="btn testo mini" data-ntf-bolla-mai>${L('Non mi interessa', 'Not interested', 'No me interesa')}</button></p></div></li>`);
 
+const ntfAppHtml = () => { const s = appAggVoce(); if (!s) return ''; const [testo, fai, nome] = appAggiornaDice(s); return `<li class="ntf"><div><p class="ntf-tit">${L('App', 'App', 'App')} ${esc(s.nuova)}</p><p>${testo}</p><p class="ntf-piede"><button type="button" class="btn mini" data-app-agg="${fai}"${fai === 'riavvia' && (STUDIO.live || STUDIO.reg) ? ' disabled' : ''}>${nome}</button></p></div></li>`; };
+
+function ntfStudioHtml() {
+  const righe = CAMPANA.nov?.studio || [];
+  if (!righe.length || !schedaValida('studio')) return '';
+  const dentro = CAMPANA.d?.studio?.iscritto;
+  return `<details class="ntf-altre" id="ntf-studio"><summary>${L('SocialBot Studio, in beta', 'SocialBot Studio, in beta', 'SocialBot Studio, en beta')}</summary>
+    <p class="spazio-sopra">${dentro ? L('Sei iscritto alla beta: ti manca solo l’app.', 'You joined the beta: all you need now is the app.', 'Ya estás en la beta: solo te falta la app.') : L('Vai in diretta senza OBS, dal sito o con l’app per Windows e macOS. Qui sotto cosa sta cambiando.', 'Go live without OBS, from the site or with the app for Windows and macOS. Here is what is changing.', 'Emite sin OBS, desde el sitio o con la app para Windows y macOS. Aquí ves qué va cambiando.')}</p>
+    <p><button type="button" class="btn secondario mini" data-nov-vai="studio" data-nov-a="studio-app">${dentro ? L('Scarica l’app', 'Get the app', 'Descargar la app') : L('Provalo', 'Try it', 'Pruébalo')}</button></p>
+    ${righe.map((g) => `<section class="nov-giorno"><h4 class="nov-data">${esc(novGiorno(g.data))}</h4><ul>${g.voci.map((v) => `<li>${esc(v.titolo || v.testo)}</li>`).join('')}</ul></section>`).join('')}</details>`;
+}
+
 function daSistemareHtml(calma) {
   const voci = (stato?.avvisi || []).filter((x) => AVVISI_MANCA[x] && schedaValida(schedaAvviso(x)) && !schedaBloccata(schedaAvviso(x)));
   const n = voci.length + calma.length;
@@ -21892,11 +21905,11 @@ function daSistemareHtml(calma) {
 function corpoNotifiche() {
   const o = notificheInOrdine(), nov = novitaHtml(o);
   const lista = (tit, dentro, id) => (dentro ? `<section aria-labelledby="${id}"><h3 class="ntf-sez" id="${id}">${tit}</h3><ul class="ntf-lista">${dentro}</ul></section>` : '');
-  const niente = !o.attese.length && !o.fatti.length && !o.nuove.length && !o.novita.length;
+  const niente = !appAggVoce() && !o.attese.length && !o.fatti.length && !o.nuove.length && !o.novita.length;
   return `${lista(L('Aspettano te', 'Waiting for you', 'Te esperan'), o.attese.map(ntfAttesaHtml).join(''), 'ntf-s-attese')}
-    ${lista(L('Da sapere', 'Worth knowing', 'Para saber'), o.fatti.map((a) => `<li class="ntf"><div><p class="ntf-tit">${esc(ATTESA_DICE(a))}</p><p class="ntf-piede">${portaA(a.vai)}</p></div></li>`).join('') + o.nuove.map(notificaHtml).join(''), 'ntf-s-nuove')}
+    ${lista(L('Da sapere', 'Worth knowing', 'Para saber'), ntfAppHtml() + o.fatti.map((a) => `<li class="ntf"><div><p class="ntf-tit">${esc(ATTESA_DICE(a))}</p><p class="ntf-piede">${portaA(a.vai)}</p></div></li>`).join('') + o.nuove.map(notificaHtml).join(''), 'ntf-s-nuove')}
     ${niente ? `<div class="ntf-niente"><svg viewBox="0 0 120 84" width="120" height="84" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 76q46-3 92 0"/><rect class="ntf-bot" x="36" y="30" width="46" height="40" rx="11"/><path d="M49 30l-4-13M69 30l4-13"/><path d="M50 49q3 3 6 0M63 49q3 3 6 0M54 59q5 4 11 0"/><path d="M88 24h8l-8 9h8M101 10h6l-6 7h6"/></svg><p>${L('Tutto a posto. Qui ti scrivo solo quando serve.', 'All good. I only write here when it matters.', 'Todo en orden. Aquí solo te escribo cuando hace falta.')}</p></div>` : ''}
-    ${nov.evidenza}${nov.minute}${daSistemareHtml(o.calma)}
+    ${nov.evidenza}${nov.minute}${daSistemareHtml(o.calma)}${ntfStudioHtml()}
     ${o.viste.length ? `<details class="ntf-altre"><summary>${L(`Già lette (${o.viste.length})`, `Already read (${o.viste.length})`, `Ya leídas (${o.viste.length})`)}</summary><ul class="ntf-lista">${o.viste.map(notificaHtml).join('')}</ul>${CAMPANA.d?.proprietario ? `<p><button type="button" class="btn secondario mini" id="ntf-svuota">${L('Togli quelle lette', 'Clear the read ones', 'Quitar las leídas')}</button></p>` : ''}</details>` : ''}
     ${nov.prima}${CAMPANA.d?.proprietario ? scelteNotificheHtml() : ''}`;
 }
@@ -21904,6 +21917,7 @@ function corpoNotifiche() {
 function apriNotifiche() {
   if (document.getElementById('finestra-notifiche') || !CAMPANA.d) return;
   document.getElementById('striscia-notifiche')?.remove();
+  campanaPresentata();
   const f = document.createElement('dialog');
   f.id = 'finestra-notifiche';
   f.className = 'nov-finestra ntf-finestra';
@@ -21919,12 +21933,14 @@ function apriNotifiche() {
     f.remove();
     if (viste.ids.length) api('/api/notifiche/lette', { method: 'POST', body: { ids: viste.ids } }).catch(() => {});
     for (const v of CAMPANA.d.voci) if (viste.ids.includes(v.id)) v.letta = true;
-    if (viste.nov) { segnaNovita(viste.nov); CAMPANA.nov = { ...viste.nov, evidenza: [], gruppi: [], altre: 0, recenti: [...(viste.nov.evidenza || []), ...(viste.nov.recenti || [])].slice(0, 5) }; }
+    if (viste.nov) { segnaNovita(viste.nov); CAMPANA.nov = { ...viste.nov, evidenza: [], gruppi: [], altre: 0, studio: viste.nov.studio, recenti: [...(viste.nov.evidenza || []), ...(viste.nov.recenti || [])].slice(0, 5) }; }
     disegnaCampana();
     document.getElementById('campana')?.focus({ preventScroll: true });
   });
   f.addEventListener('click', (ev) => {
     if (ev.target === f || ev.target.closest('#ntf-chiudi')) { f.close(); return; }
+    const agg = ev.target.closest('[data-app-agg]');
+    if (agg) { appAggiornaFai(agg.dataset.appAgg); return; }
     const via = ev.target.closest('[data-ntf-via]'), si = ev.target.closest('[data-ntf-permesso]');
     if (via) conErrore(async () => { const id = Number(via.dataset.ntfVia); await api(`/api/notifiche/${id}`, { method: 'DELETE' }); CAMPANA.d.voci = CAMPANA.d.voci.filter((v) => v.id !== id); ridisegna(); });
     else if (ev.target.closest('#ntf-svuota')) conErrore(async () => { await api('/api/notifiche', { method: 'DELETE' }); CAMPANA.d.voci = CAMPANA.d.voci.filter((v) => !v.letta); ridisegna(); });
@@ -21938,9 +21954,59 @@ function apriNotifiche() {
     const g = ev.target.dataset?.ntfCome, striscia = ev.target.id === 'ntf-striscia';
     if (!g && !striscia) return;
     const scelte = { ...CAMPANA.d.scelte, ...(g ? { [g]: ev.target.value } : { striscia: ev.target.checked }) };
-    conErrore(async () => { await salvaImpostazioni({ notifiche: scelte }, L('Salvato ✓', 'Saved ✓', 'Guardado ✓')); CAMPANA.d.scelte = scelte; ridisegna(); document.getElementById(ev.target.id)?.focus(); });
+    conErrore(async () => { await salvaImpostazioni({ notifiche: scelte }, L('Salvato ✓', 'Saved ✓', 'Guardado ✓')); CAMPANA.d.scelte = scelte; if (g === 'studio') { CAMPANA.nov = await api(`/api/novita/da-vedere?lang=${LINGUA}`).catch(() => CAMPANA.nov); viste.nov = CAMPANA.nov; } ridisegna(); document.getElementById(ev.target.id)?.focus(); });
   });
   f.showModal();
+}
+
+function campanaPresentata() {
+  document.getElementById('campana-arriva')?.remove(); document.getElementById('campana-dice')?.remove();
+  if (!CAMPANA.d?.presenta) return;
+  CAMPANA.d.presenta = false;
+  api('/api/notifiche/presentata', { method: 'POST' }).catch(() => {});
+}
+function presentaCampanella() {
+  clearTimeout(CAMPANA.foglietto);
+  const b = document.getElementById('campana');
+  if (!CAMPANA.d?.presenta || document.getElementById('campana-arriva') || document.getElementById('campana-dice')) return;
+  if (!b?.offsetWidth || CAMPANA.d.inOnda || STUDIO.live || occupatoPerInvito()) { CAMPANA.foglietto = setTimeout(presentaCampanella, 20_000); return; }
+  const righe = [...(CAMPANA.nov?.evidenza || []), ...(CAMPANA.nov?.recenti || [])].slice(0, 3);
+  const f = document.createElement('section');
+  f.id = 'campana-arriva'; f.className = 'campana-arriva'; f.setAttribute('aria-labelledby', 'campana-arriva-tit');
+  f.innerHTML = `<h2 id="campana-arriva-tit">${_hIco(ICO.megafono)}${L('Novità', 'What’s new', 'Novedades')}</h2>
+    ${righe.length ? `<ul>${righe.map((v) => `<li>${esc(v.titolo || v.testo)}</li>`).join('')}</ul>` : `<p>${L('Le novità e quello che aspetta te hanno un posto nuovo.', 'News and whatever is waiting for you have a new home.', 'Las novedades y lo que te espera tienen un sitio nuevo.')}</p>`}
+    <button type="button" class="btn mini">${L('Dove le trovo?', 'Where do I find them?', '¿Dónde las encuentro?')}</button>`;
+  document.body.appendChild(f);
+  let andata = false, orologio = 0;
+  const vola = async () => {
+    if (andata) return;
+    andata = true; clearTimeout(orologio);
+    const a = f.getBoundingClientRect(), z = b.getBoundingClientRect(), col = f.contains(document.activeElement);
+    if (!_menoMoto && z.width) {
+      const dx = z.left + z.width / 2 - a.left - a.width / 2, dy = z.top + z.height / 2 - a.top - a.height / 2;
+      await f.animate([{ transform: 'none', opacity: 1, easing: 'cubic-bezier(.4, 0, .7, .2)' }, { transform: `translate(${dx * .55}px, ${dy * .35 - 18}px) scale(.55) rotate(-3deg)`, opacity: 1, offset: .5, easing: 'cubic-bezier(.3, .3, .3, 1)' }, { transform: `translate(${dx}px, ${dy}px) scale(.06) rotate(4deg)`, opacity: .2 }], { duration: 720, fill: 'forwards' }).finished.catch(() => {});
+    }
+    if (!f.isConnected) return;
+    f.remove();
+    b.classList.remove('suona'); void b.offsetWidth; b.classList.add('suona');
+    campanaDice(b);
+    if (col) b.focus({ preventScroll: true });
+  };
+  f.querySelector('button').addEventListener('click', vola);
+  orologio = setTimeout(vola, 6000);
+  f.addEventListener('pointerenter', () => clearTimeout(orologio)); f.addEventListener('pointerleave', () => { clearTimeout(orologio); orologio = setTimeout(vola, 2500); });
+}
+function campanaDice(b) {
+  campanaPresentata();
+  const d = document.createElement('button');
+  d.type = 'button'; d.id = 'campana-dice'; d.className = 'campana-dice';
+  d.innerHTML = `<span role="status">${L('Le novità ora stanno qui', 'News now lives here', 'Las novedades ahora están aquí')}</span>`;
+  document.body.appendChild(d);
+  const metti = () => { const r = b.getBoundingClientRect(), w = d.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w + 34)); d.style.left = `${x}px`; d.style.top = `${r.bottom + 12}px`; d.style.setProperty('--punta', `${r.left + r.width / 2 - x}px`); };
+  metti(); addEventListener('resize', metti);
+  const via = () => { removeEventListener('resize', metti); d.classList.add('esce'); setTimeout(() => d.remove(), _duraUscita() + 20); };
+  const orologio = setTimeout(via, 12_000);
+  d.addEventListener('click', () => { clearTimeout(orologio); removeEventListener('resize', metti); d.remove(); apriNotifiche(); });
 }
 
 function strisciaNotifiche() {
@@ -27070,11 +27136,12 @@ function renderApp() {
       toast(nuovo ? L('Sei nella beta, grazie! ✓', 'You are in the beta, thank you! ✓', '¡Estás en la beta, gracias! ✓') : L('Salvato ✓', 'Saved ✓', 'Guardado ✓'));
     });
   });
-  box.addEventListener('change', (ev) => { if (ev.target.name === 'app-riaccendi') studioAccesoSegna({ no: !ev.target.checked }); if (ev.target.name === 'app-via') conErrore(async () => { await APP_PC.usaDiretto(ev.target.value === 'pc'); renderApp(); }); });
+  box.addEventListener('change', (ev) => { if (ev.target.id === 'app-agg-come') conErrore(async () => { await APP_PC.aggiorna('come', ev.target.value); toast(L('Salvato ✓', 'Saved ✓', 'Guardado ✓')); }); if (ev.target.name === 'app-riaccendi') studioAccesoSegna({ no: !ev.target.checked }); if (ev.target.name === 'app-via') conErrore(async () => { await APP_PC.usaDiretto(ev.target.value === 'pc'); renderApp(); }); });
   box.addEventListener('click', (ev) => {
     if (DEMO && ev.target.closest('a[href^="/app/scarica/"]')) { ev.preventDefault(); toast(L('Nella prova non si scarica: accedi per farlo davvero.', 'In the demo there is no download: log in to do it for real.', 'En la demo no se descarga: inicia sesión para hacerlo de verdad.')); return; }
-    const t = ev.target.closest('[data-app],[data-app-togli],[data-app-voto]');
+    const t = ev.target.closest('[data-app],[data-app-agg],[data-app-togli],[data-app-voto]');
     if (!t) return;
+    if (t.dataset.appAgg) return appAggiornaFai(t.dataset.appAgg);
     if (t.dataset.appVoto) return conErrore(() => appEsito(STUDIO.app.daRaccontare.id, t.dataset.appVoto));
     if (t.dataset.app === 'permessi') return conErrore(() => APP_PC.permessi('apri'));
     if (t.dataset.app === 'modifica' || t.dataset.app === 'chiudi') { STUDIO.appModifica = t.dataset.app === 'modifica'; renderApp(); return; }
@@ -27091,8 +27158,57 @@ function renderApp() {
 
 const appVotiHtml = () => `<p class="riga-flessibile spazio-sopra">${Object.entries(APP_VOTI()).map(([k, t]) => `<button type="button" class="btn secondario mini" data-app-voto="${k}">${t}</button>`).join('')}</p>`;
 
+const APP_AGG = { s: null };
+const appAggSa = () => !!APP_PC?.sa?.includes('aggiorna');
+const appAggVoce = () => APP_AGG.s && ['pronta', 'mano'].includes(APP_AGG.s.fase) && APP_AGG.s.nuova ? APP_AGG.s : null;
+if (appAggSa()) {
+  const arriva = (s) => {
+    if (!s) return;
+    const prima = APP_AGG.s?.fase;
+    APP_AGG.s = s;
+    const el = document.getElementById('app-agg');
+    if (el) el.innerHTML = appAggiornaHtml();
+    if (s.fase !== prima && CAMPANA.d) disegnaCampana();
+    if (s.appena) { const da = s.appena; s.appena = ''; if (APP_AGG.detta !== da) { APP_AGG.detta = da; toast(L(`App aggiornata alla ${s.versione} ✓`, `App updated to ${s.versione} ✓`, `App actualizada a la ${s.versione} ✓`)); } }
+  };
+  APP_PC.quandoAggiorna(arriva);
+  APP_PC.aggiorna('stato').then(arriva).catch(() => {});
+}
+function appAggiornaDice(s) {
+  const mac = _dispositivo.apple, n = esc(s.nuova);
+  if (s.fase === 'cerco') return [L('Guardo se c’è una versione nuova…', 'Checking for a new version…', 'Miro si hay una versión nueva…')];
+  if (s.fase === 'scarico') return [L(`Scarico la ${n}: ${s.parte}%`, `Downloading ${n}: ${s.parte}%`, `Descargando la ${n}: ${s.parte}%`)];
+  if (s.fase === 'pronta' && s.allaChiusura === false) return [L(`La ${n} è pronta. La installi quando vuoi tu.`, `Version ${n} is ready. Install it whenever you like.`, `La ${n} está lista. La instalas cuando quieras.`), 'riavvia', L('Riavvia e aggiorna', 'Restart and update', 'Reiniciar y actualizar')];
+  if (s.fase === 'pronta') return [L(`La ${n} è pronta: si installa quando chiudi l’app, senza chiederti altro.`, `Version ${n} is ready: it installs when you close the app, no questions asked.`, `La ${n} está lista: se instala al cerrar la app, sin preguntarte nada más.`), 'riavvia', L('Riavvia e aggiorna', 'Restart and update', 'Reiniciar y actualizar')];
+  if (s.fase === 'trovata') {
+    if (s.perche === 'diretta') return [L(`C’è la ${n}. La scarico dopo la diretta.`, `Version ${n} is out. I’ll download it after the stream.`, `Está la ${n}. La descargo después del directo.`)];
+    return [s.perche === 'rete' ? L(`C’è la ${n}, ma lo scarico si è interrotto. Riprende da dov’era.`, `Version ${n} is out, but the download stopped. It picks up where it left off.`, `Está la ${n}, pero la descarga se cortó. Sigue desde donde estaba.`) : L(`C’è la ${n}.`, `Version ${n} is out.`, `Está la ${n}.`), 'scarica', L('Scaricala', 'Download it', 'Descárgala')];
+  }
+  if (s.fase === 'mano') {
+    if (s.perche === 'sito') return [L(`C’è la ${n}. Questa volta si scarica dal sito: canale, scene e impostazioni restano.`, `Version ${n} is out. This time you download it from the site: channel, scenes and settings stay.`, `Está la ${n}. Esta vez se descarga del sitio: canal, escenas y ajustes se quedan.`), 'mano', L('Scaricala', 'Download it', 'Descárgala')];
+    const dove = { posto: mac ? L('Sposta l’app nella cartella Applicazioni e si aggiornerà da sola. Per questa volta:', 'Move the app to the Applications folder and it will update itself. For this time:', 'Mueve la app a la carpeta Aplicaciones y se actualizará sola. Por esta vez:') : '',
+      tentata: L('Da sola non è riuscita a mettersi. Aprila tu:', 'It could not install itself. Open it yourself:', 'No ha podido instalarse sola. Ábrela tú:') }[s.perche] || L('Questa si installa a mano:', 'This one is installed by hand:', 'Esta se instala a mano:');
+    return [`${L(`C’è la ${n}.`, `Version ${n} is out.`, `Está la ${n}.`)} ${dove} ${mac ? L('apri il pacchetto e trascina SocialBot Studio su Applicazioni.', 'open the package and drag SocialBot Studio onto Applications.', 'abre el paquete y arrastra SocialBot Studio a Aplicaciones.') : L('canale, scene e impostazioni restano.', 'channel, scenes and settings stay.', 'canal, escenas y ajustes se quedan.')}`, 'mano', L('Apri il pacchetto', 'Open the package', 'Abrir el paquete')];
+  }
+  if (s.fase === 'errore') return [{ spazio: L('Non c’è abbastanza spazio sul disco per scaricarla.', 'There is not enough disk space to download it.', 'No hay espacio suficiente en el disco para descargarla.'),
+    impronta: L('Il file scaricato era rovinato e l’ho buttato. Riprova.', 'The downloaded file was damaged and I threw it away. Try again.', 'El archivo descargado estaba dañado y lo he borrado. Inténtalo de nuevo.') }[s.perche] || L('Non riesco a chiedere se c’è una versione nuova. Controlla la connessione.', 'I can’t check for a new version. Check your connection.', 'No puedo mirar si hay una versión nueva. Revisa la conexión.'), 'cerca', L('Riprova', 'Try again', 'Reintentar')];
+  return [s.fase === 'pari' ? L('È l’ultima versione.', 'It is the latest version.', 'Es la última versión.') : L('Non ho ancora guardato se ce n’è una nuova.', 'I haven’t checked for a new one yet.', 'Todavía no he mirado si hay una nueva.'), 'cerca', L('Cerca aggiornamenti', 'Check for updates', 'Buscar actualizaciones')];
+}
+function appAggiornaHtml() {
+  const s = APP_AGG.s;
+  if (!s) return '';
+  const [testo, fai, nome] = appAggiornaDice(s), ferma = fai === 'riavvia' && (STUDIO.live || STUDIO.reg);
+  return `<p role="status">${testo}</p>
+    ${s.fase === 'scarico' ? `<progress class="app-agg-barra" max="100" value="${s.parte}" aria-label="${L('Scarico', 'Download', 'Descarga')}"></progress>` : ''}
+    ${fai ? `<p><button type="button" class="btn ${fai === 'cerca' ? 'secondario ' : ''}mini" data-app-agg="${fai}"${ferma ? ` disabled title="${L('Prima finisci la diretta o la registrazione', 'Finish the stream or recording first', 'Antes termina el directo o la grabación')}"` : ''}>${nome}</button></p>` : ''}
+    <label class="campo spazio-sopra" for="app-agg-come">${L('Quando esce una versione nuova', 'When a new version comes out', 'Cuando sale una versión nueva')}</label>
+    <select id="app-agg-come" class="campo-largo">${[['sola', L('Aggiornati da sola quando chiudo', 'Update by itself when I close', 'Actualízate sola cuando cierro')], ['chiedi', L('Avvisami, e decido io', 'Tell me, and I decide', 'Avísame y decido yo')], ['mai', L('Non cercarla: ci penso io', 'Don’t look for it: I’ll do it', 'No la busques: me encargo yo')]].map(([v, t]) => `<option value="${v}"${s.come === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+}
+const appAggiornaFai = (cosa) => conErrore(() => APP_PC.aggiorna(cosa));
+
 const _nVersione = (x) => String(x || '0').split('.').reduce((t, p) => t * 1000 + (Number(p) || 0), 0);
 function appVersioneHtml(a) {
+  if (appAggSa()) return `<p><strong>SocialBot Studio ${esc(APP_PC.versione)}</strong> <span class="badge viola">Beta</span></p><div id="app-agg">${appAggiornaHtml()}</div>`;
   const qui = APP_PC.versione, sistema = _dispositivo.apple ? 'macos' : 'windows', nuova = _nVersione(a.versione) > _nVersione(qui) && a.scarichi.includes(sistema);
   return `<p><strong>SocialBot Studio ${esc(qui)}</strong> <span class="badge viola">Beta</span> ${nuova ? '' : L('È l’ultima versione.', 'It is the latest version.', 'Es la última versión.')}</p>
     ${nuova ? `<p>${L(`È pronta la ${esc(a.versione)}. La installi sopra questa: canale, scene e impostazioni restano.`, `Version ${esc(a.versione)} is ready. Install it over this one: channel, scenes and settings stay.`, `Ya está la ${esc(a.versione)}. Se instala sobre esta: canal, escenas y ajustes se quedan.`)}</p>

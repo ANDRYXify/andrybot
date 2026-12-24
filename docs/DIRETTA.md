@@ -475,12 +475,40 @@ piattaforme senza passare dal server. Il codice sta in `app/`.
   pacchetto su Windows e macOS veri. Con una versione nuova in
   `app/package.json`, su main nasce la pagina di scarico. Il sito guarda quella
   pagina ogni venti minuti (`features/app-rilasci.js`) e offre la versione più
-  alta che ha tutti e due i pacchetti; l'app lo dice appena si apre. Per ritirarne
+  alta che ha tutti e due i pacchetti. Per ritirarne
   una basta togliere la sua pagina. `src/app-pubblicata.json` serve solo se GitHub
   non risponde. A mano: `cd app && npm ci && npm run avvia`.
 - **Non è firmata** con un certificato a pagamento: Windows mostra SmartScreen e
   macOS chiede di aprirla da Impostazioni, Privacy e sicurezza. Il modulo lo dice
   prima dello scarico.
+
+### Aggiornarsi
+
+Dalla 0.5 l'app si aggiorna da sola (`app/aggiorna.js`). L'aggiornatore di Electron
+sul Mac pretende la firma di Apple, che non abbiamo: lo scambio lo facciamo noi.
+
+1. Guarda **appena entra**, poi ogni ora, e un minuto dopo la fine di ogni diretta. Chiede a `/api/app/versione?sistema=…`, che oltre alla
+   versione dice dove sta il pacchetto, quanto pesa e la sua impronta (quella che GitHub
+   scrive quando il file finisce di salire).
+2. Scarica solo dai rilasci di questo progetto, solo una versione più alta, **mai in
+   diretta e mai mentre si registra**: se la diretta comincia lo scarico si ferma, e
+   dopo riprende da dov'era. L'impronta si controlla sul file intero.
+3. Si scambia mentre l'app si chiude. Su **Windows** parte l'installatore in silenzio
+   (`--updated /S`), con l'impronta ricontrollata un attimo prima. Sul **Mac** la nuova si
+   tira fuori dal pacchetto con calma, si guarda che versione, nome e firma tornino, e
+   alla chiusura restano due nomi da cambiare: se il secondo non riesce torna il primo.
+4. Se non si può (l'app aperta dal disco dello scarico, un Mac che non lo permette, uno
+   scambio andato male) lo dice, e un tasto apre il pacchetto già scaricato. Una versione
+   che non è riuscita a mettersi non si ritenta da sola: a mano sì.
+
+Chi trasmette sceglie: da sola quando chiude (di serie), avvisami e decido io, non
+cercarla. Lo stato sta nella scheda App, nella campanella e in «Aiuto → Cerca
+aggiornamenti». Un rilascio ritirato smette di essere offerto, e il pacchetto già
+scaricato si butta. Sul Mac, finché l'app non è firmata da Apple, a ogni versione il
+sistema può richiedere i permessi.
+
+Prove: `test/unita/app-aggiorna.test.mjs`; il giro nell'app vera in `app/prova.mjs`; lo
+scambio col pacchetto vero, su Windows e macOS di GitHub, in `app/prova-aggiorna.mjs`.
 
 ### Tutto SocialBot in una finestra
 

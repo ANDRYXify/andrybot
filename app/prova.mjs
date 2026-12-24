@@ -28,7 +28,8 @@ const passo = (x) => { ultimo = x; console.log('  ✓ ' + x); };
 // ── il sito finto: la beta, e una pagina che usa il codificatore vero ────
 const GETTONE = 'canale.id.' + crypto.randomBytes(24).toString('base64url'), CHIAVI = ['live_segreta_uno', 'live_segreta_due'];
 const storia = [];
-let porte = [], sfida = '', beta = false;
+let porte = [], sfida = '', beta = false, nuova = false;
+const PACCO = crypto.randomBytes(2_000_000);
 const PANNELLO = '/?finestra=studio#studio';
 // Un overlay che si riconosce dai punti: rosso in alto a sinistra, blu in basso a
 // destra, verde a meta' trasparenza al centro, che dopo un po' diventa giallo.
@@ -42,7 +43,8 @@ const sito = http.createServer((req, res) => {
   req.on('end', () => {
     const b = corpo ? JSON.parse(corpo) : {};
     if (u.pathname === '/api/app/scambia') return b.codice === 'codice-buono' && crypto.createHash('sha256').update(b.verificatore).digest('base64url') === sfida ? json({ canale: 'canale', gettone: GETTONE }) : json({ codice: 'codice' }, 403);
-    if (u.pathname === '/api/app/versione') return mio ? json({ versione: '' }) : json({ codice: 'gettone' }, 401);
+    if (u.pathname === '/api/app/versione') return mio ? json(nuova ? { versione: '99.0.0', pacchetto: { url: SITO + '/pacchetto', sha256: crypto.createHash('sha256').update(PACCO).digest('hex'), peso: PACCO.length } } : { versione: '' }) : json({ codice: 'gettone' }, 401);
+    if (u.pathname === '/pacchetto') { res.writeHead(200); return res.end(PACCO); }
     if (u.pathname === '/app/entra') { if (!mio) return json({}, 401); res.writeHead(302, { location: PANNELLO, 'set-cookie': 'sessione=si; HttpOnly; SameSite=Lax' }); return res.end(); }
     // la pagina d'accesso: chi mette la password e' dentro, coi cookie, e va a casa
     if (u.pathname === '/ingresso') { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('<!doctype html><meta charset="utf-8"><title>ingresso</title><button id="mail">Entra</button><a id="twitch" href="/entra">Twitch</a><script>document.getElementById("mail").onclick=async()=>{await fetch("/finto/password",{method:"POST"});location.href="/"}</script>'); }
@@ -302,6 +304,28 @@ try {
     assert.equal((await finestre()).length, 1, 'le finestre nascoste restano aperte');
     passo(`l'overlay si disegna a parte (${ov.o.ms} ms a pezzo per la pagina), torna da solo se cade, e si chiude con la pagina`);
   }
+  // L'aggiornamento: lo trova, lo scarica, lo dice alla pagina, e alla chiusura
+  // prova a installarlo. Il pacchetto e' finto: lo scambio non riesce, e la volta
+  // dopo non ci riprova da sola. Quello vero lo fa app/prova-aggiorna.mjs.
+  if (!sa) { await f.waitForURL(SITO + '/ingresso'); await f.click('#mail'); }
+  await f.waitForURL(SITO + PANNELLO);
+  await f.evaluate(() => { window.dette = []; window.socialbotApp.quandoAggiorna((x) => window.dette.push(x.fase)); });
+  assert.equal(await f.evaluate(async () => (await window.socialbotApp.aggiorna('cerca')).fase), 'pari');
+  nuova = true;
+  const agg = await f.evaluate(() => window.socialbotApp.aggiorna('cerca'));
+  assert.deepEqual([agg.fase, agg.nuova, agg.allaChiusura], ['pronta', '99.0.0', true], JSON.stringify(agg));
+  assert.ok((await f.evaluate(() => window.dette)).includes('scarico'));
+  const spenta = new Promise((ok) => app.process().once('exit', ok));
+  await app.evaluate(({ app: a }) => { setTimeout(() => a.quit(), 0); });
+  await spenta;
+  assert.equal(JSON.parse(readFileSync(join(casa, 'scelte.json'), 'utf8')).aggiornamento.tentata, '99.0.0');
+  if (sa) {
+    app = await apri(['--use-angle=swiftshader', '--enable-unsafe-swiftshader']); f = await app.firstWindow();
+    await f.waitForURL(SITO + PANNELLO, { timeout: 15_000 });
+    let s; for (let i = 0; i < 50 && s?.fase !== 'mano'; i++) { await dormi(100); s = await f.evaluate(() => window.socialbotApp.aggiorna('stato')); }
+    assert.deepEqual([s.fase, s.perche], ['mano', 'tentata'], JSON.stringify(s));
+  }
+  passo('la versione nuova si scarica da sola e si installa alla chiusura; se non riesce non ci riprova all\'infinito');
   codice = 0;
   console.log('\nL\'app si apre, si abbina e va in onda. ✓');
 } catch (e) { console.error('\n  ✗', e); } finally {

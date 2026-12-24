@@ -48,6 +48,9 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: il pacchetto si apre
         run: node app/regge.mjs "${{ matrix.exe }}"
+      - name: si aggiorna da sola
+        run: node app/prova-aggiorna.mjs "app/uscita/${{ matrix.file }}"
+        timeout-minutes: 9
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.file }}

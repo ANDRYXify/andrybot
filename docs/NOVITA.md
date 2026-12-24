@@ -227,6 +227,18 @@ La mappa che usa è la stessa che dice quale pagina spiega quella scheda, quindi
 un `[vai:]` verde vuol dire che la freccia funziona **dentro e fuori** dal
 pannello. Provato rosso con `[vai: schedainesistente]`.
 
+## Le righe dello Studio
+
+Lo Studio e la sua app sono in beta. Le righe che portano a `[vai: studio]` sono le loro, e
+quelle che non hanno una scheda da aprire si marcano davanti, in ogni lingua:
+
+```
+- [Studio] Il tasto destro funziona anche sulle scene.
+```
+
+Il segno (`[Studio]` o `[App]`) non si vede. Nella campanella stanno fra le altre solo per chi
+prova l'app (docs/NOTIFICHE.md); sulla pagina pubblica, chiuse in fondo alla giornata.
+
 ## Come si scrive una riga
 
 Una riga dice **cosa puoi fare adesso che prima non potevi**, o cosa non si

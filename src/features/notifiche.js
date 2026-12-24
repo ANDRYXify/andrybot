@@ -28,8 +28,14 @@ export function normScelte(s, prima = {}) {
   const v = { ...(prima || {}), ...(s && typeof s === 'object' ? s : {}) };
   const out = Object.fromEntries(GENERI.map((g) => [g, COME.includes(v[g]) && !SEMPRE.has(g) ? v[g] : DI_SERIE[g]]));
   out.striscia = v.striscia !== false;
+  if (COME.includes(v.studio)) out.studio = v.studio;
   return out;
 }
+
+// Le novita' dello Studio e della sua app, che sono in beta: chi la usa le trova
+// fra le altre, chi no in una sezione sua che non si accende. Finche' non sceglie
+// lui, segue quello che fa: per questo `studio` non ha un valore di serie.
+export const comeStudio = (s, laUsa) => (COME.includes(s?.studio) ? s.studio : laUsa ? 'subito' : 'zitta');
 
 // Quello che e' successo. `gruppo` e' la cosa («spotify», «chat»): e' lui a
 // decidere se e' una riga nuova o la stessa. `chiave` e' la volta: la stessa

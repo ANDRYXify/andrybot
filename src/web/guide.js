@@ -31,6 +31,7 @@ import { GUIDE_IT } from './guide/it.js';
 import { GUIDE_EN } from './guide/en.js';
 import { GUIDE_ES } from './guide/es.js';
 import { viaLegale } from './legali.js';
+import { diStudio } from './novita.js';
 
 const SITO = 'https://socialbot.live';
 // Il profilo di SocialBot. La home italiana lo scrive a mano in index.html: test/contratto/instagram-sito.test.mjs li tiene uguali.
@@ -114,6 +115,7 @@ h3{font-size:1rem;margin:20px 0 6px}
 .g-novita li{margin:7px 0}
 .g-dove-tit{margin:14px 0 4px;font-size:.95rem;font-weight:700}
 .g-evidenza{margin:12px 0 16px;padding:12px 16px;border:2px solid var(--contorno);border-width:var(--tratto-mano);border-radius:var(--ang-mano);background:var(--acc-soft)}
+.g-studio{margin:12px 0 0}.g-studio summary{cursor:pointer;font-weight:700;padding:6px 0}
 .g-evidenza-tit{margin:0 0 6px;font-size:.95rem;font-weight:800;color:var(--acc)}
 .g-ev+.g-ev{margin-top:14px;padding-top:12px;border-top:1px solid var(--acc-bordo)}
 .g-ev-tit{margin:0 0 4px;font-family:var(--mano);font-weight:800;font-size:1.18rem;line-height:1.25}
@@ -202,6 +204,7 @@ export const T = {
     manualiRaccolta: 'Manuali di SocialBot',
     novitaTitolo: 'Novità di SocialBot: cosa è cambiato | SocialBot',
     novitaDesc: 'Le novità del bot per Twitch e Kick, in ordine di tempo: comandi, giochi a punti, overlay, moderazione e correzioni.',
+    novitaStudio: 'SocialBot Studio, in beta',
     novitaIntro: 'Cosa è cambiato nel bot, in ordine di tempo. Una riga per cosa: se non si vede da fuori, qui non c\'è.',
     novitaNome: 'Novità di SocialBot', novitaBreve: 'Cosa è cambiato nel bot, in ordine di tempo.', novitaProva: 'Da provare',
   },
@@ -222,6 +225,7 @@ export const T = {
     manualiRaccolta: 'SocialBot manuals',
     novitaTitolo: 'What’s new in SocialBot: what changed | SocialBot',
     novitaDesc: 'What’s new in the bot for Twitch and Kick, newest first: commands, points games, overlays, moderation and fixes.',
+    novitaStudio: 'SocialBot Studio, in beta',
     novitaIntro: 'What changed in the bot, newest first. One line per change: if you can’t see it from the outside, it isn’t here.',
     novitaNome: 'What’s new in SocialBot', novitaBreve: 'What changed in the bot, newest first.', novitaProva: 'Try these',
   },
@@ -242,6 +246,7 @@ export const T = {
     manualiRaccolta: 'Manuales de SocialBot',
     novitaTitolo: 'Novedades de SocialBot: qué cambió | SocialBot',
     novitaDesc: 'Las novedades del bot para Twitch y Kick, de la más reciente a la más antigua: comandos, juegos con puntos, overlays, moderación y correcciones.',
+    novitaStudio: 'SocialBot Studio, en beta',
     novitaIntro: 'Lo que cambió en el bot, de lo más reciente a lo más antiguo. Una línea por cambio: si no se ve desde fuera, aquí no está.',
     novitaNome: 'Novedades de SocialBot', novitaBreve: 'Lo que cambió en el bot, de lo más reciente a lo más antiguo.', novitaProva: 'Para probar',
   },
@@ -580,6 +585,12 @@ function versoAiuto(a, l) {
 // Le tre pagine delle novita', una per lingua, ognuna al suo indirizzo (VIE).
 export const alternativeNovita = () => Object.fromEntries(LINGUE_DOC.map((l) => [l, `${SITO}${VIE[l].novita}`]));
 
+const righeNovita = (voci, aiuti, x) => evidenza(voci, aiuti, x) + sezioni(voci.filter((v) => !(v && v.importante))).map((s) => {
+  const a = s.vai && aiuti[s.vai];
+  const tit = a ? `<h3 class="g-dove-tit">${versoAiuto(a, x)}</h3>` : '';
+  return `${tit}<ul>${s.voci.map((v) => `<li${inLinguaDi(v, x)}>${testo(typeof v === 'string' ? v : v.testo)}</li>`).join('')}</ul>`;
+}).join('');
+
 // `aiuti` e' la mappa scheda → pagina che la spiega (da manuali.js, che importa
 // di qui: la passa chi chiama, cosi' non si girano intorno), nella lingua della
 // pagina. Serve per dire DOVE e' successa una cosa: la riga porta solo
@@ -600,12 +611,10 @@ export function paginaNovita(gruppi, aiuti = {}, l = 'it') {
 <main><p class="g-briciole"><a href="${v.home}">SocialBot</a> › ${t.novita}</p>
 <h1>${t.novita}</h1>
 <p>${t.novitaIntro}</p>
-${gruppi.map((g) => `<section class="g-novita"><h2>${esc(dataIn(g.data, x))}</h2>${evidenza(g.voci, aiuti, x)}${
-    sezioni(g.voci.filter((v) => !(v && v.importante))).map((s) => {
-      const a = s.vai && aiuti[s.vai];
-      const tit = a ? `<h3 class="g-dove-tit">${versoAiuto(a, x)}</h3>` : '';
-      return `${tit}<ul>${s.voci.map((v) => `<li${inLinguaDi(v, x)}>${testo(typeof v === 'string' ? v : v.testo)}</li>`).join('')}</ul>`;
-    }).join('')}</section>`).join('')}
+${gruppi.map((g) => {
+    const studio = g.voci.filter(diStudio), altre = g.voci.filter((v) => !diStudio(v));
+    return `<section class="g-novita"><h2>${esc(dataIn(g.data, x))}</h2>${altre.length ? righeNovita(altre, aiuti, x) : ''}${studio.length ? `<details class="g-studio"${altre.length ? '' : ' open'}><summary>${t.novitaStudio}</summary>${righeNovita(studio, aiuti, x)}</details>` : ''}</section>`;
+  }).join('')}
 </main>${piede(x)}`;
   return scheletro({ titolo: t.novitaTitolo, desc: t.novitaDesc, url, corpo, ld, l: x, alt });
 }
