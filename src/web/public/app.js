@@ -29850,7 +29850,7 @@ function renderStudioTasti() {
     return `<div class="studio-tasto-riga"><label for="tasto-${a}">${esc(n)}</label><input id="tasto-${a}" type="text" readonly data-tasto="${a}" value="${esc(STUDIO.TA.mostra(c, mac))}" placeholder="${L('nessuno', 'none', 'ninguno')}"${no ? ' aria-invalid="true"' : ''}><button type="button" class="sf-btn" data-tasto-togli="${a}"${c ? '' : ' disabled'} aria-label="${esc(L('Togli: ', 'Remove: ', 'Quitar: ') + n)}">${_bIco(ICO.cestino)}</button>${no ? `<p class="suggerimento">${L('Lo sta usando un altro programma: scegline un altro.', 'Another program is using it: pick another one.', 'Lo está usando otro programa: elige otro.')}</p>` : ''}</div>`; }).join('')}`;
 }
 
-const stileDi = (nome) => document.getElementById(nome + '-css') || new Promise((ok) => { document.head.append(Object.assign(document.createElement('link'), { id: nome + '-css', rel: 'stylesheet', href: `/${nome}.css`, onload: ok, onerror: ok })); });
+const stileDi = (via) => document.getElementById('stile:' + via) || new Promise((ok) => { document.head.append(Object.assign(document.createElement('link'), { id: 'stile:' + via, rel: 'stylesheet', href: via, onload: ok, onerror: ok })); });
 
 function appAdesso() {
   if (!APP_SEZIONI || !studioSonoRegia()) return [];
@@ -29875,7 +29875,7 @@ function guscioVeste() { document.body.classList.toggle('app-sobria', guscioAcce
 const sitoLargo = () => !STUDIO_FINESTRA && !studioTelefono() && document.body.classList.contains('con-nav')
   && (window.matchMedia(MENU_DI_LATO).matches || (schedaAttiva === 'studio' && !!STUDIO.regia));
 async function guscioCarica() {
-  [{ creaGuscio: _creaGuscio }] = await Promise.all([import('/js/app-guscio.js'), stileDi('studio-obs'), stileDi('app-guscio')]);
+  [{ creaGuscio: _creaGuscio }] = await Promise.all([import('/js/app-guscio.js'), stileDi('/studio-obs.css'), stileDi('/app-guscio.css')]);
 }
 const guscioPrepara = () => (stato?.user && !STUDIO_FINESTRA && !studioTelefono() && window.matchMedia(MENU_DI_LATO).matches ? guscioCarica().catch(() => {}) : null);
 function guscioSito() {
@@ -29919,7 +29919,7 @@ function guscioMonta() {
 async function studioRegia() {
   await guscioAvvia();
   if (!STUDIO.regia) {
-    await stileDi('studio-obs');
+    await stileDi('/studio-obs.css');
     const { creaRegia } = await import('/js/studio-obs.js');
     STUDIO.regia = creaRegia({ L, esc, chi: studioChi, app: APP_PC, ico: (k) => _bIco(ICO[k === 'menu' ? 'altri' : k]), azioni: {
       vociDock: (d) => d === 'chat' ? [{ testo: L('Fai vedere i messaggi tolti', 'Show removed messages', 'Mostrar los mensajes quitados'), acceso: !studioToltiNascosti(), fai: () => studioToltiNascosti(!studioToltiNascosti()) }, '-'] : STUDIO.pannelli?.voci(d) || [],

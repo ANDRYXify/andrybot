@@ -136,7 +136,8 @@ const PREFISSI = [
 
 const RIF_HTML = /(?:src|href)\s*=\s*["']([^"']+)["']/g;
 const RIF_CSS = /url\(\s*['"]?([^'")\s]+)/g;
-const RIF_TESTO = /['"`](\/[A-Za-z0-9_@.\/-]+\.[A-Za-z0-9]{2,5})['"`]/g;
+// Negli script anche i moduli vicini: `from './studio-riquadro.js'`.
+const RIF_TESTO = /['"`]((?:\.{1,2})?\/[A-Za-z0-9_@.\/-]+\.[A-Za-z0-9]{2,5})['"`]/g;
 
 // Come si leggono i riferimenti, per tipo di file. Quello che non è qui dentro
 // (immagini, caratteri, wasm) è una foglia: si serve, non si esplora.

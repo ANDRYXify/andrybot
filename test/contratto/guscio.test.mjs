@@ -44,6 +44,30 @@ test('il server dichiara pagine pubbliche, e sono file veri', () => {
   for (const p of PAGINE) assert.ok(existsSync(join(PUB, p)), `${p} esiste`);
 });
 
+// Il 24 dicembre la demo e' andata online senza la barra nuova: app.js componeva
+// l'indirizzo del foglio di stile (`/${nome}.css`), e il cancello apre solo
+// quello che trova scritto per intero. Chi era collegato non se ne accorgeva.
+test('gli script e gli stili che app.js carica dopo si aprono anche a chi guarda la demo', () => {
+  const visti = new Set(), chiusi = [], composti = [], giu = ['/app.js'];
+  while (giu.length) {
+    const via = giu.pop();
+    if (visti.has(via)) continue;
+    visti.add(via);
+    const js = readFileSync(join(PUB, via), 'utf8');
+    for (const m of js.matchAll(/\$\{[^}]*\}\.(?:css|m?js)\b/g)) composti.push(`${m[0]} in ${via}`);
+    for (const m of js.matchAll(/(?:\bimport\(\s*|\bfrom\s*|\bstileDi\(\s*)['"]([^'"]+\.(?:css|m?js))['"]/g)) {
+      const f = new URL(m[1], 'http://x' + via).pathname;
+      if (!existsSync(join(PUB, f))) continue;
+      if (!guscio.aperto(f)) chiusi.push(`${f} (chiesto da ${via})`);
+      if (f.endsWith('js')) giu.push(f);
+    }
+  }
+  assert.ok(visti.size > 25, `moduli seguiti: ${visti.size}`);
+  assert.ok(guscio.aperto('/app-guscio.css') && guscio.aperto('/studio-obs.css'), 'i due stili della barra e della regia');
+  assert.deepEqual(chiusi, [], 'nessun file resta chiuso');
+  assert.deepEqual(composti, [], "l'indirizzo di un file si scrive per intero, sennò il cancello non lo vede");
+});
+
 test('tutto quello che una pagina pubblica chiede, il cancello lo apre', () => {
   const chiusi = [];
   for (const p of PAGINE) {
