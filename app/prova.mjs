@@ -63,6 +63,8 @@ const uno = await piattaforma(), due = await piattaforma();
 porte = [uno.porta, due.porta];
 
 const casa = mkdtempSync(join(tmpdir(), 'app-prova-'));
+// Sul Mac la scheda simulata non c'e': l'overlay si prova con quella della macchina.
+const SCHEDA = process.platform === 'darwin' ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const apri = (altri = []) => gioca._electron.launch({ executablePath: ELECTRON, args: [...(IMPACCHETTATA ? [] : [QUI]), ...altri, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--user-data-dir=' + casa], env: { ...process.env, SB_SITO: SITO } });
 let app = await apri(), codice = 1;
 // Una finestra del sistema che aspetta una risposta terrebbe fermo tutto: si
@@ -255,7 +257,7 @@ try {
   assert.ok(ci > 1400 && ci < 8000, `l'app è uscita dopo ${ci} ms`);
   assert.deepEqual(saluti(), [[saluto(0), saluto(0)], [saluto(1), saluto(1)]], 'chiudendo l\'app una piattaforma non ha sentito la fine');
   passo('chiusa in diretta: la finestra sparisce subito, e il programma esce quando le piattaforme sanno che è finita');
-  app = await apri(['--use-angle=swiftshader', '--enable-unsafe-swiftshader']);
+  app = await apri(SCHEDA);
   f = await app.firstWindow();
   if (process.platform === 'darwin') assert.ok(!f.url().startsWith('file:'), 'i permessi rimandati non si richiedono a ogni avvio');
   const sa = await app.evaluate(({ safeStorage }) => safeStorage.isEncryptionAvailable());
@@ -264,16 +266,18 @@ try {
   // L'overlay disegnato a parte: una finestra che non si vede, i colori e i
   // punti giusti, anche se e' piu' alta dello schermo.
   const overlay = () => f.evaluate(async () => {
+    const gl = new OffscreenCanvas(8, 8).getContext('webgl');
+    if (!gl) return { perche: 'scheda' };
+    const scheda = gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || gl.RENDERER);
     const { creaPonte, creaOverlayFuori } = await import('/js/studio-overlay-fuori.js');
     const dormi = (ms) => new Promise((ok) => setTimeout(ok, ms)), finche = async (vero, ms = 10_000) => { for (const t = performance.now(); performance.now() - t < ms;) { if (vero()) return true; await dormi(30); } return false; };
     const ponte = window.ponte ||= creaPonte(() => window.socialbotApp.overlay()), foto = { apri() {}, tic() {}, disegna: () => false, vivo: () => false, cornice: () => null, stato: () => ({}), chiudi() {} };
     const crea = (W, H, scala, key = 'k') => { const o = creaOverlayFuori({ ponte, k: [W, H, key].join(), foto, W, H, scala }); o.apri('/overlay/canale?key=' + key); return o; };
     const guarda = (o, W, H) => { const t = document.createElement('canvas'); t.width = W; t.height = H; const c = t.getContext('2d'); if (!o.disegna(c, 0, 0, W, H)) return null; return [[.1, .1], [.9, .9], [.5, .5], [.9, .1], [.19, .19], [.81, .81]].map(([x, y]) => [...c.getImageData(Math.round(x * W), Math.round(y * H), 1, 1).data].join()); };
     const giallo = (x) => { const [r, g, b, a] = (x || '').split(',').map(Number); return r > 250 && g > 250 && b < 5 && a === 255; };
-    const esito = {};
+    const esito = { scheda };
     for (const [nome, W, H, scala] of [['o', 1920, 1080, 1], ['v', 1080, 1920, 1.5]]) {
       const o = crea(W, H, scala);
-      if (o.stato().perche === 'scheda') return { perche: 'scheda' };
       await finche(() => o.stato().fuori); const prima = guarda(o, W, H);
       await finche(() => o.stato().foto > 1 && giallo(guarda(o, W, H)?.[2]), 6000);
       esito[nome] = { ...o.stato(), prima, dopo: guarda(o, W, H)?.[2] };
@@ -285,6 +289,7 @@ try {
   const ov = await overlay(), finestre = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => [w.webContents.getType(), w.isVisible(), ...w.getContentSize()]));
   if (ov.perche) console.log('  · niente WebGL su questa macchina: l\'overlay a parte non si è potuto guardare, resta la fotografia');
   else {
+    console.log('  · scheda video: ' + ov.scheda);
     for (const x of ['o', 'v']) {
       // il colore passa dal profilo dello schermo: qualche unità non si vede
       const vale = (a, b) => !!a && a.split(',').every((n, i) => Math.abs(n - b.split(',')[i]) <= 4);
@@ -320,7 +325,7 @@ try {
   await spenta;
   assert.equal(JSON.parse(readFileSync(join(casa, 'scelte.json'), 'utf8')).aggiornamento.tentata, '99.0.0');
   if (sa) {
-    app = await apri(['--use-angle=swiftshader', '--enable-unsafe-swiftshader']); f = await app.firstWindow();
+    app = await apri(SCHEDA); f = await app.firstWindow();
     await f.waitForURL(SITO + PANNELLO, { timeout: 15_000 });
     let s; for (let i = 0; i < 50 && s?.fase !== 'mano'; i++) { await dormi(100); s = await f.evaluate(() => window.socialbotApp.aggiorna('stato')); }
     assert.deepEqual([s.fase, s.perche], ['mano', 'tentata'], JSON.stringify(s));
