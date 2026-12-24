@@ -30,7 +30,7 @@ const rotti = autoprova([
   [REMOTI, "(ponte() || (v.stats.via && v.stats.via !== 'ponte'))", 'true', 'tolta la spunta, il video in corso continua a passarci', /✗ tolta la spunta/, 3],
   [REMOTI, "if (!v.pc || (v.stato === 'collegato'", "if (!v.pc || v.stato !== 'collegato' || (v.stato === 'collegato'", 'rimessa la spunta, chi aspetta non viene richiamato', /✗ rimessa la spunta/, 4],
   ['/cam.js', "else if (a === 'fuori') { S.camera.daFuori();", "else if (a === 'fuori') {", 'dal telefono il ponte non si accende', /✗ .*«Sono fuori casa»/, 5],
-  ['/app.js', 'STUDIO.doc?.scelte.ponte === true', 'STUDIO.doc?.scelte.ponte !== false', 'il ponte e\' acceso senza che nessuno l\'abbia chiesto', /✗ di serie/, 6],
+  ['/js/studio-modello.js', 'ponte: o.ponte === true,', 'ponte: o.ponte !== false,', 'il ponte e\' acceso senza che nessuno l\'abbia chiesto', /✗ di serie/, 6],
 ]);
 
 const segreto = 'parola-di-prova-del-ponte-lunga-abbastanza', cartella = mkdtempSync(join(tmpdir(), 'ponte-'));
@@ -90,8 +90,9 @@ try {
   const consiglio = await regia.evaluate(() => { renderStudioRemoti(); return !!document.querySelector('#studio-remoti [data-rem-ponte-si]'); });
   ok('quando il video non trova la strada, il computer lo dice e chiede se e\' fuori casa', consiglio);
   if (offerto) await unoTel.evaluate(() => document.getElementById('fuori').click());
-  const arrivato = offerto && await collegatoAllaRegia(regia, uno);
-  ok('toccato «Sono fuori casa» sul telefono, il video arriva passando dal ponte', arrivato, `offerto ${offerto}`);
+  const toccato = Date.now(), arrivato = offerto && await collegatoAllaRegia(regia, uno);
+  ok('toccato «Sono fuori casa» sul telefono, il video arriva passando dal ponte', arrivato, `offerto ${offerto}, ${Date.now() - toccato} ms, ${await regia.evaluate((i) => { const v = STUDIO.rem.regia.remoti.get(i); return `${v?.stato} ${v?.pc?.connectionState} ${v?.pc?.iceConnectionState}`; }, uno)}`);
+  if (process.env.TEMPI) console.log(`    video dopo ${Date.now() - toccato} ms`);
   if (!arrivato) { await regia.evaluate(() => studioPonteMetti(true)); await collegatoAllaRegia(regia, uno); }
   const due = await telefono('Telefono in ufficio', () => { window.SENZA_UDP = true; });
   ok('e quello del secondo anche dove l\'UDP e\' chiuso', await collegatoAllaRegia(regia, due));
