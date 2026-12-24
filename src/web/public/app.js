@@ -25451,12 +25451,12 @@ function studioRemotiVoci() {
 function studioRemotoStato(x) {
   const st = x.v?.stato || (x.collegato ? 'attesa' : 'scollegato');
   return {
-    collegato: ['ok', L('in diretta col computer', 'live with the computer', 'en directo con el ordenador')],
-    collego: ['attesa', L('si collega…', 'connecting…', 'conectando…')],
-    attesa: ['attesa', L('in attesa del video', 'waiting for video', 'esperando el vídeo')],
-    perso: ['male', L('segnale perso', 'signal lost', 'señal perdida')],
-    scollegato: ['spento', L('non collegato', 'not connected', 'no conectado')],
-  }[st] || ['spento', st];
+    collegato: ['sr-ok', L('in diretta col computer', 'live with the computer', 'en directo con el ordenador')],
+    collego: ['sr-attesa', L('si collega…', 'connecting…', 'conectando…')],
+    attesa: ['sr-attesa', L('in attesa del video', 'waiting for video', 'esperando el vídeo')],
+    perso: ['sr-male', L('segnale perso', 'signal lost', 'señal perdida')],
+    scollegato: ['sr-fuori', L('non collegato', 'not connected', 'no conectado')],
+  }[st] || ['sr-fuori', st];
 }
 
 function htmlInvitoRemoti(piccolo) {

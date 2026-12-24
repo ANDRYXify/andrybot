@@ -79,6 +79,9 @@ comandi diversi da quelli della riga italiana.
 - In Grafiche, QR e Il bot alcuni bottoni avevano ancora il carattere del browser: ora sono scritti come tutto il resto.
   en: In Graphics, QR and The bot some buttons still used the browser's font: now they are written like everything else.
   es: En Gráficos, QR y El bot algunos botones aún tenían la letra del navegador: ahora están escritos como todo lo demás.
+- [Studio] Nel foglio «Dispositivi» lo stato dei telefoni si legge sempre: «non collegato» si scriveva in verticale, una lettera sotto l'altra.
+  en: [Studio] In the “Devices” sheet every phone's status is readable: “not connected” used to be written top to bottom, one letter per line.
+  es: [Studio] En la hoja «Dispositivos» el estado de los teléfonos siempre se lee: «no conectado» salía en vertical, una letra debajo de otra.
 
 ## 2026-12-23
 

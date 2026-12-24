@@ -57,6 +57,7 @@ const DIFETTI = {
     ['  if (!STUDIO.live) studioSpegniRegia();\n', '', 'chi cede la regia lascia fotocamera, microfono e scene', 9, /una regia sola/],
     ["  if (azione === 'unisciti') { location.href = '/cam?io=1&lang=' + encodeURIComponent(LINGUA); return; }", "  if (azione === 'unisciti') { location.href = '/cam?io=1'; return; }", 'la fotocamera dello streamer parla la lingua del pannello', 8, /apre la fotocamera col tuo account/],
     ["  if (!i) return `<button type=\"button\" class=\"${piccolo ? 'tel-grande' : 'btn secondario mini'}\" data-rem-invita", "  if (!i) return `<button type=\"button\" class=\"btn${piccolo ? ' tel-grande' : ' secondario mini'}\" data-rem-invita", 'sul telefono il tasto per collegare e\' da pollice', 8, /foglio «Dispositivi»/],
+    ["scollegato: ['sr-fuori', L('non collegato'", "scollegato: ['spento', L('non collegato'", 'lo stato di chi non e\' collegato si legge', 8, /lo dice su una riga/],
   ],
   '/js/studio-modello.js': [
     ["  return normalizzaScena({ nome, audio: 'dispositivi', fonti:", "  return normalizzaScena({ nome, audio: 'computer', fonti:", 'il protagonista porta la sua voce', 1, /microfono del computer tace|la sua voce/],
@@ -397,6 +398,17 @@ try {
   const tastoOk = (t) => !!t && t.lato >= 48 && t.dentro;
   ok('sul telefono, con la regia al computer, si sceglie: fotocamera o regia da qui', tastoOk(fogli.altrove.unisciti) && tastoOk(fogli.altrove.qui), JSON.stringify(fogli.altrove));
   ok('e dal foglio «Dispositivi» si collega un altro telefono', tastoOk(fogli.disp.invita) && fogli.disp.largo <= 0, JSON.stringify(fogli.disp));
+  // Lo stato e' una parola accanto al suo pallino: due classi dal nome comune («spento»,
+  // «attesa») l'avevano ristretto a sette pixel, una lettera per riga sopra tutto il resto.
+  const stati = await st.evaluate(() => {
+    const prima = STUDIO.rem.elenco;
+    STUDIO.rem.elenco = [{ id: 'a', nome: 'Telefono in tasca', collegato: false }, { id: 'b', nome: 'Telefono che arriva', collegato: true }];
+    STUDIO.tel.foglio = ''; studioTelFoglio('dispositivi');
+    const s = [...document.querySelectorAll('#tel-foglio .sr-stato')].map((e) => { const q = e.getBoundingClientRect(), p = getComputedStyle(e, '::before'); return { testo: e.textContent, w: Math.round(q.width), h: Math.round(q.height), dentro: e.scrollHeight <= e.clientHeight + 1, pallino: parseFloat(p.width) >= 6 && getComputedStyle(e).display.includes('flex') }; });
+    STUDIO.rem.elenco = prima; STUDIO.tel.foglio = ''; studioTelFoglio('regia-altrove');
+    return s;
+  });
+  ok('chi non e\' collegato lo dice su una riga, col suo pallino', stati.length === 2 && stati.every((s) => s.dentro && s.pallino && s.w > s.h * 2), JSON.stringify(stati));
   await Promise.all([st.waitForURL(/\/cam\?io=1/, { timeout: 8000 }).catch(() => null), st.evaluate(() => document.querySelector('#tel-foglio [data-tel="unisciti"]').click())]);
   const ioPagina = await aspetta(st, () => /Collega il mio telefono/.test(document.getElementById('collega')?.textContent || ''), null, 8000);
   ok('«Collega come fotocamera» apre la fotocamera col tuo account, senza codice', /\/cam\?io=1/.test(st.url()) && ioPagina, st.url());

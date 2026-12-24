@@ -1410,9 +1410,9 @@ body.in-studio #cerca-lancia, body.in-studio #plancia-lancia { display: none !im
 .sr-testa strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
 .sr-stato { display: inline-flex; align-items: center; gap: .3rem; font-size: .74rem; font-weight: 700; color: var(--testo-3); }
 .sr-stato::before { content: ''; width: .55rem; height: .55rem; border-radius: 50%; background: currentColor; flex: none; }
-.sr-stato.ok { color: var(--verde); }
-.sr-stato.attesa { color: var(--ambra); }
-.sr-stato.male { color: var(--rosso); }
+.sr-ok { color: var(--verde); }
+.sr-attesa { color: var(--ambra); }
+.sr-male { color: var(--rosso); }
 .sr-q { font-size: .74rem; font-variant-numeric: tabular-nums; color: var(--testo-3); }
 .sr-q.media { color: var(--ambra); }
 .sr-q.scarsa, .sr-q.male { color: var(--rosso); }
@@ -1426,7 +1426,11 @@ body.in-studio #cerca-lancia, body.in-studio #plancia-lancia { display: none !im
 .studio-remoti-qr svg { width: 100%; height: auto; display: block; }
 .studio-remoti-codice { font-size: 1.6rem !important; font-weight: 800; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
 .tel-check .studio-remoto { align-items: stretch; background: #ffffff12; border-color: #ffffff24; }
-.tel-check .sr-stato.spento, .tel-check .sr-q { color: #ffffffa8; }
+.tel-check .sr-fuori, .tel-check .sr-q { color: #ffffffa8; }
+.tel-check .sr-ok { color: #b6f2c4; }
+.tel-check .sr-attesa { color: #ffdf9e; }
+.tel-check .sr-male { color: #ffb4a9; }
+.tel-check .tel-gruppo:empty { display: none; }
 @media (max-width: 420px) {
   .studio-remoti-invito { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
 }
