@@ -38,13 +38,15 @@ export function autoprova(difetti) {
 }
 
 function ponteFinto() {
-  const P = window.__ponte = { chieste: [], pronta: null, ultimo: null, permesso: true, file: [], byte: 0, chiusi: 0, aperte: [['spotify', 'Spotify'], ['discord', 'Discord'], ['cs2', 'Counter-Strike 2']] };
+  const P = window.__ponte = { chieste: [], pronta: null, ultimo: null, permesso: true, file: [], byte: 0, chiusi: 0, agg: { fase: 'pari', nuova: '', parte: 0, perche: '', appena: '', versione: '9.9.9', come: 'sola' }, aperte: [['spotify', 'Spotify'], ['discord', 'Discord'], ['cs2', 'Counter-Strike 2']] };
   const e = async (x) => x;
   window.socialbotApp = {
-    versione: '9.9.9', sa: ['vod', 'schermo', 'audio-app', 'audio-computer', 'permessi'], diretto: () => true, usaDiretto: () => e(true), diretta: () => e({ stato: 404, dati: {} }),
+    versione: '9.9.9', sa: ['vod', 'schermo', 'audio-app', 'audio-computer', 'permessi', 'aggiorna'], diretto: () => true, usaDiretto: () => e(true), diretta: () => e({ stato: 404, dati: {} }),
     racconta: () => e(), comando: (f) => { P.comanda = f; }, tasti: () => e([]), misure: () => e({ cpu: 12.3, libero: 50e9 }),
     registra(c, d) { if (c === 'apri') P.file.push(d); if (c === 'pezzo') P.byte += d.length; if (c === 'chiudi') P.chiusi++; return e({ ok: true, nome: 'prova.' + d, cartella: '/video' }); },
     permessi: (c) => { P.chieste.push('permessi ' + c); return e(); },
+    aggiorna: (c, d) => { if (c !== 'stato') P.chieste.push(`aggiorna ${c} ${d || ''}`.trim()); if (c === 'come') P.agg.come = d; return e({ ...P.agg }); },
+    quandoAggiorna: (f) => { P.aggiorna = (x) => { Object.assign(P.agg, x); f({ ...P.agg }); }; },
     audio(cosa, k) {
       P.chieste.push(`${cosa} ${k || ''}`.trim());
       if (cosa === 'elenco') return e({ computer: true, app: P.aperte.map(([chiave, nome]) => ({ chiave, nome })) });

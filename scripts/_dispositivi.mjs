@@ -11,7 +11,7 @@ import { apriBrowser, apriSito, PUB } from './_sito.mjs';
 import { CON_DISPOSITIVI } from './_studio.mjs';
 
 export const LOGIN = 'prova';
-const PER_LE_ROTTE = /^\/(cam(\/|$)|api\/cam\/|api\/studio\/dispositivi|api\/studio\/regia\/)/;
+const PER_LE_ROTTE = /^\/(cam(\/|$)|api\/cam\/|api\/passkey(\/|$)|api\/studio\/dispositivi|api\/studio\/regia\/)/;
 
 export const aspetta = async (p, f, arg, ms = 20000) => { try { await p.waitForFunction(f, arg, { timeout: ms, polling: 100 }); return true; } catch { return false; } };
 export const collegatoAllaRegia = (p, id, ms = 20000) => aspetta(p, (i) => { const v = i ? STUDIO.rem.regia?.remoti.get(i) : [...(STUDIO.rem.regia?.remoti.values() || [])].find((x) => x.stato === 'collegato'); return !!v && v.stato === 'collegato' && v.video?.videoWidth > 0; }, id, ms);
@@ -27,13 +27,14 @@ async function prendiLaRegia(p) {
   // qui c'e', e la si avvia come fa lo Studio vero all'apertura.
   // Le transizioni le prova il collaudo dello Studio: qui il taglio, perche'
   // ogni cambio di scena si possa leggere subito.
-  await p.evaluate(() => { STUDIO.doc.scelte.transizione.tipo = 'taglio'; studioRemotiAvvia(); });
+  await p.evaluate(() => { STUDIO.doc.scelte.transizione.tipo = 'taglio'; stato.user.login = 'prova'; studioRemotiAvvia(); });
   await p.waitForFunction(() => STUDIO.rem.stato === 'regia', null, { timeout: 10000 });
   await p.evaluate(() => document.getElementById('studio-palco-prog')?.scrollIntoView({ block: 'center' }));
 }
 
 // `rotti`: i file serviti coi difetti dell'autoprova. `turn`: il ponte, come lo
 // vuole il salotto. `prima`: da eseguire in ogni pagina prima del nostro codice.
+// `inMezzo.tocca(req)`: il server che ficca il naso nei segnali che passa.
 export async function bancoDispositivi({ rotti = new Map(), turn = null, prima = null } = {}) {
   let express;
   try { ({ default: express } = await import('express')); } catch { return null; }
@@ -50,6 +51,11 @@ export async function bancoDispositivi({ rotti = new Map(), turn = null, prima =
     if (k) { aperti[k].add(res); res.on('close', () => aperti[k].delete(res)); }
     next();
   });
+  const inMezzo = { tocca: null };
+  rotte.use((req, res, next) => { inMezzo.tocca?.(req); next(); });
+  rotte.post('/api/passkey/login/inizio', (req, res) => res.json({ challenge: 'AAAA', rpId: '127.0.0.1' }));
+  rotte.post('/api/passkey/login/fine', (req, res) => res.cookie('sb-prova', '1').json({ ok: true }));
+  rotte.get('/api/passkey', (req, res) => res.json([{ id: 'cGFzc2tleQ' }]));
   const sessione = (req, res, next) => (/(?:^|;\s*)sb-prova=1(?:;|$)/.test(String(req.headers.cookie || '')) ? next() : res.status(401).json({ errore: 'serve la sessione' }));
   const { porta, base, chiudi: chiudiSito } = await apriSito({ rotte: (req, res, q) => { if (!PER_LE_ROTTE.test(q)) return false; rotte(req, res); return true; } });
   montaDispositivi(rotte, {
@@ -84,7 +90,7 @@ export async function bancoDispositivi({ rotti = new Map(), turn = null, prima =
     return p;
   }
   return {
-    b, base, errori, pagina, contesto, apriRegia, prendiLaRegia,
+    b, base, errori, inMezzo, pagina, contesto, apriRegia, prendiLaRegia,
     // I socket aperti cadono di colpo, come quando il server riparte.
     taglia(k) { for (const r of [...aperti[k]]) { try { r.socket?.destroy(); } catch { /* gia' chiuso */ } } },
     async chiudi() { await b.close().catch(() => {}); chiudiSito(); },

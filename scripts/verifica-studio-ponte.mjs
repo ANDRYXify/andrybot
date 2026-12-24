@@ -11,7 +11,15 @@
 import './_dati-usa-e-getta.mjs';
 import { aspetta, bancoDispositivi, collegatoAllaRegia, fotogrammi } from './_dispositivi.mjs';
 import { autoprova, promesse } from './_studio.mjs';
-import { apriPonte } from '../src/ponte/avvio.js';
+import dgram from 'node:dgram';
+import net from 'node:net';
+import { randomBytes } from 'node:crypto';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { creaPortinaio } from '../src/features/ponte.js';
+import { sorveglia } from '../src/ponte/avvio.js';
+import { scriviStun } from '../src/ponte/ripetitore.js';
 
 const REMOTI = '/js/studio-remoti.js';
 const rotti = autoprova([
@@ -23,11 +31,25 @@ const rotti = autoprova([
   [REMOTI, "if (!v.pc || (v.stato === 'collegato'", "if (!v.pc || v.stato !== 'collegato' || (v.stato === 'collegato'", 'rimessa la spunta, chi aspetta non viene richiamato', /✗ rimessa la spunta/, 4],
 ]);
 
-const segreto = 'parola-di-prova-del-ponte-lunga-abbastanza';
-const ponte = apriPonte({ segreto, regno: 'prova', porta: 0, indirizzo: '127.0.0.1' });
-const [udp, tcp] = await ponte.pronto;
+const segreto = 'parola-di-prova-del-ponte-lunga-abbastanza', cartella = mkdtempSync(join(tmpdir(), 'ponte-'));
+writeFileSync(join(cartella, 'ponte'), JSON.stringify({ segreto, regno: 'prova' }));
+const porta = await new Promise((ok) => { const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); }); });
+const ponte = sorveglia({ cartella, porta, indirizzo: '127.0.0.1', ogni: 50 });
+// Uno che passa di li': bussa in UDP e in TCP, e dice che cosa gli torna.
+const estraneo = async (da) => {
+  const u = dgram.createSocket('udp4'), n = { udp: 0, tcp: 0, fuori: false };
+  u.on('message', () => n.udp++); u.on('error', () => {});
+  await new Promise((ok) => u.bind(0, da, ok));
+  for (const tipo of [0x001, 0x003]) u.send(scriviStun(tipo, randomBytes(12), []), porta, '127.0.0.1');
+  const t = net.connect({ port: porta, host: '127.0.0.1', localAddress: da });
+  t.on('data', () => n.tcp++); t.on('error', () => {}); t.on('close', () => { n.fuori = true; }); t.on('connect', () => t.write(scriviStun(0x001, randomBytes(12), [])));
+  await new Promise((ok) => setTimeout(ok, 400));
+  const r = `${n.udp}/${n.tcp}${n.fuori ? ' chiuso' : ''}`;
+  u.close(); t.destroy();
+  return r;
+};
 const banco = await bancoDispositivi({
-  rotti, turn: { url: `turn:127.0.0.1:${udp}?transport=udp,turn:127.0.0.1:${tcp}?transport=tcp`, segreto },
+  rotti, turn: { url: `turn:127.0.0.1:${porta}?transport=udp,turn:127.0.0.1:${porta}?transport=tcp`, segreto, portinaio: creaPortinaio({ cartella, segreto }) },
   prima: () => {
     const Vero = RTCPeerConnection;
     window.RTCPeerConnection = class extends Vero {
@@ -41,6 +63,7 @@ if (!banco) { console.log('Chromium o Playwright non ci sono su questa macchina:
 const { base, errori, contesto, pagina, apriRegia } = banco, { ok, rossi } = promesse();
 
 try {
+  ok('finche\' non entra nessuno la porta e\' chiusa', !ponte.aperto() && await estraneo('127.0.0.1') === '0/0 chiuso');
   const regia = await apriRegia(await contesto({ sessione: true, w: 1280, h: 900 }));
   async function telefono(nome, prima) {
     const url = await regia.evaluate(async () => (await (await fetch('/api/studio/dispositivi/invito', { method: 'POST' })).json()).url);
@@ -67,6 +90,7 @@ try {
   ok('accanto al segnale si legge «dal ponte»', righe.every((r) => /dal ponte/.test(r)), righe.join(' | '));
   await aspetta(regia, () => STUDIO.rem.ponte === 'ok', null, 12000);
   ok('la regia dice che il ponte c\'e\', che e\' cifrato e quanto consuma', /^ok\|.*cifrato.*GB/.test(await detto()), await detto());
+  ok('un estraneo che bussa intanto non ha nessuna risposta, chi e\' entrato si\'', ponte.aperto() && await estraneo('127.0.0.9') === '0/0 chiuso' && await estraneo('127.0.0.1') === '2/1', `${await estraneo('127.0.0.9')}, ${await estraneo('127.0.0.1')}`);
   ok('sul ponte ci sono solo i nostri: un canale, tre dispositivi', ponte.stato().canali === 1, JSON.stringify(ponte.stato()));
 
   console.log('La scelta e\' dello streamer:');
@@ -80,7 +104,7 @@ try {
   ok('rimessa la spunta, i telefoni tornano da soli in pochi secondi', await collegatoAllaRegia(regia, uno, 10000) && await collegatoAllaRegia(regia, due, 10000));
 
   console.log('Se il ponte non risponde:');
-  ponte.chiudi();
+  await ponte.chiudi();
   await regia.evaluate(() => { studioPonteProva(true); });
   await aspetta(regia, () => STUDIO.rem.ponte !== 'prova', null, 15000);
   const muto = await detto(), riprova = await regia.locator('#studio-remoti [data-rem-riponte]').count();

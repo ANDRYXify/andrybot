@@ -78,7 +78,34 @@ const nostro = (x) => !!x && x.ip.length === 4 && FINTO.every((n, i) => x.ip[i] 
 
 // `cliente` e' chi scrive: { chiave, ip, porta, manda(buffer) }. La chiave e'
 // diversa per ogni collegamento, e resta quella finche' dura.
-export function creaRipetitore({ segreto, regno = 'socialbot.live', ora = () => Date.now(), limiti = {} }) {
+// CHI PUO' BUSSARE. Il sito scrive, accanto alla parola, gli indirizzi di chi in
+// questo momento e' entrato: non l'indirizzo, un suo segno, e il canale per cui
+// vale. Per tutti gli altri il ponte non c'e': nessuna risposta, nemmeno un no.
+// Lista che manca, rovinata o scaduta: non passa nessuno.
+export const segnoIp = (segreto, ip) => createHmac('sha256', segreto).update('ip ' + String(ip).replace(/^::ffff:/i, '')).digest('base64url').slice(0, 22);
+export function creaAmmessi({ segreto, ora = () => Date.now() }) {
+  let lista = {}, noti = new Map();
+  const suoi = (ip) => {
+    let s = noti.get(ip);
+    if (s === undefined) {
+      if (noti.size > 20_000) noti = new Map();
+      noti.set(ip, s = Object.hasOwn(lista, segnoIp(segreto, ip)) ? lista[segnoIp(segreto, ip)] : null);
+    }
+    return s;
+  };
+  const vivo = (scade) => typeof scade === 'number' && scade > ora() / 1000;
+  return {
+    metti(x) { lista = x && typeof x === 'object' && !Array.isArray(x) ? x : {}; noti = new Map(); },
+    passa(ip, gruppo) {
+      const s = suoi(ip);
+      if (!s || typeof s !== 'object') return false;
+      return gruppo === undefined ? Object.values(s).some(vivo) : Object.hasOwn(s, gruppo) && vivo(s[gruppo]);
+    },
+    qualcuno: () => Object.values(lista).some((s) => s && typeof s === 'object' && Object.values(s).some(vivo)),
+  };
+}
+
+export function creaRipetitore({ segreto, ammessi, regno = 'socialbot.live', ora = () => Date.now(), limiti = {} }) {
   const L = { ...LIMITI_PONTE, ...limiti };
   const prese = new Map(), porte = new Map(), conti = new Map(), secchi = new Map();
   const tutti = { resta: L.byteTutti, da: ora() };
@@ -120,7 +147,7 @@ export function creaRipetitore({ segreto, regno = 'socialbot.live', ora = () => 
     if (!nome || !regnoSuo || !n) return rifiuta(c, m, 400);
     if (!vale(n, c)) return rifiuta(c, m, 438);
     const [, scade, gruppo] = /^(\d{1,12}):([^:]{1,64})$/.exec(nome) || [];
-    if (!gruppo || (!presa && Number(scade) < secondi())) return rifiuta(c, m, 401);
+    if (!gruppo || !ammessi.passa(c.ip, gruppo) || (!presa && Number(scade) < secondi())) return rifiuta(c, m, 401);
     const chiave = parola(nome), testa = Buffer.from(m.intero.subarray(0, m.firmaA));
     testa.writeUInt16BE(m.firmaA + 4, 2);
     const sua = m.attr.get(A.firma);
@@ -223,7 +250,7 @@ export function creaRipetitore({ segreto, regno = 'socialbot.live', ora = () => 
 
   return {
     ricevi(c, b) {
-      if (b.length < 4) return;
+      if (b.length < 4 || !ammessi.passa(c.ip)) return;
       if ((b[0] & 0xc0) === 0x40) {
         const n = b.readUInt16BE(2), p = presaDi(c), canale = p?.canali.get(b.readUInt16BE(0));
         if (canale && canale.scade > secondi() && 4 + n <= b.length) verso(p, canale.porta, b.subarray(4, 4 + n), b.subarray(0, 4 + n));
@@ -249,7 +276,7 @@ export function creaRipetitore({ segreto, regno = 'socialbot.live', ora = () => 
     },
     via(c) { const p = prese.get(c.chiave); if (p) lascia(p); },
     dentro: (c) => prese.has(c.chiave),
-    pulisci() { const t = secondi(); for (const p of [...prese.values()]) if (p.scade <= t) lascia(p); },
+    pulisci() { const t = secondi(); for (const p of [...prese.values()]) if (p.scade <= t || !ammessi.passa(p.cliente.ip, p.gruppo)) lascia(p); },
     stato: () => ({ prese: prese.size, canali: conti.size }),
   };
 }

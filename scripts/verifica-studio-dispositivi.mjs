@@ -313,14 +313,14 @@ try {
     STUDIO.tel.foglio = ''; studioTelFoglio('regia-altrove');
     const r = (s) => { const q = document.querySelector(s)?.getBoundingClientRect(); return q ? { lato: Math.min(q.width, q.height), dentro: q.top >= 0 && q.bottom <= innerHeight + 1 } : null; };
     const altrove = { unisciti: r('#tel-foglio [data-tel="unisciti"]'), qui: r('#tel-foglio [data-rem-qui]') };
-    STUDIO.rem.turn = true; STUDIO.tel.foglio = ''; studioTelFoglio('dispositivi');
-    const disp = { ponte: r('#tel-foglio [data-rem-ponte]'), invita: r('#tel-foglio [data-rem-invita]'), largo: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    STUDIO.tel.foglio = ''; studioTelFoglio('dispositivi');
+    const disp = { sicuri: r('#tel-foglio [data-rem-sicuri]'), invita: r('#tel-foglio [data-rem-invita]'), largo: document.documentElement.scrollWidth - document.documentElement.clientWidth };
     STUDIO.tel.foglio = ''; studioTelFoglio('regia-altrove');
     return { altrove, disp };
   });
   const tastoOk = (t) => !!t && t.lato >= 48 && t.dentro;
   ok('sul telefono, con la regia al computer, si sceglie: fotocamera o regia da qui', tastoOk(fogli.altrove.unisciti) && tastoOk(fogli.altrove.qui), JSON.stringify(fogli.altrove));
-  ok('e dal foglio «Dispositivi» si collega un altro telefono, e si sceglie il ponte', tastoOk(fogli.disp.invita) && tastoOk(fogli.disp.ponte) && fogli.disp.largo <= 0, JSON.stringify(fogli.disp));
+  ok('e dal foglio «Dispositivi» si collega un altro telefono, e si sceglie chi puo\' entrare', tastoOk(fogli.disp.invita) && tastoOk(fogli.disp.sicuri) && fogli.disp.largo <= 0, JSON.stringify(fogli.disp));
   // Lo stato e' una parola accanto al suo pallino: due classi dal nome comune («spento»,
   // «attesa») l'avevano ristretto a sette pixel, una lettera per riga sopra tutto il resto.
   const stati = await st.evaluate(() => {

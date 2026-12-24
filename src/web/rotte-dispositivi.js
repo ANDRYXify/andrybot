@@ -33,7 +33,9 @@ export const MOTIVI_CAM = Object.freeze({
 // discorso («tolto», «altrove», «troppi», «occupata») chiude anche il flusso:
 // chi non ascolta piu' non resta appeso al server.
 const FINALI = new Set(['tolto', 'altrove', 'troppi', 'occupata']);
-function flussoSse(req, res) {
+const quandoPassa = (ms) => ms && new Promise((ok) => setTimeout(ok, ms));
+
+function flussoSse(req, res, suBattito = () => {}) {
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.flushHeaders?.();
   res.write('retry: 2000\n\n');
@@ -42,7 +44,7 @@ function flussoSse(req, res) {
     res.write(`data: ${JSON.stringify({ e: evento, d: dati ?? {} })}\n\n`);
     if (FINALI.has(evento)) { clearInterval(battito); res.end(); }
   };
-  const battito = setInterval(() => { try { scrivi('battito', {}); } catch { /* chiuso */ } }, 25_000);
+  const battito = setInterval(() => { try { scrivi('battito', {}); suBattito(); } catch { /* chiuso */ } }, 25_000);
   battito.unref?.();
   return { scrivi, allaFine: (f) => req.on('close', () => { clearInterval(battito); f(); }) };
 }
@@ -104,9 +106,10 @@ export function montaDispositivi(app, { salotto, cancelliRegia, loginDi, studioP
   app.get('/api/cam/eventi', (req, res) => {
     const b = salotto.usaBiglietto(req.query.b);
     if (!b) return res.status(401).json({ errore: MOTIVI_CAM.sconosciuto });
-    const { scrivi, allaFine } = flussoSse(req, res);
+    const { scrivi, allaFine } = flussoSse(req, res, () => salotto.ancoraQui(b.login, b.id));
     const r = salotto.apriDispositivo(b.login, b.id, scrivi);
     if (!r.ok) { scrivi(r.motivo === 'troppi' ? 'troppi' : 'tolto', {}); return; }
+    salotto.daQui(b.login, b.id, req.ip);
     scrivi('pronto', { regia: r.regia, giro: r.giro, live: r.live, nome: r.nome, comanda: r.comanda });
     allaFine(() => salotto.chiudiDispositivo(b.login, b.id, scrivi));
   });
@@ -116,9 +119,10 @@ export function montaDispositivi(app, { salotto, cancelliRegia, loginDi, studioP
     if (!r.ok) return rifiuto(res, r);
     res.json({ ok: true });
   });
-  app.post('/api/cam/ice', (req, res) => {
+  app.post('/api/cam/ice', async (req, res) => {
     const c = camDi(req, res); if (!c) return;
     res.set('Cache-Control', 'private, no-store');
+    await quandoPassa(salotto.daQui(c.login, c.id, req.ip));
     res.json(salotto.ice(c.login));
   });
   app.post('/api/cam/esci', (req, res) => {
@@ -154,9 +158,10 @@ export function montaDispositivi(app, { salotto, cancelliRegia, loginDi, studioP
   app.get('/api/studio/regia/eventi', ...cancelliRegia, (req, res) => {
     const login = loginDi(req), id = String(req.query.r || '');
     if (!/^[a-z0-9]{8,24}$/.test(id)) return res.status(400).json({ errore: 'regia senza nome' });
-    const { scrivi, allaFine } = flussoSse(req, res);
+    const { scrivi, allaFine } = flussoSse(req, res, () => salotto.ancoraQui(login, 'regia'));
     const r = salotto.apriRegia(login, { id, scrivi, live: req.query.live === '1' });
     if (!r.ok) { scrivi('occupata', {}); return; }
+    salotto.daQui(login, 'regia', req.ip);
     scrivi('pronto', { turn: turnAcceso });
     allaFine(() => salotto.chiudiRegia(login, id));
   });
@@ -169,8 +174,9 @@ export function montaDispositivi(app, { salotto, cancelliRegia, loginDi, studioP
   app.post('/api/studio/regia/stato', ...cancelliRegia, (req, res) => {
     res.json({ ok: salotto.statoRegia(loginDi(req), String(req.body?.r || ''), { live: req.body?.live === true }) });
   });
-  app.get('/api/studio/regia/ice', ...cancelliRegia, (req, res) => {
+  app.get('/api/studio/regia/ice', ...cancelliRegia, async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
+    await quandoPassa(salotto.daQui(loginDi(req), 'regia', req.ip));
     res.json(salotto.ice(loginDi(req)));
   });
 }

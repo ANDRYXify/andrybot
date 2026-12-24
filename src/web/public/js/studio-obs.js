@@ -245,7 +245,7 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
       ${azioni.aspetto ? `<label class="campo" for="obs-aspetto">${esc(L('Le altre sezioni', 'The other sections', 'Las otras secciones'))}</label><select id="obs-aspetto" class="campo-largo"><option value="sobrio">${esc(L('Semplici, come lo Studio', 'Plain, like the Studio', 'Sencillas, como el Estudio'))}</option><option value="sito">${esc(L('Disegnate a mano, come sul sito', 'Hand-drawn, like the site', 'Dibujadas a mano, como en la web'))}</option></select>` : ''}`);
     fogli.push(aspetto);
     const cartaApp = doc.getElementById('studio-app');
-    if (cartaApp) { const s = el('section', 'studio-dock', `<h3 class="studio-dock-tit">${ico('monitor')}App</h3>`); s.append(cartaApp); fogli.push(s); }
+    if (cartaApp) { const s = el('section', 'studio-dock', `<h3 class="studio-dock-tit">${ico('monitor')}App</h3>`); s.id = 'studio-foglio-app'; s.append(cartaApp); fogli.push(s); }
     const nav = el('div', 'obs-schede'); nav.setAttribute('role', 'tablist'); nav.setAttribute('aria-orientation', 'vertical');
     fogli.forEach((s, i) => {
       s.id ||= 'obs-foglio-' + i; s.setAttribute('role', 'tabpanel');

@@ -12,6 +12,7 @@ import { creaTramite, normalizzaMargine } from './tramite/features/diretta.js';
 import { creaUscitaRtmp } from './tramite/features/diretta-rtmp.js';
 import { creaDirettaQui } from './diretta-qui.js';
 import { abbina, abbinaQui } from './abbina.js';
+import { creaAggiorna } from './aggiorna.js';
 import { creaAudioApp } from './audio-app.js';
 import { creaOverlayNascosti } from './overlay-nascosto.js';
 import { creaPermessi } from './permessi.js';
@@ -68,6 +69,8 @@ app.whenReady().then(() => app.getGPUInfo('basic')).then((g) => { const d = g.gp
 let raccontando = null;
 async function racconta(x) {
   raccontando = x.fase === 'fine' ? null : x;
+  if (x.fase === 'inizio') aggiorna?.ferma();
+  if (x.fase === 'fine') setTimeout(() => aggiorna?.cerca(), 60_000);
   if (x.fase === 'inizio' && !veglia) veglia = powerSaveBlocker.start('prevent-display-sleep');
   if (x.fase === 'fine' && veglia) { powerSaveBlocker.stop(veglia); veglia = 0; }
   const tecnica = { ...x.tecnica, versione: app.getVersion() + (diretto ? ' dritta' : ' dal server'), sistema: `${SISTEMA || process.platform} ${VERSIONE_SISTEMA}`, gpu: x.tecnica?.gpu || gpu };
@@ -90,7 +93,8 @@ async function registra(cosa, dato) {
   }
   return registrazione.chiama(cosa, dato);
 }
-const comanda = (x) => { if (finestra && !finestra.isDestroyed() && nostro(finestra.webContents.getURL())) finestra.webContents.send('app:comando', x); };
+const annuncia = (via, x) => { if (finestra && !finestra.isDestroyed() && nostro(finestra.webContents.getURL())) finestra.webContents.send(via, x); };
+const comanda = (x) => annuncia('app:comando', x);
 // I tasti che valgono anche dentro un gioco. Quelli gia' presi da un altro
 // programma si restituiscono, cosi' la pagina lo dice accanto al tasto.
 function tasti(mappa) {
@@ -145,7 +149,7 @@ async function entra() {
   if (r.stato === 401) { tieni(''); await biscotti(); return daMostrare('collega', { errore: 'scollegata' }); }
   if (r.stato !== 200) return daMostrare('rete');
   finestra.loadURL(SITO + '/app/entra', { extraHeaders: `Authorization: Bearer ${gettone}\n` }).catch(() => {});
-  versioneNuova(r.dati.versione);
+  if (AGGIORNA) aggiorna.cerca();
 }
 // La sessione e' scaduta: si rientra col gettone. Se il sito rimanda subito
 // all'ingresso un'altra volta, ci si ferma e lo si dice.
@@ -155,13 +159,27 @@ function rientra() {
   rientrata = adesso;
   if (troppo) daMostrare('rete'); else entra();
 }
-let dettaVersione = false;
-async function versioneNuova(v) {
-  const n = (x) => String(x || '0').split('.').reduce((t, p) => t * 1000 + (Number(p) || 0), 0);
-  if (dettaVersione || n(v) <= n(app.getVersion())) return;
-  dettaVersione = true;
-  const { response } = await dialog.showMessageBox(finestra, { message: L(`È pronta la versione ${v}`, `Version ${v} is ready`, `Ya está la versión ${v}`), detail: L('La scarichi dal sito e la installi sopra questa: il canale resta collegato.', 'Download it from the site and install it over this one: your channel stays linked.', 'Descárgala del sitio e instálala encima de esta: el canal sigue vinculado.'), buttons: [L('Scarica', 'Download', 'Descargar'), L('Dopo', 'Later', 'Luego')], cancelId: 1 });
-  if (response === 0) fuori(`${SITO}/app/scarica/${SISTEMA}`);
+
+// ── AGGIORNARSI ──────────────────────────────────────────────────────────
+// Dove non c'e' un pacchetto nostro non c'e' niente da aggiornare. Nelle prove
+// (app/prova.mjs) il sito finto fa anche da casa dei pacchetti.
+const DA_PROVA = !app.isPackaged && !!process.env.SB_SITO, AGGIORNA = SISTEMA || (DA_PROVA ? 'windows' : '');
+let aggiorna = null;
+function creaLAggiornatore() {
+  aggiorna = creaAggiorna({ versione: app.getVersion(), sistema: AGGIORNA, cartella: dove('aggiornamento'), memoria: scelte.aggiornamento ||= {}, ricorda,
+    chiedi: async () => { const r = gettone && await chiedi('/api/app/versione?sistema=' + AGGIORNA); return r?.stato === 200 ? r.dati : null; },
+    scarica: (u, o) => net.fetch(u, { ...o, credentials: 'omit' }), occupata: () => inDiretta() || registrazione.inCorso(), quando: (x) => annuncia('app:aggiorna-stato', x),
+    ...(DA_PROVA ? { buono: (u) => u.startsWith(SITO + '/'), prepara: async (f) => f, lancia: async () => { throw new Error('nelle prove non si installa'); }, casa: () => dove('finta.app') } : {}) });
+  setInterval(() => aggiorna.cerca(), 3_600_000);
+}
+async function aggiornati(cosa, dato) {
+  if (!AGGIORNA) return null;
+  if (cosa === 'cerca') return aggiorna.cerca(true);
+  if (cosa === 'scarica') return aggiorna.scarica();
+  if (cosa === 'come') return aggiorna.scegli(dato);
+  if (cosa === 'mano') { const f = aggiorna.file(); if (f) await shell.openPath(f); else fuori(`${SITO}/app/scarica/${SISTEMA}`); }
+  if (cosa === 'riavvia' && aggiorna.stato().fase === 'pronta' && !inDiretta() && !registrazione.inCorso()) { aggiorna.voglio(); riaperta = true; esci(); }
+  return aggiorna.stato();
 }
 
 async function collega(come = con) {
@@ -302,7 +320,7 @@ function apri() {
   finestra.webContents.on('did-fail-load', (_e, codice, _d, url, principale) => { if (principale && codice !== -3 && nostro(url)) daMostrare('rete'); });
   finestra.on('close', (e) => {
     if (chiudo) { e.preventDefault(); return; }
-    if (!inDiretta()) { if (registrazione.inCorso() || qui.congedo()) { e.preventDefault(); esci(); } return; }
+    if (!inDiretta()) { if (registrazione.inCorso() || qui.congedo() || aggiorna.pronta()) { e.preventDefault(); esci(); } return; }
     e.preventDefault();
     const r = dialog.showMessageBoxSync(finestra, { type: 'warning', message: L('Sei in diretta. Chiudo tutto?', 'You are live. Close everything?', 'Estás en directo. ¿Cierro todo?'), detail: L('Chiudendo l’app la diretta finisce su tutte le piattaforme.', 'Closing the app ends the stream on every platform.', 'Al cerrar la app el directo termina en todas las plataformas.'), buttons: [L('Resta in diretta', 'Stay live', 'Seguir en directo'), L('Chiudi e finisci', 'Close and end', 'Cerrar y terminar')], defaultId: 0, cancelId: 0 });
     if (r === 1) esci();
@@ -356,11 +374,13 @@ async function esci() {
   const ultima = raccontando ? racconta({ ...raccontando, fase: 'fine', motivo: 'app-chiusa' }) : null;
   qui.chiudiTutto();
   await Promise.all([qui.congedo(), registrazione.chiudi().catch(() => {}), Promise.race([ultima, new Promise((ok) => setTimeout(ok, 3000))])]);
+  const nuova = aggiorna.pronta() ? await aggiorna.installa({ riapri: riaperta }) : null;
+  if (riaperta && !nuova?.riapre) app.relaunch();
   app.exit(0);
 }
 // Chi la riapre mentre si sta chiudendo la ritrova aperta.
 function davanti() {
-  if (chiudo) { if (!riaperta) app.relaunch(); riaperta = true; return; }
+  if (chiudo) { riaperta = true; return; }
   if (!finestra) return;
   if (finestra.isMinimized()) finestra.restore();
   finestra.focus();
@@ -369,7 +389,7 @@ function davanti() {
 // ── LA PORTA DELLA PAGINA ────────────────────────────────────────────────
 const daPannello = (e) => !!e.senderFrame && e.senderFrame === e.sender.mainFrame && nostro(e.senderFrame.url);
 const daNoi = (e) => !!e.senderFrame && e.senderFrame.url.startsWith(pagina);
-const SA = ['vod', 'schermo', 'overlay', ...(audioApp.sa ? ['audio-app'] : []), ...(computer ? ['audio-computer'] : []), ...(SISTEMA ? ['permessi'] : [])];
+const SA = ['vod', 'schermo', 'overlay', ...(AGGIORNA ? ['aggiorna'] : []), ...(audioApp.sa ? ['audio-app'] : []), ...(computer ? ['audio-computer'] : []), ...(SISTEMA ? ['permessi'] : [])];
 ipcMain.on('app:chi', (e) => { e.returnValue = daPannello(e) ? { pannello: true, versione: app.getVersion(), diretto, sa: SA } : { pannello: false, lingua: lingua() }; });
 ipcMain.handle('app:diretto', (e, si) => {
   if (!daPannello(e) || inDiretta()) return diretto;
@@ -391,13 +411,14 @@ ipcMain.handle('app:sopra', (e, nome, si) => {
 ipcMain.handle('app:audio', (e, cosa, chiave) => (daPannello(e) ? audio(cosa, chiave) : { ok: false }));
 ipcMain.handle('app:schermo', (e, cosa, quale) => (daPannello(e) ? schermo(cosa, quale) : { ok: false }));
 ipcMain.handle('app:permessi', (e, cosa) => { if (!daPannello(e)) return null; if (cosa === 'apri') apriPermessi(); return permessi.stati(); });
+ipcMain.handle('app:aggiorna', (e, cosa, dato) => (daPannello(e) ? aggiornati(cosa, dato) : null));
 ipcMain.on('app:overlay', (e) => { if (daPannello(e)) overlayNascosti.porta(e.sender); });
 ipcMain.handle('app:misure', (e) => (daPannello(e) ? misure() : null));
 ipcMain.handle('app:benvenuto', async (e, cosa, dato) => {
   if (!daNoi(e)) return;
   if (scelta && e.sender === scelta.w.webContents) { if (cosa === 'pronta') e.sender.send('app:mostra', scelta.dati); if (cosa === 'scelto') await scelta.chiudi(String(dato?.id || ''), dato?.suono); if (cosa === 'permessi') { await scelta.chiudi(''); apriPermessi(); } return; }
   if (/^permesso/.test(cosa)) return permesso(cosa, dato);
-  if (cosa === 'riavvia') { if (!inDiretta() && !registrazione.inCorso()) { riaperta = true; app.relaunch(); await esci(); } return; }
+  if (cosa === 'riavvia') { if (!inDiretta() && !registrazione.inCorso()) { riaperta = true; await esci(); } return; }
   if (finestraPermessi && e.sender === finestraPermessi.webContents) { if (cosa === 'pronta') e.sender.send('app:mostra', daDire()); if (cosa === 'avanti') finestraPermessi.close(); return; }
   if (cosa === 'avanti') { scelte.permessiVisti = app.getVersion(); ricorda(); return entra(); }
   if (cosa === 'pronta') e.sender.send('app:mostra', mostra);
@@ -428,11 +449,12 @@ function menu() {
       voce(L('Indietro', 'Back', 'Atrás'), 'storia:-1'), voce(L('Avanti', 'Forward', 'Adelante'), 'storia:1')] },
     { label: L('Pannelli', 'Docks', 'Paneles'), submenu: [...Object.entries(PANNELLI).map(([k, n]) => voce(n, 'dock:' + k)), { type: 'separator' }, voce(L('Rimetti tutto com’era', 'Reset the layout', 'Restablecer la disposición'), 'disposizione')] },
     { label: L('Strumenti', 'Tools', 'Herramientas'), submenu: [voce(L('Scorciatoie…', 'Hotkeys…', 'Atajos…'), 'impostazioni:studio-tasti-box'), voce(L('Registrazione…', 'Recording…', 'Grabación…'), 'impostazioni:studio-reg-box'), voce(L('Destinazioni…', 'Destinations…', 'Destinos…'), 'impostazioni:studio-dest-box'), { type: 'separator' }, { label: L('Apri SocialBot nel browser', 'Open SocialBot in the browser', 'Abrir SocialBot en el navegador'), click: () => fuori(SITO + '/') }] },
-    { label: L('Aiuto', 'Help', 'Ayuda'), submenu: [{ label: L('Guida allo Studio', 'Studio guide', 'Guía del Estudio'), click: () => fuori(SITO + '/guide/diretta-dal-sito') }, { label: L('Novità', 'What’s new', 'Novedades'), click: () => fuori(SITO + '/novita') }, { type: 'separator' }, { label: 'SocialBot Studio ' + app.getVersion(), enabled: false }] },
+    { label: L('Aiuto', 'Help', 'Ayuda'), submenu: [{ label: L('Guida allo Studio', 'Studio guide', 'Guía del Estudio'), click: () => fuori(SITO + '/guide/diretta-dal-sito') }, { label: L('Novità', 'What’s new', 'Novedades'), click: () => fuori(SITO + '/novita') }, { type: 'separator' },
+      ...(SISTEMA ? [{ label: L('Cerca aggiornamenti…', 'Check for updates…', 'Buscar actualizaciones…'), click: () => { comanda('impostazioni:studio-foglio-app'); aggiornati('cerca'); } }] : []), { label: 'SocialBot Studio ' + app.getVersion(), enabled: false }] },
   ]));
 }
 
 app.on('second-instance', davanti);
 app.on('activate', davanti);
 app.on('window-all-closed', () => app.quit());
-app.whenReady().then(() => { session.fromPartition('persist:socialbot'); leggi(); creaIPermessi(); menu(); apri(); });
+app.whenReady().then(() => { session.fromPartition('persist:socialbot'); leggi(); creaIPermessi(); creaLAggiornatore(); menu(); apri(); });

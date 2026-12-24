@@ -13,7 +13,7 @@ farlo senza chiudersi fuori.
 |---|---|---|
 | **443** | HTTPS: il sito | **No.** Chiuderla vuol dire spegnere socialbot.live |
 | **80** | HTTP: il rimbalzo su HTTPS e la sfida di Let's Encrypt | **No.** Senza, il certificato scade in tre mesi e il sito diventa irraggiungibile lo stesso |
-| **3478** | Il ponte fra i dispositivi dello Studio, UDP e TCP | Si può: chi collega il telefono da fuori casa e ha una rete difficile resta senza. Il resto non se ne accorge |
+| **3478** | Il ponte fra i dispositivi dello Studio, UDP e TCP. **Passa solo chi è entrato nel sito** | Si può: chi collega il telefono da fuori casa e ha una rete difficile resta senza. Il resto non se ne accorge |
 | **22** | SSH: l'accesso al server | Non si chiude, si **stringe**. È l'unica su cui abbia senso lavorare |
 
 La scansione dava un livello alle tre che c'erano già, medio alla 22 e basso a
@@ -42,10 +42,14 @@ mappatura e metterebbe tutto sulla scheda di rete del server. Il suo collaudo ri
 ### La 3478, l'unica che non passa da Caddy
 
 Il ponte parla un protocollo suo e Caddy non può fargli da portiere. Quindi ha
-regole più strette di tutti gli altri, e il cancello le pretende tutte:
+regole più strette di tutti gli altri:
 
+- **passa solo chi è autenticato**: se nessuno ha lo Studio aperto il ponte non
+  ascolta, e se c'è qualcuno agli altri indirizzi non risponde. Come fa sta in
+  `docs/DIRETTA.md`; lo provano `verifica-studio-ponte.mjs`, che bussa da
+  estraneo, e `test/unita/ponte.test.mjs`;
 - **non sa niente**: niente `.env`, niente variabili, niente dati. Vede una
-  cartella con la parola che il bot gli lascia, e solo in lettura;
+  cartella con la parola e la lista che il bot gli lascia, e solo in lettura;
 - **sta da solo**: una rete tutta sua. Da dentro il ponte il bot, il cervello e
   i dati non si raggiungono;
 - **non può scrivere né alzare i permessi**: disco in sola lettura, nessuna
@@ -179,7 +183,8 @@ storto, quella sessione ancora aperta è la tua via di rientro.
 
 Il Cloud Firewall di Hetzner è gratuito e sta **fuori dalla macchina**: filtra
 prima che il pacchetto arrivi, quindi vale anche se sul server sbagli qualcosa.
-Regola: 80 e 443 da tutti, 3478 (UDP e TCP) da tutti, 22 solo dal tuo indirizzo.
+Regola: 80 e 443 da tutti, 3478 (UDP e TCP) da tutti (chi passa lo decide
+il ponte), 22 solo dal tuo indirizzo.
 Se la regola c'è già da prima del ponte, la 3478 va aggiunta a mano: il server
 da solo non può, e il ponte sembrerebbe acceso senza che nessuno ci arrivi.
 

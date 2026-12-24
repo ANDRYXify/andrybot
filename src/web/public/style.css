@@ -1416,6 +1416,12 @@ body.in-studio #cerca-lancia, body.in-studio #plancia-lancia { display: none !im
 .sr-q { font-size: .74rem; font-variant-numeric: tabular-nums; color: var(--testo-3); }
 .sr-q.media { color: var(--ambra); }
 .sr-q.scarsa, .sr-q.male { color: var(--rosso); }
+.sr-fiducia { font-size: .8rem; color: var(--testo-2); }
+.sr-fiducia p { margin: 0 0 .35rem; }
+.sr-fiducia.si { display: flex; align-items: center; gap: .3rem; margin: 0; color: var(--verde); }
+.sr-fiducia.si svg { width: 1em; height: 1em; flex: none; }
+.sr-fiducia.no > p:first-child { color: var(--rosso); }
+.sr-fiducia .studio-remoti-qr { margin-top: .5rem; }
 .sr-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 .sr-azioni .riga-check { margin: 0 .3rem; font-size: .82rem; }
 .sr-azioni .btn[aria-pressed="true"] { background: var(--acc-soft); border-color: var(--acc-bordo); color: var(--acc); }
@@ -1427,9 +1433,10 @@ body.in-studio #cerca-lancia, body.in-studio #plancia-lancia { display: none !im
 .studio-remoti-codice { font-size: 1.6rem !important; font-weight: 800; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
 .tel-check .studio-remoto { align-items: stretch; background: #ffffff12; border-color: #ffffff24; }
 .tel-check .sr-fuori, .tel-check .sr-q { color: #ffffffa8; }
-.tel-check .sr-ok { color: #b6f2c4; }
+.tel-check .sr-fiducia { color: #ffffffc4; }
+.tel-check .sr-ok, .tel-check .sr-fiducia.si { color: #b6f2c4; }
 .tel-check .sr-attesa { color: #ffdf9e; }
-.tel-check .sr-male { color: #ffb4a9; }
+.tel-check .sr-male, .tel-check .sr-fiducia.no > p:first-child { color: #ffb4a9; }
 .tel-check .tel-gruppo:empty { display: none; }
 @media (max-width: 420px) {
   .studio-remoti-invito { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
@@ -2837,6 +2844,30 @@ dialog.ntf-finestra[open] { display: flex; flex-direction: column; }
   background: transparent; color: var(--testo-2); font-size: 1.25rem; line-height: 1; cursor: pointer;
 }
 @media (hover: hover) { .ntf-via:hover { background: var(--surface-2); color: var(--testo); } }
+#app-agg p { margin: .3rem 0 .55rem; }
+.app-agg-barra { display: block; width: min(22rem, 100%); height: .7rem; margin: .5rem 0; accent-color: var(--acc); }
+.campana-arriva {
+  position: fixed; z-index: 190; left: 50%; bottom: max(1.4rem, env(safe-area-inset-bottom, 0px)); width: min(24rem, calc(100vw - 2rem)); margin-left: calc(min(24rem, 100vw - 2rem) / -2);
+  padding: .95rem 1.1rem 1.05rem; background: var(--surface); color: var(--testo); border: 1px solid var(--contorno); border-width: var(--tratto-2);
+  border-radius: var(--ang-mano-l); box-shadow: var(--ombra-ink-timbro);
+}
+.campana-arriva h2 { display: flex; align-items: center; gap: .45rem; margin: 0 0 .5rem; font-family: var(--mano); font-size: 1.15rem; font-weight: 700; }
+body.con-nav .campana-arriva { bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)); }
+#ntf-studio p { margin: .5rem 0 .7rem; line-height: 1.45; }
+.campana-arriva ul { margin: 0 0 .8rem; padding-left: 1.1rem; line-height: 1.5; }
+.campana-arriva p { margin: 0 0 .8rem; line-height: 1.45; }
+.campana-dice {
+  --punta: 80%; position: fixed; z-index: 190; min-height: 2.75rem; padding: .5rem .9rem; background: var(--acc); color: var(--su-acc); border: 0; border-radius: var(--ang-mano-l);
+  font: inherit; font-weight: 700; cursor: pointer; transition: opacity .2s ease, transform .2s ease;
+}
+.campana-dice::before { content: ''; position: absolute; left: calc(var(--punta) - 8px); top: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: var(--acc); }
+.campana-dice:focus-visible { outline: 3px solid var(--testo); outline-offset: 2px; }
+.campana-dice.esce { opacity: 0; transform: translateY(-6px); }
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style { .campana-arriva { opacity: 0; transform: translateY(14px); } .campana-dice { opacity: 0; transform: translateY(-6px); } }
+  .campana-arriva { transition: opacity .25s ease, transform .25s ease; }
+}
+body.tel-aperta .campana-arriva, body.tel-aperta .campana-dice { display: none; }
 .ntf-altre, .ntf-scelte { margin-top: .7rem; }
 .ntf-altre > .nov-grande { margin-top: .75rem; }
 .ntf-altre .nov-data { font-size: .85rem; font-weight: 700; color: var(--testo-2); margin: 0 0 .3rem; }

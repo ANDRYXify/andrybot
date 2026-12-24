@@ -26,6 +26,8 @@ if (qui.pannello) {
     schermo: (cosa, quale) => ipcRenderer.invoke('app:schermo', String(cosa), quale ? JSON.parse(JSON.stringify(quale)) : null),
     permessi: (cosa) => ipcRenderer.invoke('app:permessi', String(cosa)),
     misure: () => ipcRenderer.invoke('app:misure'),
+    aggiorna: (cosa, dato) => ipcRenderer.invoke('app:aggiorna', String(cosa), String(dato || '')),
+    quandoAggiorna: (fn) => { ipcRenderer.on('app:aggiorna-stato', (_e, x) => fn(x)); },
     overlay: () => ipcRenderer.send('app:overlay'),
     comando: (fn) => { ipcRenderer.on('app:comando', (_e, x) => fn(String(x))); },
   });

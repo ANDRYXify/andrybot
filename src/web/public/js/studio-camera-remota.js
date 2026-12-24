@@ -11,10 +11,11 @@ export const GRAZIA_REGIA_MS = 10000;
 
 const sessioneNuova = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(36).padStart(2, '0')).join('').slice(0, 10);
 
-export function creaCameraRemota({ trasporto, chiediIce, suStato = () => {}, suMessaggio = () => {}, Pc = globalThis.RTCPeerConnection }) {
-  let pc = null, dc = null, sessione = '', stream = null, regia = false, chiuso = false, qual = '720p30';
+export function creaCameraRemota({ trasporto, chiediIce, tunnel = null, suStato = () => {}, suMessaggio = () => {}, Pc = globalThis.RTCPeerConnection }) {
+  let pc = null, dc = null, sessione = '', stream = null, regia = false, chiuso = false, fermo = false, qual = '720p30';
+  let offerta = '', fila = Promise.resolve();
   let tPerso = 0, tLento = 0, tGrazia = 0, inCorso = false, giro = '', giroPc = '', falliti = 0;
-  const stato = { rete: 'attesa', canale: false };
+  const stato = { rete: 'attesa', canale: false, sicuro: false };
   const avvisa = (extra = {}) => { Object.assign(stato, extra); try { suStato({ ...stato }); } catch (e) { void e; } };
 
   function chiudiPc() {
@@ -46,7 +47,10 @@ export function creaCameraRemota({ trasporto, chiediIce, suStato = () => {}, suM
     const o = await pc.createOffer(restart ? { iceRestart: true } : undefined);
     if (mio !== pc) return;
     await pc.setLocalDescription(o);
-    trasporto.manda('offerta', { s: sessione, sdp: pc.localDescription.sdp, restart: !!restart });
+    const sdp = pc.localDescription.sdp, s = sessione, t = tunnel ? await tunnel.segna({ s, sdp }) : null;
+    if (mio !== pc) return;
+    offerta = sdp;
+    trasporto.manda('offerta', { s, sdp, restart: !!restart, ...(t ? { t } : {}) });
     clearTimeout(tLento);
     tLento = setTimeout(() => { if (mio === pc && pc.connectionState !== 'connected') { falliti++; avvisa({ rete: 'bloccata' }); collega(); } }, ATTESA_COLLEGAMENTO_MS);
   }
@@ -58,6 +62,7 @@ export function creaCameraRemota({ trasporto, chiediIce, suStato = () => {}, suM
       chiudiPc();
       if (chiuso) return;
       if (!regia) { avvisa({ rete: 'attesa' }); return; }
+      if (fermo) return;
       if (!stream) { avvisa({ rete: 'camera' }); return; }
       const { iceServers } = await chiediIce();
       if (chiuso || !regia) return;
@@ -91,15 +96,26 @@ export function creaCameraRemota({ trasporto, chiediIce, suStato = () => {}, suM
     await collega();
   }
 
+  async function tratta(tipo, dati) {
+    if (tipo === 'fine' && fermo) { fermo = false; collega(); return; }
+    if (!pc || !dati || dati.s !== sessione) return;
+    try {
+      if (tipo === 'risposta' && pc.signalingState === 'have-local-offer') {
+        const mio = pc, sdp = String(dati.sdp || ''), esito = tunnel ? await tunnel.guarda({ s: sessione, offerta, sdp, t: dati.t }) : 'senza';
+        if (mio !== pc) return;
+        if (dati.no) { fermo = true; chiudiPc(); avvisa({ rete: 'daconfermare', sicuro: false }); return; }
+        if (esito === 'no') { fermo = true; chiudiPc(); avvisa({ rete: 'sconosciuta', sicuro: false }); return; }
+        stato.sicuro = esito === 'si';
+        await pc.setRemoteDescription({ type: 'answer', sdp });
+      }
+      else if (tipo === 'ice' && dati.c) await pc.addIceCandidate(dati.c);
+      else if (tipo === 'fine') { chiudiPc(); setTimeout(collega, 800); }
+    } catch (e) { void e; }
+  }
+
   return {
-    async segnale({ tipo, dati } = {}) {
-      if (!pc || !dati || dati.s !== sessione) return;
-      try {
-        if (tipo === 'risposta' && pc.signalingState === 'have-local-offer') await pc.setRemoteDescription({ type: 'answer', sdp: String(dati.sdp || '') });
-        else if (tipo === 'ice' && dati.c) await pc.addIceCandidate(dati.c);
-        else if (tipo === 'fine') { chiudiPc(); setTimeout(collega, 800); }
-      } catch (e) { void e; }
-    },
+    segnale({ tipo, dati } = {}) { fila = fila.then(() => tratta(tipo, dati)); return fila; },
+    riparti() { fermo = false; collega(); },
     regiaPresente(c, g = '') {
       clearTimeout(tGrazia);
       if (!c) {
@@ -108,6 +124,7 @@ export function creaCameraRemota({ trasporto, chiediIce, suStato = () => {}, suM
         chiudiPc(); avvisa({ rete: 'attesa' });
         return;
       }
+      if (String(g || '') !== giro) fermo = false;
       regia = true; giro = String(g || '');
       if (pc && giroPc === giro && ['connected', 'connecting', 'new'].includes(pc.connectionState)) return;
       collega();

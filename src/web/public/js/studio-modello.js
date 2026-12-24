@@ -256,6 +256,7 @@ function scelte(c) {
     telefono: telefono(o.telefono),
     audio: audio(o.audio),
     overlay: /^[A-Za-z0-9_-]{1,40}$/.test(String(o.overlay || '')) ? String(o.overlay) : '',
+    soloSicuri: o.soloSicuri === true,
   };
 }
 

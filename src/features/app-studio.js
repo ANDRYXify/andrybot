@@ -40,7 +40,7 @@ const fra = (x, elenco, serie = '') => (elenco.includes(x) ? x : serie);
 const scelte = (x, elenco) => elenco.filter((v) => Array.isArray(x) && x.includes(v));
 const numero = (x, max) => { const n = Math.round(Number(x)); return Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : 0; };
 
-export const leggi = (login, ora = Date.now()) => { const s = statoVivo.leggi(login, DOVE) || {}; return { iscritto: s.iscritto || null, dispositivi: s.dispositivi || [], dirette: (s.dirette || []).filter((d) => ora - d.da < TENUTA_MS) }; };
+export const leggi = (login, ora = Date.now()) => { const s = statoVivo.leggi(login, DOVE) || {}; return { iscritto: s.iscritto || null, scaricata: s.scaricata || 0, dispositivi: s.dispositivi || [], dirette: (s.dirette || []).filter((d) => ora - d.da < TENUTA_MS) }; };
 const scrivi = (login, s) => statoVivo.scrivi(login, DOVE, s);
 
 // ── IL MODULO ────────────────────────────────────────────────────────────
@@ -55,7 +55,10 @@ export function iscrivi(login, iscritto) {
   scrivi(login, { ...s, iscritto: { ...iscritto, quando: s.iscritto?.quando || iscritto.quando } });
 }
 // Uscire toglie anche i computer abbinati: chi non e' nella beta non trasmette.
-export const esci = (login) => scrivi(login, { ...leggi(login), iscritto: null, dispositivi: [] });
+export const esci = (login) => scrivi(login, { ...leggi(login), iscritto: null, dispositivi: [], scaricata: 0 });
+// Iscritto e con l'app presa: e' a chi la usa che interessano le sue novita'.
+export function presa(login, ora = Date.now()) { const s = leggi(login); if (s.iscritto && !s.scaricata) scrivi(login, { ...s, scaricata: ora }); }
+export const laUsa = (login) => { const s = leggi(login); return !!s.iscritto && !!(s.scaricata || s.dispositivi.length); };
 
 // ── L'ABBINAMENTO ────────────────────────────────────────────────────────
 const codici = new Map();

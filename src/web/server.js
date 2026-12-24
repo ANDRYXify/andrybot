@@ -107,7 +107,7 @@ import { montaAiutoAccesso } from './rotte-aiuto-accesso.js';
 import { montaContatti } from './rotte-contatti.js';
 import { montaApp } from './rotte-app.js';
 import { montaModera } from './rotte-modera.js';
-import { leggi as leggiApp } from '../features/app-studio.js';
+import * as appStudio from '../features/app-studio.js';
 import { creaRilasci } from '../features/app-rilasci.js';
 import * as perContoDb from '../features/per-conto.js';
 import { ritiraTutto } from '../features/revoca.js';
@@ -3823,19 +3823,25 @@ ${abbonamenti.prezziPerAssistenti()}
     // Chi entra per la prima volta non si e' perso niente: non gli si rovescia
     // addosso la storia di mesi. Si segna il punto e da domani vede solo il nuovo.
     if (!viste) return res.json({ ok: true, primo: true, ultima, segnalibro, gruppi: [] });
+    // Le righe dello Studio stanno in mezzo alle altre solo per chi prova l'app;
+    // per gli altri sono un diario a parte, che non si accende. Il segnaposto le
+    // conta sempre: chi si iscrive domani non si trova addosso quelle di ieri.
+    const come = notifiche.comeStudio(suo?.settings?.notifiche, appStudio.laUsa(u.login));
+    const parti = novita.dividi(gruppi), correnti = come === 'subito' ? gruppi : parti.altre;
+    const diario = come === 'zitta' ? novita.ultimeRighe(parti.studio) : [];
     // Un tetto a quanto si legge in una volta: chi torna dopo sei mesi non deve
     // trovarsi un muro che nessuno legge. Si mostrano le righe piu' recenti e si
     // dice quante restano — e restano tutte in «Tutte le novita'», che e' la
     // pagina fatta per quello.
     // Le importanti escono a parte e per prime (`evidenza`), le altre sotto.
-    const { evidenza, gruppi: persi, altre } = novita.taglia(novita.daVedere(gruppi, viste));
+    const { evidenza, gruppi: persi, altre } = novita.taglia(novita.daVedere(correnti, viste));
     // A sezioni, col nome del punto del pannello di cui parlano: il raggruppamento
     // si fa qui, una volta, e non in ogni posto che le mostra.
     const aSezioni = persi.map((g) => ({ data: g.data, sezioni: novita.inSezioni(g.voci) }));
     // Le importanti di poco fa restano a portata anche dopo averle viste.
     const nuove = new Set(evidenza.map((v) => v.id));
-    const recenti = gruppi.slice(0, 14).flatMap((g) => g.voci.filter((v) => v.importante && !nuove.has(v.id)).map((v) => ({ ...v, data: g.data }))).slice(0, 5);
-    res.json({ ok: true, ultima, segnalibro, evidenza, gruppi: aSezioni, altre, recenti });
+    const recenti = correnti.slice(0, 14).flatMap((g) => g.voci.filter((v) => v.importante && !nuove.has(v.id)).map((v) => ({ ...v, data: g.data }))).slice(0, 5);
+    res.json({ ok: true, ultima, segnalibro, evidenza, gruppi: aSezioni, altre, recenti, studio: diario });
   });
 
   // LE RECENSIONI (docs/RECENSIONI.md). Chi puo' recensire e cosa si pubblica
@@ -3926,6 +3932,10 @@ ${abbonamenti.prezziPerAssistenti()}
         gruppo: tgScudo.quanteDaDecidere(u.login), rapporti: proprietario ? rapporti.nuovi(u.login) : 0, attacchi: proprietario ? attacchiNuovi(u.login) : 0, proponiBolla: !s.bollaInvito?.mai }),
       voci: notifiche.elenco(u.login, { proprietario, lingua: linguaNovita(req) }),
       scelte: notifiche.normScelte(s.notifiche),
+      // Lo Studio: come sta adesso, e se e' iscritto (per dirgli il passo dopo).
+      studio: { come: notifiche.comeStudio(s.notifiche, appStudio.laUsa(u.login)), iscritto: !!appStudio.leggi(u.login).iscritto },
+      // La prima volta si mostra dove sono finite le novita' (docs/NOTIFICHE.md).
+      presenta: !!streamers.get(u.login) && !s.campanellaVista,
       proprietario,
       inOnda: !!manager.inOnda?.(u.login),
     });
@@ -3943,6 +3953,11 @@ ${abbonamenti.prezziPerAssistenti()}
     res.json({ ok: true });
   });
 
+  app.post('/api/notifiche/presentata', requireLogin, wrap(async (req, res) => {
+    const login = currentUser(req).login, suo = streamers.get(login);
+    if (suo && !suo.settings?.campanellaVista) streamers.setSettings(login, { ...(suo.settings || {}), campanellaVista: Date.now() });
+    res.json({ ok: !!suo });
+  }));
   app.post('/api/novita/viste', requireLogin, wrap(async (req, res) => {
     const login = currentUser(req).login;
     const suo = streamers.get(login);
@@ -4823,7 +4838,7 @@ ${abbonamenti.prezziPerAssistenti()}
       // Regia (Vai live): quali permessi ha concesso per gestire la diretta dal bot
       regia: user ? { broadcast: canaleOk(user.login), raid: raidOk(user.login), commercial: commercialOk(user.login), ads: adsOk(user.login) } : null,
       // Studio Web: acceso? permesso stream key concesso? live in corso?
-      studio: user ? { attivo: studioPerMe(user.login), keyOk: studioKeyOk(user.login), live: tramite.attiva(sessioneDi(user.login, 'o')) || tramite.attiva(sessioneDi(user.login, 'v')), app: !!leggiApp(user.login).iscritto, beta: !!streamers.get(user.login)?.settings?.betaStudio, betaAperta: config.studioBeta } : null,
+      studio: user ? { attivo: studioPerMe(user.login), keyOk: studioKeyOk(user.login), live: tramite.attiva(sessioneDi(user.login, 'o')) || tramite.attiva(sessioneDi(user.login, 'v')), app: !!appStudio.leggi(user.login).iscritto, beta: !!streamers.get(user.login)?.settings?.betaStudio, betaAperta: config.studioBeta } : null,
       telegram: user ? statoTelegram(user.login) : null,
       knowledgeCount: user ? knowledge.count(user.login) : 0,
       preaddestramento: user
@@ -13485,7 +13500,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       const s = streamers.get(login);
       if (s && !s.settings?.betaStudio) streamers.setSettings(login, { ...(s.settings || {}), betaStudio: Date.now() });
     },
-    paginaCollega: guscio.pagina('app-collega.html', '/app/collega'), scarichi: () => rilasci.adesso().scarichi, versioneApp: () => rilasci.adesso().versione,
+    paginaCollega: guscio.pagina('app-collega.html', '/app/collega'), scarichi: () => rilasci.adesso().scarichi, versioneApp: () => rilasci.adesso().versione, pacchettoApp: rilasci.pacchetto,
     avvisaAdmin: (m) => recapito.avvisaAdmin(m), log,
   });
 

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { analizza, pubbliche, tutte, unisci, inItaliano, ultima, segnalibro, daVedere, segnoValido, taglia, destinazioni, inSezioni, idVoce, righeSperse, EVIDENZA_MAX, SEGNO_MAX } from '../../src/web/novita.js';
+import { analizza, pubbliche, tutte, unisci, inItaliano, ultima, segnalibro, daVedere, segnoValido, taglia, destinazioni, inSezioni, dividi, diStudio, ultimeRighe, idVoce, righeSperse, EVIDENZA_MAX, SEGNO_MAX } from '../../src/web/novita.js';
 
 const RAD = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const gruppi = analizza(readFileSync(join(RAD, 'NOVITA.md'), 'utf8'));
@@ -399,10 +399,10 @@ test('la finestra disegna il titolo della sezione, e quel titolo porta li\'', ()
 
 test('la pagina pubblica manda alla pagina che spiega quella sezione', () => {
   const g = readFileSync(join(RAD, 'src/web/guide.js'), 'utf8');
-  const f = g.slice(g.indexOf('export function paginaNovita('), g.indexOf('function dataIn('));
+  const f = g.slice(g.indexOf('const righeNovita = '), g.indexOf('function dataIn('));
   assert.ok(f.length > 0 && g.indexOf('function dataIn(') > 0, 'la pagina sta dove la si cerca');
-  assert.match(f, /sezioni\(g\.voci\.filter\(\(v\) => !\(v && v\.importante\)\)\)/, 'anche qui a sezioni, le importanti a parte');
-  assert.match(f, /\$\{evidenza\(g\.voci, aiuti, x\)\}/, 'e le importanti in cima alla giornata');
+  assert.match(f, /sezioni\(voci\.filter\(\(v\) => !\(v && v\.importante\)\)\)/, 'anche qui a sezioni, le importanti a parte');
+  assert.match(f, /=> evidenza\(voci, aiuti, x\) \+/, 'e le importanti in cima alla giornata');
   assert.match(f, /<h3 class="g-dove-tit">\$\{versoAiuto\(a, x\)\}<\/h3>/, 'col titolo');
   const verso = g.slice(g.indexOf('function versoAiuto('), g.indexOf('\n}', g.indexOf('function versoAiuto(')));
   assert.match(verso, /<a href="\$\{esc\(a\.via\)\}"/, 'che e\' un collegamento vero');
@@ -630,4 +630,20 @@ test('nel file vero ogni riga pubblica si legge nelle tre lingue, e niente di sc
     const rimaste = pubbliche(gruppi, l).flatMap((g) => g.voci.filter((v) => v.lingua).map((v) => `${g.data} «${v.testo.slice(0, 50)}…»`));
     assert.deepEqual(rimaste, [], `${l}: righe rimaste in italiano`);
   }
+});
+
+test('le righe dello Studio: il segno le manda alla sua scheda, non si vede, e stanno a parte', async () => {
+  const { paginaNovita } = await import('../../src/web/guide.js');
+  const g = analizza(['## 2026-12-24', '- [Studio] Il tasto destro anche sulle scene.', '  en: [Studio] Right click on scenes too.', '  es: [Studio] Clic derecho también en las escenas.',
+    '- [importante] [App] App 0.5: si aggiorna da sola.', '- Lo Studio registra. [vai: studio]', '- Il bot saluta. [vai: stato]', '- [Studio] Porta altrove. [vai: overlay]'].join('\n'));
+  assert.deepEqual(g[0].voci.map((v) => [v.testo, v.vai, diStudio(v)]), [['Il tasto destro anche sulle scene.', 'studio', true], ['App 0.5: si aggiorna da sola.', 'studio', true],
+    ['Lo Studio registra.', 'studio', true], ['Il bot saluta.', 'stato', false], ['Porta altrove.', 'overlay', false]]);
+  assert.equal(pubbliche(g, 'en')[0].voci[0].testo, 'Right click on scenes too.');
+  const { altre, studio } = dividi(pubbliche(g));
+  assert.deepEqual([altre[0].voci.length, studio[0].voci.length], [2, 3]);
+  assert.deepEqual(ultimeRighe(studio, 2)[0].voci.map((v) => v.testo), ['Lo Studio registra.', 'App 0.5: si aggiorna da sola.'], 'il diario va dalla piu\' recente');
+  assert.deepEqual(dividi([{ data: '2026-01-01', voci: [{ testo: 'x', vai: 'studio' }] }]).altre, [], 'una giornata vuota non resta');
+  const h = paginaNovita(pubbliche(g), {}, 'it');
+  const d = h.slice(h.indexOf('<details class="g-studio">'), h.indexOf('</details>'));
+  assert.match(d, /SocialBot Studio, in beta/); assert.match(d, /App 0\.5/); assert.doesNotMatch(d, /Il bot saluta/);
 });

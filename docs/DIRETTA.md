@@ -475,12 +475,40 @@ piattaforme senza passare dal server. Il codice sta in `app/`.
   pacchetto su Windows e macOS veri. Con una versione nuova in
   `app/package.json`, su main nasce la pagina di scarico. Il sito guarda quella
   pagina ogni venti minuti (`features/app-rilasci.js`) e offre la versione più
-  alta che ha tutti e due i pacchetti; l'app lo dice appena si apre. Per ritirarne
+  alta che ha tutti e due i pacchetti. Per ritirarne
   una basta togliere la sua pagina. `src/app-pubblicata.json` serve solo se GitHub
   non risponde. A mano: `cd app && npm ci && npm run avvia`.
 - **Non è firmata** con un certificato a pagamento: Windows mostra SmartScreen e
   macOS chiede di aprirla da Impostazioni, Privacy e sicurezza. Il modulo lo dice
   prima dello scarico.
+
+### Aggiornarsi
+
+Dalla 0.5 l'app si aggiorna da sola (`app/aggiorna.js`). L'aggiornatore di Electron
+sul Mac pretende la firma di Apple, che non abbiamo: lo scambio lo facciamo noi.
+
+1. Guarda **appena entra**, poi ogni ora, e un minuto dopo la fine di ogni diretta. Chiede a `/api/app/versione?sistema=…`, che oltre alla
+   versione dice dove sta il pacchetto, quanto pesa e la sua impronta (quella che GitHub
+   scrive quando il file finisce di salire).
+2. Scarica solo dai rilasci di questo progetto, solo una versione più alta, **mai in
+   diretta e mai mentre si registra**: se la diretta comincia lo scarico si ferma, e
+   dopo riprende da dov'era. L'impronta si controlla sul file intero.
+3. Si scambia mentre l'app si chiude. Su **Windows** parte l'installatore in silenzio
+   (`--updated /S`), con l'impronta ricontrollata un attimo prima. Sul **Mac** la nuova si
+   tira fuori dal pacchetto con calma, si guarda che versione, nome e firma tornino, e
+   alla chiusura restano due nomi da cambiare: se il secondo non riesce torna il primo.
+4. Se non si può (l'app aperta dal disco dello scarico, un Mac che non lo permette, uno
+   scambio andato male) lo dice, e un tasto apre il pacchetto già scaricato. Una versione
+   che non è riuscita a mettersi non si ritenta da sola: a mano sì.
+
+Chi trasmette sceglie: da sola quando chiude (di serie), avvisami e decido io, non
+cercarla. Lo stato sta nella scheda App, nella campanella e in «Aiuto → Cerca
+aggiornamenti». Un rilascio ritirato smette di essere offerto, e il pacchetto già
+scaricato si butta. Sul Mac, finché l'app non è firmata da Apple, a ogni versione il
+sistema può richiedere i permessi.
+
+Prove: `test/unita/app-aggiorna.test.mjs`; il giro nell'app vera in `app/prova.mjs`; lo
+scambio col pacchetto vero, su Windows e macOS di GitHub, in `app/prova-aggiorna.mjs`.
 
 ### Tutto SocialBot in una finestra
 
@@ -1446,6 +1474,33 @@ e la regia lo dice. Quando torna, e in onda c'è ancora la scena di ripiego,
 dopo 2 secondi di segnale buono si torna a lui da soli. Se intanto lo
 streamer ha scelto un'altra scena, vale la sua scelta.
 
+**Un tunnel che sappiamo solo noi due** (`js/tunnel.js`). Il video è cifrato da
+sempre, ma i due si scambiano i certificati attraverso il nostro server: chi
+stesse lì in mezzo potrebbe darne uno suo a ognuno. Perciò il saluto si firma,
+con una chiave che il server non vede mai:
+- **dal QR.** Il segreto nasce nel browser della regia e sta nel link dopo il
+  cancelletto, la parte che un browser non manda a nessuno. Vale per un telefono
+  solo e per un quarto d'ora;
+- **dalla passkey.** Il telefono dello streamer su `/cam?io` entra con la passkey,
+  e lo stesso tocco crea la chiave (estensione PRF, con un sale suo: non è la
+  chiave della bolla). Il computer la chiede una volta, poi ogni dispositivo con
+  quella passkey entra già confermato. Dentro l'app per Mac le passkey non vanno:
+  lì c'è il QR.
+
+Il telefono firma la sua offerta; la regia risponde firmando insieme la risposta e
+l'offerta. Confermato una volta, non si torna indietro: un saluto senza firma, o con
+una sbagliata, la regia lo ferma e il telefono non manda niente. Le chiavi stanno
+nel browser, usabili ma non leggibili (`extractable: false`), e un dispositivo tolto
+perde la sua. Chi entra col codice di sei cifre resta «non confermato»: si vede, si
+conferma col QR della sua riga, e con «Solo dispositivi confermati» aspetta. Un
+computer nuovo il telefono non lo conosce: lo si conferma, o «Manda lo stesso» per
+quella volta.
+
+Da cosa protegge: da chi sta in mezzo, cioè i segnali, il ponte, l'archivio del
+server. Da cosa no: da un sito che servisse codice cambiato apposta. Prove:
+`test/unita/tunnel.test.mjs`, e `scripts/verifica-studio-tunnel.mjs`, dove il server
+ci prova davvero.
+
 **La tenuta, corretta per costruzione.** Il video va da pari a pari; il
 server passa solo i segnali per trovarsi. Da qui gli invarianti:
 - un buco dei segnali (il server che si riavvia, un proxy, il telefono che
@@ -1503,10 +1558,31 @@ riserva, senza far installare una VPN: il telefono apre una pagina e basta. Una
 VPN vera chiederebbe un'app da scaricare e il permesso di instradare tutto il
 traffico del telefono, per portare un video che sa già andare da solo.
 
-Il ponte è chiuso per costruzione, non perché qualcuno lo sorveglia:
+**La porta è di chi è entrato.** È la regola del padrone di casa: se sei
+autenticato passi, se no no. Il portinaio (`creaPortinaio`, in
+`src/features/ponte.js`) mette in lista l'indirizzo di chi è collegato adesso:
+la regia con la sua sessione, il telefono con la sua chiave. In lista c'è un
+segno dell'indirizzo, mai l'indirizzo, e vale per il canale di chi l'ha portato.
+
+- Se in lista non c'è nessuno, il ponte non ascolta nemmeno.
+- Se c'è qualcuno, a tutti gli altri non risponde: in UDP niente, nemmeno un no;
+  in TCP il collegamento cade appena nato, prima di leggere un byte. Chi fa una
+  scansione può accorgersi che lì c'è qualcosa, non cosa.
+- Essere in lista non basta: serve anche il permesso firmato, qui sotto.
+- La lista si rinnova finché dispositivo e regia sono collegati al sito e scade
+  da sola due minuti dopo. Un dispositivo tolto esce subito, col video che aveva.
+- Capita che il video esca da un indirizzo diverso da quello con cui si apre il
+  sito (reti mobili, relay della privacy). Quello lo dice il dispositivo, da
+  autenticato, nei messaggi con cui si presenta: al massimo quattro.
+- Se la lista manca o è rovinata, non passa nessuno.
+
+Due apparecchi dietro lo stesso indirizzo pubblico per il ponte sono uguali: un
+vicino di rete può vedere che risponde, ma senza il permesso non entra.
+
+Per il resto il ponte è chiuso per costruzione:
 
 - **Non sa niente.** Non vede né il `.env` né i dati: ha in comune col bot una
-  cartella con una parola sola, che il bot inventa la prima volta. Il bot ci
+  cartella con la lista e una parola, che il bot inventa la prima volta. Il bot ci
   firma permessi a tempo (sei ore), il ponte li riconosce. Del canale ci sta
   scritto un segno, non il nome: il permesso viaggia in chiaro, e su una rete
   aperta nessuno deve poter legare un indirizzo a uno streamer. I pacchetti che
@@ -1517,7 +1593,7 @@ Il ponte è chiuso per costruzione, non perché qualcuno lo sorveglia:
   indirizzo, compresi quelli della rete del server, risponde no.
 - **Ha dei tetti** (`LIMITI_PONTE`): 64 collegamenti e 5 MB/s per canale (una
   decina di 1080p), 4000 e 25 MB/s in tutto, 40 risposte al secondo per
-  indirizzo a chi non si è ancora presentato. A canale pieno si libera il posto
+  indirizzo a chi è in lista ma non si è ancora presentato. A canale pieno si libera il posto
   fermo da più tempo, perché un telefono che cambia rete non saluta. Un messaggio
   che lo fa inciampare non lo spegne agli altri.
 - **Se manca non si ferma niente.** Sta in un profilo suo e parte dopo che il

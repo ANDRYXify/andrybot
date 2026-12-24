@@ -28,6 +28,7 @@
 //    indirizzo: chi prova da mille indirizzi non indovina un codice di sei
 //    cifre nei dieci minuti in cui vale.
 import { randomBytes, createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { segnoCanale } from './ponte.js';
 
 export const LIMITI_DISPOSITIVI = Object.freeze({
   ricordati: 8, collegati: 4, invitoMs: 10 * 60_000, bigliettoMs: 60_000,
@@ -58,7 +59,7 @@ export function credenzialiTurn(turn, login, ora) {
   const urls = String(turn.url).split(',').map((s) => s.trim()).filter((s) => /^turns?:/.test(s));
   if (!urls.length) return null;
   const firma = (come, x) => createHmac(come, String(turn.segreto)).update(x);
-  const segno = firma('sha256', 'canale ' + String(login).toLowerCase()).digest('base64url').slice(0, 16);
+  const segno = segnoCanale(String(turn.segreto), login);
   const username = `${Math.floor(ora / 1000) + (Number(turn.ttlS) || 6 * 3600)}:${segno}`;
   return { urls, username, credential: firma('sha1', username).digest('base64') };
 }
@@ -70,6 +71,10 @@ function valida(msg, tipi) {
   if (testo.length > LIMITI_DISPOSITIVI.segnaleByte) return null;
   return { tipo: msg.tipo, dati: JSON.parse(testo) };
 }
+
+// L'indirizzo con cui la rete di un dispositivo si vede da fuori, scritto da lui
+// nei segnali: serve al portinaio del ponte (src/features/ponte.js).
+const daFuori = (dati) => [...`${dati?.sdp || ''}\n${dati?.c?.candidate || ''}`.matchAll(/candidate:\S+ \d+ \w+ \d+ ((?:\d{1,3}\.){3}\d{1,3}) \d+ typ srflx/gi)].map((m) => m[1]);
 
 export function creaSalotto({ archivio, ora = () => Date.now(), casuale = randomBytes, turn = null } = {}) {
   const inviti = new Map();
@@ -101,8 +106,13 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
   };
   const vestito = (login, r) => ({ id: r.id, nome: r.nome, comanda: !!r.comanda, creato: r.creato, visto: r.visto, collegato: !!canali.get(login)?.disp.has(r.id) });
 
+  const porta = turn?.portinaio;
   return {
     permesso,
+
+    // chi e' entrato, da dove, e finche' resta (il ponte fa passare solo lui)
+    daQui: (login, chi, ip) => porta?.entra(login, chi, ip) || 0,
+    ancoraQui(login, chi) { porta?.resta(login, chi); },
 
     invita(login) {
       pulisci();
@@ -227,6 +237,7 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
       if (!v) return { ok: false, motivo: 'messaggio' };
       if (!permesso(`d:${l}:${id}`, LIMITI_DISPOSITIVI.messaggiMinuto)) return { ok: false, motivo: 'fretta' };
       if (!c.regia) return { ok: false, motivo: 'nessuna-regia' };
+      for (const ip of daFuori(v.dati)) porta?.entra(l, String(id), ip);
       manda(c.regia.scrivi, 'segnale', { da: String(id), tipo: v.tipo, dati: v.dati });
       return { ok: true };
     },
@@ -239,6 +250,7 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
       const v = valida(msg, TIPI_DALLA_REGIA);
       if (!v) return { ok: false, motivo: 'messaggio' };
       if (!permesso(`r:${l}`, LIMITI_DISPOSITIVI.messaggiRegiaMinuto)) return { ok: false, motivo: 'fretta' };
+      for (const ip of daFuori(v.dati)) porta?.entra(l, 'regia', ip);
       manda(d.scrivi, 'segnale', { tipo: v.tipo, dati: v.dati });
       return { ok: true };
     },
@@ -272,6 +284,7 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
     togli(login, id) {
       const l = String(login).toLowerCase(), c = canali.get(l), d = c?.disp.get(String(id));
       archivio.togli(l, String(id));
+      porta?.esce(l, String(id));
       if (d) {
         manda(d.scrivi, 'tolto', {});
         c.disp.delete(String(id));
@@ -289,6 +302,7 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
     dimentica(login) {
       const l = String(login).toLowerCase(), c = canali.get(l);
       if (c) {
+        for (const id of [...c.disp.keys(), 'regia']) porta?.esce(l, id);
         for (const d of c.disp.values()) manda(d.scrivi, 'tolto', {});
         if (c.regia) manda(c.regia.scrivi, 'altrove', {});
         canali.delete(l);

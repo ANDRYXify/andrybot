@@ -73,7 +73,7 @@ comandi diversi da quelli della riga italiana.
 - Dalla chat dello Studio si modera: un clic sul nome per togliere il messaggio, mettere in pausa o bannare, su Twitch e su Kick. E ora ogni nome si legge, di qualunque colore sia.
   en: You can moderate from the Studio chat: click a name to remove the message, time out or ban, on Twitch and on Kick. And every name is now readable, whatever its colour.
   es: Desde el chat del Estudio se modera: un clic en el nombre para quitar el mensaje, poner en pausa o banear, en Twitch y en Kick. Y ahora cada nombre se lee, sea del color que sea.
-- App 0.4: menù «Vai» con le scorciatoie per passare da una sezione all'altra, e le altre pagine del sito si aprono nel browser.
+- [App] App 0.4: menù «Vai» con le scorciatoie per passare da una sezione all'altra, e le altre pagine del sito si aprono nel browser.
   en: App 0.4: a “Go” menu with shortcuts to move between sections, and the site's other pages open in your browser.
   es: App 0.4: menú «Ir» con atajos para pasar de una sección a otra, y las demás páginas del sitio se abren en el navegador.
 - In Grafiche, QR e Il bot alcuni bottoni avevano ancora il carattere del browser: ora sono scritti come tutto il resto.
@@ -85,6 +85,27 @@ comandi diversi da quelli della riga italiana.
 - L'informativa ora dice anche chi aiuta telefono e computer a trovarsi nello Studio: i server pubblici di Google e Cloudflare, che vedono solo l'indirizzo di rete.
   en: The privacy notice now also says who helps your phone and computer find each other in the Studio: Google's and Cloudflare's public servers, which only see the network address.
   es: La política de privacidad ahora también dice quién ayuda al teléfono y al ordenador a encontrarse en el Estudio: los servidores públicos de Google y Cloudflare, que solo ven la dirección de red.
+- [importante] L'app dello Studio si aggiorna da sola: scarica la versione nuova quando non sei in diretta e la mette quando la chiudi. Puoi anche decidere tu. [vai: studio]
+  > L'app si aggiorna da sola
+  > Dalla 0.5 non devi più tornare sul sito: la versione nuova arriva mentre non trasmetti e si mette quando chiudi.
+  en: The Studio app updates itself: it downloads the new version while you are not live and installs it when you close. You can also decide yourself.
+  en> The app updates itself
+  en> From 0.5 on there is no need to come back to the site: the new version arrives while you are not live and installs when you close.
+  es: La app del Estudio se actualiza sola: descarga la versión nueva cuando no estás en directo y la instala al cerrarla. También puedes decidirlo tú.
+  es> La app se actualiza sola
+  es> Desde la 0.5 no hace falta volver al sitio: la versión nueva llega mientras no emites y se instala al cerrar.
+- Le novità dello Studio in beta stanno in una sezione loro della campanella. Le trovi fra le altre solo se provi l'app, e in «Cosa vuoi sapere» cambi idea quando vuoi.
+  en: News about the Studio beta now has its own section in the bell. It mixes with the rest only if you use the app, and you can change that any time.
+  es: Las novedades del Estudio en beta tienen su propia sección en la campana. Se mezclan con las demás solo si usas la app, y puedes cambiarlo cuando quieras.
+- La prima volta che entri, il pannello delle novità vola nella campanella e ti dice dove le trovi da ora in poi.
+  en: The first time you come in, the news panel flies into the bell and shows you where to find it from now on.
+  es: La primera vez que entras, el panel de novedades vuela a la campana y te enseña dónde encontrarlas desde ahora.
+- Telefono e computer dello Studio ora si riconoscono con una chiave loro: basta inquadrare il QR, o usare la passkey sul tuo telefono. Noi non la vediamo, quindi nessuno può mettersi in mezzo. [vai: studio]
+  en: Your phone and the Studio computer now recognise each other with a key of their own: scan the QR, or use the passkey on your phone. We never see it, so nobody can get in between.
+  es: El teléfono y el ordenador del Estudio se reconocen con una clave propia: escanea el QR o usa la passkey en tu teléfono. Nosotros no la vemos, así que nadie puede meterse en medio.
+- [Studio] In «Dispositivi» si vede chi è confermato, e puoi far entrare solo quelli.
+  en: [Studio] “Devices” shows who is confirmed, and you can let in only those.
+  es: [Studio] En «Dispositivos» se ve quién está confirmado, y puedes dejar entrar solo a esos.
 - [importante] Un telefono fuori casa si collega allo Studio anche quando le due reti non si parlano: il video passa cifrato dal ponte di SocialBot. [vai: studio]
   > La seconda camera anche da fuori casa
   > Apri il link sul telefono, senza app e senza VPN. Se può il video va dritto al computer, se no passa dal ponte, che non può vederlo: lo Studio ti dice che strada fa, e la spunta per escluderlo è tua.
@@ -199,7 +220,7 @@ comandi diversi da quelli della riga italiana.
 - La bolla di sicurezza può aprirsi da sola quando vai in diretta, dai dispositivi che scegli tu. La chiave resta su quel dispositivo. [vai: account]
   en: The security bubble can open by itself when you go live, on the devices you choose. The key stays on that device.
   es: La burbuja de seguridad puede abrirse sola cuando sales en directo, en los dispositivos que elijas. La clave se queda en ese dispositivo.
-- App 0.4: i permessi si danno tutti insieme al primo avvio, e fotocamera, microfono e schermo si riaccendono da soli. La cartella dei video c'è da subito, con lo spazio libero vero.
+- [App] App 0.4: i permessi si danno tutti insieme al primo avvio, e fotocamera, microfono e schermo si riaccendono da soli. La cartella dei video c'è da subito, con lo spazio libero vero.
   en: App 0.4: permissions are given all at once at first launch, and camera, microphone and screen turn back on by themselves. The video folder is there from the start, with the real free space.
   es: App 0.4: los permisos se dan todos juntos al primer inicio, y cámara, micrófono y pantalla se encienden solos. La carpeta de vídeos está desde el principio, con el espacio libre real.
 - Dal telefono, con le notifiche, la ricerca o il menù aperti, scorre il riquadro e non più la pagina che sta sotto.

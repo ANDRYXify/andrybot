@@ -6,16 +6,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
-import { creaRipetitore, creaTaglio, leggiIndirizzo, leggiStun, scriviIndirizzo, scriviStun } from '../../src/ponte/ripetitore.js';
+import { creaAmmessi, creaRipetitore, creaTaglio, segnoIp, leggiIndirizzo, leggiStun, scriviIndirizzo, scriviStun } from '../../src/ponte/ripetitore.js';
 import { credenzialiTurn } from '../../src/features/studio-dispositivi.js';
+import { segnoCanale } from '../../src/features/ponte.js';
 
 const SEGRETO = 'una parola lunga', REGNO = 'socialbot.live';
 const quattro = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
 const UDP = Buffer.from([17, 0, 0, 0]);
 
-function scena(limiti) {
+const TUTTI = { passa: () => true };
+function scena(limiti, ammessi = TUTTI) {
   const S = { t: 1_800_000_000_000 };
-  S.r = creaRipetitore({ segreto: SEGRETO, regno: REGNO, ora: () => S.t, limiti });
+  S.r = creaRipetitore({ segreto: SEGRETO, ammessi, regno: REGNO, ora: () => S.t, limiti });
   let n = 0;
   S.cliente = (login = 'gattino', { ttlS, segreto = SEGRETO } = {}) => {
     const { username: nome, credential } = credenzialiTurn({ url: 'turn:x', segreto, ttlS }, login, S.t);
@@ -45,7 +47,7 @@ function coppia(S, a = 'gattino', b = a) {
   return [x, y];
 }
 
-test('dice a chiunque il suo indirizzo, come uno STUN', () => {
+test('dice a chi e\' in lista il suo indirizzo, come uno STUN', () => {
   const S = scena(), c = S.cliente(), r = leggiStun(c.scrivi(scriviStun(0x001, randomBytes(12), [])));
   assert.equal(r.tipo, 0x101); assert.deepEqual([leggiIndirizzo(r.attr.get(0x20), r.id)].map((x) => [[...x.ip].join('.'), x.porta])[0], [c.ip, c.porta]);
   const id = randomBytes(12), sei = leggiIndirizzo(scriviIndirizzo('2001:db8::1:2', 5000, id), id);
@@ -142,6 +144,24 @@ test('a chi non e\' entrato si risponde poco: il ponte non rovescia traffico su 
   const quante = (c, tipo) => { let n = 0; for (let i = 0; i < 30; i++) if (c.scrivi(scriviStun(tipo, randomBytes(12), []))) n++; return n; };
   assert.equal(quante(a, 0x001) + quante(a, 0x003), 5); assert.equal(quante(b, 0x003), 5, 'ognuno il suo conto');
   S.t += 1000; assert.equal(a.prendi().tipo, 0x103); for (let i = 0; i < 40; i++) assert.equal(a.chiedi(0x004, []).tipo, 0x104, 'chi e\' dentro non ha questo tetto');
+});
+
+test('per chi non e\' entrato nel sito il ponte non c\'e\': nessuna risposta, nemmeno un no', () => {
+  const orologio = { t: 1_800_000_000 }, A = creaAmmessi({ segreto: SEGRETO, ora: () => orologio.t * 1000 }), S = scena(undefined, A);
+  const [dentro, fuori, altro] = [S.cliente(), S.cliente(), S.cliente('altrocanale')], gatto = segnoCanale(SEGRETO, 'gattino');
+  const prova = (c) => { const n = [scriviStun(0x001, randomBytes(12), []), scriviStun(0x003, randomBytes(12), [[0x19, UDP]]), pacco(0x4001, Buffer.from('x')), Buffer.from('GET / HTTP/1.1')]; for (const b of n) S.r.ricevi(c, b); return c.arrivati.splice(0).length; };
+  assert.equal(prova(dentro), 0, 'lista vuota: nessuno');
+  for (const guasta of [null, [], 'x', 7, { [segnoIp(SEGRETO, dentro.ip)]: null }, { [segnoIp(SEGRETO, dentro.ip)]: { [gatto]: 'sempre' } }, { [dentro.ip]: { [gatto]: 9e9 } }]) { A.metti(guasta); assert.equal(prova(dentro), 0, JSON.stringify(guasta)); assert.equal(A.qualcuno() && A.passa(dentro.ip), false); }
+  const vale = (...cc) => A.metti(Object.fromEntries(cc.map((c) => [segnoIp(SEGRETO, c.ip), { [gatto]: orologio.t + 120 }])));
+  vale(dentro);
+  assert.equal(prova(fuori), 0); assert.equal(prova(dentro), 2); assert.equal(dentro.prendi().tipo, 0x103); assert.ok(A.passa('::ffff:' + dentro.ip));
+  vale(dentro, altro);
+  assert.equal(codice(altro.chiedi(0x003, [[0x19, UDP]])), 401, 'l\'indirizzo vale solo per il suo canale');
+  assert.equal(S.r.stato().prese, 1);
+  vale(altro); S.r.pulisci();
+  assert.equal(S.r.stato().prese, 0, 'chi viene tolto perde anche il posto che aveva'); assert.equal(prova(dentro), 0);
+  vale(dentro); orologio.t += 121;
+  assert.equal(prova(dentro), 0, 'il permesso scade da solo'); assert.equal(A.qualcuno(), false);
 });
 
 test('robaccia: non risponde e non cade', () => {
