@@ -359,7 +359,7 @@ la stessa riga: corretto per costruzione, e nessuno chiuso fuori per errore.
 - **Un foglio solo.** `/ingresso` mostra insieme piattaforme, passkey, mail e
   password; «Mandami un codice per mail» usa la mail già scritta, e la sesta
   cifra manda il codice da sola. `/seconda-prova` parte dal modo più rapido fra
-  quelli che la persona ha. Chi arriva da `/app/collega` ci torna.
+  quelli che la persona ha. Chi arriva da `/app/collega` o da `/app/bolla` ci torna.
 - **Le domande del primo ingresso** (`/primo-ingresso`) vanno nelle
   impostazioni che ci sono: il nome del canale nel nome da mostrare, di cosa
   parla in `scheda.faccio`, cosa non deve dire mai in `scheda.evita`, il tono

@@ -9,7 +9,7 @@ import { tetto } from '../features/ingresso.js';
 import * as beta from '../features/app-studio.js';
 
 export function montaApp(app, d) {
-  const { wrap, requireOwner, requireAdmin, currentUser, aperta = () => true, abilitato = () => true, destinazioniPer, entra, apriStudio = () => {}, paginaCollega,
+  const { wrap, requireOwner, requireAdmin, currentUser, aperta = () => true, abilitato = () => true, destinazioniPer, entra, apriStudio = () => {}, paginaCollega, paginaBolla,
     scarichi = () => ({}), avvisaAdmin = async () => {}, ora = () => Date.now(), log = null } = d;
   const no = (res, codice, stato = 400, piu = {}) => res.status(stato).json({ errore: codice, codice, ...piu });
   const mio = (req) => currentUser(req).login;
@@ -58,6 +58,9 @@ export function montaApp(app, d) {
 
   // ── L'ABBINAMENTO ──────────────────────────────────────────────────────
   app.get('/app/collega', (req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(paginaCollega); });
+  // La passkey che apre la bolla, per l'app sul Mac: li' dentro il Portachiavi non
+  // risponde (docs/BOLLA.md, «Dall'app sul Mac»). La pagina usa le rotte della bolla.
+  app.get('/app/bolla', (req, res) => { res.set('Cache-Control', 'no-store'); res.sendFile(paginaBolla); });
   app.get('/api/app/collega', (req, res) => {
     const u = currentUser(req);
     res.set('Cache-Control', 'no-store');

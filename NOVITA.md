@@ -41,6 +41,12 @@ questa non è una cosa da ricordarsi: il cancello boccia una riga pubblica senza
 traduzione, una traduzione staccata dalla sua riga, o una che dice numeri e
 comandi diversi da quelli della riga italiana.
 
+## 2026-12-25
+
+- [App] Sul Mac la bolla di sicurezza si apre anche con la passkey: confermi nel browser e l’app va avanti da sola. Dalla volta dopo basta un tasto. [vai: studio]
+  en: On Mac the security bubble now unlocks with your passkey too: confirm in the browser and the app carries on by itself. From then on one button is enough.
+  es: En Mac la burbuja de seguridad se abre también con la passkey: confirmas en el navegador y la app sigue sola. Desde la siguiente vez basta un botón.
+
 ## 2026-12-24
 
 - [Studio] Quando premi «Ferma diretta», Twitch capisce che hai finito tu: prima poteva crederla una caduta e tenerti il canale acceso con la sua schermata.

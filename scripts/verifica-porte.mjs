@@ -220,6 +220,7 @@ const PUBBLICHE = new Map([
   ['GET /cam/:token', 'la stessa pagina aperta dal QR: il token e\' un invito monouso da dieci minuti, e la pagina non mostra niente di nessuno'],
   ['GET /api/cam/invito/:token', 'dice solo di quale canale e\' un invito valido: token monouso da dieci minuti, e un tetto per indirizzo'],
   ['POST /api/cam/entra', 'entrare con un invito o un codice di sei cifre: tetto per indirizzo e in tutto, e la chiave del dispositivo la sa solo lui'],
+  ['GET /app/bolla', 'la pagina che apre la bolla con la passkey: da sola non sa niente, e le rotte della bolla vogliono il proprietario'],
   ['GET /app/collega', 'la pagina che chiede «vuoi collegare quest\'app?»: da sola non fa niente, e chi non e\' entrato legge solo di entrare'],
   ['POST /api/app/scambia', 'il codice dell\'abbinamento col segreto che solo l\'app conosce (PKCE): vale un minuto e una volta sola, con un tetto per indirizzo'],
   ['GET /api/cam/versione', 'la versione del sito per il telefono-fotocamera, che una sessione non ce l\'ha: l\'impronta dei file pubblici, nient\'altro'],

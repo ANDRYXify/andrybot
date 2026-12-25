@@ -57,6 +57,27 @@ bolla si possa aprire).
   righe dell'utente in una transazione; servono a bolla aperta.
 - Le prove: `test/contratto/bolla.test.mjs`.
 
+## Dall'app sul Mac
+
+Il Portachiavi dà le passkey solo alle app firmate col certificato di Apple, e
+SocialBot Studio non ce l'ha. Prima il tasto spariva e basta: restava «Oppure
+con la parola» senza dire oppure a cosa.
+
+- La bolla si apre **sul server**, quindi non importa da dove arriva la passkey.
+  Il tasto c'è anche nell'app: apre il browser vero su `/app/bolla`, dove si
+  conferma con un tocco, e l'app se ne accorge da sola (chiede `/api/bolla` ogni
+  secondo e mezzo, per cinque minuti al massimo). Lo stesso prima di «Vai live»
+  e per «Aggiungi una passkey».
+- La pagina non fa niente da sola: chiede il gesto, usa le stesse rotte della
+  bolla e le vuole dal proprietario. L'app le passa il nome del canale: se nel
+  browser si è entrati con un altro conto, lo dice invece di aprire quella sbagliata.
+- Aperta una volta, l'app tiene la chiave di quel computer: da lì in poi c'è
+  «Aprila da questo dispositivo», senza browser. Vale su ogni dispositivo scelto.
+- Nessuna passkey nella bolla (per esempio perché è nata nell'app): si dice, si
+  entra con la parola e la si aggiunge con un tasto.
+- Su Windows la passkey si usa nell'app, e il browser resta come seconda strada.
+- Le prove: `scripts/verifica-bolla-app.mjs`, con una passkey vera in un lettore virtuale.
+
 ## Si apre da sola
 
 Una live non deve partire senza Twitch perché nessuno ha aperto la bolla.

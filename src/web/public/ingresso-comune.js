@@ -109,7 +109,7 @@
   const arriva = (vai = '/') => {
     try {
       const d = JSON.parse(radice.sessionStorage.getItem(DOPO) || 'null');
-      if (vai === '/' && d && Date.now() - d.ora < 1_800_000 && /^\/app\/collega\?/.test(d.via)) { radice.sessionStorage.removeItem(DOPO); vai = d.via; }
+      if (vai === '/' && d && Date.now() - d.ora < 1_800_000 && /^\/app\/(collega|bolla)\?/.test(d.via)) { radice.sessionStorage.removeItem(DOPO); vai = d.via; }
     } catch {}
     location.href = vai;
   };
@@ -140,12 +140,23 @@
     const o = await chiama(inizio, {});
     const c = await navigator.credentials.create({ publicKey: {
       challenge: daB64(o.challenge), rp: o.rp, user: { ...o.user, id: daB64(o.user.id) },
-      pubKeyCredParams: o.pubKeyCredParams, authenticatorSelection: o.authenticatorSelection, timeout: o.timeout, attestation: o.attestation,
+      pubKeyCredParams: o.pubKeyCredParams, authenticatorSelection: o.authenticatorSelection, timeout: o.timeout, attestation: o.attestation, extensions: { prf: {} },
     } });
     const r = await chiama(fine, { attestationObject: aB64(c.response.attestationObject), clientDataJSON: aB64(c.response.clientDataJSON), nome });
     passkeyQui(true);
     return r;
   }
 
-  radice.SB_INGRESSO = { LINGUA, L, el, chiama, errore, prova, segni, risolvi, passkeyUsa, passkeyCrea, passkeyQui, campoCodice, alleSei, segnaDopo, arriva, app, passkeyFuori };
+  async function passkeySegreto(ids, sale) {
+    if (!radice.PublicKeyCredential) throw Object.assign(new Error('supporto'), { codice: 'supporto' });
+    const c = await navigator.credentials.get({ publicKey: {
+      challenge: crypto.getRandomValues(new Uint8Array(32)), userVerification: 'required', timeout: 60000,
+      allowCredentials: ids.map((id) => ({ type: 'public-key', id: daB64(id) })), extensions: { prf: { eval: { first: daB64(sale) } } },
+    } });
+    const s = c?.getClientExtensionResults?.()?.prf?.results?.first;
+    if (!s) throw Object.assign(new Error('prf'), { codice: 'prf' });
+    return { id: aB64(c.rawId), segreto: aB64(s) };
+  }
+
+  radice.SB_INGRESSO = { LINGUA, L, el, chiama, errore, prova, segni, risolvi, passkeyUsa, passkeyCrea, passkeySegreto, passkeyQui, campoCodice, alleSei, segnaDopo, arriva, app, passkeyFuori };
 })(window);

@@ -13585,7 +13585,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       const s = streamers.get(login);
       if (s && !s.settings?.betaStudio) streamers.setSettings(login, { ...(s.settings || {}), betaStudio: Date.now() });
     },
-    paginaCollega: guscio.pagina('app-collega.html', '/app/collega'), scarichi: () => rilasci.adesso().scarichi, versioneApp: () => rilasci.adesso().versione, pacchettoApp: rilasci.pacchetto,
+    paginaCollega: guscio.pagina('app-collega.html', '/app/collega'), paginaBolla: guscio.pagina('app-bolla.html', '/app/bolla'), scarichi: () => rilasci.adesso().scarichi, versioneApp: () => rilasci.adesso().versione, pacchettoApp: rilasci.pacchetto,
     avvisaAdmin: (m) => recapito.avvisaAdmin(m), log,
   });
 
