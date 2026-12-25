@@ -15,7 +15,7 @@ import { CON_DISPOSITIVI, apriStudio, autoprova, promesse } from './_studio.mjs'
 const G = '/js/studio-passaggi.js', E = '/js/studio-passaggi-lavoro.js';
 const DIFETTI = [
   [G, 'float y = p * (1. + s) - x;', 'float y = p - x;', 'la fine arriva con uno scatto', /senza scatti/],
-  ['/app.js', '    if (!m) { if (p.vis) disegnaFonte(c, x, p, W, H, f); continue; }\n', '    if (p.vis) disegnaFonte(c, x, p, W, H, f);\n    continue;\n', 'l’occhio accende e spegne di colpo', /entra come le hai detto/],
+  ['/app.js', '    if (m || p.vis) studioDisegnaPosata(c, x, p, m ? STUDIO.PA.posa(m.g, ora - m.da, { p, W, H, esce: m.esce }) : STUDIO.PA?.FERMA, W, H, f, ora);', '    if (p.vis) studioDisegnaPosata(c, x, p, STUDIO.PA?.FERMA, W, H, f, ora);', 'l’occhio accende e spegne di colpo', /entra come le hai detto/],
   ['/app.js', "o = STUDIO.PA.risolvi(suo || t.tipo, passaggi);", 'o = STUDIO.PA.risolvi(t.tipo, passaggi);', 'la scena non usa la sua', /la transizione sua/],
   [E, "if (!sicuro) {", 'if (false) {', 'si elimina al primo colpo', /due volte/],
   [G, '? 0 : t >= 1 ? 1 : Math', '? 0 : t >= 1 ? .98 : Math', 'a riposo resta un velo', /capi/, 2],
