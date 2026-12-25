@@ -282,6 +282,13 @@ html[data-theme="dark"] .as-scena { --su-acc: #1e0f18; }
 .as-intero:focus-visible { outline: none; }
 .as-intero[aria-pressed="true"] .as-scena, .as-intero:focus-visible .as-scena { outline: 3px solid var(--acc); outline-offset: 2px; }
 .as-regia { grid-template: 1fr auto auto / 1.1rem 3fr 1fr; grid-template-areas: "lato tela destra" "lato giu giu"; gap: 4px; place-items: stretch; padding: 6px; }
+.as-scena[data-mondo] { position: relative; }
+.as-scena > canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.as-scena > .as-finta { position: relative; }
+.as-scena[data-mondo] > .as-finta { width: 74%; }
+#mondo-tela { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; }
+#mondo-tela.pronto { opacity: 1; }
+body.studio-obs #mondo-tela { display: none; }
 .as-lastra { border: 1px solid var(--orlo-carta); border-radius: min(var(--ang-mano, 0px), 4px); background: var(--carta-fondo); }
 .as-lastra.lato { grid-area: 1 / 1 / 3 / 2; } .as-lastra.tela { grid-area: 1 / 2; background: #0a0a0c; } .as-lastra.destra { grid-area: 1 / 3; }
 .as-lastra:is(.uno, .due, .tre) { grid-area: 2 / 2 / 3 / 4; height: 2.1rem; width: calc((100% - 8px) / 3); }

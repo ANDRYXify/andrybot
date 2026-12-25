@@ -62,7 +62,11 @@
   const PILE_SCELTE = Object.keys(PILE).filter((k) => k !== 'manga');
   const PILE_TESTO = PILE_SCELTE.filter((k) => k !== 'condensato');
   const pilaTesto = (k) => (k === 'serif' ? PILE.serif.d : PILE[k].t);
+  const MONDI = ['citta', 'orbita', 'abisso', 'tavola', 'lanterne', 'aurora', 'pioggia'];
   const MANOPOLE = {
+    mondo: ['serie'].concat(MONDI),
+    luci: ['serie', 'basse', 'piene'],
+    ritmo: ['serie', 'lento', 'fermo'],
     carattere: ['serie'].concat(PILE_TESTO),
     titoli: ['serie', 'testo'].concat(PILE_SCELTE),
     angoli: ['serie', 'vivi', 'tondi'],
@@ -71,7 +75,7 @@
     trama: ['serie', 'liscia'],
     contorni: ['serie', 'morbidi'],
     materia: ['serie', 'vetro', 'limpido'],
-    studio: ['serie', 'pulito', 'vetro', 'notte', 'lavagna', 'cabinato', 'terminale', 'contrasto', 'sito'],
+    studio: ['serie', 'pulito', 'vetro', 'notte', 'lavagna', 'cabinato', 'terminale', 'contrasto'].concat(MONDI, 'sito'),
     puntatore: ['serie', 'sistema'],
     moto: ['serie', 'leggero', 'pieno'],
     parole: ['serie', 'piano', 'forte', 'spente'],
@@ -120,9 +124,38 @@
       chiaro: tinta('#ffffff', '#ffffff', '#000000', '#262626', '#000000', '#0033c4', '#000000'),
       scuro: tinta('#000000', '#000000', '#ffffff', '#dedede', '#ffffff', '#ffe03d', '#ffffff'),
     },
+    citta: Object.assign({}, LISCI, { materia: 'vetro', titoli: 'condensato', mondo: 'citta',
+      chiaro: tinta('#e6ecf4', '#ffffff', '#141a2a', '#434c63', '#c8d1de', '#a84a00'),
+      scuro: tinta('#0b0d1c', '#161a30', '#f3f0f8', '#b7b6d2', '#2d3155', '#ffb454'),
+    }),
+    orbita: Object.assign({}, LISCI, { materia: 'vetro', mondo: 'orbita',
+      chiaro: tinta('#eceef3', '#ffffff', '#14202b', '#44525f', '#ccd3db', '#1d5f8a'),
+      scuro: tinta('#07080f', '#141722', '#eef4fa', '#abb8c6', '#2c3442', '#8fd3ff'),
+    }),
+    abisso: Object.assign({}, LISCI, { materia: 'vetro', carattere: 'tondo', titoli: 'tondo', mondo: 'abisso',
+      chiaro: tinta('#e0f2ef', '#ffffff', '#0d2523', '#3b5653', '#bcd8d3', '#00695f'),
+      scuro: tinta('#03141a', '#0c242b', '#e9fbf8', '#9fc3bf', '#1e444b', '#4fe0c0'),
+    }),
+    tavola: { carattere: 'system', titoli: 'serie', trama: 'liscia', ombre: 'corte', mondo: 'tavola',
+      chiaro: tinta('#f6f3ec', '#ffffff', '#111011', '#4b4749', '#d8d3c8', '#c4121f', '#111011'),
+      scuro: tinta('#121112', '#1d1b1d', '#f5f2ef', '#b9b2b2', '#3b3638', '#ff5050', '#f5f2ef'),
+    },
+    lanterne: Object.assign({}, LISCI, { materia: 'vetro', titoli: 'serif', mondo: 'lanterne',
+      chiaro: tinta('#f9ebe2', '#fffaf6', '#2b1614', '#60443f', '#e2cbbf', '#b02a1c'),
+      scuro: tinta('#160a14', '#261522', '#fbeee6', '#cbaeac', '#472a39', '#ff8a5e'),
+    }),
+    aurora: Object.assign({}, LISCI, { materia: 'limpido', carattere: 'inter', mondo: 'aurora',
+      chiaro: tinta('#e9eff6', '#ffffff', '#12222b', '#41525c', '#c7d3dc', '#1f6d4c'),
+      scuro: tinta('#050e18', '#101d29', '#ecf8f2', '#a5bdb8', '#24394a', '#79f2a6'),
+    }),
+    pioggia: Object.assign({}, LISCI, { materia: 'vetro', titoli: 'mono', mondo: 'pioggia',
+      chiaro: tinta('#e8ecee', '#ffffff', '#1c2126', '#4a525a', '#ccd3d7', '#99431a'),
+      scuro: tinta('#0b0e14', '#191d26', '#f3f1ef', '#b4b6bd', '#333946', '#ff9d6c'),
+    }),
   };
+  const FINO = { scuro: '#333333', chiaro: '#c6c6c6' };
   const DELL_APP = 'data-studio-mio', MORBIDI = 'data-contorni-morbidi';
-  const SUOI = ['grandezza', 'css', 'moto', 'studio', 'parole', 'scritte', 'dette'];
+  const SUOI = ['luci', 'ritmo', 'grandezza', 'css', 'moto', 'studio', 'parole', 'scritte', 'dette'];
 
   const oggetto = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
   const suo = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
@@ -261,8 +294,8 @@
   }
 
   function colori(t) {
-    const velo = VETRO[t.materia];
-    if (temaVuoto(t.scelte) && !velo) return null;
+    const velo = VETRO[t.materia], mondo = t.mondo !== 'serie';
+    if (temaVuoto(t.scelte) && !velo && !mondo) return null;
     const s = t.scelte, pre = s.preset ? ruoliDi(PRESET[s.preset]) : {}, fab = FABBRICA[t.posto];
     const P = {};
     for (const r of RUOLI) P[r] = s[r] || pre[r] || fab[r];
@@ -272,10 +305,14 @@
     const s2 = dallaParte(ruota(carta, 0, scuro ? 0.035 : -0.04), scuro);
     const s3 = dallaParte(ruota(carta, 0, scuro ? 0.075 : -0.085), scuro);
     const fondi = [pagina, carta, s2, s3], luci = [];
-    if (velo) {
+    if (velo || mondo) {
       for (const [gradi, quanto] of [[-24, 0.62], [38, 0.5], [168, 0.5]]) luci.push(dallaParte(mescola(pagina, ruota(P.acc, gradi, 0), quanto), scuro));
-      luci.forEach((l, i) => fondi.push(l, mescola(l, carta, velo), mescola(l, luci[(i + 1) % 3], 0.5)));
-      fondi.push(mescola(pagina, carta, velo));
+      luci.forEach((l, i) => fondi.push(l, mescola(l, carta, velo || 0), mescola(l, luci[(i + 1) % 3], 0.5)));
+      fondi.push(mescola(pagina, carta, velo || 0));
+    }
+    if (mondo) {
+      const orlo = FINO[scuro ? 'scuro' : 'chiaro'];
+      fondi.push(orlo, mescola(orlo, carta, velo || 0));
     }
     const veli = (col) => fondi.map((f) => mescola(f, col, VELO));
     const colVelo = (c) => {
@@ -306,9 +343,9 @@
       vars['--' + k + '-bordo'] = mescola(carta, col, 0.28);
     }
     vars['--su-rosso'] = sopra(vars['--rosso']);
+    if (velo || mondo) vars['--scena'] = `radial-gradient(60% 55% at 12% 4%, ${luci[0]}, transparent 72%), radial-gradient(52% 60% at 96% 30%, ${luci[1]}, transparent 72%), radial-gradient(70% 55% at 44% 108%, ${luci[2]}, transparent 74%), ${pagina}`;
     if (velo) {
       const c = leggi(carta).slice(0, 3).join(', ');
-      vars['--scena'] = `radial-gradient(60% 55% at 12% 4%, ${luci[0]}, transparent 72%), radial-gradient(52% 60% at 96% 30%, ${luci[1]}, transparent 72%), radial-gradient(70% 55% at 44% 108%, ${luci[2]}, transparent 74%), ${pagina}`;
       vars['--menu-fondo'] = `rgba(${c}, ${velo})`;
       vars['--piede-fondo'] = `linear-gradient(transparent, ${carta} 1.2rem)`;
       vars['--carta-fondo'] = `rgba(${c}, ${velo})`;
@@ -319,7 +356,7 @@
     }
     for (const g of ['def', 'bot', 'pubblico', 'diretta', 'scena', 'vetrina', 'account']) vars['--g-' + g] = tenue;
     const ruoli = { pagina, carta, testo, tenue, bordo: P.bordo, acc, inchiostro };
-    return { scuro, vars, ruoli, fondi, corretti: RUOLI.filter((r) => s[r] && ruoli[r] !== s[r]) };
+    return { scuro, vars, ruoli, fondi, viva: contrasto(P.acc, pagina) >= 2.5 ? P.acc : acc, corretti: RUOLI.filter((r) => s[r] && ruoli[r] !== s[r]) };
   }
 
   const VETRO = { vetro: 0.66, limpido: 0.4 };
@@ -354,7 +391,7 @@
 
   function veste(scelte, posto) {
     const p = pulisci(scelte), dove = posto === 'scuro' ? 'scuro' : 'chiaro';
-    const c = colori({ scelte: p[dove], posto: dove, materia: p.materia });
+    const c = colori({ scelte: p[dove], posto: dove, materia: p.materia, mondo: p.mondo });
     const ruoli = {}, vars = Object.assign({}, c ? c.vars : {}, forma(p));
     for (const r of RUOLI) ruoli[r] = c ? c.ruoli[r] : FABBRICA[dove][r];
     if (p.contorni === 'morbidi') {
@@ -365,6 +402,7 @@
     return {
       tema: (c ? c.scuro : dove === 'scuro') ? 'dark' : 'light',
       vars, grandezza: p.grandezza, ruoli, contorni: p.contorni, corretti: c ? c.corretti : [], vestita: !!c,
+      mondo: p.mondo === 'serie' ? null : { nome: p.mondo, luci: p.luci, ritmo: p.ritmo, scuro: c.scuro, colori: { P: ruoli.pagina, A: c.viva, B: ruota(c.viva, 24, 0), C: ruota(c.viva, -38, 0), D: ruota(c.viva, 168, 0), N: ruota(c.viva, 200, 0) } },
     };
   }
 
@@ -433,7 +471,7 @@
   }
 
   const ASPETTO = {
-    PRESET, COMPLETI, PILE, FABBRICA, TEMI, RUOLI, MANOPOLE, GRANDEZZA, CSS_MAX, SOGLIE, LATO, NOMI, CHIAVE, FIRMA,
+    PRESET, COMPLETI, MONDI, PILE, FABBRICA, TEMI, RUOLI, MANOPOLE, GRANDEZZA, CSS_MAX, SOGLIE, LATO, FINO, NOMI, CHIAVE, FIRMA,
     MOMENTI, DETTA_MAX, pulisci, diSerie, completo, qualeCompleto, perApp, veste, copia, cssSicuro, contrasto, luce, mescola, ruoliDi, dipingi, conserva,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = ASPETTO;

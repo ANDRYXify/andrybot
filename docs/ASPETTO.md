@@ -94,6 +94,9 @@ e sopra c'è la veste di chi usa il pannello.
    | trama | di serie (carta puntinata), liscia | `--tono-carta`, `--tono-10`, `--retino-forza`, `--cinetiche-forza` |
    | contorni | di serie (inchiostro), morbidi | `--contorno` a metà fra carta e inchiostro, mai sotto 3:1; `data-contorni-morbidi` sulla radice toglie didascalie nere, inclinazioni e schizzo a matita |
    | materia | di serie (carta), vetro velato, vetro limpido | `--scena`, `--carta-fondo`, `--orlo-carta`, `--luce-carta`, `--menu-fondo`, `--sfoca` |
+   | mondo | nessuno, città sveglia, in orbita, abisso, tavola d'azione, festa d'estate, aurora, pioggia sul vetro | la tela `#mondo-tela` e `--scena` |
+   | luci | di serie, poca, tutta | quanta luce ha il mondo ai lati della pagina |
+   | ritmo | di serie (fermo in diretta), lento, fermo | come si muove il mondo |
    | studio | di serie (regia), sette temi interi, i colori del sito | il tema dell'app e dello Studio: vedi «L'app non è il sito» |
    | puntatore | di serie (disegnato), del sistema | `--cursore`, `--cursore-mano` |
    | movimento | di serie, leggero | l'interruttore che c'era già (`SB_LEGGERO`, `docs/MOTO.md`) |
@@ -141,9 +144,9 @@ e sopra c'è la veste di chi usa il pannello.
 
 ## I temi interi
 
-`COMPLETI` in `aspetto.js` ne tiene otto oltre a quello disegnato: pulito,
+`COMPLETI` in `aspetto.js` ne tiene quindici oltre a quello disegnato: pulito,
 liquid glass, regia, notte fonda, lavagna, sala giochi, terminale, massimo
-contrasto. Un tema intero non è un'altra strada: sono scelte già fatte, per il
+contrasto, e i sette con un mondo dietro. Un tema intero non è un'altra strada: sono scelte già fatte, per il
 chiaro e per lo scuro, con le stesse manopole e le stesse garanzie. Chi ne
 mette uno lo ritocca voce per voce. Grandezza, movimento e CSS non li tocca mai:
 sono di chi guarda, non del tema. «In uso» si riconosce confrontando le scelte
@@ -157,6 +160,20 @@ contorni morbidi, nessuna ombra a inchiostro, niente trama, niente scrittura a
 mano. Misure e pannelli restano quelli di `studio-obs.css` e `app-guscio.css`.
 Chi vuole i colori del sito anche lì li sceglie («I miei colori del sito»), e
 arrivano solo i colori. Nel browser vale per lo Studio, quando è davanti.
+
+**I mondi** (`js/mondi.js`, manopola `mondo`) sono sette fondali disegnati dalla
+scheda video: città sveglia, in orbita, abisso, tavola d'azione, festa d'estate,
+aurora, pioggia sul vetro. Prendono i colori della veste, quale che sia: si può
+mettere la pioggia sopra i propri colori. Il contrasto dipende solo dalla luce,
+quindi l'ultima riga del disegno la tiene sotto una soglia (`BUIO`) dietro a
+quello che si legge, e il testo è calcolato su quella soglia (`FINO`): non può
+non leggersi, qualunque cosa ci sia disegnata. La luce piena sta solo ai lati,
+e quanta lo dice `luci`. Il fondale si muove solo se la finestra è quella che si
+sta usando, a trenta fotogrammi, e **in diretta sta fermo**: la scheda video
+serve al gioco. Quando cominci a trasmettere cambia una volta (si accendono le
+finestre, partono i fuochi) e poi aspetta. Se non tiene il ritmo cala la
+risoluzione, poi si ferma. Senza scheda video resta la sfumatura di `--scena`.
+Controllo: `scripts/verifica-mondi.mjs`.
 
 **Il vetro** non è un'eccezione alle garanzie. Le luci dello sfondo escono
 dall'evidenza girando la tinta, restano dalla parte della pagina (chiara o

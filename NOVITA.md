@@ -76,6 +76,18 @@ comandi diversi da quelli della riga italiana.
 - Il lato del menù che hai scelto vale appena apri la pagina. Prima si spostava solo al primo ritocco, per esempio togliendo una stella.
   en: The side you chose for the menu applies as soon as the page opens. Before, it only moved at the first change, such as removing a star.
   es: El lado que elegiste para el menú vale nada más abrir la página. Antes solo se movía al primer cambio, por ejemplo al quitar una estrella.
+- [importante] Sette temi con un mondo vivo dietro la pagina: città di notte, pianeta, abisso, manga, lanterne, aurora e pioggia. Quando vai in diretta, si accendono. [vai: personalizza]
+  en: Seven themes with a living world behind the page: night city, planet, the deep, manga, lanterns, aurora and rain. When you go live, they light up.
+  es: Siete temas con un mundo vivo detrás de la página: ciudad de noche, planeta, abismo, manga, farolillos, aurora y lluvia. Cuando entras en directo, se encienden.
+  > Un mondo dietro il tuo pannello
+  > Le scritte restano leggibili con qualunque colore, e in diretta il fondale sta fermo per lasciare la scheda video al gioco
+  en> A world behind your panel
+  en> Text stays readable with any colour, and while you are live the backdrop holds still to leave the graphics card to your game
+  es> Un mundo detrás de tu panel
+  es> El texto se lee con cualquier color y, en directo, el fondo se queda quieto para dejar la tarjeta gráfica al juego
+- [App] Adesso si comporta da programma: finestra con la sua cornice, icona vicino all’orologio, menù col tasto destro. Se la chiudi mentre trasmetti, resta in onda. [vai: studio]
+  en: The app now behaves like a real program: its own window frame, an icon near the clock, a right-click menu. Close it while streaming and you stay on air.
+  es: Ahora se comporta como un programa: ventana con su propio marco, icono junto al reloj y menú con el botón derecho. Si la cierras mientras emites, sigues en directo.
 
 ## 2026-12-24
 

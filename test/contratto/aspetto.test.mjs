@@ -69,7 +69,7 @@ test('la ripulitura e\' una sola, arriva a un punto fermo e tiene solo la forma 
     carattere: 'serif', titoli: 'testo', grandezza: 117, angoli: 'tondi', tratto: 'marcato', ombre: 'nessuna', trama: 'liscia', puntatore: 'sistema', moto: 'leggero', css: 'a { color: red }', altro: true };
   const p = pulisci(sporca);
   assert.deepEqual(pulisci(p), p, 'ripulire due volte non cambia niente');
-  assert.deepEqual(Object.keys(p).sort(), ['angoli', 'carattere', 'chiaro', 'contorni', 'css', 'dette', 'grandezza', 'materia', 'moto', 'ombre', 'parole', 'puntatore', 'scritte', 'scuro', 'studio', 'titoli', 'trama', 'tratto']);
+  assert.deepEqual(Object.keys(p).sort(), ['angoli', 'carattere', 'chiaro', 'contorni', 'css', 'dette', 'grandezza', 'luci', 'materia', 'mondo', 'moto', 'ombre', 'parole', 'puntatore', 'ritmo', 'scritte', 'scuro', 'studio', 'titoli', 'trama', 'tratto']);
   assert.deepEqual(p.chiaro, { preset: 'neon', pagina: '#aabbcc', carta: '', testo: '#102030', tenue: '', bordo: '', acc: '', inchiostro: '' });
   assert.deepEqual(p.scuro, { preset: '', pagina: '', carta: '', testo: '', tenue: '', bordo: '', acc: '', inchiostro: '' });
   assert.equal(p.grandezza, 115, 'la grandezza sta sui passi');
@@ -154,8 +154,23 @@ test('la veste si segna sulla radice con un nome che nessun altro cerca', () => 
   }
 });
 
+test('i mondi: il testo si legge anche sul punto piu\' forte che il fondale puo\' avere, con ogni veste', () => {
+  // Il fondale tiene la luce sotto (o sopra) questa soglia: il contrasto dipende solo dalla luce.
+  assert.ok(A.luce(A.FINO.scuro) >= .033 && A.luce(A.FINO.scuro) <= A.LATO.scuro); assert.ok(A.luce(A.FINO.chiaro) <= .57 && A.luce(A.FINO.chiaro) >= A.LATO.chiaro);
+  const mondi = leggi('src/web/public/js/mondi.js'), limiti = /BUIO = \{ scuro: ([.\d]+), chiaro: ([.\d]+) \}/.exec(mondi);
+  assert.ok(Number(limiti[1]) <= A.luce(A.FINO.scuro) && Number(limiti[2]) >= A.luce(A.FINO.chiaro), 'il fondale e il testo parlano della stessa soglia');
+  for (const m of A.MONDI) assert.ok(mondi.includes(`\n  ${m}: \``), `${m} ha il suo disegno`);
+  for (const preset of [''].concat(Object.keys(A.PRESET))) for (const materia of A.MANOPOLE.materia) for (const t of A.TEMI) {
+    const v = A.veste({ mondo: 'citta', materia, chiaro: { preset }, scuro: { preset } }, t), x = v.vars, orlo = A.FINO[v.tema === 'dark' ? 'scuro' : 'chiaro'];
+    siLegge(v, `${preset} ${materia} ${t}`);
+    for (const [k, soglia] of [['--testo', A.SOGLIE.testo], ['--testo-2', A.SOGLIE.tenue], ['--acc', 4.5], ['--rosso', 4.5], ['--verde', 4.5]]) assert.ok(A.contrasto(x[k], orlo) >= soglia - 1e-9, `${k} sul fondale, ${preset} ${materia} ${t}: ${A.contrasto(x[k], orlo)}`);
+    assert.equal(v.mondo.nome, 'citta'); assert.match(x['--scena'], /gradient/);
+  }
+  assert.equal(A.veste({}, 'scuro').mondo, null);
+});
+
 test('ogni tema intero si legge, nei due temi e con ogni materiale, e lascia stare quello che e\' della persona', () => {
-  assert.equal(Object.keys(A.COMPLETI).length, 8);
+  assert.equal(Object.keys(A.COMPLETI).length, 15);
   const mie = pulisci({ grandezza: 120, moto: 'leggero', css: 'a { color: red }', chiaro: { preset: 'neon' } });
   const visti = new Set();
   for (const [id, scelte] of Object.entries(A.COMPLETI)) {
@@ -172,7 +187,7 @@ test('ogni tema intero si legge, nei due temi e con ogni materiale, e lascia sta
     assert.equal(A.qualeCompleto({ ...messo, angoli: messo.angoli === 'vivi' ? 'tondi' : 'vivi' }), null, 'ritoccato, e\' della persona');
     visti.add(JSON.stringify(A.veste(scelte, 'scuro').vars));
   }
-  assert.equal(visti.size, 8, 'nessuno e\' la copia di un altro');
+  assert.equal(visti.size, 15, 'nessuno e\' la copia di un altro');
   assert.equal(A.qualeCompleto({}), '');
   assert.deepEqual(A.completo('', mie), pulisci({ grandezza: 120, moto: 'leggero', css: 'a { color: red }' }), 'tornare al disegnato tiene il resto');
   assert.deepEqual(A.completo('constructor', {}), pulisci({}));
@@ -270,6 +285,7 @@ test('il tema dipinto lo decide il colore della pagina, non il posto', () => {
 
 test('le manopole della forma scrivono solo token veri, e «di serie» non scrive', () => {
   for (const [k, valori] of Object.entries(A.MANOPOLE)) {
+    if (['luci', 'ritmo'].includes(k)) { for (const val of valori) assert.equal(A.veste({ mondo: 'citta', [k]: val }, 'chiaro').mondo[k], val, `${k} arriva al fondale`); continue; }
     if (['moto', 'studio', 'parole', 'scritte'].includes(k)) continue;
     for (const val of valori) {
       const vars = A.veste({ [k]: val }, 'chiaro').vars;
@@ -371,7 +387,7 @@ test('il server tiene le scelte della persona e basta', async () => {
 test('il documento dice quello che il codice fa', () => {
   const DOC = leggi('docs/ASPETTO.md');
   for (const k of Object.keys(A.MANOPOLE)) {
-    const nome = { carattere: 'carattere', titoli: 'titoli', angoli: 'angoli', tratto: 'tratto', ombre: 'ombre', trama: 'trama', contorni: 'contorni', materia: 'materia', studio: 'studio', puntatore: 'puntatore', moto: 'movimento', parole: 'parole', scritte: 'scritte' }[k];
+    const nome = { carattere: 'carattere', titoli: 'titoli', angoli: 'angoli', tratto: 'tratto', ombre: 'ombre', trama: 'trama', contorni: 'contorni', materia: 'materia', mondo: 'mondo', luci: 'luci', ritmo: 'ritmo', studio: 'studio', puntatore: 'puntatore', moto: 'movimento', parole: 'parole', scritte: 'scritte' }[k];
     assert.ok(new RegExp(`\\| ${nome} \\|`).test(DOC), `la manopola «${k}» e' nella tabella`);
   }
   assert.ok(DOC.includes(`${A.GRANDEZZA.min}–${A.GRANDEZZA.max} %`));

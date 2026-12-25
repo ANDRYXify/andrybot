@@ -5284,6 +5284,7 @@ function menuCambia(cambia) {
 }
 
 function menuVeste() {
+  requestAnimationFrame(() => MONDO?.misura());
   const con = document.body.classList.contains('con-nav');
   document.body.classList.toggle('menu-fitto', con && menuMio().righe === 'fitte');
   document.body.classList.toggle('menu-destra', con && menuMio().lato === 'destra');
@@ -6338,7 +6339,26 @@ function aspettoDipingi() {
   if (stato && !DEMO) SB_ASPETTO.conserva(scelte);
   if (dentro) aspettoMoto(scelte.moto);
   SB_PAROLE.imposta(scelte);
+  mondoPosa(dentro ? v.mondo : null);
   return v;
+}
+let MONDO = null, _mondoVuole = null;
+const mondoFermo = () => document.body.classList.contains('leggero') || (aspettoScelte().moto !== 'pieno' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function mondoArea(w, h) {
+  const r = (q) => { const e = document.querySelector(q); return e && e.offsetWidth ? e.getBoundingClientRect() : null; };
+  const a = r('.area-principale') || { left: 0, right: w }, c = r('.contenuto') || a, i = r('.ga-indice'), t = r('.ga-testa') || r('.topbar');
+  return { sinistra: i ? Math.max(a.left, i.right) : a.left, destra: a.right, da: c.left, a: c.right, alto: Math.min(h, Math.max(0, t ? t.bottom : 0)) };
+}
+async function mondoPosa(m) {
+  _mondoVuole = m;
+  if (!m) { MONDO?.via(); MONDO = null; return; }
+  if (!MONDO) {
+    const X = await import('/js/mondi.js').catch(() => null), casa = document.getElementById('anime-sfondo');
+    if (!X || !casa || !_mondoVuole) return;
+    if (!MONDO) { MONDO = X.creaMondo(casa, { area: mondoArea, visibile: () => !document.body.classList.contains('studio-obs') }); const c = document.querySelector('.contenuto'); if (c) MONDO.segui(c); }
+  }
+  MONDO.onda(!!CAMPANA.d?.inOnda || !!STUDIO.live);
+  MONDO.veste(_mondoVuole, { fermo: mondoFermo() });
 }
 
 function aspettoCambia(cambia, { salva = true, carta = true } = {}) {
@@ -6360,6 +6380,13 @@ function aspettoCambia(cambia, { salva = true, carta = true } = {}) {
 
 const _aspCompleti = () => ({
   '': [L('Disegnato', 'Hand-drawn', 'Dibujado'), L('Quello di SocialBot: carta, pennarello e inchiostro.', 'SocialBot’s own: paper, marker and ink.', 'El de SocialBot: papel, rotulador y tinta.')],
+  citta: [L('Città sveglia', 'City awake', 'Ciudad despierta'), L('I palazzi di notte: quando sei in diretta si accendono le finestre.', 'Buildings at night: when you are live, the windows light up.', 'Edificios de noche: cuando estás en directo se encienden las ventanas.')],
+  orbita: [L('In orbita', 'In orbit', 'En órbita'), L('Un pianeta con gli anelli, la sua luna e le stelle.', 'A ringed planet, its moon and the stars.', 'Un planeta con anillos, su luna y las estrellas.')],
+  abisso: [L('Abisso', 'The deep', 'Abismo'), L('Luce che scende dall’alto, meduse e alghe che ondeggiano.', 'Light from above, jellyfish and swaying weeds.', 'Luz que baja, medusas y algas que se mecen.')],
+  tavola: [L('Tavola d’azione', 'Action page', 'Página de acción'), L('Linee di velocità, retino e una pennellata, come nei manga.', 'Speed lines, halftone and one brush stroke, like in manga.', 'Líneas de velocidad, trama y una pincelada, como en el manga.')],
+  lanterne: [L('Festa d’estate', 'Summer festival', 'Fiesta de verano'), L('Lanterne al vento e, in diretta, i fuochi d’artificio.', 'Lanterns in the wind and, when live, fireworks.', 'Farolillos al viento y, en directo, fuegos artificiales.')],
+  aurora: [L('Aurora', 'Aurora', 'Aurora'), L('Il cielo del nord sopra le montagne e il lago.', 'The northern sky over mountains and a lake.', 'El cielo del norte sobre montañas y un lago.')],
+  pioggia: [L('Pioggia sul vetro', 'Rain on glass', 'Lluvia en el cristal'), L('Le luci della strada dietro le gocce che scendono.', 'Street lights behind the running drops.', 'Las luces de la calle tras las gotas que caen.')],
   pulito: [L('Pulito', 'Clean', 'Limpio'), L('Niente disegni né ombre: solo quello che serve.', 'No drawings, no shadows: just what you need.', 'Sin dibujos ni sombras: solo lo necesario.')],
   vetro: ['Liquid glass', L('Lastre di vetro su una luce colorata.', 'Panes of glass over coloured light.', 'Láminas de cristal sobre una luz de color.')],
   regia: [L('Regia', 'Control room', 'Control'), L('Grigio e squadrato, come i programmi per andare in onda.', 'Grey and squared, like broadcasting software.', 'Gris y recto, como los programas para emitir.')],
@@ -6386,7 +6413,7 @@ const _aspNomi = () => ({
   manopole: {
     carattere: L('Il carattere', 'The typeface', 'La tipografía'), titoli: L('I titoli', 'The headings', 'Los títulos'),
     angoli: L('Gli angoli', 'The corners', 'Las esquinas'), tratto: L('Il tratto', 'The stroke', 'El trazo'), ombre: L('Le ombre', 'The shadows', 'Las sombras'),
-    trama: L('La trama', 'The texture', 'La trama'), puntatore: L('Il puntatore', 'The pointer', 'El puntero'), contorni: L('I contorni', 'The outlines', 'Los contornos'), parole: L('Quanto si fanno sentire', 'How loud they are', 'Cuánto se hacen notar'), scritte: L('In che scrittura', 'In which writing', 'En qué escritura'), materia: L('Il materiale delle carte', 'What the cards are made of', 'El material de las tarjetas'), studio: L('L’app e lo Studio', 'The app and the Studio', 'La app y el Estudio'), moto: L('Il movimento', 'The motion', 'El movimiento'),
+    trama: L('La trama', 'The texture', 'La trama'), puntatore: L('Il puntatore', 'The pointer', 'El puntero'), contorni: L('I contorni', 'The outlines', 'Los contornos'), parole: L('Quanto si fanno sentire', 'How loud they are', 'Cuánto se hacen notar'), scritte: L('In che scrittura', 'In which writing', 'En qué escritura'), mondo: L('Il mondo dietro la pagina', 'The world behind the page', 'El mundo detrás de la página'), luci: L('Quanta luce ai lati', 'How much light at the sides', 'Cuánta luz a los lados'), ritmo: L('Come si muove', 'How it moves', 'Cómo se mueve'), materia: L('Il materiale delle carte', 'What the cards are made of', 'El material de las tarjetas'), studio: L('L’app e lo Studio', 'The app and the Studio', 'La app y el Estudio'), moto: L('Il movimento', 'The motion', 'El movimiento'),
   },
   valori: {
     carattere: { serie: L('Di serie (Archivo)', 'Standard (Archivo)', 'De serie (Archivo)') },
@@ -6397,6 +6424,9 @@ const _aspNomi = () => ({
     ombre: { serie: L('Di serie', 'Standard', 'De serie'), corte: L('Corte', 'Short', 'Cortas'), nessuna: L('Nessuna', 'None', 'Ninguna') },
     trama: { serie: L('Di serie (puntinata)', 'Standard (dotted)', 'De serie (punteada)'), liscia: L('Liscia', 'Plain', 'Lisa') },
     contorni: { serie: L('Di serie (inchiostro)', 'Standard (ink)', 'De serie (tinta)'), morbidi: L('Morbidi', 'Soft', 'Suaves') },
+    mondo: { serie: L('Nessuno', 'None', 'Ninguno'), ...Object.fromEntries(SB_ASPETTO.MONDI.map((k) => [k, _aspCompleti()[k][0]])) },
+    luci: { serie: L('Di serie', 'Standard', 'De serie'), basse: L('Poca', 'A little', 'Poca'), piene: L('Tutta', 'All of it', 'Toda') },
+    ritmo: { serie: L('Di serie (fermo mentre sei in diretta)', 'Standard (still while you are live)', 'De serie (quieto mientras estás en directo)'), lento: L('Lento', 'Slow', 'Lento'), fermo: L('Fermo', 'Still', 'Quieto') },
     materia: { serie: L('Di serie (carta)', 'Standard (paper)', 'De serie (papel)'), vetro: L('Vetro velato', 'Frosted glass', 'Cristal esmerilado'), limpido: L('Vetro limpido', 'Clear glass', 'Cristal transparente') },
     studio: Object.fromEntries(SB_ASPETTO.MANOPOLE.studio.map((k) => [k, k === 'serie' ? L('Regia (di serie)', 'Control room (standard)', 'Control (de serie)') : k === 'sito' ? L('I miei colori del sito', 'My website colours', 'Mis colores de la web') : _aspCompleti()[k][0]])),
     puntatore: { serie: L('Di serie (disegnato)', 'Standard (drawn)', 'De serie (dibujado)'), sistema: L('Quello del sistema', 'The system one', 'El del sistema') },
@@ -6488,7 +6518,7 @@ function disegnaAspetto() {
     const w = A.veste(A.completo(id, s), posto), fab = Object.entries(A.FABBRICA[posto]).map(([r, c]) => [_aspToken[r], c]).filter(([k]) => k);
     const stile = fab.concat(Object.entries(w.vars)).map(([k, c]) => `${k}:${c}`).join(';');
     return `<button type="button" class="as-intero" data-as-intero="${id}" aria-pressed="${qui === id}">
-      <span class="as-scena" aria-hidden="true" style="${esc(stile)}"><span class="as-finta"><b>${esc(nome)}</b><i></i><i></i><span class="as-finto-tasto">${L('In onda', 'On air', 'En directo')}</span></span></span>
+      <span class="as-scena" aria-hidden="true"${w.mondo ? ` data-mondo="${id}"` : ''} style="${esc(stile)}"><span class="as-finta"><b>${esc(nome)}</b><i></i><i></i><span class="as-finto-tasto">${L('In onda', 'On air', 'En directo')}</span></span></span>
       <span class="as-intero-nome">${esc(nome)}</span><small>${esc(dice)}</small></button>`;
   };
   const colore = (r) => {
@@ -6535,6 +6565,9 @@ function disegnaAspetto() {
     <div class="as-interi">${Object.entries(_aspCompleti()).map(intero).join('')}</div>
     <p class="as-qui">${qui === null ? L('Adesso hai una veste tutta tua.', 'You are wearing a look of your own.', 'Ahora llevas un aspecto propio.') : ''}
       <button type="button" class="btn secondario mini" id="as-prima"${_aspCarta.prima ? '' : ' hidden'}>${L('Torna a com’era prima', 'Go back to how it was', 'Vuelve a como estaba')}</button></p>
+    <h3>${L('Il mondo dietro', 'The world behind', 'El mundo de detrás')}</h3>
+    <p class="suggerimento">${L('Prende i colori del tuo tema, quali che siano. Dietro a quello che leggi si fa scuro da solo, si muove solo quando guardi questa finestra, e mentre sei in diretta sta fermo: la scheda video serve al gioco.', 'It takes your theme’s colours, whatever they are. It dims by itself behind what you read, moves only while you look at this window, and stays still while you are live: the graphics card is for the game.', 'Toma los colores de tu tema, sean los que sean. Se atenúa solo detrás de lo que lees, se mueve solo mientras miras esta ventana y se queda quieto mientras estás en directo: la tarjeta gráfica es para el juego.')}</p>
+    <div class="mm-campi">${['mondo'].concat(s.mondo === 'serie' ? [] : ['luci', 'ritmo']).map(scelta).join('')}</div>
     <h3>${L('Solo i colori', 'Just the colours', 'Solo los colores')}</h3>
     <div class="as-preset-griglia">${[''].concat(Object.keys(A.PRESET)).map(campione).join('')}</div>
     <h3>${L('I colori, uno per uno', 'The colours, one by one', 'Los colores, uno a uno')}</h3>
@@ -6574,6 +6607,11 @@ function disegnaAspetto() {
       <p><button type="button" class="btn mini" id="as-incolla-applica">${L('Vesti con questa', 'Dress with this one', 'Viste con este')}</button></p>
     </div>` : ''}`;
   if (chi) { try { box.querySelector(chi)?.focus({ preventScroll: true }); } catch (e) {  } }
+  aspettoFoto(box, s, posto);
+}
+function aspettoFoto(box, s, posto) {
+  const da = [...box.querySelectorAll('.as-scena[data-mondo]')]; if (!da.length || !box.offsetWidth) return;
+  import('/js/mondi.js').then(async (X) => { for (const e of da) { await new Promise((f) => setTimeout(f)); if (!e.isConnected || e.querySelector('canvas')) continue; const m = SB_ASPETTO.veste(SB_ASPETTO.completo(e.dataset.mondo, s), posto).mondo, c = m && X.fotoMondo(m); if (c) e.prepend(c); } }).catch(() => {});
 }
 
 function aspettoClic(ev) {
@@ -22049,6 +22087,7 @@ async function caricaNotifiche() {
   if (nov?.primo) { segnaNovita(nov); CAMPANA.nov = null; } else CAMPANA.nov = nov?.ok ? nov : null;
   CAMPANA.d = d;
   if (d.inOnda) bollaApriDaSola();
+  MONDO?.onda(!!d.inOnda || !!STUDIO.live);
   disegnaCampana(); disegnaFermi();
   clearTimeout(CAMPANA.foglietto);
   CAMPANA.foglietto = setTimeout(d.presenta ? presentaCampanella : strisciaNotifiche, 2500);
