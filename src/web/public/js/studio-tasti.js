@@ -1,6 +1,8 @@
 // © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
 // Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 export const AZIONI = ['diretta', 'registra', 'mic', 'desk', 'trans', ...Array.from({ length: 9 }, (_, i) => 'scena' + (i + 1))];
+export const POSTO = /^posto-([a-z0-9]{1,24})-([a-z0-9]{1,24})$/;
+const nomi = (m) => [...AZIONI, ...Object.keys(m || {}).filter((a) => POSTO.test(a)).slice(0, 60)];
 const MOD = ['Ctrl', 'Alt', 'Shift', 'Super'];
 const DEL_SISTEMA = new Set(['Ctrl+A', 'Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+Z', 'Ctrl+S', 'Super+A', 'Super+C', 'Super+V', 'Super+X', 'Super+Z', 'Super+S', 'Super+Q', 'Super+W', 'Alt+F4', 'Super+L']);
 
@@ -17,9 +19,10 @@ export function daEvento(ev) {
 }
 export function normalizza(m) {
   const out = {}, visti = new Set();
-  for (const a of AZIONI) { const c = m && typeof m === 'object' ? m[a] : ''; if (valido(c) && !visti.has(c)) { visti.add(c); out[a] = c; } }
+  if (!m || typeof m !== 'object') return out;
+  for (const a of nomi(m)) { const c = m[a]; if (valido(c) && !visti.has(c)) { visti.add(c); out[a] = c; } }
   return out;
 }
 const MAC = { Ctrl: '⌃', Alt: '⌥', Shift: '⇧', Super: '⌘' };
 export const mostra = (c, mac) => String(c || '').split('+').map((p) => (mac ? MAC[p] : p === 'Super' && 'Win') || p.replace('num', 'Num ')).join(mac ? '' : '+');
-export const trova = (m, c) => (c ? AZIONI.find((a) => m[a] === c) || '' : '');
+export const trova = (m, c) => (c ? nomi(m).find((a) => m[a] === c) || '' : '');

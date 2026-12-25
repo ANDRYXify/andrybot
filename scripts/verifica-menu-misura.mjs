@@ -162,7 +162,7 @@ async function giro(rottura, dice) {
     await d.click('#menu-misura [data-mm="voce"][data-id="regia"][data-passo="1"]');
     const m4 = await menu(d);
     const dopo = m4.gruppi.map((g) => g.id);
-    chiedi(dopo.indexOf('difesa') === prima.indexOf('difesa') - 1 && dopo.indexOf('scena') === prima.indexOf('scena') + 1, 'le frecce spostano un gruppo');
+    chiedi(dopo.indexOf('difesa') === prima.indexOf('difesa') - 1 && dopo[prima.indexOf('difesa')] === prima[prima.indexOf('difesa') - 1], 'le frecce spostano un gruppo');
     chiedi(m4.gruppi.find((g) => g.id === 'diretta')?.voci.slice(0, 2).join() === 'studio,regia', 'e una voce dentro il suo gruppo');
     chiedi([...m4.gruppi.flatMap((g) => g.voci), ...m4.nascoste].sort().join() === tutte.slice().sort().join(), 'nessuna voce si e\' persa ne\' doppiata');
     await foto(d, 'computer-carta');

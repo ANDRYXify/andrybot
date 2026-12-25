@@ -22,6 +22,7 @@ const DIFETTI = [
   ['/js/studio-registra.js', '.then(() => (guasto ? null : file.scrivi(ev.data)))', '.then(() => null)', 'la registrazione e\' un file vuoto', /quello che si salva/],
   ['/js/studio-tasti.js', "if (DEL_SISTEMA.has(c)) return false;", '', 'Ctrl+C diventa una scorciatoia', /copia e incolla/],
   ['/app.js', 'if (STUDIO.audio) collegaTracce(); else studioAudioInit();', 'STUDIO.audio = null; studioAudioInit();', 'andando in diretta la registrazione perde l\'audio', /andando in diretta/],
+  ['/studio-obs.css', 'body.studio-obs .studio-testa > * { flex: none; white-space: nowrap; }\nbody.studio-obs .studio-testa > .can-barra { flex: 0 4 auto; }\nbody.studio-obs .studio-testa > .studio-salvato { flex: 1 1 auto; min-width: 0; display: block; height: 28px; line-height: 28px; text-align: right; overflow: hidden; text-overflow: ellipsis; }\n', '', 'la scritta del salvataggio fa saltare la tela', /alta uguale/, 2],
   ['/studio-obs.css', '.studio-fase-nota {', '.studio-fase-nota-no {', 'la nota della beta si apre dentro la riga e la rompe', /beta si apre/, 2],
 ];
 const rotti = autoprova(DIFETTI);
@@ -138,6 +139,14 @@ await ctx.close();
 }
 {
   const cx = await b.newContext({ serviceWorkers: 'block' }), a = await apri(cx, { width: 1280, height: 760 });
+  // Quello che la barra scrive non deve mai cambiarne l'altezza: la tela sotto si rimisurerebbe.
+  const altezze = await a.evaluate(() => {
+    const testa = document.querySelector('.studio-testa'), prima = { ...STUDIO.doc.scelte.formati }, ora = STUDIO.salvo.stato, h = new Set(); STUDIO.doc.scelte.formati = { o: true, v: true }; renderStudioLavoro();
+    testa.style.width = '1040px';
+    for (const x of ['', 'attesa', 'salvo', 'ok', 'errore', 'grande', 'conflitto']) { STUDIO.salvo.stato = x; studioMostraSalvataggio(); h.add(testa.offsetHeight); }
+    testa.style.width = ''; STUDIO.salvo.stato = ora; STUDIO.doc.scelte.formati = prima; renderStudioLavoro(); studioMostraSalvataggio(); return [...h];
+  });
+  ok('la barra resta alta uguale qualunque cosa scriva sul salvataggio', altezze.length === 1, altezze.join());
   const n = await a.evaluate(async () => {
     const f = document.getElementById('studio-fase'), testa = f.parentElement.getBoundingClientRect().height; f.open = true; f.querySelectorAll('details').forEach((d) => { d.open = true; }); await new Promise((si) => setTimeout(si, 400));
     const nota = f.querySelector('.studio-fase-nota'), r = nota.getBoundingClientRect(), pezzi = [...nota.children].map((x) => x.getBoundingClientRect()).filter((x) => x.height);

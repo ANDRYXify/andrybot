@@ -3,12 +3,12 @@
 export const prendi = (o, via) => via.split('.').reduce((x, k) => x?.[k], o);
 export const metti = (o, via, v) => { const k = via.split('.'), u = k.pop(); k.reduce((x, y) => (x[y] ||= {}), o)[u] = v; };
 
-export function creaRiquadro({ L, durata, classe = '', titolo, vista, schede, pagine, svuota, regola, acceso, accendi, entrata = () => {}, giro = () => {}, indietro = () => false, uscita = () => {}, ritrova = () => null, annulla }) {
+export function creaRiquadro({ L, durata, classe = '', titolo, vista, schede, pagine, svuota, regola, nomeAcceso, acceso, accendi, entrata = () => {}, giro = () => {}, indietro = () => false, uscita = () => {}, ritrova = () => null, annulla }) {
   const el = document.createElement('div'), nomi = Object.keys(schede), torna = document.activeElement;
   let scheda = nomi[0], chiuso = false, quadro = 0;
   el.className = 'bv-velo mdl-chiedi';
   el.innerHTML = `<div class="bv-carta mdl-carta fx ${classe}" role="dialog" aria-modal="true" aria-labelledby="fx-titolo">
-    <header><h2 id="fx-titolo">${titolo}</h2><label class="riga-check"><input type="checkbox" data-fx-acceso> ${L('Accesi', 'On', 'Activados')}</label></header>
+    <header><h2 id="fx-titolo">${titolo}</h2><label class="riga-check"><input type="checkbox" data-fx-acceso> ${nomeAcceso || L('Accesi', 'On', 'Activados')}</label></header>
     <div class="fx-corpo">
       <div class="fx-vista">${vista}</div>
       <div class="fx-lato"><div class="fx-schede" role="tablist">${nomi.map((k) => `<button type="button" role="tab" id="fx-t-${k}" data-fx-scheda="${k}" aria-controls="fx-pagina">${schede[k]}</button>`).join('')}</div>

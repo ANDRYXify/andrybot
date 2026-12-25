@@ -61,6 +61,21 @@ comandi diversi da quelli della riga italiana.
 - [Studio] La diretta da SocialBot passa da pre-alpha a beta. La nota che lo spiega non si copre più da sola. [vai: studio]
   en: [Studio] Streaming from SocialBot moves from pre-alpha to beta. The note explaining it no longer overlaps itself.
   es: [Studio] El directo desde SocialBot pasa de pre-alpha a beta. La nota que lo explica ya no se tapa a sí misma.
+- [importante] [vai: studio] [Studio] Transizioni tutte tue: scegli la forma, il verso, la curva, la luce e i pezzi, o parti da diciotto pronte. Ogni scena può avere la sua.
+  > Crea la tua transizione
+  > Da una scena all'altra come vuoi tu, e ogni fonte può entrare, uscire e spostarsi a modo suo
+  en: [Studio] Transitions all your own: pick shape, direction, curve, light and pieces, or start from eighteen ready-made ones. Each scene can have its own.
+  en> Make your own transition
+  en> From one scene to the next your way, and each source can enter, leave and move as you like
+  es: [Studio] Transiciones a tu manera: elige forma, dirección, curva, luz y piezas, o parte de dieciocho ya hechas. Cada escena puede tener la suya.
+  es> Crea tu transición
+  es> De una escena a otra como quieras, y cada fuente puede entrar, salir y moverse a su manera
+- [vai: studio] [Studio] Le fonti si muovono: salvi i posti, per esempio «piccola in basso» e «a tutto schermo», e ci passi con un tocco o un tasto. Possono anche galleggiare, pulsare o dondolare.
+  en: [Studio] Sources can move: save places, such as “small at the bottom” and “full screen”, and switch with a press or a key. They can also float, pulse or sway.
+  es: [Studio] Las fuentes se mueven: guarda sitios, como «pequeña abajo» y «a pantalla completa», y pasa de uno a otro con un toque o una tecla. También flotan, laten o se balancean.
+- Il lato del menù che hai scelto vale appena apri la pagina. Prima si spostava solo al primo ritocco, per esempio togliendo una stella.
+  en: The side you chose for the menu applies as soon as the page opens. Before, it only moved at the first change, such as removing a star.
+  es: El lado que elegiste para el menú vale nada más abrir la página. Antes solo se movía al primer cambio, por ejemplo al quitar una estrella.
 
 ## 2026-12-24
 

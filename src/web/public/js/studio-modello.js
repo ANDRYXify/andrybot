@@ -1,5 +1,6 @@
 // © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
 // Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
+import { normalizzaGesto, normalizzaMie, normalizzaMossa, normalizzaPosti, normalizzaViva, valida } from './studio-passaggi.js';
 import { normalizzaFiltri } from './studio-filtri.js';
 import { eVoce, normalizzaVoce } from './studio-voce.js';
 import { recenti } from './studio-canale.js';
@@ -7,10 +8,9 @@ import { nascosti } from './studio-pannelli.js';
 
 export const FORMATI = Object.freeze({ o: Object.freeze({ W: 1280, H: 720 }), v: Object.freeze({ W: 720, H: 1280 }) });
 export const TIPI = Object.freeze(['webcam', 'schermo', 'immagine', 'video', 'testo', 'overlay', 'remota']);
-export const LIMITI = Object.freeze({ scene: 30, fonti: 40, preset: 20, nome: 40, testo: 120, byte: 262144, tracce: 12, filtri: 24 });
+export const LIMITI = Object.freeze({ scene: 30, fonti: 40, preset: 20, nome: 40, testo: 120, byte: 262144, tracce: 12, filtri: 24, passaggi: 24, posti: 8 });
 export const TRACCE = Object.freeze(['ingresso', 'file', 'app']);
 export const VIE = Object.freeze(['live', 'vod', 'rec', 'cuffia']);
-export const TRANSIZIONI = Object.freeze(['taglio', 'dissolvenza']);
 export const DESTINAZIONI_SOLO_ORIZZONTALI = Object.freeze(['twitch']);
 export const FACCE = Object.freeze(['user', 'environment']);
 export const AUDIO = Object.freeze({
@@ -213,6 +213,13 @@ export function normalizzaFonte(f, usati) {
   if (m) out.media = m;
   if (INQUADRABILI.includes(f.tipo)) out.inq = { o: inq(f.inq?.o, f.tipo), v: inq(f.inq?.v, f.tipo) };
   const fx = normalizzaFiltri(f.fx, f.tipo); if (fx) out.fx = fx;
+  for (const k of ['entra', 'esce']) { const g = normalizzaGesto(f[k]); if (g) out[k] = g; }
+  if (f.tipo !== 'overlay') {
+    const viva = normalizzaViva(f.viva), posti = normalizzaPosti(f.posti, (p, k) => { if (!p || typeof p !== 'object') return null; const { vis, ...x } = posizione(p, f.tipo, k, prop); return x; }, LIMITI.posti);
+    if (viva) out.viva = viva;
+    if (posti.length) out.posti = posti;
+    if (f.mossa) out.mossa = normalizzaMossa(f.mossa);
+  }
   if (f.tipo === 'overlay') out.overlay = /^[A-Za-z0-9_-]{1,40}$/.test(String(f.overlay || '')) ? String(f.overlay) : '';
   if (f.tipo === 'remota') out.dispositivo = ID_DISPOSITIVO.test(String(f.dispositivo || '')) ? String(f.dispositivo) : '';
   if (f.tipo === 'testo') {
@@ -238,17 +245,18 @@ export function normalizzaScena(s, usatiScene, usatiFonti) {
     const n = normalizzaFonte(f, usatiFonti);
     if (n) fonti.push(n);
   }
-  return { id, nome: testo(s.nome, LIMITI.nome) || 'Scena', fonti, muta: s.muta === true, camera: FACCE.includes(s.camera) ? s.camera : '', audio: AUDIO_SCENA.includes(s.audio) ? s.audio : 'computer' };
+  return { id, nome: testo(s.nome, LIMITI.nome) || 'Scena', fonti, muta: s.muta === true, passaggio: valida(s.passaggio) ? s.passaggio : '', camera: FACCE.includes(s.camera) ? s.camera : '', audio: AUDIO_SCENA.includes(s.audio) ? s.audio : 'computer' };
 }
 
 function scelte(c) {
   const o = c && typeof c === 'object' ? c : {};
   const formati = { o: o.formati?.o !== false, v: o.formati?.v === true };
   if (!formati.o && !formati.v) formati.o = true;
-  const tr = o.transizione || {};
+  const tr = o.transizione || {}, passaggi = normalizzaMie(o.passaggi, LIMITI.passaggi), c1 = valida(tr.tipo) && (!/^m:/.test(tr.tipo) || passaggi.some((x) => 'm:' + x.id === tr.tipo));
   return {
     formati,
-    transizione: { tipo: TRANSIZIONI.includes(tr.tipo) ? tr.tipo : 'dissolvenza', ms: Math.round(num(tr.ms, 100, 3000, 300)) },
+    transizione: { tipo: c1 ? tr.tipo : 'dissolvenza', ms: Math.round(num(tr.ms, 100, 5000, 300)) },
+    passaggi,
     modalitaStudio: o.modalitaStudio === true,
     ponte: o.ponte === true,
     senzaChat: [...new Set(Array.isArray(o.senzaChat) ? o.senzaChat.map(String).filter((x) => /^[a-z0-9]{10}$/.test(x)) : [])].slice(0, 8),
@@ -327,6 +335,7 @@ export function impronteUsate(doc) {
   giro(doc?.scene);
   for (const p of doc?.preset || []) giro(p.scene);
   for (const c of doc?.scelte?.audio?.canali || []) if (c.file?.impronta) out.add(c.file.impronta);
+  for (const x of doc?.scelte?.passaggi || []) if (x.immagine) out.add(x.immagine.impronta);
   return out;
 }
 

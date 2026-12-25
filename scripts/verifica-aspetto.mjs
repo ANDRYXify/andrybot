@@ -66,6 +66,7 @@ const ROTTURE = [
   ['«Come il dispositivo» resta un tema fisso', 'app.js', "try { if (TEMA === 'auto') localStorage.removeItem('tema'); else localStorage.setItem('tema', TEMA); } catch (e) {  }", "TEMA = TEMA === 'auto' ? 'light' : TEMA; try { localStorage.setItem('tema', TEMA); } catch (e) {  }"],
   ['il menù a destra non sposta la lente', 'style.css', 'body.con-nav.menu-destra #cerca-lancia, body.con-nav.menu-destra #plancia-lancia { right: auto; left: calc(18px + env(safe-area-inset-left, 0px)); }', ''],
   ['il lato del menù non si applica', 'app.js', "document.body.classList.toggle('menu-destra', con && menuMio().lato === 'destra');", ''],
+  ['il lato scelto aspetta il primo cambio del menù', 'app.js', "  menuVeste();\n  const salta", '  const salta'],
   ['un colore scelto ridisegna la carta', 'app.js', "s[posto][t.dataset.asRuolo] = t.value; }, { carta: false }); aspettoNote(); return; }", "s[posto][t.dataset.asRuolo] = t.value; }); return; }"],
   ['la veste si segna sulla radice con un nome che altri cercano', 'aspetto.js', "FIRMA = 'data-aspetto-firma'", "FIRMA = 'data-veste'"],
   ['le superfici scure possono schiarirsi troppo', 'aspetto.js', 'const LATO = { scuro: 0.035, chiaro: 0.56 }', 'const LATO = { scuro: 0.11, chiaro: 0.56 }'],
@@ -441,6 +442,7 @@ async function giro(rottura, dice) {
     });
     chiedi(destra.menu && destra.area && !destra.tocca && destra.largo <= 0, `col menù a destra la barra sta a destra, la pagina le lascia il posto e lente e plancia non la coprono (${JSON.stringify(destra)})`);
     await foto(p4, 'menu-destra');
+    chiedi(await p4.evaluate(() => { document.body.classList.remove('menu-destra'); render(); return document.body.classList.contains('menu-destra'); }), 'e riaprendo la pagina è ancora a destra, senza aspettare che si tocchi il menù');
     await p4.selectOption('#gen-lato', 'sinistra');
     await p4.waitForTimeout(150);
     chiedi(await p4.evaluate(() => Math.round(document.getElementById('drawer').getBoundingClientRect().left) === 0), 'e tornando a sinistra torna dov\'era');

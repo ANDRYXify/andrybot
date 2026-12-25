@@ -3139,7 +3139,7 @@ function render() {
   document.body.classList.toggle('con-nav', conPiattaforma);
   if (GUSCIO) GUSCIO.disegna(); guscioSito();
   if (navDrawer) navDrawer.innerHTML = conPiattaforma ? navDrawerHtml() : '';
-  document.body.classList.toggle('menu-fitto', conPiattaforma && menuMio().righe === 'fitte');
+  menuVeste();
   const salta = document.getElementById('salta');
   if (salta) salta.textContent = L('Vai al contenuto', 'Skip to content', 'Ir al contenido');
   aggiornaTestataPagina();
@@ -5283,13 +5283,17 @@ function menuCambia(cambia) {
     .catch(() => { tieniQui(); toast(L('Non sono riuscito a salvare il menù sul server: per ora resta su questo dispositivo.', 'I could not save the menu on the server: for now it stays on this device.', 'No he podido guardar el menú en el servidor: por ahora se queda en este dispositivo.')); });
 }
 
+function menuVeste() {
+  const con = document.body.classList.contains('con-nav');
+  document.body.classList.toggle('menu-fitto', con && menuMio().righe === 'fitte');
+  document.body.classList.toggle('menu-destra', con && menuMio().lato === 'destra');
+}
 function menuRidisegna() {
   const nav = document.getElementById('nav-drawer');
   const con = document.body.classList.contains('con-nav');
   if (nav && con) nav.innerHTML = navDrawerHtml();
   GUSCIO?.disegna(); guscioSito();
-  document.body.classList.toggle('menu-fitto', con && menuMio().righe === 'fitte');
-  document.body.classList.toggle('menu-destra', con && menuMio().lato === 'destra');
+  menuVeste();
   disegnaGenerali();
   aggiornaBarraGiu();
   aggiornaStellaMia();
@@ -24610,12 +24614,12 @@ function pannelloStudio() {
         <section class="studio-dock" aria-labelledby="studio-t-trans">
           <h3 class="studio-dock-tit" id="studio-t-trans">${_bIco(ICO.freccia)}${L('Transizioni', 'Transitions', 'Transiciones')}</h3>
           <label class="campo" for="studio-trans-tipo">${L('Tipo', 'Type', 'Tipo')}</label>
-          <select id="studio-trans-tipo" class="campo-largo">
-            <option value="dissolvenza">${L('Dissolvenza', 'Fade', 'Fundido')}</option>
-            <option value="taglio">${L('Taglio', 'Cut', 'Corte')}</option>
-          </select>
+          <select id="studio-trans-tipo" class="campo-largo"></select>
           <label class="campo spazio-sopra" for="studio-trans-ms">${L('Durata (millisecondi)', 'Duration (milliseconds)', 'Duración (milisegundos)')}</label>
-          <input id="studio-trans-ms" type="number" min="100" max="3000" step="50" class="campo-largo">
+          <input id="studio-trans-ms" type="number" min="100" max="5000" step="50" class="campo-largo">
+          <button type="button" class="btn secondario campo-largo spazio-sopra" id="studio-trans-crea">${_bIco(ICO.effetti)}${L('Crea la tua…', 'Make your own…', 'Crea la tuya…')}</button>
+          <label class="campo spazio-sopra" for="studio-trans-scena" id="studio-trans-scena-nome"></label>
+          <select id="studio-trans-scena" class="campo-largo"></select>
         </section>
 
       </div>
@@ -24854,7 +24858,7 @@ function studioMostraCodifica() {
   const o = document.getElementById('studio-cod-overlay'); if (o) o.value = c.overlay;
 }
 
-const STUDIO = {
+const STUDIO = { mosse: new Map(), spostate: new Map(),
   cap: { camStream: null, camEl: null, scrStream: null, scrEl: null, micStream: null },
   media: {},
   sel: null,
@@ -24982,9 +24986,13 @@ function studioRidisegna() {
 
 function studioScenaViva(scena, f) {
   if (!scena) return false;
+  const ora = performance.now();
+  for (const [k, m] of STUDIO.mosse) if (ora - m.da >= STUDIO.PA.fineGesto(m.g)) STUDIO.mosse.delete(k);
+  for (const [k, s] of STUDIO.spostate) if (ora - s.inizio >= s.ms) STUDIO.spostate.delete(k);
+  if (STUDIO.mosse.size || STUDIO.spostate.size) return true;
   for (const x of scena.fonti) {
     if (!x.pos[f]?.vis) continue;
-    if (x.tipo === 'webcam' || x.tipo === 'schermo' || x.tipo === 'video' || x.tipo === 'remota') return true;
+    if (x.viva || x.tipo === 'webcam' || x.tipo === 'schermo' || x.tipo === 'video' || x.tipo === 'remota') return true;
     if (x.tipo === 'immagine' && /gif|webp|apng|png/.test(x.media?.mime || '') && STUDIO.media[x.media?.impronta]) return true;
     if (x.tipo === 'overlay') { const e = STUDIO.ovMotori.get(studioOverlayDi(x) + '|' + f); if (e && e.m.vivo()) return true; }
   }
@@ -25001,7 +25009,72 @@ function avviaLoopStudio() {
 function studioDisegnaScena(c, scena, f) {
   if (!scena) return;
   const { W, H } = STUDIO.M.FORMATI[f];
-  for (const x of scena.fonti) { const p = x.pos[f]; if (p.vis) disegnaFonte(c, x, p, W, H, f); }
+  const ora = performance.now();
+  for (const x of scena.fonti) {
+    const p = x.pos[f], m = STUDIO.mosse.get(x.id + '|' + f);
+    if (m || p.vis) studioDisegnaPosata(c, x, p, m ? STUDIO.PA.posa(m.g, ora - m.da, { p, W, H, esce: m.esce }) : STUDIO.PA?.FERMA, W, H, f, ora);
+  }
+}
+
+function studioDove(x, p, f, ora) {
+  const s = STUDIO.spostate.get(x.id + '|' + f);
+  return s ? STUDIO.PA.fraDue(s.da, p, STUDIO.PA.curva(s.curva, (ora - s.inizio) / s.ms)) : p;
+}
+function studioDisegnaPosata(c, x, posto, s, W, H, f, ora = performance.now()) {
+  const p = studioDove(x, posto, f, ora);
+  if (x.viva) s = STUDIO.PA.unisci(s, STUDIO.PA.posaViva(x.viva, ora, p));
+  if (s === undefined) { disegnaFonte(c, x, p, W, H, f); return; }
+  if (!s) return;
+  if (s === STUDIO.PA.FERMA) { disegnaFonte(c, x, p, W, H, f); return; }
+  const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+  c.save(); c.globalAlpha = s.op;
+  if (s.sfoca) c.filter = `blur(${s.sfoca * c.canvas.width / W}px)`;
+  c.translate(cx + s.dx, cy + s.dy); c.rotate(s.giro * Math.PI / 180); c.scale(s.k, s.k); c.translate(-cx, -cy);
+  disegnaFonte(c, x, p, W, H, f);
+  c.restore();
+}
+
+function studioPassaggioPrepara(da, a, o, f) {
+  const P = STUDIO.PA, coppie = o.resta ? P.chiResta(da, a, f) : [], tolti = new Set(coppie.flatMap((c) => [c.da.id, c.a.id])), gesti = P.gestiEntrata(o, a, f, tolti);
+  return { coppie, tolti, gesti, ms: Math.max(o.ms, ...[...gesti.values()].map(P.fineGesto)) };
+}
+function studioPassaggioDisegna(cx, tela, f, { da, a, o, q, ms, buf, fondi = [], pg = STUDIO.PG[f] }) {
+  const { W, H } = STUDIO.M.FORMATI[f], P = STUDIO.PA, ora = performance.now();
+  const piena = (b, scena, esce, fondo) => {
+    const c = b.getContext('2d'); c.setTransform(b.width / W, 0, 0, b.height / H, 0, 0); c.globalAlpha = 1; c.fillStyle = fondo || '#0b0b0f'; c.fillRect(0, 0, W, H);
+    scena?.fonti.forEach((x, i) => {
+      const p = x.pos[f]; if (!p.vis || q.tolti.has(x.id)) return;
+      const g = esce ? P.gestoDi(x, i, o, true) : q.gesti.get(x.id);
+      studioDisegnaPosata(c, x, p, g ? P.posa(g, ms, { p, W, H, esce }) : P.FERMA, W, H, f, ora);
+    });
+    return b;
+  };
+  const A = piena(buf('a'), da, true, fondi[0]), B = piena(buf('b'), a, false, fondi[1]), t = Math.min(1, ms / o.ms), m = pg.fondi(A, B, o, t, o.immagine ? studioSagomaDi(o.immagine) : null);
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
+  if (m) cx.drawImage(m, 0, 0, tela.width, tela.height);
+  else { cx.drawImage(A, 0, 0, tela.width, tela.height); cx.globalAlpha = Math.min(1, Math.max(0, P.curva(o.curva, t))); cx.drawImage(B, 0, 0, tela.width, tela.height); cx.globalAlpha = 1; }
+  if (!q.coppie.length) return;
+  cx.setTransform(tela.width / W, 0, 0, tela.height / H, 0, 0);
+  const k = P.curva(o.curva, t), op = Math.min(1, Math.max(0, k));
+  for (const c of q.coppie) {
+    const p = P.fraDue(c.da.pos[f], c.a.pos[f], k), uguali = c.a.tipo === 'overlay' || JSON.stringify([c.da.fx, c.da.inq?.[f], c.da.colore, c.da.sfondo, c.da.dim, c.da.grassetto]) === JSON.stringify([c.a.fx, c.a.inq?.[f], c.a.colore, c.a.sfondo, c.a.dim, c.a.grassetto]);
+    if (!uguali) studioDisegnaPosata(cx, c.da, p, P.FERMA, W, H, f, ora);
+    studioDisegnaPosata(cx, c.a, p, uguali ? P.FERMA : { ...P.FERMA, op }, W, H, f, ora);
+  }
+}
+const SAGOME = new Map();
+function studioSagomaDi(im) {
+  const s = SAGOME.get(im.impronta); if (s !== undefined) return s;
+  SAGOME.set(im.impronta, null);
+  STUDIO.MD.prendi(im.impronta, { chi: studioChi() }).then((b) => b && createImageBitmap(b)).then((x) => { SAGOME.set(im.impronta, x || null); studioRidisegna(); }).catch(() => {});
+  return null;
+}
+async function studioSagomaNuova(file) {
+  let x = null; try { if (file.size < 20e6) x = await createImageBitmap(file, { resizeWidth: 640, resizeQuality: 'high' }); } catch (e) {  }
+  if (!x) { toast(L('Questa immagine non la so leggere, o pesa più di 20 MB.', 'I can’t read this image, or it is over 20 MB.', 'No sé leer esta imagen, o pesa más de 20 MB.'), 'errore'); return null; }
+  let info; try { info = await STUDIO.MD.conserva(file, { chi: studioChi() }); } catch (e) { info = { impronta: await STUDIO.MD.impronta(file) }; }
+  SAGOME.set(info.impronta, x);
+  return { impronta: info.impronta, nome: file.name };
 }
 
 function studioDisegnaPiena(cx, tela, scena, f) {
@@ -25031,13 +25104,7 @@ function studioDisegnaProgramma(f, ora) {
   studioAvanzaTransizione(ora);
   const tela = studioTela(f), cx = STUDIO.cx[f], t = STUDIO.trans;
   if (!t) { studioDisegnaPiena(cx, tela, studioScena(STUDIO.doc.inOnda), f); return; }
-  const a = studioBuffer(f, 'a'), b = studioBuffer(f, 'b');
-  studioDisegnaPiena(a.getContext('2d'), a, studioScena(t.da), f);
-  studioDisegnaPiena(b.getContext('2d'), b, studioScena(t.a), f);
-  cx.setTransform(1, 0, 0, 1, 0, 0);
-  cx.globalAlpha = 1; cx.drawImage(a, 0, 0);
-  cx.globalAlpha = STUDIO.M.mescola(t.inizio, t.ms, ora); cx.drawImage(b, 0, 0);
-  cx.globalAlpha = 1;
+  studioPassaggioDisegna(cx, tela, f, { da: studioScena(t.da), a: studioScena(t.a), o: t.o, q: t.q[f], ms: ora - t.inizio, buf: (k) => studioBuffer(f, k) });
 }
 
 function studioDisegna() {
@@ -25064,11 +25131,21 @@ function studioVaiInOnda(id) {
   const d = STUDIO.doc;
   if (!d || !studioScena(id) || id === d.inOnda) return;
   if (STUDIO.trans) studioFineTransizione();
-  const tr = d.scelte.transizione;
-  STUDIO.trans = { da: d.inOnda, a: id, inizio: performance.now(), ms: tr.tipo === 'taglio' ? 0 : tr.ms };
+  const o = studioPassaggioDi(studioScena(id)), q = o && Object.fromEntries(['o', 'v'].map((f) => [f, studioPassaggioPrepara(studioScena(d.inOnda), studioScena(id), o, f)]));
+  STUDIO.trans = { da: d.inOnda, a: id, inizio: performance.now(), o, q, ms: o ? Math.max(...['o', 'v'].filter(studioFormatoServe).map((f) => q[f].ms), o.ms) : 0 };
   studioVideoSegui();
   studioRidisegna();
-  if (tr.tipo === 'taglio') studioFineTransizione();
+  if (!o) studioFineTransizione();
+}
+function studioPassaggioDi(scena) {
+  const { transizione: t, passaggi } = STUDIO.doc.scelte, s = scena?.passaggio, suo = s && (!/^m:/.test(s) || passaggi.some((x) => 'm:' + x.id === s)) ? s : '', o = STUDIO.PA.risolvi(suo || t.tipo, passaggi);
+  return o && !suo && !/^m:/.test(t.tipo) ? { ...o, ms: t.ms } : o;
+}
+function studioMostra(f) {
+  const p = studioPos(f), si = !p.vis, g = si ? f.entra : f.esce;
+  p.vis = si; STUDIO.mosse.delete(f.id + '|' + STUDIO.lavoro);
+  if (g && STUDIO.PA) STUDIO.mosse.set(f.id + '|' + STUDIO.lavoro, { g, esce: !si, da: performance.now() });
+  renderStudioTutto(); studioSporco();
 }
 
 function studioFineTransizione() {
@@ -27916,6 +27993,7 @@ async function caricaStudio() {
   }
   if (!STUDIO.M) STUDIO.M = await import('/js/studio-modello.js');
   if (!STUDIO.FX) { [STUDIO.TE, STUDIO.FX] = await Promise.all([import('/js/studio-tela.js'), import('/js/studio-filtri.js')]); await studioLuce(); }
+  if (!STUDIO.PA) { STUDIO.PA = await import('/js/studio-passaggi.js'); STUDIO.PG = Object.fromEntries(['o', 'v', 'prova'].map((k) => [k, STUDIO.PA.creaPassaggi()])); }
   if (!STUDIO.VO) [STUDIO.VO, STUDIO.GI] = await Promise.all([import('/js/studio-voce.js'), import('/js/studio-voce-giro.js')]);
   if (!STUDIO.MD) STUDIO.MD = await import('/js/studio-media.js');
   if (!STUDIO.OV) { STUDIO.OV = await import('/js/studio-overlay.js'); studioOverlayOspita(); }
@@ -28288,6 +28366,7 @@ function renderStudioProp() {
     const n = STUDIO.FX.conta(f.fx);
     extra += `<button type="button" class="btn secondario spazio-sopra" data-effetti="${esc(f.id)}">${_bIco(ICO.effetti)}${L('Effetti', 'Effects', 'Efectos')}${n ? ` · ${n}` : ''}</button>`;
   }
+  if (STUDIO.PA) extra += studioGestiHtml(f) + studioPostiHtml(f);
   const altro = STUDIO.doc.scelte.formati.o && STUDIO.doc.scelte.formati.v;
   el.innerHTML = `
     <label class="campo" for="sp-nome">${L('Nome', 'Name', 'Nombre')}</label>
@@ -28351,8 +28430,121 @@ function renderStudioMixer() {
 function renderStudioTransizioni() {
   const t = STUDIO.doc?.scelte.transizione; if (!t) return;
   const tipo = document.getElementById('studio-trans-tipo'), ms = document.getElementById('studio-trans-ms');
-  if (tipo) tipo.value = t.tipo;
-  if (ms) { ms.value = t.ms; ms.disabled = t.tipo === 'taglio'; }
+  if (tipo) { tipo.innerHTML = studioPassaggiOpzioni(t.tipo); }
+  const o = STUDIO.PA?.risolvi(t.tipo, STUDIO.doc.scelte.passaggi);
+  if (ms) { ms.value = /^m:/.test(t.tipo) && o ? o.ms : t.ms; ms.disabled = t.tipo === 'taglio'; }
+  const s = studioSceneAttiva(), nome = document.getElementById('studio-trans-scena-nome'), sua = document.getElementById('studio-trans-scena');
+  if (nome && s) nome.textContent = L(`Quando entra «${s.nome}»`, `When “${s.nome}” comes in`, `Cuando entra «${s.nome}»`);
+  if (sua && s) sua.innerHTML = `<option value=""${s.passaggio ? '' : ' selected'}>${L('Come le altre scene', 'Like the other scenes', 'Como las demás escenas')}</option>${studioPassaggiOpzioni(s.passaggio)}`;
+}
+const PASSAGGI_NOMI = () => ({
+  dissolvenza: L('Dissolvenza', 'Fade', 'Fundido'), inchiostro: L('Inchiostro', 'Ink', 'Tinta'), retino: L('Retino manga', 'Manga dots', 'Trama manga'), squarcio: L('Squarcio', 'Slash', 'Tajo'), iride: L('Cerchio che si apre', 'Opening circle', 'Círculo que se abre'),
+  sipario: L('Sipario', 'Curtain', 'Telón'), mosaico: L('Mosaico', 'Mosaic', 'Mosaico'), lancetta: L('Lancetta', 'Clock hand', 'Aguja de reloj'), lampo: L('Lampo', 'Flash', 'Destello'), tuffo: L('Tuffo', 'Dive', 'Zambullida'),
+  vortice: L('Vortice', 'Vortex', 'Vórtice'), spinta: L('Spinta', 'Push', 'Empuje'), carta: L('Carta che sale', 'Rising card', 'Carta que sube'), nebbia: L('Nebbia', 'Mist', 'Niebla'), interferenza: L('Interferenza', 'Glitch', 'Interferencia'),
+  braci: L('Braci', 'Embers', 'Brasas'), regia: L('Chi c’è già si sposta', 'What stays, moves', 'Lo que ya está se mueve'), entrata: L('Un pezzo alla volta', 'One piece at a time', 'Una pieza cada vez'),
+});
+const studioPassaggioNome = (q) => (q === 'taglio' ? L('Taglio', 'Cut', 'Corte') : /^m:/.test(q) ? STUDIO.doc.scelte.passaggi.find((x) => 'm:' + x.id === q)?.nome || '' : PASSAGGI_NOMI()[q.replace(/^p:/, '')] || '');
+function studioPassaggiOpzioni(ora) {
+  const voce = (q) => `<option value="${esc(q)}"${q === ora ? ' selected' : ''}>${esc(studioPassaggioNome(q))}</option>`, mie = STUDIO.doc.scelte.passaggi;
+  return voce('taglio') + voce('dissolvenza') + (mie.length ? `<optgroup label="${L('Le tue', 'Yours', 'Las tuyas')}">${mie.map((x) => voce('m:' + x.id)).join('')}</optgroup>` : '')
+    + `<optgroup label="${L('Pronte', 'Ready made', 'Listas')}">${Object.keys(STUDIO.PA?.PRONTE || {}).filter((k) => k !== 'dissolvenza').map((k) => voce('p:' + k)).join('')}</optgroup>`;
+}
+function studioPassaggioScegli(q) {
+  const t = STUDIO.doc?.scelte.transizione; if (!t || !STUDIO.PA.valida(q)) return;
+  t.tipo = q; const o = STUDIO.PA.risolvi(q, STUDIO.doc.scelte.passaggi); if (o) t.ms = o.ms;
+  renderStudioTransizioni(); studioSporco();
+}
+async function studioPassaggiApri() {
+  if (!STUDIO.doc || STUDIO.fxAperto?.aperto()) return;
+  const { apriPassaggi } = await import('/js/studio-passaggi-lavoro.js'), d = STUDIO.doc, f = STUDIO.lavoro, bufs = {}, prima = studioScena(d.inOnda), i = d.scene.indexOf(prima);
+  const dopo = (studioModalita() && d.anteprima !== d.inOnda && studioScena(d.anteprima)) || (d.scene.length > 1 ? d.scene[(i + 1) % d.scene.length] : { fonti: [STUDIO.M.nuovaFonte('testo', { testo: L('La prossima scena', 'The next scene', 'La próxima escena') })] });
+  const buf = (w, h) => (k) => { const c = bufs[k + w] ||= document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; };
+  const { W, H } = STUDIO.M.FORMATI[f];
+  STUDIO.fxAperto = apriPassaggi({
+    L, esc, durata: _duraUscita(), P: STUDIO.PA, fermo: _menoMoto, W, H, nomi: PASSAGGI_NOMI(), max: STUDIO.M.LIMITI.passaggi, guasto: () => STUDIO.PG.prova.stato().guasto,
+    scelta: () => d.scelte.transizione.tipo, mie: () => d.scelte.passaggi, scegli: studioPassaggioScegli, sagoma: studioSagomaNuova,
+    cambia(m) { const l = d.scelte.passaggi, n = STUDIO.PA.normalizzaMie([m], 1)[0], j = l.findIndex((x) => x.id === n.id); if (j < 0) l.push(n); else l[j] = n; if (d.scelte.transizione.tipo === 'm:' + n.id) d.scelte.transizione.ms = n.ms; else studioPassaggioScegli('m:' + n.id); renderStudioTransizioni(); studioSporco(); },
+    togli(id) { d.scelte.passaggi = d.scelte.passaggi.filter((x) => x.id !== id); for (const s of d.scene) if (s.passaggio === 'm:' + id) s.passaggio = ''; if (d.scelte.transizione.tipo === 'm:' + id) studioPassaggioScegli('dissolvenza'); renderStudioTransizioni(); studioSporco(); },
+    nuovoId: () => STUDIO.M.nuovoId('t'),
+    dura: (o) => studioPassaggioPrepara(prima, dopo, o, f).ms,
+    disegna(c, o, ms) { studioPassaggioDisegna(c.getContext('2d'), c, f, { da: prima, a: dopo, o, q: studioPassaggioPrepara(prima, dopo, o, f), ms, buf: buf(c.width, c.height), fondi: ['#1d3f72', '#b8442f'], pg: STUDIO.PG.prova }); },
+  });
+}
+function studioVaiAlPosto(f, id) {
+  const x = f?.posti?.find((y) => y.id === id); if (!x) return;
+  const { ms, curva } = STUDIO.PA.normalizzaMossa(f.mossa), ora = performance.now();
+  for (const k of ['o', 'v']) {
+    const da = studioDove(f, f.pos[k], k, ora), a = { ...x[k], vis: f.pos[k].vis };
+    f.pos[k] = a;
+    if (ms && ['x', 'y', 'w', 'h'].some((c) => da[c] !== a[c])) STUDIO.spostate.set(f.id + '|' + k, { da: { ...da }, inizio: ora, ms, curva }); else STUDIO.spostate.delete(f.id + '|' + k);
+  }
+  renderStudioTutto(); studioSporco();
+}
+const studioQui = (f) => Object.fromEntries(['o', 'v'].map((k) => { const { vis, ...p } = f.pos[k]; return [k, p]; }));
+const studioSta = (f, x) => ['x', 'y', 'w', 'h'].every((c) => Math.abs(x[STUDIO.lavoro][c] - studioPos(f)[c]) < 1);
+async function studioPostoFai(b) {
+  const f = studioTrovaFonte(STUDIO.sel); if (!f) return;
+  const [cosa, id] = b.dataset.posto.split(':'), x = f.posti?.find((y) => y.id === id);
+  if (cosa === 'vai') { studioVaiAlPosto(f, id); return; }
+  if (cosa === 'nuovo') {
+    const nome = await chiediTesto({ titolo: L('Come si chiama questo posto?', 'What is this place called?', '¿Cómo se llama este sitio?'), testo: L('Per esempio «piccola in basso» o «a tutto schermo».', 'For example “small, at the bottom” or “full screen”.', 'Por ejemplo «pequeña abajo» o «a pantalla completa».'), ok: L('Salva', 'Save', 'Guardar'), max: STUDIO.M.LIMITI.nome });
+    if (!nome?.trim()) return;
+    (f.posti ||= []).push({ id: STUDIO.M.nuovoId('q'), nome: nome.trim(), ...studioQui(f) });
+  }
+  if (x && cosa === 'menu') { if (!STUDIO.menu) STUDIO.menu = (await import('/js/studio-menu.js')).creaMenu({ esc }); STUDIO.menu.apri({ da: b, voci: studioPostoVoci(f, x), casa: b.closest('.obs-fuori') || document.getElementById('studio-carta'), ritrova: () => document.querySelector(`[data-posto="menu:${CSS.escape(id)}"]`) }); return; }
+  STUDIO.postiAperti = true; renderStudioProp(); studioSporco();
+}
+function studioPostoVoci(f, x) {
+  const poi = () => { renderStudioProp(); studioSporco(); };
+  return [
+    { testo: L('Aggiorna: è dove sta adesso', 'Update: it is where it is now', 'Actualizar: es donde está ahora'), fai: () => { Object.assign(x, studioQui(f)); poi(); } },
+    { testo: L('Rinomina…', 'Rename…', 'Renombrar…'), fai: () => conErrore(async () => { const n = await chiediTesto({ titolo: L('Come si chiama questo posto?', 'What is this place called?', '¿Cómo se llama este sitio?'), valore: x.nome, ok: L('Rinomina', 'Rename', 'Renombrar'), max: STUDIO.M.LIMITI.nome }); if (n?.trim()) { x.nome = n.trim(); poi(); } }) },
+    { testo: L('Scegli un tasto…', 'Choose a key…', 'Elige una tecla…'), fai: () => conErrore(async () => { studioApriImpostazioni(true); document.querySelector(`[data-tasto="posto-${CSS.escape(f.id)}-${CSS.escape(x.id)}"]`)?.focus(); }) },
+    '-',
+    { testo: L('Elimina', 'Delete', 'Eliminar'), fai: () => { f.posti = f.posti.filter((y) => y !== x); if (!f.posti.length) delete f.posti; poi(); } },
+  ];
+}
+function studioPostiHtml(f) {
+  if (f.tipo === 'overlay') return '';
+  const m = STUDIO.PA.normalizzaMossa(f.mossa), v = f.viva, op = (q, ora) => q.map(([k, n]) => `<option value="${k}"${k === ora ? ' selected' : ''}>${n}</option>`).join('');
+  return `<details class="studio-posti spazio-sopra"${STUDIO.postiAperti ? ' open' : ''}><summary>${L('Posti e animazione', 'Places and animation', 'Sitios y animación')}${f.posti || v ? ' ·' : ''}</summary>
+    ${f.posti ? `<div class="studio-posti-lista">${f.posti.map((x) => `<span><button type="button" class="btn secondario mini" data-posto="vai:${esc(x.id)}" aria-pressed="${studioSta(f, x)}">${esc(x.nome)}</button><button type="button" class="btn secondario mini" data-posto="menu:${esc(x.id)}" aria-label="${esc(L(`Opzioni di «${x.nome}»`, `Options for “${x.nome}”`, `Opciones de «${x.nome}»`))}" aria-haspopup="menu">⋮</button></span>`).join('')}</div>`
+    : `<p class="suggerimento">${L('Mettila dove ti serve e salva il posto; poi spostala e salvane un altro. Con un tocco, o con un tasto, scivola da uno all’altro.', 'Put it where you need it and save the place; then move it and save another. With one press, or a key, it glides from one to the other.', 'Ponla donde la necesites y guarda el sitio; luego muévela y guarda otro. Con un toque, o con una tecla, se desliza de uno a otro.')}</p>`}
+    ${(f.posti?.length || 0) < STUDIO.M.LIMITI.posti ? `<button type="button" class="btn secondario mini" data-posto="nuovo">${L('Salva questo posto…', 'Save this place…', 'Guardar este sitio…')}</button>` : ''}
+    ${f.posti ? `<div class="griglia-campi"><div><label class="campo" for="sp-mossa-ms">${L('Ci arriva in (ms)', 'Gets there in (ms)', 'Llega en (ms)')}</label><input id="sp-mossa-ms" type="number" min="0" max="5000" step="50" value="${m.ms}" data-moto="mossa.ms"></div>
+    <div><label class="campo" for="sp-mossa-curva">${L('Andatura', 'Pace', 'Ritmo')}</label><select id="sp-mossa-curva" class="campo-largo" data-moto="mossa.curva">${op(studioAndature(), m.curva)}</select></div></div>` : ''}
+    <label class="campo spazio-sopra" for="sp-viva">${L('Si muove di continuo', 'Keeps moving', 'Se mueve sin parar')}</label>
+    <select id="sp-viva" class="campo-largo" data-moto="viva.tipo">${op([['', L('No, sta ferma', 'No, it stays still', 'No, está quieta')], ['galleggia', L('Galleggia', 'Floats', 'Flota')], ['pulsa', L('Pulsa', 'Pulses', 'Late')], ['dondola', L('Dondola', 'Sways', 'Se balancea')], ['trema', L('Trema', 'Shakes', 'Tiembla')], ['gira', L('Gira su sé stessa', 'Spins round', 'Gira sobre sí misma')]], v?.tipo || '')}</select>
+    ${v ? `<div class="griglia-campi">${v.tipo === 'gira' ? '' : `<div><label class="campo" for="sp-viva-forza">${L('Quanto', 'How much', 'Cuánto')}</label><input id="sp-viva-forza" type="range" min="0" max="1" step=".05" value="${v.forza}" data-moto="viva.forza"></div>`}
+    <div><label class="campo" for="sp-viva-ms">${L('Un giro ogni (ms)', 'One cycle every (ms)', 'Un ciclo cada (ms)')}</label><input id="sp-viva-ms" type="number" min="300" max="30000" step="100" value="${v.ms}" data-moto="viva.ms"></div></div>` : ''}</details>`;
+}
+function studioMotoCambia(t) {
+  const f = studioTrovaFonte(STUDIO.sel), [k, c] = t.dataset.moto.split('.'); if (!f) return;
+  const n = STUDIO.PA[k === 'viva' ? 'normalizzaViva' : 'normalizzaMossa']({ ...(f[k] || {}), [c]: c === 'tipo' || c === 'curva' ? t.value : Number(t.value) });
+  if (n) f[k] = n; else delete f[k];
+  STUDIO.postiAperti = true; renderStudioProp(); document.getElementById(t.id)?.focus(); studioRidisegna(); studioSporco();
+}
+const studioAndature = () => Object.entries({ dolce: L('Morbida', 'Smooth', 'Suave'), frena: L('Frena alla fine', 'Slows at the end', 'Frena al final'), rimbalzo: L('Con rimbalzo', 'With a bounce', 'Con rebote'), accelera: L('Accelera', 'Speeds up', 'Acelera'), lineare: L('Costante', 'Steady', 'Constante') });
+function studioGestiHtml(f) {
+  const nomi = { dissolve: L('Dissolve', 'Fades', 'Se funde'), scivola: L('Scivola', 'Slides', 'Se desliza'), cresce: L('Cresce', 'Grows', 'Crece'), cade: L('Cade dall’alto', 'Drops from above', 'Cae desde arriba'), gira: L('Gira', 'Spins', 'Gira'), sfoca: L('Da sfocata', 'From blurred', 'Desde borrosa'), subito: L('Di colpo', 'All at once', 'De golpe') };
+  const versi = [[180, L('da sinistra', 'from the left', 'desde la izquierda')], [0, L('da destra', 'from the right', 'desde la derecha')], [270, L('da sopra', 'from the top', 'desde arriba')], [90, L('da sotto', 'from the bottom', 'desde abajo')], [225, L('dall’angolo in alto a sinistra', 'from the top left corner', 'desde la esquina superior izquierda')], [315, L('dall’angolo in alto a destra', 'from the top right corner', 'desde la esquina superior derecha')], [135, L('dall’angolo in basso a sinistra', 'from the bottom left corner', 'desde la esquina inferior izquierda')], [45, L('dall’angolo in basso a destra', 'from the bottom right corner', 'desde la esquina inferior derecha')]];
+  const op = (q, ora) => q.map(([v, n]) => `<option value="${v}"${String(v) === String(ora) ? ' selected' : ''}>${n}</option>`).join('');
+  const parte = (k, titolo) => {
+    const g = f[k], id = `sp-${k}`;
+    return `<label class="campo spazio-sopra" for="${id}">${titolo}</label><select id="${id}" class="campo-largo" data-gesto="${k}.gesto"><option value="">${L('Insieme alla scena', 'Together with the scene', 'Junto con la escena')}</option>${op(Object.entries(nomi), g?.gesto)}</select>
+      ${!g ? '' : `${g.gesto === 'scivola' ? `<label class="campo" for="${id}-v">${k === 'entra' ? L('Da dove', 'From where', 'Desde dónde') : L('Verso dove', 'Towards where', 'Hacia dónde')}</label><select id="${id}-v" class="campo-largo" data-gesto="${k}.verso">${op(k === 'entra' ? versi : versi.map(([v, n]) => [v, n.replace(/^da /, 'verso ').replace(/^dall’/, 'verso l’').replace(/^from/, 'towards').replace(/^desde/, 'hacia')]), g.verso)}</select>` : ''}
+      <div class="griglia-campi"><div><label class="campo" for="${id}-r">${L('Aspetta (ms)', 'Wait (ms)', 'Espera (ms)')}</label><input id="${id}-r" type="number" min="0" max="5000" step="50" value="${g.ritardo}" data-gesto="${k}.ritardo"></div>
+      ${g.gesto === 'subito' ? '' : `<div><label class="campo" for="${id}-m">${L('Dura (ms)', 'Lasts (ms)', 'Dura (ms)')}</label><input id="${id}-m" type="number" min="100" max="5000" step="50" value="${g.ms}" data-gesto="${k}.ms"></div></div><div><label class="campo" for="${id}-c">${L('Andatura', 'Pace', 'Ritmo')}</label><select id="${id}-c" class="campo-largo" data-gesto="${k}.curva">${op(studioAndature(), g.curva)}</select>`}</div>`}`;
+  };
+  return `<details class="studio-gesti spazio-sopra"${STUDIO.gestiAperti ? ' open' : ''}><summary>${L('Come entra e come esce', 'How it comes in and out', 'Cómo entra y cómo sale')}${f.entra || f.esce ? ' ·' : ''}</summary>
+    ${parte('entra', L('Entra', 'Comes in', 'Entra'))}${parte('esce', L('Esce', 'Goes out', 'Sale'))}
+    <p class="suggerimento">${L('Vale quando cambi scena e quando la mostri o la nascondi con l’occhio. Per provarla premi l’occhio.', 'It applies when you change scene and when you show or hide it with the eye. Press the eye to try it.', 'Vale cuando cambias de escena y cuando la muestras o la ocultas con el ojo. Pulsa el ojo para probarla.')}</p></details>`;
+}
+function studioGestoCambia(t) {
+  const f = studioTrovaFonte(STUDIO.sel), [k, c] = t.dataset.gesto.split('.'); if (!f) return;
+  const n = c === 'gesto' && !t.value ? null : STUDIO.PA.normalizzaGesto({ ...(f[k] || {}), [c]: c === 'gesto' || c === 'curva' ? t.value : Number(t.value) });
+  if (n) f[k] = n; else delete f[k];
+  STUDIO.gestiAperti = true; renderStudioProp(); document.getElementById(t.id)?.focus(); studioSporco();
 }
 
 function renderStudioControlli() {
@@ -29222,7 +29414,7 @@ async function onStudioClick(ev) {
   }
   if (t.closest('[data-mcam]')) return conErrore(() => studioGiraCamera());
   const salvo = t.closest('[data-salvo]'); if (salvo) return conErrore(() => studioRisolviConflitto(salvo.dataset.salvo));
-  const vis = t.closest('[data-vis]'); if (vis) { const f = studioTrovaFonte(vis.dataset.vis); if (f) { studioPos(f).vis = !studioPos(f).vis; renderStudioTutto(); studioSporco(); } return; }
+  const vis = t.closest('[data-vis]'); if (vis) { const f = studioTrovaFonte(vis.dataset.vis); if (f) studioMostra(f); return; }
   const su = t.closest('[data-su]'); if (su) return studioSpostaFonte(su.dataset.su, 1);
   const giu = t.closest('[data-giu]'); if (giu) return studioSpostaFonte(giu.dataset.giu, -1);
   const rim = t.closest('[data-rim]'); if (rim) return studioRimuoviFonte(rim.dataset.rim);
@@ -29244,6 +29436,10 @@ async function onStudioClick(ev) {
   const rg = t.closest('[data-reg]'); if (rg) return conErrore(() => studioRegCartella(rg.dataset.reg));
   const ts = t.closest('[data-tasto-togli]'); if (ts) return studioTastoMetti(ts.dataset.tastoTogli, '');
   if (t.closest('#studio-modalita')) { if (STUDIO.doc) { STUDIO.doc.scelte.modalitaStudio = !STUDIO.doc.scelte.modalitaStudio; if (STUDIO.doc.scelte.modalitaStudio) STUDIO.doc.anteprima = STUDIO.doc.inOnda; STUDIO.sel = null; renderStudioTutto(); studioSporco(); } return; }
+  if (t.closest('#studio-trans-crea')) { conErrore(studioPassaggiApri); return; }
+  const posto = t.closest('[data-posto]'); if (posto) { conErrore(() => studioPostoFai(posto)); return; }
+  if (t.closest('.studio-posti > summary')) { STUDIO.postiAperti = !t.closest('.studio-posti').open; return; }
+  if (t.closest('.studio-gesti > summary')) { STUDIO.gestiAperti = !t.closest('.studio-gesti').open; return; }
   if (t.closest('#studio-transizione')) { if (STUDIO.doc) studioVaiInOnda(STUDIO.doc.anteprima); return; }
   if (t.closest('#studio-impostazioni-apri')) return studioApriImpostazioni();
   if (t.closest('#studio-ripresa-chiudi')) return conErrore(() => studioChiudiRipresa());
@@ -29330,7 +29526,9 @@ function studioVociFonte(f) {
     '-',
     { testo: L('Davanti a tutto', 'Bring to front', 'Al frente'), spenta: i === n - 1, fai: () => studioOrdina(f, 'cima') },
     { testo: L('Dietro a tutto', 'Send to back', 'Al fondo'), spenta: i === 0, fai: () => studioOrdina(f, 'fondo') },
-    { testo: L('Visibile', 'Visible', 'Visible'), acceso: studioPos(f).vis, fai: () => { studioPos(f).vis = !studioPos(f).vis; renderStudioTutto(); studioSporco(); } },
+    { testo: L('Visibile', 'Visible', 'Visible'), acceso: studioPos(f).vis, fai: () => studioMostra(f) },
+    '-',
+    ...(f.posti || []).map((x) => ({ testo: L(`Vai a «${x.nome}»`, `Go to “${x.nome}”`, `Ir a «${x.nome}»`), acceso: studioSta(f, x), fai: () => studioVaiAlPosto(f, x.id) })),
     '-',
     ...altre.map((x) => ({ testo: L(`Copia in «${x.nome}»`, `Copy to “${x.nome}”`, `Copiar en «${x.nome}»`), fai: () => studioCopiaFonte(f, x) })),
     '-',
@@ -29440,7 +29638,7 @@ function onStudioInput(ev) {
   if (t.dataset.camLuce !== undefined) { studioCamLuce(t.value); return; }
   if (t.dataset.telMic !== undefined) { conErrore(() => studioCambiaMic(t.value)); return; }
   if (t.dataset.camSpecchio !== undefined && t.type === 'checkbox') { if (t.checked !== STUDIO.cam.specchio) studioCamSpecchia(); return; }
-  if (t.id === 'studio-trans-ms') { if (STUDIO.doc) { STUDIO.doc.scelte.transizione.ms = studioClamp(Number(t.value) || 300, 100, 3000); studioSporco(); } return; }
+  if (t.id === 'studio-trans-ms') { if (STUDIO.doc) { const x = STUDIO.doc.scelte.transizione, ms = studioClamp(Number(t.value) || 300, 100, 5000), mia = STUDIO.doc.scelte.passaggi.find((y) => 'm:' + y.id === x.tipo); x.ms = ms; if (mia) mia.ms = ms; studioSporco(); } return; }
   const f = studioTrovaFonte(STUDIO.sel); if (!f) return;
   if (t.id === 'sp-nome') { f.nome = t.value.slice(0, STUDIO.M.LIMITI.nome); const n = document.querySelector(`#studio-fonti [data-fonte="${CSS.escape(f.id)}"] .sf-nome`); if (n) n.textContent = f.nome; const bn = STUDIO.ui?.querySelector(`[data-box="${CSS.escape(f.id)}"] .sfb-nome`); if (bn) bn.textContent = f.nome; studioSporco(); return; }
   if (t.id === 'sp-testo') { f.testo = t.value.slice(0, STUDIO.M.LIMITI.testo); studioSporco(); return; }
@@ -29473,7 +29671,10 @@ function onStudioChange(ev) {
   if (t.id === 'sp-grass') { const f = studioTrovaFonte(STUDIO.sel); if (f) { f.grassetto = t.checked; studioSporco(); } return; }
   if (t.id === 'studio-file') { const files = [...(t.files || [])], rif = STUDIO.ricollega; STUDIO.ricollega = null; if (files.length) conErrore(() => studioFileArrivati(files, rif)); return; }
   if (t.id === 'studio-file-audio') { const file = t.files?.[0], x = STUDIO.fileAudio || {}; STUDIO.fileAudio = null; if (file) conErrore(() => studioTracciaFile(file, x.vie, x.al)); return; }
-  if (t.id === 'studio-trans-tipo') { if (STUDIO.doc) { STUDIO.doc.scelte.transizione.tipo = t.value === 'taglio' ? 'taglio' : 'dissolvenza'; renderStudioTransizioni(); studioSporco(); } return; }
+  if (t.dataset?.moto) { studioMotoCambia(t); return; }
+  if (t.dataset?.gesto) { studioGestoCambia(t); return; }
+  if (t.id === 'studio-trans-scena') { const s = STUDIO.doc && studioSceneAttiva(); if (s) { s.passaggio = STUDIO.PA.valida(t.value) ? t.value : ''; studioSporco(); } return; }
+  if (t.id === 'studio-trans-tipo') { studioPassaggioScegli(t.value); return; }
   if (t.id === 'studio-dest-tipo') { const a = document.getElementById('studio-dest-aiuto'); if (a) a.textContent = DEST_AIUTO[t.value](); const sv = document.getElementById('studio-dest-server'); if (sv && !sv.value) sv.placeholder = DEST_SERVER[t.value] || sv.dataset.base; return; }
   if (t.dataset.formato) { studioImpostaFormato(t.dataset.formato, t.checked); return; }
   if (t.dataset.destFormato) { if (STUDIO.doc) { STUDIO.doc.scelte.destFormato[t.dataset.destFormato] = t.value === 'v' ? 'v' : 'o'; studioSporco(); } return; }
@@ -29775,6 +29976,7 @@ function studioAzione(a) {
   if (!STUDIO.doc || !studioSonoRegia()) return;
   if (a === 'diretta') { conErrore(() => (STUDIO.live ? fermaLive() : avviaLive())); return; }
   if (a === 'registra') { conErrore(() => studioRegistra()); return; }
+  const posto = STUDIO.TA.POSTO.exec(a); if (posto) { studioVaiAlPosto(STUDIO.doc.scene.flatMap((s) => s.fonti).find((f) => f.id === posto[1]), posto[2]); return; }
   if (a === 'trans') { if (studioModalita()) studioVaiInOnda(STUDIO.doc.anteprima); return; }
   if (a === 'desk') {
     STUDIO.mix.desk.mute = !STUDIO.mix.desk.mute; studioMixRicorda(); applicaMix(); renderStudioMixer();
@@ -29890,9 +30092,10 @@ function studioTastoPreme(ev) {
 function renderStudioTasti() {
   const el = document.getElementById('studio-tasti'); if (!el || !STUDIO.TA) return;
   document.getElementById('studio-tasti-box').hidden = STUDIO.mobile;
+  const posti = Object.fromEntries((STUDIO.doc?.scene || []).flatMap((s) => s.fonti.flatMap((f) => (f.posti || []).map((x) => [`posto-${f.id}-${x.id}`, `${f.nome} → ${x.nome}`]))));
   const mac = /Mac/.test(navigator.platform || ''), nomi = { diretta: L('Avvia o ferma la diretta', 'Start or stop the stream', 'Iniciar o detener el directo'), registra: L('Avvia o ferma la registrazione', 'Start or stop recording', 'Iniciar o detener la grabación'), mic: L('Microfono muto sì o no', 'Mute or unmute the microphone', 'Silenciar o activar el micrófono'), desk: L('Audio del computer muto sì o no', 'Mute or unmute computer audio', 'Silenciar o activar el audio del ordenador'), trans: L('Transizione, in Modalità studio', 'Transition, in Studio mode', 'Transición, en Modo estudio') };
   el.innerHTML = `<p class="suggerimento">${APP_PC ? L('Funzionano anche mentre giochi, con lo Studio in secondo piano.', 'They work while you play too, with the Studio in the background.', 'Funcionan también mientras juegas, con el Estudio en segundo plano.') : L('Valgono quando lo Studio è davanti. Per usarle mentre giochi serve l’app per il computer.', 'They work when the Studio is in front. To use them while you play you need the desktop app.', 'Valen cuando el Estudio está delante. Para usarlas mientras juegas hace falta la app para el ordenador.')} ${L('Tocca un campo e premi i tasti.', 'Click a field and press the keys.', 'Toca un campo y pulsa las teclas.')}</p>
-    ${STUDIO.TA.AZIONI.map((a) => { const sc = /^scena(\d)$/.exec(a), n = nomi[a] || L('Scena ', 'Scene ', 'Escena ') + sc[1] + (STUDIO.doc?.scene[sc[1] - 1] ? ' · ' + STUDIO.doc.scene[sc[1] - 1].nome : ''), c = STUDIO.tasti[a] || '', no = STUDIO.tastiPresi.includes(a);
+    ${[...STUDIO.TA.AZIONI, ...Object.keys(posti)].map((a) => { const sc = /^scena(\d)$/.exec(a), n = nomi[a] || posti[a] || L('Scena ', 'Scene ', 'Escena ') + sc[1] + (STUDIO.doc?.scene[sc[1] - 1] ? ' · ' + STUDIO.doc.scene[sc[1] - 1].nome : ''), c = STUDIO.tasti[a] || '', no = STUDIO.tastiPresi.includes(a);
     return `<div class="studio-tasto-riga"><label for="tasto-${a}">${esc(n)}</label><input id="tasto-${a}" type="text" readonly data-tasto="${a}" value="${esc(STUDIO.TA.mostra(c, mac))}" placeholder="${L('nessuno', 'none', 'ninguno')}"${no ? ' aria-invalid="true"' : ''}><button type="button" class="sf-btn" data-tasto-togli="${a}"${c ? '' : ' disabled'} aria-label="${esc(L('Togli: ', 'Remove: ', 'Quitar: ') + n)}">${_bIco(ICO.cestino)}</button>${no ? `<p class="suggerimento">${L('Lo sta usando un altro programma: scegline un altro.', 'Another program is using it: pick another one.', 'Lo está usando otro programa: elige otro.')}</p>` : ''}</div>`; }).join('')}`;
 }
 

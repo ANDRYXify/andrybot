@@ -854,6 +854,45 @@ Il modello è Selfie Segmentation di MediaPipe (Apache 2.0), preso dal pacchetto
 Lo prova `scripts/verifica-studio-effetti.mjs`, fotogramma per fotogramma sulla
 tela che va in onda.
 
+### Le transizioni
+
+Una transizione è una **mappa**: per ogni punto dello schermo dice quando tocca
+a lui passare dalla scena vecchia alla nuova. La forma (tendina, cerchio,
+inchiostro, retino, un'immagine tua…) è la mappa; il movimento sposta le due
+scene mentre succede; luce e colore accendono il bordo. Si combinano tutte:
+dieci forme per otto movimenti, più cinque andature.
+
+- **I due capi sono esatti per costruzione.** A zero si disegna la scena
+  vecchia e basta, a uno la nuova e basta: nessuna combinazione può lasciare un
+  velo o finire con uno scatto.
+- **Chi c'è in tutte e due le scene può restare** (`chiResta`): la webcam si
+  sposta al posto nuovo invece di dissolvere su se stessa. Resta solo se niente
+  le passa davanti, in nessuna delle due scene: se no salterebbe sopra a
+  qualcosa che la copriva.
+- **Ogni fonte può avere un gesto suo**, per entrare e per uscire. Vale nel
+  cambio di scena e quando la si mostra o nasconde con l'occhio, e vince su
+  quello della transizione. Chi esce finisce insieme alla scena vecchia, anche
+  se gli si è chiesto di più: dopo non ci sarebbe più niente da cui uscire.
+- **Niente tasto Salva.** Toccando una pronta nasce la tua, già scelta. Le
+  pronte non cambiano mai.
+- Una scena può avere la sua (`scena.passaggio`), che vince su quella di tutte.
+- **Senza scheda video** va in onda una dissolvenza semplice, e l'editor lo
+  scrive. Ogni formato ha la sua tela, e l'editor una a parte: provare una
+  transizione non tocca mai quella in onda.
+
+Il motore è `js/studio-passaggi.js`, l'editor `js/studio-passaggi-lavoro.js`, le
+prove `verifica-studio-passaggi.mjs` e `test/unita/studio-passaggi.test.mjs`.
+
+### I posti di una fonte e le animazioni continue
+
+Nelle proprietà di una fonte, sotto «Posti e animazione», si salva dove sta e quanto è
+grande (al massimo otto posti, in orizzontale e in verticale insieme). Con un tocco, dal
+tasto destro o con una scorciatoia (`posto-<fonte>-<posto>` in `js/studio-tasti.js`) la
+fonte scivola fin lì, nel tempo e con l'andatura scelti. Il documento cambia subito e
+solo il disegno fa la strada (`STUDIO.spostate`): se si cambia idea a metà, riparte da
+dov'è. Le animazioni continue (galleggia, pulsa, dondola, trema, gira) dipendono solo
+dall'orologio e a ogni giro si richiudono.
+
 ### Gli overlay: i tuoi, uno per scena
 
 La fonte **Overlay** prende uno degli overlay creati nell'Overlay Studio, e

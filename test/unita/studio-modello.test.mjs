@@ -90,7 +90,7 @@ test('la transizione va da 0 a 1 nel tempo scelto; il taglio e\' subito', () => 
   assert.equal(mescola(1000, 300, 5000), 1);
   assert.equal(mescola(1000, 0, 1000), 1);
   const n = normalizza({ scelte: { transizione: { tipo: 'esplosione', ms: 99999 } } });
-  assert.deepEqual(n.scelte.transizione, { tipo: 'dissolvenza', ms: 3000 });
+  assert.deepEqual(n.scelte.transizione, { tipo: 'dissolvenza', ms: 5000 });
 });
 
 test('le disposizioni rapide valgono per il formato in cui si lavora, e non toccano l\'altro', () => {
