@@ -80,7 +80,7 @@ const dice = (ok, msg, extra = '') => esiti.push({ ok, msg, extra });
 // ---- quello che il menu offre ---------------------------------------------
 const bloccoGruppi = /const GRUPPI = \[([\s\S]*?)\n\];/.exec(app);
 if (!bloccoGruppi) { console.log('  ✗ non trovo GRUPPI'); process.exit(1); }
-const gruppi = [...bloccoGruppi[1].matchAll(/\{ id: '([a-z]+)', nome: '[^']*', schede: \[([\s\S]*?)\] \},/g)]
+const gruppi = [...bloccoGruppi[1].matchAll(/\{ id: '([a-z]+)', nome: '[^']*', (?:momento: '[a-z]+', )?schede: \[([\s\S]*?)\] \},/g)]
   .map((m) => ({ id: m[1], schede: [...m[2].matchAll(/\['([a-z0-9]+)'/g)].map((x) => x[1]) }));
 const schede = gruppi.flatMap((g) => g.schede);
 dice(gruppi.length >= 5 && schede.length >= 15, `gruppi ${gruppi.length} · sezioni ${schede.length}`);
