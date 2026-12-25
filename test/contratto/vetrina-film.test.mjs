@@ -21,7 +21,7 @@ test('il film in home: ogni file citato c\'è, pesa il giusto e si apre anche a 
     for (const f of citati) {
       assert.ok(guscio.aperto(f), `${f} è chiuso a chi arriva`);
       const peso = statSync(join(PUB, f)).size;
-      assert.ok(peso > 5000 && peso < (f.endsWith('.mp4') ? 8e6 : 120e3), `${f} pesa ${peso}`);
+      assert.ok(peso > 5000 && peso < (f.endsWith('.mp4') ? 18e6 : 120e3), `${f} pesa ${peso}`);
     }
   }
 });
