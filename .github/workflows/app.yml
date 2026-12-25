@@ -41,11 +41,29 @@ jobs:
       - name: si apre, si abbina e va in onda
         run: node app/prova.mjs
         timeout-minutes: 8
+      # La firma nostra (app/firma.cjs): senza il segreto il pacchetto esce come prima.
+      - name: lo strumento per firmare
+        if: runner.os == 'macOS'
+        uses: actions/cache@v4
+        with:
+          path: ~/firma
+          key: rcodesign-0.29.0-${{ runner.arch }}
+      - name: si prepara la firma
+        if: runner.os == 'macOS'
+        run: '[ -x ~/firma/bin/rcodesign ] || cargo install apple-codesign --locked --version 0.29.0 --root ~/firma'
       - name: il pacchetto
-        run: npm run pacchetto
+        run: |
+          if [ "$RUNNER_OS" = macOS ] && [ -n "$FIRMA_APP" ]; then
+            (umask 077; printf '%s\n' "$FIRMA_APP" > "$RUNNER_TEMP/firma.pem")
+            export FIRMA_CHIAVE="$RUNNER_TEMP/firma.pem" PATH="$HOME/firma/bin:$PATH"
+            trap 'rm -f "$RUNNER_TEMP/firma.pem"' EXIT
+          fi
+          unset FIRMA_APP
+          npm run pacchetto
         working-directory: app
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          FIRMA_APP: ${{ secrets.FIRMA_APP }}
       - name: il pacchetto si apre
         run: node app/regge.mjs "${{ matrix.exe }}"
       - name: si aggiorna da sola

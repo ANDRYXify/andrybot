@@ -482,6 +482,12 @@ piattaforme senza passare dal server. Il codice sta in `app/`.
 - **Non è firmata** con un certificato a pagamento: Windows mostra SmartScreen e
   macOS chiede di aprirla da Impostazioni, Privacy e sicurezza. Il modulo lo dice
   prima dello scarico.
+- **Sul Mac ha una firma nostra**, sempre uguale (`app/firma.cjs`), se nei segreti di
+  GitHub c'è `FIRMA_APP`: `app/crea-firma.sh` crea la chiave e ce la mette, una volta
+  sola e dal Mac di chi pubblica. Così il sistema riconosce la stessa app da una
+  versione all'altra e i permessi restano. Senza il segreto il pacchetto esce lo
+  stesso, e i permessi tornano a ogni versione. Se la chiave si perde se ne fa
+  un'altra, e i permessi si ridanno una volta.
 
 ### Aggiornarsi
 
@@ -505,8 +511,7 @@ sul Mac pretende la firma di Apple, che non abbiamo: lo scambio lo facciamo noi.
 Chi trasmette sceglie: da sola quando chiude (di serie), avvisami e decido io, non
 cercarla. Lo stato sta nella scheda App, nella campanella e in «Aiuto → Cerca
 aggiornamenti». Un rilascio ritirato smette di essere offerto, e il pacchetto già
-scaricato si butta. Sul Mac, finché l'app non è firmata da Apple, a ogni versione il
-sistema può richiedere i permessi.
+scaricato si butta.
 
 Prove: `test/unita/app-aggiorna.test.mjs`; il giro nell'app vera in `app/prova.mjs`; lo
 scambio col pacchetto vero, su Windows e macOS di GitHub, in `app/prova-aggiorna.mjs`.
