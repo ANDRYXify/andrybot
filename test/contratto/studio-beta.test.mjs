@@ -54,5 +54,5 @@ test('«Voglio provarlo per primo»: sul proprio account, senza altri dati, e lo
 
 test('lo Studio sta nel menù, in «In diretta», e spento apre la scheda della beta', () => {
   assert.match(APP, /\{ id: 'diretta', nome: 'In diretta', momento: 'live', schede: \[\n {4}\['regia', 'Regia'\],\n {4}\['studio', 'Studio Web'\],/);
-  assert.match(APP, /if \(id === 'studio'\) \{ if \(stato\?\.studio\?\.attivo === false\) caricaStudioBeta\(\); else caricaStudio\(\); \}/);
+  assert.match(APP, /if \(id === 'studio'\) \{ if \(stato\?\.studio\?\.attivo === false\) caricaStudioBeta\(\); else caricaStudio\(\)\.catch\(/);
 });
