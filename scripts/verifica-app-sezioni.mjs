@@ -27,6 +27,7 @@ const DIFETTI = [
   ['/app.js', '  GUSCIO?.cambia(id);\n', '', 'la barra si accorge della scheda solo dopo', /nello stesso istante/, 3],
   ['/js/app-guscio.js', "alti.forEach((y, k) => { if (y <= riga) i = k; });", '', "l'indice resta fermo sulla prima voce", /indice segue/, 4],
   ['/js/app-guscio.js', "attributeFilter: ['hidden', 'class']", "attributeFilter: ['hidden']", "l'indice resta quello della scheda di prima", /indice elenca/, 5],
+  ['/app-guscio.css', 'width: calc(100% - var(--indice)); margin-left', 'margin-left', "l'indice spinge la pagina fuori dal bordo", /indice elenca/, 6],
   ['/js/app-guscio.js', "if (k !== detto) { detto = k; cornice.vivo(x); }", '', "l'icona vicino all'orologio non sa niente", /cornice/, 5],
 ];
 const rotti = autoprova(DIFETTI);
@@ -116,7 +117,9 @@ const INDICE = "l'indice elenca le parti della scheda aperta", SEGUE = "l'indice
 if (rotti.serve(INDICE, SEGUE)) {
   await p.setViewportSize({ width: 1440, height: 860 }); await vai('moduli'); await aspetta(500); await vai('account'); await aspetta(700);
   const voci = await p.evaluate(() => { const n = document.getElementById('app-indice'), t = (e) => e.textContent.trim().replace(/\s+/g, ' '); return { indice: [...n.querySelectorAll('button')].map(t), carte: [...document.querySelectorAll('.pannello-scheda.visibile > .carta h2:first-of-type')].filter((x) => x.checkVisibility()).map(t), vede: n.checkVisibility() }; });
-  ok(INDICE, voci.vede && voci.indice.length > 5 && voci.indice.every((x) => voci.carte.some((c) => c.startsWith(x))), JSON.stringify(voci));
+  await p.setViewportSize({ width: 1200, height: 860 }); await aspetta(200);
+  voci.fuori = await p.evaluate(() => Math.round(document.querySelector('.pannello-scheda.visibile > .carta').getBoundingClientRect().right - document.documentElement.clientWidth)); await p.setViewportSize({ width: 1440, height: 860 }); await aspetta(200);
+  ok(INDICE, voci.vede && voci.fuori < 0 && voci.indice.length > 5 && voci.indice.every((x) => voci.carte.some((c) => c.startsWith(x))), JSON.stringify(voci));
   await p.click('#app-indice button:nth-child(4)'); await aspetta(900);
   const quarta = await p.evaluate(() => { const o = document.querySelector('#app-indice .on'), r = document.activeElement.getBoundingClientRect(); return { on: o?.textContent.trim(), attesa: document.querySelector('#app-indice button:nth-child(4)').textContent.trim(), alto: r.top, sotto: document.getElementById('app-schede').getBoundingClientRect().bottom }; });
   await p.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' })); await aspetta(300);

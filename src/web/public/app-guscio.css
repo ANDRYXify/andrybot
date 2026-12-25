@@ -105,7 +105,7 @@ body.ga-scorre .ga-mezzo { padding-bottom: 16px; overflow-y: auto; overscroll-be
   body.app-sezioni.ga-con-indice { --indice: 206px; }
   body.ga-con-indice .ga-indice { position: fixed; z-index: 43; inset: calc(var(--cornice) + var(--top-h)) auto var(--stato-h) var(--rail); width: var(--indice); display: flex; flex-direction: column; gap: 1px; padding: 14px 8px; overflow-y: auto; scrollbar-width: thin; border-right: 1px solid var(--border); background: var(--surface-2); }
   body.menu-destra.ga-con-indice .ga-indice { left: 0; }
-  body.app-sezioni.ga-con-indice .contenuto { margin-left: var(--indice); }
+  body.app-sezioni.ga-con-indice .contenuto { width: calc(100% - var(--indice)); margin-left: var(--indice); }
 }
 .ga-indice button { flex: none; padding: 7px 10px; border: 0; border-radius: 5px; background: none; text-align: left; line-height: 1.35; overflow-wrap: anywhere; }
 .ga .ga-indice button, .ga-indice button { color: var(--testo-2); }
