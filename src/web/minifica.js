@@ -209,6 +209,15 @@ export function creaMinifica(publicDir, { lavora = null, scalda = true } = {}) {
     res.send(r.codice);
   };
   mw.prepara = prepara;
+  // Il testo da servire a chi lo ritocca prima (impronte.js): undefined se il
+  // file non passa di qui, null se la versione corta non c'e' ancora.
+  mw.testo = (percorso) => {
+    if (spento || !eNostro(percorso)) return undefined;
+    const r = pronti.get(percorso);
+    if (r && r.chiave === statDi(percorso)?.chiave) return r.codice;
+    prepara(percorso).catch(() => null);
+    return null;
+  };
   mw.pronto = (percorso) => { const r = pronti.get(percorso); return !!r && r.chiave === statDi(percorso)?.chiave; };
   mw.scaldato = (!spento && scalda) ? new Promise((r) => setImmediate(() => scaldaTutti().then(r, r))) : Promise.resolve();
   return mw;

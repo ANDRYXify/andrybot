@@ -43,6 +43,14 @@ export const CACHE_FRESCA = 'public, max-age=0';
 // e li serviamo eterni per conto loro.
 const MARCABILI = new Set(['.js', '.css', '.png', '.svg', '.webp', '.ico', '.json', '.webmanifest']);
 
+// I MODULI CHE UN COPIONE CHIAMA DA DENTRO. L'HTML si marca da solo, un
+// `import('/js/x.js')` no: ogni modulo dello Studio tornava dal server a ogni
+// apertura, uno dopo l'altro. Qui l'impronta entra anche nelle chiamate, e
+// quella di chi chiama tiene conto di chi e' chiamato: cambia un modulo, cambia
+// l'indirizzo di tutta la catena. Un modulo ha sempre un indirizzo solo, senno'
+// il browser ne farebbe due copie.
+const CHIAMATE = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(["'])((?:\/|\.\.?\/)[\w./-]+\.js)\2/g;
+
 const RIF = /(\s(?:src|href)\s*=\s*["'])([^"']+)(["'])/g;
 
 export function creaImpronte(publicDir) {
@@ -56,21 +64,42 @@ export function creaImpronte(publicDir) {
   // L'impronta di un file. Si ricalcola se il file e' cambiato sotto i piedi
   // (in sviluppo succede a ogni salvataggio); in produzione il processo riparte
   // a ogni pubblicazione, quindi si calcola una volta e basta.
-  const di = (via) => {
+  const del = (via) => {
     const file = fileDi(via);
-    if (!file) return '';
+    if (!file) return null;
     let st;
-    try { st = statSync(file); } catch { return ''; }
-    if (!st.isFile()) return '';
+    try { st = statSync(file); } catch { return null; }
+    if (!st.isFile()) return null;
     const avuta = cache.get(via);
-    if (avuta && avuta.mtime === st.mtimeMs) return avuta.impronta;
-    let impronta = '';
+    if (avuta && avuta.mtime === st.mtimeMs) return avuta;
     try {
-      impronta = createHash('sha1').update(readFileSync(file)).digest('hex').slice(0, 8);
-    } catch { return ''; }
-    cache.set(via, { impronta, mtime: st.mtimeMs });
-    return impronta;
+      const dentro = readFileSync(file);
+      const chiama = extname(via) === '.js' ? [...new Set([...dentro.toString('utf8').matchAll(CHIAMATE)].map((m) => viaDi(m[3], via)).filter((v) => v && v !== via))] : [];
+      const r = { impronta: createHash('sha1').update(dentro).digest('hex').slice(0, 8), mtime: st.mtimeMs, chiama };
+      cache.set(via, r);
+      return r;
+    } catch { return null; }
   };
+
+  // Tutti quelli che servono a un copione, anche di seconda mano, lui escluso.
+  const catena = (via) => {
+    const visti = new Set([via]);
+    for (const v of visti) for (const c of del(v)?.chiama || []) if (del(c)) visti.add(c);
+    visti.delete(via);
+    return [...visti].sort();
+  };
+  const di = (via) => {
+    const suo = del(via);
+    if (!suo) return '';
+    const altri = suo.chiama.length ? catena(via) : [];
+    if (!altri.length) return suo.impronta;
+    return createHash('sha1').update([suo.impronta, ...altri.map((v) => v + ':' + del(v).impronta)].join('\n')).digest('hex').slice(0, 8);
+  };
+  const chiama = (via) => !!del(via)?.chiama.some((c) => del(c));
+  const collega = (via, codice) => String(codice).replace(CHIAMATE, (tutto, apre, v, rif) => {
+    const imp = di(viaDi(rif, via) || '');
+    return imp ? apre + v + rif + '?v=' + imp + v : tutto;
+  });
 
   // Il percorso come lo chiede il browser, a partire da un riferimento scritto
   // nella pagina. Relativo o assoluto; tutto il resto (http:, data:, #, //) non
@@ -124,7 +153,7 @@ export function creaImpronte(publicDir) {
     return h.digest('hex').slice(0, 12);
   };
 
-  return { di, marca, eterna, versione };
+  return { di, marca, eterna, versione, chiama, collega };
 }
 
 // Il montaggio degli statici, in un posto solo: cosi' quello che prova il
@@ -149,6 +178,27 @@ export function montaStatici(app, publicDir, { minifica = null, impronte = null 
   // Un database non si serve mai, ovunque sia finito: ne' il file ne' il suo
   // diario (-wal) ne' la memoria condivisa (-shm).
   app.use((req, res, next) => (/\.(db|sqlite3?)(-wal|-shm|-journal)?$/i.test(req.path) ? res.status(404).end() : next()));
+  // Chi chiama moduli esce con le chiamate marcate, minificato o no: la copia
+  // minificata che non e' ancora pronta passa di qui come sorgente, e non resta.
+  const pronti = new Map();
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    let via;
+    try { via = decodeURIComponent(req.path); } catch { return next(); }
+    if (!via.endsWith('.js') || !imp.chiama(via)) return next();
+    const corto = minifica?.testo?.(via);
+    if (corto === null) res.locals.eterno = false;
+    const chiave = imp.di(via) + (corto === null ? 's' : '');
+    let r = pronti.get(via);
+    if (r?.chiave !== chiave) {
+      try { r = { chiave, codice: imp.collega(via, corto ?? readFileSync(join(publicDir, via), 'utf8')) }; } catch { return next(); }
+      pronti.set(via, r);
+    }
+    const etag = `W/"c${chiave}"`;
+    res.set({ 'Content-Type': 'text/javascript; charset=utf-8', ETag: etag, 'Cache-Control': res.locals.eterno ? CACHE_ETERNA : CACHE_FRESCA });
+    if (req.get('if-none-match') === etag) return res.status(304).end();
+    res.send(r.codice);
+  });
   if (minifica) app.use(minifica);
   app.use(express.static(publicDir, {
     setHeaders: (res) => { if (res.locals?.eterno) res.setHeader('Cache-Control', CACHE_ETERNA); },

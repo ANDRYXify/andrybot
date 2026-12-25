@@ -24601,6 +24601,7 @@ function pannelloStudio() {
   return pannello('studio', `
     <div class="carta evidenziata" id="studio-permessi-banner" hidden></div>
     <div class="carta studio-fuori" id="studio-fuori" hidden></div>
+    <div class="studio-prepara" id="studio-prepara" role="status" hidden><div class="studio-prepara-schermo"><p></p></div>${[L('Scene', 'Scenes', 'Escenas'), L('Fonti', 'Sources', 'Fuentes'), L('Mixer audio', 'Audio mixer', 'Mezclador de audio'), L('Transizioni', 'Transitions', 'Transiciones')].map((n) => `<i aria-hidden="true">${n}</i>`).join('')}</div>
     <div class="carta studio-carta studio-largo" id="studio-carta" data-non-salva>
       <div class="studio-testa">
         <h2>${_hIco(ICO.onda)}${L('Studio Web', 'Web Studio', 'Estudio Web')}</h2>
@@ -28044,12 +28045,29 @@ async function studioLuce() {
   STUDIO.PE = creaPersona({ cambia: () => { studioRidisegna(); studioPersonaDice(); } });
   STUDIO.LU = creaLuce({ persona: STUDIO.PE, lut: (fx) => studioTavola(fx.lut) });
 }
+const studioAnticipa = () => STUDIO.pezzi ||= Promise.allSettled([
+  import('/js/studio-modello.js'), import('/js/studio-tela.js'), import('/js/studio-filtri.js'), import('/js/studio-luce.js'), import('/js/studio-persona.js'),
+  import('/js/studio-passaggi.js'), import('/js/studio-voce.js'), import('/js/studio-voce-giro.js'), import('/js/studio-media.js'), import('/js/studio-overlay.js'),
+  import('/js/studio-tasti.js'), import('/js/studio-registra.js'), import('/js/studio-obs.js'), import('/js/studio-pannelli.js'), import('/js/app-guscio.js'),
+  import('/js/studio-canale.js'), import('/js/studio-menu.js'), import('/js/studio-finestre.js'),
+  stileDi('/studio-obs.css'), stileDi('/app-guscio.css'), ...(STUDIO_OV_PARTE ? [import('/js/studio-overlay-fuori.js')] : []),
+]);
+function studioPrepara(come) {
+  const el = document.getElementById('studio-prepara'); if (!el) return;
+  el.hidden = !come;
+  el.classList.toggle('no', come === 'no');
+  if (come) el.querySelector('p').innerHTML = come === 'no'
+    ? `${L('Lo Studio non si è caricato: la connessione è caduta a metà.', 'The Studio didn’t load: the connection dropped halfway.', 'El Estudio no se ha cargado: la conexión se cortó a mitad.')} <button type="button" class="btn mini" data-fin="ricarica">${L('Riprova', 'Try again', 'Reintentar')}</button>`
+    : L('Preparo lo Studio…', 'Setting up the Studio…', 'Preparando el Estudio…');
+}
 async function caricaStudio() {
+  studioAnticipa();
+  if (!STUDIO.doc) studioPrepara('su');
   caricaApp();
   if (schedaAttiva === 'studio') { studioSegna(); GUSCIO?.veste('studio'); }
   if (!studioSonoRegia()) {
     const occupato = FIN.ceduto || await studioFinestraAltrove();
-    if (!STUDIO_FINESTRA && !FIN.prendi && occupato) { renderStudioFuori(); return; }
+    if (!STUDIO_FINESTRA && !FIN.prendi && occupato) { studioPrepara(''); renderStudioFuori(); return; }
     await studioFinestraPrendi(occupato);
   }
   if (!STUDIO.M) STUDIO.M = await import('/js/studio-modello.js');
@@ -28070,6 +28088,7 @@ async function caricaStudio() {
   studioApplicaQualita(STUDIO.qual);
   avviaLoopStudio();
   renderStudioTutto();
+  studioPrepara('');
   studioRenderIO();
   studioMostraSalvataggio();
   studioFinestraAnnuncia();
@@ -29399,6 +29418,7 @@ async function onStudioClick(ev) {
     if (k === 'qui') return conErrore(() => studioPrendiQui());
     if (k === 'stacca') return studioStacca();
     if (k === 'torna') return studioTornaNelSito();
+    if (k === 'ricarica') return location.reload();
   }
   if (t.closest('[data-studio-cam]')) {
     if (!STUDIO.cap.camEl) return conErrore(async () => { await studioCapWebcam(); renderStudioTutto(); });
@@ -30160,7 +30180,8 @@ function renderStudioTasti() {
     return `<div class="studio-tasto-riga"><label for="tasto-${a}">${esc(n)}</label><input id="tasto-${a}" type="text" readonly data-tasto="${a}" value="${esc(STUDIO.TA.mostra(c, mac))}" placeholder="${L('nessuno', 'none', 'ninguno')}"${no ? ' aria-invalid="true"' : ''}><button type="button" class="sf-btn" data-tasto-togli="${a}"${c ? '' : ' disabled'} aria-label="${esc(L('Togli: ', 'Remove: ', 'Quitar: ') + n)}">${_bIco(ICO.cestino)}</button>${no ? `<p class="suggerimento">${L('Lo sta usando un altro programma: scegline un altro.', 'Another program is using it: pick another one.', 'Lo está usando otro programa: elige otro.')}</p>` : ''}</div>`; }).join('')}`;
 }
 
-const stileDi = (via) => document.getElementById('stile:' + via) || new Promise((ok) => { document.head.append(Object.assign(document.createElement('link'), { id: 'stile:' + via, rel: 'stylesheet', href: via, onload: ok, onerror: ok })); });
+const _stili = {};
+const stileDi = (via) => _stili[via] ||= new Promise((ok) => { document.head.append(Object.assign(document.createElement('link'), { id: 'stile:' + via, rel: 'stylesheet', href: via, onload: ok, onerror: ok })); });
 
 function appAdesso() {
   if (!APP_SEZIONI || !studioSonoRegia()) return [];
@@ -43414,7 +43435,7 @@ function caricaDatiScheda(id) {
   else smontaBanco();
   if (id === 'regia') caricaRegia();
   if (id === 'consolify') caricaConsolify();
-  if (id === 'studio') { if (stato?.studio?.attivo === false) caricaStudioBeta(); else caricaStudio(); }
+  if (id === 'studio') { if (stato?.studio?.attivo === false) caricaStudioBeta(); else caricaStudio().catch((e) => { if (STUDIO.doc) throw e; studioPrepara('no'); }); }
   if (id === 'effetti') { caricaEffetti(); caricaPremi(); caricaSuoniPremi(); caricaLibreria(); caricaTracking(); requestAnimationFrame(() => { applicaSottoSchede('effetti'); disegnaPronti(); }); montaEventiEffetti(); caricaEventiEffetti(); }
   else _prontiFerma();
   if (id === 'emote') caricaEmote7TV();
@@ -50143,6 +50164,7 @@ function initGuscio() {
 }
 
 initGuscio();
+if (STUDIO_FINESTRA || location.hash === '#studio') studioAnticipa();
 caricaStato();
 
 window.SB_APP = {

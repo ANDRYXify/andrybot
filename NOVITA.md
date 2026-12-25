@@ -103,6 +103,9 @@ comandi diversi da quelli della riga italiana.
 - [Studio] L’app mostra subito la finestra, anche se il Mac sta aspettando la password per il tuo accesso. [vai: studio]
   en: [Studio] The app shows its window right away, even while your Mac is waiting for the password to your sign-in.
   es: [Studio] La app muestra la ventana enseguida, aunque el Mac esté esperando la contraseña de tu acceso.
+- Lo Studio si apre molto prima, sul sito e nell'app: i suoi pezzi partono insieme e dalla seconda volta sono già lì. Se la connessione cade a metà lo dice, con «Riprova». [vai: studio]
+  en: The Studio opens much sooner, on the site and in the app: its parts load together and from the second time they are already there. If the connection drops halfway it says so, with “Try again”.
+  es: El Estudio se abre mucho antes, en la web y en la app: sus piezas cargan juntas y desde la segunda vez ya están ahí. Si la conexión se corta a mitad lo dice, con «Reintentar».
 
 ## 2026-12-24
 

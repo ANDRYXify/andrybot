@@ -1344,6 +1344,16 @@ body:not(.studio-obs) .studio-dock-pan { display: none; }
 .studio-chip:disabled { opacity: .5; cursor: not-allowed; }
 .studio-chip .b-ico { margin: 0; vertical-align: 0; }
 
+.pannello-scheda[data-scheda="studio"]:has(.studio-prepara:not([hidden])) { position: relative; height: calc(100dvh - 100px); min-height: 340px; overflow: hidden; }
+.studio-prepara { position: absolute; inset: 0; z-index: 4; display: grid; grid-template: minmax(0, 1fr) minmax(90px, 26%) / 1.1fr 1.1fr 1.4fr 1fr; gap: 6px; padding: 6px; background: var(--bg); animation: studio-prepara .2s .15s both; }
+.studio-prepara[hidden] { display: none; }
+.studio-prepara-schermo { grid-column: 1 / -1; display: grid; place-items: center; }
+.studio-prepara-schermo p { display: grid; place-content: center; justify-items: center; gap: .8rem; width: min(92%, 62vh * 16 / 9); aspect-ratio: 16 / 9; max-height: 100%; margin: 0; padding: 1rem; text-align: center; color: #fff; border: 1px solid var(--border-2); border-radius: var(--r-s); background: #000; }
+.studio-prepara i { padding: 4px 10px; overflow: hidden; white-space: nowrap; font-style: normal; font-weight: 600; font-size: 13px; line-height: 20px; color: var(--testo-2); border: 1px solid var(--border-2); border-radius: var(--r-s); background: linear-gradient(var(--surface) 28px, var(--border) 28px 29px, var(--surface-2) 29px); animation: studio-prepara .45s .25s both; }
+.studio-prepara i:nth-of-type(2) { animation-delay: .33s; } .studio-prepara i:nth-of-type(3) { animation-delay: .41s; } .studio-prepara i:nth-of-type(4) { animation-delay: .49s; }
+.studio-prepara.no i { opacity: .55; animation: none; }
+@keyframes studio-prepara { from { opacity: 0; } }
+@media (max-width: 760px) { .studio-prepara { grid-template-columns: 1fr 1fr; } .studio-prepara i:nth-of-type(n + 3) { display: none; } }
 .studio-tele { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; align-items: center; }
 .studio-tele.doppio { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 .studio-tela-box { min-width: 0; }

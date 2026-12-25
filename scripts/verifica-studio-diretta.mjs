@@ -91,7 +91,7 @@ const DIFETTI = {
     ["    if (!studioSonoRegia()) return;\n    const live = !!STUDIO.live;", "    if (true) return;\n    const live = !!STUDIO.live;", 'chi ha la regia la cede', 11, /il sito se ne accorge|torna nel sito/],
     ['    FIN.altrove = null; FIN.chiusaLive = !!m.live;', '    FIN.altrove = null; FIN.chiusaLive = false;', 'la finestra chiusa in diretta si dice', 10, /regia manca/],
     ["  if (ev.target.closest?.('input, textarea, select, [contenteditable]:not([contenteditable=\"false\"]), dialog') || document.querySelector('dialog[open]')) return;\n", '', 'scrivendo non partono i tasti', 10, /scrivendo in un campo/],
-    ['    if (!STUDIO_FINESTRA && !FIN.prendi && occupato) { renderStudioFuori(); return; }', '    if (false) { renderStudioFuori(); return; }', 'il sito non si riprende la regia da solo', 10, /non si riprende la regia/],
+    ['    if (!STUDIO_FINESTRA && !FIN.prendi && occupato) { studioPrepara(\'\'); renderStudioFuori(); return; }', '    if (false) { studioPrepara(\'\'); renderStudioFuori(); return; }', 'il sito non si riprende la regia da solo', 10, /non si riprende la regia/],
     ['  if (!el || !STUDIO.doc) return;\n  const d = STUDIO.doc, vuoto = STUDIO.trans', '  if (true) return;\n  const d = STUDIO.doc, vuoto = STUDIO.trans', 'la tela vuota si dice', 1, /fotocamera spenta la tela lo dice/],
     ["muto: L('Mic muto', 'Mic muted', 'Micro silenciado')", "muto: L('Microfono', 'Mic muted', 'Micro silenciado')", 'il microfono dice il suo stato', 1, /dice il suo stato a parole/],
     ['  if (STUDIO.M.escluse(prova, valide).length > STUDIO.M.escluse(d.scelte, valide).length) return;\n', '', 'il formato non perde destinazioni', 1, /nessuna destinazione si perde/],

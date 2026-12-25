@@ -183,3 +183,24 @@ test('nel file, nessun Cache-Control scritto a mano', () => {
   assert.match(MIN, /res\.set\('Cache-Control', res\.locals\?\.eterno \? CACHE_ETERNA : CACHE_FRESCA\);/);
   assert.ok(!/cache\.clear\(\)/.test(MIN), 'la cache non si svuota per far posto a un file');
 });
+
+// La copia minificata arriva dopo: nel frattempo esce il sorgente. Se uscisse con
+// le chiamate senza impronta, lo stesso modulo avrebbe due indirizzi.
+test('chi chiama moduli esce con le chiamate marcate anche prima di essere minificato', async () => {
+  mkdirSync(join(radice, 'js'), { recursive: true });
+  writeFileSync(join(radice, 'js', 'pezzo.js'), 'export const p = 1;\n');
+  writeFileSync(join(radice, 'chiama.js'), "import('/js/pezzo.js');\n");
+  const lavori = [], mw = creaMinifica(radice, { lavora: (x) => new Promise((si) => lavori.push(() => si('/*MIN*/' + x.trim()))), scalda: false });
+  const s = await servi(mw);
+  try {
+    const via = `${s.base}/chiama.js?v=${s.impronte.di('/chiama.js')}`, atteso = `import('/js/pezzo.js?v=${s.impronte.di('/js/pezzo.js')}')`;
+    const uno = await fetch(via), t1 = await uno.text();
+    assert.ok(t1.includes(atteso) && !t1.includes('/*MIN*/'), t1);
+    assert.equal(uno.headers.get('cache-control'), CACHE_FRESCA, 'il sorgente non resta in cache');
+    lavori.splice(0).forEach((f) => f()); await mw.prepara('/chiama.js');
+    const due = await fetch(via), t2 = await due.text();
+    assert.ok(t2.startsWith('/*MIN*/') && t2.includes(atteso), t2);
+    assert.equal(due.headers.get('cache-control'), CACHE_ETERNA);
+    assert.notEqual(due.headers.get('etag'), uno.headers.get('etag'));
+  } finally { await s.chiudi(); }
+});

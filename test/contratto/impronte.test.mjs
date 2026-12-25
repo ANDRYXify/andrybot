@@ -141,3 +141,38 @@ test('la velocita\' la fanno gli header, non il service worker', async () => {
     assert.match(m[1].trim(), /^fetch\(/, 'si parte sempre dalla rete: la copia locale e\' il paracadute');
   }
 });
+
+// Lo Studio chiama da dentro una ventina di moduli: senza impronta tornavano dal
+// server a ogni apertura.
+test('i moduli chiamati da un copione portano la loro impronta, e la catena si muove insieme', async () => {
+  mkdirSync(join(radice, 'js'), { recursive: true });
+  writeFileSync(join(radice, 'js', 'foglia.js'), 'export const n = 1;\n');
+  writeFileSync(join(radice, 'js', 'ramo.js'), "import { n } from './foglia.js';\nexport { n };\n");
+  writeFileSync(join(radice, 'tronco.js'), "import('/js/ramo.js'); import('/js/foglia.js'); import('/js/composto.js'); import('https://altrove.example/x.js');\n");
+  const i = creaImpronte(radice), prima = i.di('/tronco.js'), foglia = i.di('/js/foglia.js');
+  assert.match(prima, /^[0-9a-f]{8}$/);
+  writeFileSync(join(radice, 'js', 'foglia.js'), 'export const n = 22;\n');
+  assert.notEqual(i.di('/js/foglia.js'), foglia);
+  assert.notEqual(i.di('/tronco.js'), prima, 'cambia la foglia: anche il tronco ha un indirizzo nuovo, senno\' resterebbe in cache a chiamare quella vecchia');
+
+  const s = await servi();
+  try {
+    const t = await (await fetch(`${s.base}/tronco.js`)).text(), r = await fetch(`${s.base}/js/ramo.js?v=${i.di('/js/ramo.js')}`), ramo = await r.text();
+    assert.ok(t.includes(`import('/js/ramo.js?v=${i.di('/js/ramo.js')}')`), t);
+    assert.ok(t.includes("import('/js/composto.js')") && t.includes('altrove.example/x.js'), 'quello che non e\' un file nostro resta com\'e\'');
+    assert.equal(r.headers.get('cache-control'), CACHE_ETERNA);
+    const f = `foglia.js?v=${i.di('/js/foglia.js')}`;
+    assert.ok(t.includes('/js/' + f) && ramo.includes('./' + f), 'chiunque la chiami, la foglia ha un indirizzo solo: con due il browser ne farebbe due copie');
+    const e = r.headers.get('etag');
+    assert.equal((await fetch(`${s.base}/js/ramo.js`, { headers: { 'if-none-match': e } })).status, 304);
+  } finally { await s.chiudi(); }
+});
+
+test('due moduli che si chiamano a vicenda non mandano in giro a vuoto', () => {
+  mkdirSync(join(radice, 'js'), { recursive: true });
+  writeFileSync(join(radice, 'js', 'a.js'), "import './b.js';\n");
+  writeFileSync(join(radice, 'js', 'b.js'), "import './a.js';\n");
+  const i = creaImpronte(radice);
+  assert.match(i.di('/js/a.js'), /^[0-9a-f]{8}$/);
+  assert.notEqual(i.di('/js/a.js'), i.di('/js/b.js'));
+});
