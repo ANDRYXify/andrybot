@@ -297,6 +297,19 @@ body.leggero .vt-rec[aria-hidden], body.meno-moto .vt-rec[aria-hidden] { display
   border: 3px solid var(--china); border-radius: var(--ang-mano);
 }
 .vt-didascalia { margin: 1rem auto 0; max-width: 60ch; text-align: center; text-wrap: balance; font-size: .92rem; color: var(--testo-2); }
+.vt-film { margin: clamp(2.4rem, 7vh, 4.4rem) auto 0; width: min(100%, 940px); text-align: center; }
+.vt-film .vt-tit { margin-bottom: 1.2rem; }
+.vt-film-qui { position: relative; display: block; color: #fff; text-decoration: none; }
+.vt-film :is(img, video) { display: block; width: 100%; height: auto; border: 2.5px solid var(--contorno); border-radius: 14px; background: #f7efdc; box-shadow: var(--ombra-ink); }
+.vt-film-tasto { position: absolute; left: 51%; top: 47%; translate: -50% -50%; line-height: 1.15; color: #17100f; font-size: 1.15rem; transition: scale .16s; }
+.vt-film-tasto svg { display: block; width: 3.3rem; margin: auto; fill: #ba007a; stroke: #17100f; stroke-linejoin: round; }
+.vt-film-tasto small { display: block; }
+@media (hover: hover) { .vt-film-qui:hover .vt-film-tasto { scale: 1.06; } }
+@media (max-width: 640px) and (orientation: portrait) {
+  .vt-film-qui, .vt-film video { width: min(100%, 22rem); margin: auto; }
+  .vt-film-tasto { inset: 0; translate: 0; padding-top: 34%; font-size: 1.5rem; }
+  .vt-film-tasto svg { position: absolute; left: 46.5%; top: 45%; }
+}
 
 @media not (prefers-reduced-motion: reduce) {
   .vt-chat li { animation: vt-msg 13s cubic-bezier(.2, .8, .3, 1) infinite; }

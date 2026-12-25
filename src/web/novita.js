@@ -35,6 +35,16 @@ const VOCE = /^[-*]\s+(.+?)\s*$/;
 // voce privata nemmeno sbagliando.
 const PRIVATA = /^\[privat[oa]\]\s*/i;
 
+// Le righe di una versione che aspetta la sua uscita (features/uscita.js) si
+// marcano `[anteprima]`: fino ad allora valgono come private, dopo come le altre.
+const ANTEPRIMA = /^\[anteprima\]\s*/i;
+const velate = new WeakMap();
+export function conAnteprima(gruppi, aperta) {
+  if (aperta) return gruppi;
+  if (!velate.has(gruppi)) velate.set(gruppi, gruppi.map((g) => ({ ...g, voci: g.voci.map((v) => (v.anteprima ? { ...v, privata: true } : v)) })));
+  return velate.get(gruppi);
+}
+
 // LE NOVITÀ IMPORTANTI. Non tutte le righe pesano uguale: una funzione nuova
 // che cambia cosa puoi fare non e' una correzione di una virgola, e mostrarle
 // allo stesso modo vuol dire che la prima si perde fra le seconde. Il peso lo
@@ -163,15 +173,17 @@ function leggiRighe(testo) {
       let privata = false;
       let importante = false;
       let studio = false;
+      let anteprima = false;
       for (;;) {
         if (PRIVATA.test(resto)) { privata = true; resto = resto.replace(PRIVATA, ''); continue; }
+        if (ANTEPRIMA.test(resto)) { anteprima = true; resto = resto.replace(ANTEPRIMA, ''); continue; }
         if (IMPORTANTE.test(resto)) { importante = true; resto = resto.replace(IMPORTANTE, ''); continue; }
         if (DI_STUDIO.test(resto)) { studio = true; resto = resto.replace(DI_STUDIO, ''); continue; }
         break;
       }
       const dove = resto.match(VAI);
       const testo = resto.replace(VAI, '');
-      ultima = { testo, privata, importante, vai: dove ? dove[1].toLowerCase() : studio ? 'studio' : null };
+      ultima = { testo, privata, importante, vai: dove ? dove[1].toLowerCase() : studio ? 'studio' : null, ...(anteprima ? { anteprima } : {}) };
       gruppi[gruppi.length - 1].voci.push(ultima);
     }
   }

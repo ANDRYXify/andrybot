@@ -6,7 +6,8 @@
 // risponde resta l'ultima buona, e all'inizio quella di src/app-pubblicata.json.
 // A chi ha gia' l'app dice anche quanto pesa il pacchetto e che impronta ha:
 // l'app installa solo quello (app/aggiorna.js). Un rilascio tolto, o rimesso in
-// bozza, smette di essere offerto da solo.
+// bozza, smette di essere offerto da solo. Una versione che aspetta la sua uscita
+// (`chiusa`, features/uscita.js) si offre solo a chi la prova prima: `prima`.
 const ELENCO = 'https://api.github.com/repos/ANDRYXify/andrybot/releases?per_page=20';
 const CASA = 'https://github.com/ANDRYXify/andrybot/releases/download/';
 const FILE = { windows: 'SocialBot-Studio-windows.exe', macos: 'SocialBot-Studio-macos.dmg' };
@@ -16,11 +17,11 @@ const peso = (v) => v.split('.').reduce((t, n) => t * 1000 + Number(n), 0);
 const pacco = (a) => { const sha256 = /^sha256:([0-9a-f]{64})$/.exec(a?.digest || '')?.[1]; return sha256 && a.size > 0 ? { sha256, peso: a.size } : null; };
 
 // La piu' alta che ha tutti e due i pacchetti, finiti di caricare.
-export function scegliRilascio(elenco) {
+export function scegliRilascio(elenco, va = () => true) {
   let meglio = null;
   for (const r of Array.isArray(elenco) ? elenco : []) {
     const versione = /^app-v(\d{1,3}\.\d{1,3}\.\d{1,3})$/.exec(r?.tag_name || '')?.[1];
-    if (!versione || r.draft || (meglio && peso(versione) <= peso(meglio.versione))) continue;
+    if (!versione || r.draft || !va(versione) || (meglio && peso(versione) <= peso(meglio.versione))) continue;
     const pronti = new Map((Array.isArray(r.assets) ? r.assets : []).filter((a) => a?.state === 'uploaded').map((a) => [a.name, a]));
     const per = (cosa) => Object.fromEntries(Object.entries(FILE).map(([s, f]) => [s, cosa(f)]));
     if (Object.values(FILE).every((f) => pronti.has(f))) meglio = { versione, scarichi: per((f) => `${CASA}app-v${versione}/${f}`), pacchi: per((f) => pacco(pronti.get(f))) };
@@ -28,16 +29,18 @@ export function scegliRilascio(elenco) {
   return meglio;
 }
 
-export function creaRilasci({ partenza, prendi = fetch, log = null }) {
-  let adesso = partenza;
+export function creaRilasci({ partenza, prendi = fetch, chiusa = () => false, log = null }) {
+  let elenco = [];
+  const adesso = (prima = false) => scegliRilascio(elenco, (v) => prima || !chiusa(v)) || partenza;
   const guarda = async () => {
     try {
       const r = await prendi(ELENCO, { headers: { accept: 'application/vnd.github+json', 'user-agent': 'SocialBot' }, signal: AbortSignal.timeout(10_000) });
       if (!r.ok) throw new Error('GitHub ha risposto ' + r.status);
-      adesso = scegliRilascio(await r.json()) || adesso;
+      const nuovo = await r.json();
+      if (scegliRilascio(nuovo)) elenco = nuovo;
     } catch (e) { log?.warn('versione dell\'app:', e?.message || e); }
-    return adesso;
+    return adesso();
   };
-  const pacchetto = (sistema) => { const url = adesso?.scarichi?.[sistema], p = adesso?.pacchi?.[sistema]; return url && p ? { url, ...p } : null; };
-  return { adesso: () => adesso, guarda, pacchetto };
+  const pacchetto = (sistema, prima) => { const a = adesso(prima), url = a?.scarichi?.[sistema], p = a?.pacchi?.[sistema]; return url && p ? { url, ...p } : null; };
+  return { adesso, guarda, pacchetto };
 }

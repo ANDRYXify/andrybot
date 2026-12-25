@@ -2417,7 +2417,7 @@ function _demoNotifiche(metodo, via) {
   if (via.startsWith('/api/novita/')) return { ok: true, segnalibro: '', altre: 0, recenti: [], studio: [{ data: new Date(o).toISOString().slice(0, 10), voci: [{ testo: L('Lo Studio sfoca lo sfondo della webcam, col telo verde o senza.', 'The Studio blurs your webcam background, with or without a green screen.', 'El Estudio desenfoca el fondo de la cámara, con croma o sin él.') }] }], evidenza: [{ id: 'd1', titolo: L('Il bot ti chiede il permesso', 'The bot asks for permission', 'El bot te pide permiso'), perche: L('Rispondere, salutare, dire la sua: per ogni cosa scegli se la fa da solo, se prima osserva o mai.', 'Answering, greeting, joining in: for each one choose whether it does it alone, watches first, or never.', 'Responder, saludar, participar: para cada cosa eliges si lo hace solo, si antes observa o nunca.'), vai: 'personalita' }],
     gruppi: [{ data: new Date(o).toISOString().slice(0, 10), sezioni: [{ vai: 'conoscenza', voci: [L('Quando ha un dubbio, il bot chiede «intendi il microfono?».', 'When in doubt, the bot asks “you mean the mic?”.', 'Cuando duda, el bot pregunta «¿dices el micrófono?».')] }] }] };
   const permesso = _demoAutonomia('GET', {}).richiesta;
-  return { ok: true, proprietario: stato?.user?.role !== 'moderatore', inOnda: false, presenta: false, studio: { come: stato?.streamer?.settings?.notifiche?.studio || 'zitta', iscritto: false }, scelte: { attese: 'subito', canale: 'subito', conto: 'subito', novita: 'subito', piccole: 'zitta', server: 'subito', striscia: true, ...(stato?.streamer?.settings?.notifiche || {}) },
+  return { ok: true, proprietario: stato?.user?.role !== 'moderatore', inOnda: false, presenta: false, uno: !document.documentElement.hasAttribute('data-uno-presto'), racconto: true, studio: { come: stato?.streamer?.settings?.notifiche?.studio || 'zitta', iscritto: false }, scelte: { attese: 'subito', canale: 'subito', conto: 'subito', novita: 'subito', piccole: 'zitta', server: 'subito', striscia: true, ...(stato?.streamer?.settings?.notifiche || {}) },
     attese: [...(permesso ? [{ tipo: 'permesso', ...permesso }] : []), { tipo: 'consegna', vai: 'negozio', quante: 1, da: 'marta' }],
     voci: [{ id: 1, genere: 'canale', titolo: L('Spotify si è scollegato', 'Spotify got disconnected', 'Spotify se ha desconectado'), testo: L('Qualcuno ha chiesto una canzone, ma il collegamento è scaduto. Si rifà in due clic.', 'Someone asked for a song, but the connection expired. Two clicks and it’s back.', 'Alguien pidió una canción, pero la conexión caducó. Se rehace en dos clics.'), vai: 'musica', quante: 3, ts: o - 40 * 60000, letta: false },
       { id: 3, genere: 'canale', titolo: L('Un avviso non è arrivato su Discord', 'An announcement did not reach Discord', 'Un aviso no llegó a Discord'), testo: L('Il bot non può più scrivere in quel canale.', 'The bot can no longer write in that channel.', 'El bot ya no puede escribir en ese canal.'), vai: 'dcavvisi', quante: 1, ts: o - 3 * 86400000, letta: true }].filter((v) => !_demoTolte.has(v.id)) };
@@ -6355,7 +6355,7 @@ async function mondoPosa(m) {
   if (!MONDO) {
     const X = await import('/js/mondi.js').catch(() => null), casa = document.getElementById('anime-sfondo');
     if (!X || !casa || !_mondoVuole) return;
-    if (!MONDO) { MONDO = X.creaMondo(casa, { area: mondoArea, visibile: () => !document.body.classList.contains('studio-obs') }); const c = document.querySelector('.contenuto'); if (c) MONDO.segui(c); }
+    if (!MONDO) { MONDO = X.creaMondo(casa, { area: mondoArea, visibile: () => !/(^| )(studio-obs|uno-aperto)( |$)/.test(document.body.className) }); const c = document.querySelector('.contenuto'); if (c) MONDO.segui(c); }
   }
   MONDO.onda(!!CAMPANA.d?.inOnda || !!STUDIO.live);
   MONDO.veste(_mondoVuole, { fermo: mondoFermo() });
@@ -7088,7 +7088,7 @@ function giroPossibile(id) {
   const cookie = document.getElementById('cookie-banner');
   if (cookie && !cookie.hidden) return false;
   if (document.getElementById('benvenuto')) return false;
-  if (document.querySelector('.tel:not([hidden])')) return false;
+  if (document.querySelector('dialog[open], .tel:not([hidden])')) return false;
   if (_giroUltimo && Date.now() - _giroUltimo < GIRO_DISTANZA_MS) return false;
   return tappeDi(id).length >= 2;
 }
@@ -22090,7 +22090,7 @@ async function caricaNotifiche() {
   MONDO?.onda(!!d.inOnda || !!STUDIO.live);
   disegnaCampana(); disegnaFermi();
   clearTimeout(CAMPANA.foglietto);
-  CAMPANA.foglietto = setTimeout(d.presenta ? presentaCampanella : strisciaNotifiche, 2500);
+  CAMPANA.foglietto = setTimeout(d.versione ? presentaVersione : d.presenta ? presentaCampanella : strisciaNotifiche, d.versione ? 900 : 2500);
 }
 const segnaNovita = (n) => { const fino = n?.segnalibro || n?.ultima; if (fino) api('/api/novita/viste', { method: 'POST', body: { fino } }).catch(() => {}); };
 
@@ -22215,6 +22215,7 @@ function scelteNotificheHtml() {
   return `<details class="ntf-scelte" id="ntf-scelte"><summary>${L('Cosa vuoi sapere', 'What you want to know', 'Qué quieres saber')}</summary>
     ${GENERI_NOTIFICA().map(([g, nome]) => `<div class="ntf-scelta"><label for="ntf-${g}">${nome}</label><select id="ntf-${g}" data-ntf-come="${g}">${COME_NOTIFICA().filter(([v]) => g !== 'attese' || v !== 'mai').map(([v, t]) => `<option value="${v}"${s[g] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`).join('')}
     <label class="ntf-scelta"><span>${L('Il foglietto in basso quando entri', 'The note at the bottom when you come in', 'La notita de abajo al entrar')}</span><input type="checkbox" id="ntf-striscia"${s.striscia === false ? '' : ' checked'}></label>
+    <label class="ntf-scelta"><span>${L('La finestra di presentazione, quando esce una versione grande', 'The welcome window, when a big version comes out', 'La ventana de presentación, cuando sale una versión grande')}</span><input type="checkbox" id="ntf-versioni"${s.versioni === false ? '' : ' checked'}></label>
     <p class="suggerimento">${L('Pagamenti e account arrivano sempre. In diretta il foglietto non esce: la campanella ti aspetta.', 'Payments and account always get through. While you are live the note stays away: the bell waits for you.', 'Los pagos y la cuenta llegan siempre. En directo la notita no sale: la campana te espera.')}</p></details>`;
 }
 
@@ -22268,7 +22269,7 @@ function apriNotifiche() {
   f.innerHTML = `<div class="nov-testa"><h2 id="ntf-titolo">${L('Notifiche', 'Notifications', 'Notificaciones')}</h2>
       <button type="button" class="btn secondario mini" id="ntf-chiudi">${L('Chiudi', 'Close', 'Cerrar')}</button></div>
     <div class="nov-corpo" id="ntf-corpo">${corpoNotifiche()}</div>
-    <div class="nov-piede"><a class="btn secondario mini" href="${esc(viaPagina('novita'))}">${L('Tutte le novità', 'All updates', 'Todas las novedades')}</a></div>`;
+    <div class="nov-piede"><a class="btn secondario mini" href="${esc(viaPagina('novita'))}">${L('Tutte le novità', 'All updates', 'Todas las novedades')}</a> ${CAMPANA.d.uno ? `<button type="button" class="btn secondario mini" data-ntf-uno>${L('Rivedi la 1.0', 'See 1.0 again', 'Volver a ver la 1.0')}</button>` : ''}</div>`;
   document.body.appendChild(f);
   const viste = { ids: notificheInOrdine().nuove.map((v) => v.id), nov: CAMPANA.nov };
   const ridisegna = () => { const c = f.querySelector('#ntf-corpo'), su = c.scrollTop, aperte = [...c.querySelectorAll('details[open]')].map((x) => x.id || x.firstElementChild.textContent); c.innerHTML = corpoNotifiche(); c.querySelectorAll('details').forEach((x) => { x.open = aperte.includes(x.id || x.firstElementChild.textContent); }); c.scrollTop = su; disegnaCampana(); };
@@ -22282,6 +22283,7 @@ function apriNotifiche() {
   });
   f.addEventListener('click', (ev) => {
     if (ev.target === f || ev.target.closest('#ntf-chiudi')) { f.close(); return; }
+    if (ev.target.closest('[data-ntf-uno]')) { f.close(); conErrore(() => apriVersione()); return; }
     const agg = ev.target.closest('[data-app-agg]');
     if (agg) { appAggiornaFai(agg.dataset.appAgg); return; }
     const via = ev.target.closest('[data-ntf-via]'), si = ev.target.closest('[data-ntf-permesso]');
@@ -22294,14 +22296,34 @@ function apriNotifiche() {
     });
   });
   f.addEventListener('change', (ev) => {
-    const g = ev.target.dataset?.ntfCome, striscia = ev.target.id === 'ntf-striscia';
-    if (!g && !striscia) return;
-    const scelte = { ...CAMPANA.d.scelte, ...(g ? { [g]: ev.target.value } : { striscia: ev.target.checked }) };
+    const g = ev.target.dataset?.ntfCome, spunta = { 'ntf-striscia': 'striscia', 'ntf-versioni': 'versioni' }[ev.target.id];
+    if (!g && !spunta) return;
+    const scelte = { ...CAMPANA.d.scelte, ...(g ? { [g]: ev.target.value } : { [spunta]: ev.target.checked }) };
     conErrore(async () => { await salvaImpostazioni({ notifiche: scelte }, L('Salvato ✓', 'Saved ✓', 'Guardado ✓')); CAMPANA.d.scelte = scelte; if (g === 'studio') { CAMPANA.nov = await api(`/api/novita/da-vedere?lang=${LINGUA}`).catch(() => CAMPANA.nov); viste.nov = CAMPANA.nov; } ridisegna(); document.getElementById(ev.target.id)?.focus(); });
   });
   f.showModal();
 }
 
+async function apriVersione(nastro = null) {
+  if (document.querySelector('#finestra-uno, #finestra-film')) return;
+  const { apriUno } = await import('/js/uno.js');
+  await apriUno({ L, esc, A: SB_ASPETTO, posto: aspettoPosto, mie: aspettoScelte, nomi: _aspCompleti(), fermo: mondoFermo, inOnda: () => !!CAMPANA.d?.inOnda || !!STUDIO.live, novita: viaPagina('novita'), nastro, racconto: !!CAMPANA.d?.racconto, soloTu: !!CAMPANA.d?.soloTu,
+    prova: (s) => aspettoCambia((x) => { for (const k of Object.keys(x)) delete x[k]; Object.assign(x, s); }, { salva: false, carta: false }),
+    tieni: () => aspettoCambia(() => {}),
+    puoi: { studio: schedaPermessa('studio'), app: !APP_PC && !!APP_QUI && !DEMO && stato?.ruolo !== 'moderatore' },
+    vai: (dove) => { vaiAScheda('studio'); if (dove === 'app') setTimeout(() => document.getElementById('studio-app')?.scrollIntoView({ block: 'start', behavior: _menoMoto ? 'auto' : 'smooth' }), 500); },
+    chiuso: () => { MONDO?.misura(); if (CAMPANA.d?.presenta) CAMPANA.foglietto = setTimeout(presentaCampanella, 4000); } });
+}
+async function presentaVersione() {
+  clearTimeout(CAMPANA.foglietto);
+  if (!CAMPANA.d?.versione) return;
+  CAMPANA.nastro ||= mondoFermo() || navigator.connection?.saveData ? Promise.resolve(null) : import('/js/film.js').then((c) => c.prepara(L)).catch(() => null);
+  const nastro = await CAMPANA.nastro;
+  if (!CAMPANA.d?.versione) return;
+  if (CAMPANA.d.inOnda || STUDIO.live || occupatoPerInvito()) { CAMPANA.foglietto = setTimeout(presentaVersione, 15_000); return; }
+  const v = CAMPANA.d.versione; CAMPANA.d.versione = '';
+  await apriVersione(nastro).then(() => api('/api/notifiche/versione', { method: 'POST', body: { vista: v } })).catch(() => {});
+}
 function campanaPresentata() {
   document.getElementById('campana-arriva')?.remove(); document.getElementById('campana-dice')?.remove();
   if (!CAMPANA.d?.presenta) return;

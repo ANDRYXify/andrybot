@@ -41,7 +41,7 @@ import { commands as comandiDb, arrivi as arriviDb } from '../db.js';
 import { renderLinkPage, renderInformativa, accentoDi, aspettoDi, coloriDi } from '../features/linkpagina.js';
 import { montaEsche, riepilogoEsche } from './esche.js';
 import { creaMinifica } from './minifica.js';
-import { guscioVetrina, guscioPannello, META_VETRINA, VIA_LINGUA, indirizzoHome, FUNZIONI_VETRINA } from './vetrina-vista.js';
+import { guscioVetrina, guscioPannello, META_VETRINA, VIA_LINGUA, indirizzoHome, FUNZIONI_VETRINA, FILE_FILM } from './vetrina-vista.js';
 import { pagina404, LINGUE_SERVIZIO } from './pagine-servizio.js';
 import { montaArgine } from './argine.js';
 import { GUIDE, paginaGuida, paginaIndice, paginaNovita, paginaServizio, VIE, LINGUE_DOC } from './guide.js';
@@ -49,6 +49,7 @@ import { vociPubbliche, sitemapXml } from './sitemap.js';
 import { legaleIn } from './legali.js';
 import * as novita from './novita.js';
 import * as notifiche from '../features/notifiche.js';
+import { creaUscita } from '../features/uscita.js';
 import { aiTxt, adsTxt, humansTxt, robotsTxt, VIE_CANALI, TDM_REP } from './file-pubblici.js';
 import { spazioCartella, inMega } from '../features/spazio.js';
 import { creaArchivio, eNomeArchivio } from '../features/archivio.js';
@@ -1028,6 +1029,9 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
     return _versione;
   };
   const NOVITA_MD = join(dirname(fileURLToPath(import.meta.url)), '../../NOVITA.md');
+  // La versione grande la vede prima chi gestisce il sito, poi tutti (features/uscita.js).
+  const uscita = creaUscita(), provaPrima = (login) => config.adminLogins.includes(login);
+  const leNovita = () => novita.conAnteprima(novita.leggi(NOVITA_MD), uscita.aperta());
   // Le cose del cervello stanno in un repository a parte, montato in sola lettura
   // (LIA_ROOT; in Docker /app/lia, in sviluppo la cartella accanto a questa). Da
   // li' il sito prende due cose sole, e solo per chi ha il diritto: il pannello
@@ -1057,6 +1061,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
   guscio.risorsa('scontorno.js');
   guscio.risorsa('telegram-porta.js');
   guscio.pagina('index.html');           // la vetrina, servita anche su '/'
+  for (const f of FILE_FILM) guscio.risorsa(f);   // le copertine e i due tagli del film, che stanno nel corpo della vetrina
   // Le pagine delle campagne e il loro tasto: aperte solo se l'id e' una
   // campagna che c'e' (le rotte stanno in fondo, dopo tutte le altre).
   const viaDiCampagna = (via) => { const m = /^\/([a-z0-9-]{1,30})(?:\/prendi)?\/?$/i.exec(via); return !!m && eCampagna(m[1].toLowerCase()); };
@@ -1147,7 +1152,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
     // Le porte di Kick e YouTube esistono solo se questo server ha le
     // credenziali: un pulsante che porta a un 503 e' peggio di un pulsante che
     // non c'e'.
-    h = guscioVetrina(h, codice, { kick: conKick, youtube: conYoutube, dirette: _dirette, piani: _piani, recensioni: _recensioni });
+    h = guscioVetrina(h, codice, { kick: conKick, youtube: conYoutube, dirette: _dirette, piani: _piani, recensioni: _recensioni, film: uscita.aperta() });
     // La testa nella lingua del guscio (titolo, descrizione, canonical, og:*,
     // dati strutturati) la scrive guscioVetrina: e' la stessa funzione che usa
     // il sito dei collaudi, quindi quello che si prova e' quello che esce.
@@ -1186,7 +1191,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
     try {
       const lista = await vetrinaLive.elenco({ helix, inDiretta: (l) => manager?.inDiretta?.(l), altrove: (l) => manager?.kickVisto?.(l) });
       const piani = abbonamenti.pianiPubblici();
-      const firma = lista.map((d) => `${d.login}:${d.spettatori}:${d.categoria}`).join('|') + '\n' + JSON.stringify(piani);
+      const firma = lista.map((d) => `${d.login}:${d.spettatori}:${d.categoria}`).join('|') + '\n' + JSON.stringify(piani) + uscita.aperta();
       if (firma === _firma) return;
       _firma = firma;
       _dirette = lista;
@@ -1206,7 +1211,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
   // da sola non basta: un browser che tiene in memoria il documento o un file
   // tiene anche la sua Server-Timing di allora, e la pagina si credeva vecchia
   // a ogni apertura. Dentro il documento le due cose non si scollano.
-  const pannelloDiAdesso = () => PANNELLO.replace(/<script (?=src="\/?versione\.js)/, `<script data-sbv="${versioneSito()}" `);
+  const pannelloDiAdesso = () => (uscita.aperta() ? PANNELLO : PANNELLO.replace('<html ', '<html data-uno-presto ')).replace(/<script (?=src="\/?versione\.js)/, `<script data-sbv="${versioneSito()}" `);
   const serviGuscio = (req, res) => {
     res.set('Vary', 'Cookie');
     const cerca = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
@@ -3583,7 +3588,7 @@ export function startWeb({ auth, helix, manager, effects, modules }) {
   // stesse le apre una per una il cancello SEO (scripts/verifica-seo.mjs).
   app.get('/sitemap.xml', wrap(async (req, res) => {
     const b = config.baseUrl;
-    const voci = vociPubbliche({ base: b, pubbliche: novita.pubbliche(novita.leggi(NOVITA_MD)), sostieni: donazioni.urlSostieni(), publicDir });
+    const voci = vociPubbliche({ base: b, pubbliche: novita.pubbliche(leNovita()), sostieni: donazioni.urlSostieni(), publicDir });
     try {
       for (const r of db.prepare('SELECT channel, ts FROM link_page WHERE attiva=1 ORDER BY ts DESC LIMIT 5000').all()) {
         voci.push({ u: `${b}/u/${r.channel}`, p: '0.6', f: 'weekly', m: r.ts ? new Date(r.ts).toISOString().slice(0, 10) : undefined });
@@ -3712,7 +3717,7 @@ ${abbonamenti.prezziPerAssistenti()}
   app.get('/ads.txt', (req, res) => testoPubblico(adsTxt(config.baseUrl), req, res));
   app.get('/humans.txt', (req, res) => {
     let aggiornato = '';
-    try { aggiornato = novita.pubbliche(novita.leggi(NOVITA_MD), 'it')[0]?.data || ''; } catch { /* senza la data si dice il resto */ }
+    try { aggiornato = novita.pubbliche(leNovita(), 'it')[0]?.data || ''; } catch { /* senza la data si dice il resto */ }
     testoPubblico(humansTxt(config.baseUrl, { aggiornato }), req, res);
   });
 
@@ -3777,7 +3782,7 @@ ${abbonamenti.prezziPerAssistenti()}
   app.get(['/novita', '/en/news', '/es/novedades'], (req, res, next) => {
     const l = linguaDi(req.path, 'novita');
     if (!l) return next();
-    const letti = novita.leggi(NOVITA_MD);
+    const letti = leNovita();
     let fatta = NOVITA_HTML.get(l);
     if (!fatta || fatta.letti !== letti) {
       fatta = { letti, corpo: paginaNovita(novita.pubbliche(letti, l), AIUTI_LINGUE[l], l) };
@@ -3798,7 +3803,7 @@ ${abbonamenti.prezziPerAssistenti()}
   // quindi si puo' tenere in una cache condivisa.
   app.get('/api/novita', (req, res) => {
     const l = linguaNovita(req);
-    const gruppi = novita.pubbliche(novita.leggi(NOVITA_MD), l);
+    const gruppi = novita.pubbliche(leNovita(), l);
     res.set('Cache-Control', 'public, max-age=0, s-maxage=600');
     res.json({ lingua: l, ultima: novita.ultima(gruppi), segnalibro: novita.segnalibro(gruppi), gruppi: gruppi.slice(0, 3) });
   });
@@ -3813,12 +3818,12 @@ ${abbonamenti.prezziPerAssistenti()}
   app.get('/api/novita/da-vedere', requireLogin, (req, res) => {
     const u = currentUser(req);
     const suo = streamers.get(u.login);
-    const letti = novita.leggi(NOVITA_MD);
+    const letti = leNovita();
     // Nella lingua del pannello, che la manda (?lang=). All'amministratore si
     // aggiungono le novita' del cervello, che stanno nel suo file: la strada
     // pubblica non le vede perche' non legge quel file.
     const l = linguaNovita(req);
-    const gruppi = u.isAdmin ? novita.tutte(novita.unisci(letti, novita.leggi(LIA_NOVITA)), l) : novita.pubbliche(letti, l);
+    const gruppi = isAdmin(u) ? novita.tutte(novita.unisci(letti, novita.leggi(LIA_NOVITA)), l) : novita.pubbliche(letti, l);
     const ultima = novita.ultima(gruppi);
     // Il segnaposto si calcola QUI, sui gruppi che stiamo per mostrare a lui: chi
     // vede anche le righe private le conta, chi vede solo le pubbliche no. Cosi'
@@ -3942,6 +3947,10 @@ ${abbonamenti.prezziPerAssistenti()}
       studio: { come: notifiche.comeStudio(s.notifiche, appStudio.laUsa(u.login)), iscritto: !!appStudio.leggi(u.login).iscritto },
       // La prima volta si mostra dove sono finite le novita' (docs/NOTIFICHE.md).
       presenta: !!streamers.get(u.login) && !s.campanellaVista,
+      versione: uscita.daMostrare(streamers.get(u.login), { admin: isAdmin(u) }),
+      // `uno`: si puo' riaprire; `soloTu`: per ora la vede solo chi gestisce il sito
+      uno: uscita.aperta() || isAdmin(u), soloTu: !uscita.aperta(),
+      racconto: uscita.siRacconta(),
       proprietario,
       inOnda: !!manager.inOnda?.(u.login),
     });
@@ -3962,6 +3971,12 @@ ${abbonamenti.prezziPerAssistenti()}
   app.post('/api/notifiche/presentata', requireLogin, wrap(async (req, res) => {
     const login = currentUser(req).login, suo = streamers.get(login);
     if (suo && !suo.settings?.campanellaVista) streamers.setSettings(login, { ...(suo.settings || {}), campanellaVista: Date.now() });
+    res.json({ ok: !!suo });
+  }));
+  app.post('/api/notifiche/versione', requireLogin, wrap(async (req, res) => {
+    const login = currentUser(req).login, suo = streamers.get(login);
+    if (req.body?.vista !== uscita.nome) return res.status(400).json({ ok: false });
+    if (suo && suo.settings?.versioneVista !== uscita.nome) streamers.setSettings(login, { ...(suo.settings || {}), versioneVista: uscita.nome });
     res.json({ ok: !!suo });
   }));
   app.post('/api/novita/viste', requireLogin, wrap(async (req, res) => {
@@ -13569,7 +13584,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   });
 
   // L'app per il computer, in beta (docs/DIRETTA.md): rotte in src/web/rotte-app.js.
-  const rilasci = creaRilasci({ partenza: config.appStudio, log });
+  const rilasci = creaRilasci({ partenza: config.appStudio, chiusa: uscita.appChiusa, log });
   if (process.env.SB_COLLAUDO !== '1') { rilasci.guarda(); setInterval(rilasci.guarda, 20 * 60_000).unref?.(); }
   montaApp(app, {
     wrap, requireOwner, requireAdmin, currentUser, destinazioniPer,
@@ -13585,7 +13600,8 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       const s = streamers.get(login);
       if (s && !s.settings?.betaStudio) streamers.setSettings(login, { ...(s.settings || {}), betaStudio: Date.now() });
     },
-    paginaCollega: guscio.pagina('app-collega.html', '/app/collega'), paginaBolla: guscio.pagina('app-bolla.html', '/app/bolla'), scarichi: () => rilasci.adesso().scarichi, versioneApp: () => rilasci.adesso().versione, pacchettoApp: rilasci.pacchetto,
+    paginaCollega: guscio.pagina('app-collega.html', '/app/collega'), paginaBolla: guscio.pagina('app-bolla.html', '/app/bolla'), 
+    scarichi: (login) => rilasci.adesso(provaPrima(login)).scarichi, versioneApp: (login) => rilasci.adesso(provaPrima(login)).versione, pacchettoApp: (sistema, login) => rilasci.pacchetto(sistema, provaPrima(login)),
     avvisaAdmin: (m) => recapito.avvisaAdmin(m), log,
   });
 

@@ -37,7 +37,7 @@ test('quello che si aggiusta da solo se ne va', () => {
 
 test('le scelte: si spegne tutto tranne i soldi e l\'account', () => {
   const s = n.normScelte({ canale: 'mai', conto: 'mai', novita: 'boh', piccole: 'mai', striscia: false, altro: 1 });
-  assert.deepEqual(s, { attese: 'subito', canale: 'mai', conto: 'subito', novita: 'subito', piccole: 'mai', server: 'subito', striscia: false });
+  assert.deepEqual(s, { attese: 'subito', canale: 'mai', conto: 'subito', novita: 'subito', piccole: 'mai', server: 'subito', striscia: false, versioni: true });
   assert.equal(n.normScelte({ striscia: true }, s).canale, 'mai', 'una scelta nuova non tocca le altre');
   assert.equal(n.registra('ciro', { gruppo: 'x', titolo: 'x' }, { scelte: s }), false);
   assert.equal(n.registra('ciro', { genere: 'conto', gruppo: 'pagamento', titolo: 'x' }, { scelte: s }), true);

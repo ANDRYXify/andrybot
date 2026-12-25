@@ -211,11 +211,34 @@
     aggiorna();
   }
 
+  function film() {
+    var a = document.querySelector('.vt-film-qui');
+    if (a) a.addEventListener('click', function (ev) {
+      if (ev.metaKey || ev.ctrlKey) return;
+      ev.preventDefault();
+      var foto = a.querySelector('img'), v = document.createElement('video');
+      v.controls = v.playsInline = true;
+      v.volume = 0.8;
+      v.poster = foto.currentSrc;
+      v.src = foto.offsetHeight > foto.offsetWidth ? a.getAttribute('data-alta') : a.href;
+      v.setAttribute('aria-label', a.textContent.trim());
+      v.addEventListener('ended', function () {
+        if (document.fullscreenElement) document.exitFullscreen();
+        v.replaceWith(a);
+        a.focus({ preventScroll: true });
+      });
+      a.replaceWith(v);
+      v.focus({ preventScroll: true });
+      v.play().catch(function () {  });
+    });
+  }
+
   function avvia() {
     try { if (window.SB_SPLASH_OFF) window.SB_SPLASH_OFF(); } catch (e) {  }
     try { avvisi(); } catch (e) {  }
     try { montaChiedi(); } catch (e) {  }
     try { conto(); } catch (e) {  }
+    try { film(); } catch (e) {  }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia);

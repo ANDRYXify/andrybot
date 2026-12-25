@@ -61,6 +61,14 @@ test('si offre la versione piu\' alta che ha tutti e due i pacchetti, e senza Gi
   risposta = async () => ({ ok: false, status: 403 });
   assert.equal((await x.guarda()).versione, '0.3.0');
   assert.equal(x.adesso().versione, '0.3.0');
+  // una versione che aspetta la sua uscita si offre solo a chi la prova prima
+  let chiusa = true; const conSha = r('1.0.0'); conSha.assets.forEach((a) => Object.assign(a, { size: 9, digest: 'sha256:' + sha }));
+  const z = creaRilasci({ partenza, chiusa: (v) => chiusa && v === '1.0.0', prendi: async () => ({ ok: true, json: async () => [conSha, conPeso] }) });
+  assert.equal((await z.guarda()).versione, '0.5.0'); assert.equal(z.adesso(true).versione, '1.0.0');
+  assert.match(z.pacchetto('macos').url, /app-v0\.5\.0/); assert.match(z.pacchetto('macos', true).url, /app-v1\.0\.0/);
+  chiusa = false; assert.equal(z.adesso().versione, '1.0.0', 'aperta, vale per tutti senza richiedere niente');
+  const solo = creaRilasci({ partenza, chiusa: () => true, prendi: async () => ({ ok: true, json: async () => [conSha] }) });
+  assert.equal((await solo.guarda()).versione, '0.2.0', 'se c\'è solo quella chiusa resta la partenza');
 });
 
 test('l\'abbinamento: conta solo la risposta con lo stato giusto, e il segreto parte solo allo scambio', async () => {

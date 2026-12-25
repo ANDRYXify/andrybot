@@ -183,7 +183,7 @@ const ATTACCHI = {
   en: /^(And|But|So|Or|Nor|Plus|Also|Then|Yet|Moreover)\b/,
   es: /^(Y|E|Pero|Así|Entonces|Luego|Además|O|Ni|Mas)\b/,
 };
-const SEGNI = /\[(vai:|importante\]|privat[oa]\])/i;
+const SEGNI = /\[(vai:|importante\]|anteprima\]|privat[oa]\])/i;
 // «!comando» scritto come parola, non come comando vero: si traduce.
 const GENERICI = new Set(['!comando', '!comandi', '!command', '!commands']);
 const cifre = (t) => (String(t).match(/\d+/g) || []).sort().join(' ');
@@ -239,7 +239,7 @@ const PROMESSE_LINGUE = [
   ['misura', 'le traduzioni stanno nella misura delle righe: 220 caratteri e due frasi, titoli di 60, perché di tre frasi'],
   ['lineette', 'nelle traduzioni niente lineette lunghe (la corta solo fra due numeri)'],
   ['attacchi', 'nessuna traduzione comincia con una congiunzione'],
-  ['segni', '[vai:], [importante] e [privato] stanno solo sulla riga italiana'],
+  ['segni', '[vai:], [importante], [anteprima] e [privato] stanno solo sulla riga italiana'],
   ['gergo', 'le traduzioni sono scritte per chi trasmette: niente gergo, file o emoji'],
   ['copie', 'nessuna traduzione è la riga italiana ricopiata'],
   ['lei', 'nessuna cosa sua nelle traduzioni'],
@@ -265,7 +265,7 @@ if (process.argv.includes('--selftest')) {
     fai(r, i);
     return r.join('\n');
   };
-  const italiano = (r) => r.replace(/^[-*]\s+/, '').replace(/^(\[(importante|privat[oa])\]\s*)+/i, '').replace(/\s*\[vai:[^\]]*\]\s*$/, '');
+  const italiano = (r) => r.replace(/^[-*]\s+/, '').replace(/^(\[(importante|anteprima|privat[oa])\]\s*)+/i, '').replace(/\s*\[vai:[^\]]*\]\s*$/, '');
   const ROTTURE = [
     ['una riga senza inglese', 'mancano', cambia(/^  en: /, (r, i) => r.splice(i, 1))],
     ['una riga senza spagnolo', 'mancano', cambia(/^  es: /, (r, i) => r.splice(i, 1))],

@@ -1,0 +1,81 @@
+/* © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live */
+/* Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live */
+.uno { width: min(1040px, calc(100vw - 3rem)); max-width: none; max-height: calc(100dvh - 2.5rem); padding: 0; border: 1px solid var(--border); border-radius: var(--r-l); background: var(--surface); color: var(--testo); overflow: auto; overscroll-behavior: contain; box-shadow: 0 30px 90px -20px rgba(0, 0, 0, .7); }
+.uno::backdrop { background: rgba(8, 5, 8, .72); transition: opacity .3s ease; }
+@starting-style { .uno[open]::backdrop { opacity: 0; } }
+.uno-scena { position: relative; height: clamp(230px, 46dvh, 430px); overflow: hidden; background: #0e0a10; }
+#uno-mondo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; }
+#uno-mondo.pronto { opacity: 1; }
+.uno-cifre { position: absolute; z-index: 1; inset: 0; display: flex; align-items: flex-end; justify-content: center; gap: 1.2%; padding-bottom: 5%; --alta: clamp(170px, 34dvh, 318px); filter: drop-shadow(0 14px 16px rgba(0, 0, 0, .5)); }
+.uno-c1 { height: calc(var(--alta) * .851); width: auto; overflow: visible; }
+.uno-c1 path { fill: #d400a8; stroke: #17100f; stroke-width: 92; stroke-linejoin: round; }
+.uno-zero { position: relative; display: block; height: var(--alta); aspect-ratio: 900 / 1101; }
+.uno-zero img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.uno-zero i { position: absolute; left: 25%; top: 38%; width: 50%; height: 43%; background: var(--bg); }
+.uno-chiudi { position: absolute; z-index: 2; top: .8rem; right: .8rem; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: rgba(12, 8, 12, .62); color: #fff; cursor: pointer; }
+.uno-chiudi svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.uno-guarda { position: absolute; z-index: 2; left: 1rem; bottom: 1rem; min-height: 44px; display: inline-flex; align-items: center; gap: .55rem; padding: .3rem 1.1rem .3rem .85rem; border: 0; border-radius: 999px; background: rgba(12, 8, 12, .72); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.uno-guarda svg { width: 18px; height: 18px; fill: currentColor; }
+.film { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #000; color: #fff; }
+.film::backdrop { background: #000; }
+.film video { position: absolute; left: 50%; top: 50%; max-width: none; transform: translate(-50%, -50%); }
+.film-tasti { position: absolute; right: max(1rem, env(safe-area-inset-right, 0px)); bottom: max(1rem, env(safe-area-inset-bottom, 0px)); margin: 0; display: flex; gap: .6rem; }
+.film-tasti button { min-height: 44px; padding: .3rem 1.1rem; border: 0; border-radius: 999px; background: rgba(12, 8, 12, .6); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.film-tasti button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.uno-corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 1.2rem 2.4rem; padding: 1.7rem 2rem 1.6rem; }
+.uno-dice h2 { margin: 0 0 .5rem; font-family: var(--mano); font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1.12; text-wrap: balance; }
+.uno-dice > p { margin: 0 0 1rem; line-height: 1.5; text-wrap: pretty; }
+.uno-porte { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.uno-porte li { border-bottom: 1px solid var(--border); }
+.uno-porte :is(button, a) { display: block; width: 100%; padding: .7rem 1.6rem .7rem 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; position: relative; }
+.uno-porte strong { display: block; }
+.uno-porte span { color: var(--tenue); font-size: .92em; line-height: 1.4; }
+.uno-porte :is(button, a)::after { content: ""; position: absolute; right: .35rem; top: 50%; width: .5rem; height: .5rem; margin-top: -.3rem; border: solid var(--acc); border-width: 2.5px 2.5px 0 0; transform: rotate(45deg); transition: translate .16s ease; }
+.uno-mondi { margin: 0; padding: 0; border: 0; min-width: 0; }
+.uno-mondi legend { padding: 0; margin-bottom: .7rem; font-weight: 700; }
+.uno-mondi > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem .7rem; }
+.uno-mondi label { display: block; cursor: pointer; font-size: .86rem; line-height: 1.25; text-align: center; }
+.uno-mondi input { position: absolute; opacity: 0; pointer-events: none; }
+.uno-foto { display: block; position: relative; aspect-ratio: 18 / 11; margin-bottom: .35rem; border-radius: 9px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--border); overflow: hidden; outline: 3px solid transparent; outline-offset: 2px; transition: outline-color .12s ease; }
+.uno-foto canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.uno-foto[data-mondo=""]:empty::before { content: ""; position: absolute; inset: 22% 20%; border-radius: 4px; background: var(--surface); box-shadow: 0 0 0 1.5px var(--testo); }
+.uno-mondi input:checked + .uno-foto { outline-color: var(--acc); }
+.uno-mondi input:checked ~ span:last-child { font-weight: 700; }
+.uno-mondi input:focus-visible + .uno-foto { outline-color: var(--testo); }
+.uno-tasti { grid-column: 1 / -1; margin: 0; text-align: right; }
+.uno-tasti span { margin-right: 1.1rem; color: var(--testo-2); }
+.uno-tasti .btn { min-width: 11rem; min-height: 48px; font-size: 1.1rem; }
+.uno-tuffo { position: fixed; inset: 0; width: auto; height: auto; margin: 0; padding: 0; border: 0; overflow: hidden; background: none; z-index: 2147483000; }
+.uno-tuffo .uno-zero { position: absolute; height: auto; transform-origin: 50% 58.8%; will-change: transform; }
+.uno-tuffo .uno-zero i { inset: auto; left: 20%; top: 33%; width: 60%; height: 52%; }
+.uno-uno, .uno-punto, .uno-cifre > .uno-zero { transform-box: fill-box; transform-origin: 50% 100%; animation: uno-cade .62s both; }
+.uno-punto { animation-name: uno-salta; animation-delay: .3s; }
+.uno-cifre > .uno-zero { animation-delay: .48s; }
+.uno-ferme :is(.uno-uno, .uno-punto, .uno-zero) { animation: none; }
+@keyframes uno-cade {
+  0% { transform: translateY(-150%) rotate(-7deg); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  46% { transform: none; }
+  58% { transform: scale(1.07, .9); animation-timing-function: ease-out; }
+  78% { transform: scale(.975, 1.035); }
+  100% { transform: none; }
+}
+@keyframes uno-salta {
+  0% { transform: translate(-90%, -40%) scale(.3); opacity: 0; }
+  40% { transform: translate(-30%, -170%); opacity: 1; animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  74% { transform: scale(1.14, .84); }
+  100% { transform: none; }
+}
+@media (hover: hover) { .uno-porte :is(button, a):hover::after { translate: 4px 0; } .uno-porte :is(button, a):hover strong { color: var(--acc); } :is(.uno-chiudi, .uno-guarda, .film-tasti button):hover { background: #17100f; } .uno-mondi label:hover .uno-foto { outline-color: var(--border); } .uno-mondi label:hover input:checked + .uno-foto { outline-color: var(--acc); } }
+@media (max-width: 760px) {
+  .uno { width: 100vw; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
+  .uno-scena { height: 34dvh; }
+  .uno-guarda { left: .8rem; top: calc(.8rem + env(safe-area-inset-top, 0px)); bottom: auto; font-size: .92rem; }
+  .uno-cifre { --alta: 25dvh; }
+  .uno-chiudi { top: calc(.8rem + env(safe-area-inset-top, 0px)); }
+  .uno-corpo { grid-template-columns: minmax(0, 1fr); padding: 1.2rem 1.1rem 0; }
+  .uno-mondi { order: 1; } .uno-dice { order: 0; } .uno-tasti { order: 2; }
+  .uno-tasti { position: sticky; bottom: 0; margin: 0 -1.1rem; padding: .8rem 1.1rem calc(.8rem + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--border); }
+  .uno-tasti span { display: block; margin: 0 0 .5rem; text-align: center; }
+  .uno-tasti .btn { width: 100%; }
+}
+@media (max-height: 520px) and (min-width: 761px) { .uno-scena { height: 200px; } .uno-cifre { --alta: 150px; } }

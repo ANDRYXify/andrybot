@@ -22,7 +22,8 @@ export function montaApp(app, d) {
   };
   const vesti = (login) => {
     const s = beta.leggi(login);
-    return { aperta: aperta(), versione: d.versioneApp?.() || '', iscritto: s.iscritto, scarichi: s.iscritto ? Object.keys(scarichi()).filter((k) => scarichi()[k]) : [],
+    const sue = scarichi(login);
+    return { aperta: aperta(), versione: d.versioneApp?.(login) || '', iscritto: s.iscritto, scarichi: s.iscritto ? Object.keys(sue).filter((k) => sue[k]) : [],
       dispositivi: s.dispositivi.map(({ id, nome, sistema, creato, visto }) => ({ id, nome, sistema, creato, visto })), daRaccontare: beta.daRaccontare(login, ora()) };
   };
 
@@ -50,7 +51,7 @@ export function montaApp(app, d) {
   }));
   app.post('/api/app/dispositivi/:id/togli', requireOwner, (req, res) => { beta.togliDispositivo(mio(req), String(req.params.id)); res.json(vesti(mio(req))); });
   app.get('/app/scarica/:sistema', requireOwner, (req, res) => {
-    const dove = beta.leggi(mio(req)).iscritto && beta.SISTEMI.includes(req.params.sistema) ? scarichi()[req.params.sistema] : '';
+    const dove = beta.leggi(mio(req)).iscritto && beta.SISTEMI.includes(req.params.sistema) ? scarichi(mio(req))[req.params.sistema] : '';
     if (!dove) return res.redirect('/#studio');
     beta.presa(mio(req));
     res.redirect(dove);
@@ -104,7 +105,7 @@ export function montaApp(app, d) {
     if (!aperta() || !beta.diretta(mio(req), req.body, { ora: ora() })) return no(res, 'diretta');
     res.json({ ok: true });
   });
-  app.get('/api/app/versione', chiApp, (req, res) => res.json({ versione: d.versioneApp?.() || '', pacchetto: beta.SISTEMI.includes(req.query.sistema) ? d.pacchettoApp?.(req.query.sistema) || null : null }));
+  app.get('/api/app/versione', chiApp, (req, res) => res.json({ versione: d.versioneApp?.(req.abbinato.login) || '', pacchetto: beta.SISTEMI.includes(req.query.sistema) ? d.pacchettoApp?.(req.query.sistema, req.abbinato.login) || null : null }));
 
   app.get('/api/admin/app-studio', requireAdmin, (req, res) => { res.set('Cache-Control', 'private, no-store'); res.json(beta.riassunto(ora())); });
 }

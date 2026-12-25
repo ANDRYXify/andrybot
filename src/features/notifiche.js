@@ -28,6 +28,7 @@ export function normScelte(s, prima = {}) {
   const v = { ...(prima || {}), ...(s && typeof s === 'object' ? s : {}) };
   const out = Object.fromEntries(GENERI.map((g) => [g, COME.includes(v[g]) && !SEMPRE.has(g) ? v[g] : DI_SERIE[g]]));
   out.striscia = v.striscia !== false;
+  out.versioni = v.versioni !== false;
   if (COME.includes(v.studio)) out.studio = v.studio;
   return out;
 }

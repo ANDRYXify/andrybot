@@ -225,16 +225,16 @@ const LUCE = { scuro: { basse: .13, serie: .5, piene: 1 }, chiaro: { basse: .42,
 const BUIO = { scuro: .0325, chiaro: .57 }, NIENTE = [9, 9, 0, 2], PIXEL = 1_500_000;
 const dati = (m, V, T, zona, lati) => { const s = m.scuro ? 'scuro' : 'chiaro'; return { T, V, S: m.scuro, colori: m.colori, zona, lati, buio: BUIO[s], luce: LUCE[s][m.luci] ?? LUCE[s].serie }; };
 
-export function creaMondo(casa, { area, visibile = () => true }) {
-  const tela = document.createElement('canvas'); tela.id = 'mondo-tela'; tela.setAttribute('aria-hidden', 'true');
-  let pt = null, m = null, piano = false, inOnda = false, V = 0, T = FERMO, giro = 0, prima = 0, passo = 1, conta = 0, somma = 0, stanco = false, posto = null, mis = 0, disegnati = 0;
+export function creaMondo(casa, { area, visibile = () => true, id = 'mondo-tela' }) {
+  const tela = document.createElement('canvas'); tela.id = id; tela.setAttribute('aria-hidden', 'true');
+  let pt = null, m = null, piano = false, inOnda = false, base = 0, V = 0, T = FERMO, giro = 0, prima = 0, passo = 1, conta = 0, somma = 0, stanco = false, posto = null, mis = 0, disegnati = 0;
   const muove = () => !piano && !stanco && !inOnda && m?.ritmo !== 'fermo' && !document.hidden && document.hasFocus() && visibile();
-  const cambia = () => V !== (inOnda ? 1 : 0);
+  const cambia = () => V !== (inOnda ? 1 : base);
   const misura = () => {
     const w = tela.clientWidth, h = tela.clientHeight; if (!w || !h) return false;
     const k = Math.min(Math.min(devicePixelRatio || 1, 1.25) * passo, Math.sqrt(PIXEL / (w * h))), W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k));
     if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; }
-    const a = area(w, h); posto = { zona: [a.da / w, a.a / w, 0, 1 - a.alto / h], lati: [a.sinistra / w, a.destra / w] }; mis = performance.now(); return true;
+    const a = area?.(w, h); posto = a ? { zona: [a.da / w, a.a / w, 0, 1 - a.alto / h], lati: [a.sinistra / w, a.destra / w] } : { zona: NIENTE, lati: [0, 1] }; mis = performance.now(); return true;
   };
   const dipingi = () => { if (!pt || !m || !visibile() || !misura()) return; if (pt.disegna(m.nome, dati(m, V, T, posto.zona, posto.lati))) { disegnati++; tela.classList.add('pronto'); } };
   const passoSu = (ora) => {
@@ -243,7 +243,7 @@ export function creaMondo(casa, { area, visibile = () => true }) {
     if (d < 1000 / FPS - 4) { giro = requestAnimationFrame(passoSu); return; }
     prima = ora; const va = muove();
     if (va) { T += d / 1000 * (m.ritmo === 'lento' ? .4 : 1); conta++; somma += d; }
-    if (cambia()) { const meta = inOnda ? 1 : 0; V = piano || m.ritmo === 'fermo' ? meta : Math.abs(meta - V) < .01 ? meta : V + Math.sign(meta - V) * Math.min(Math.abs(meta - V), d / 2400); }
+    if (cambia()) { const meta = inOnda ? 1 : base; V = piano || m.ritmo === 'fermo' ? meta : Math.abs(meta - V) < .01 ? meta : V + Math.sign(meta - V) * Math.min(Math.abs(meta - V), d / 2400); }
     if (conta >= 45) { if (somma / conta > 56) { if (passo > .5) passo *= .7; else stanco = true; } conta = somma = 0; }
     if (posto && ora - mis < 500 && visibile()) { if (pt.disegna(m.nome, dati(m, V, T, posto.zona, posto.lati))) disegnati++; } else dipingi();
     if (va || cambia()) giro = requestAnimationFrame(passoSu);
@@ -258,7 +258,8 @@ export function creaMondo(casa, { area, visibile = () => true }) {
   for (const e of ['focus', 'blur']) addEventListener(e, sveglia); document.addEventListener('visibilitychange', sveglia);
   return {
     veste(nuovo, { fermo = false } = {}) { if (m && m.nome !== nuovo.nome) tela.classList.remove('pronto'); m = nuovo; piano = fermo; if (!pt) { tela.hidden = true; return false; } dipingi(); sveglia(); return true; },
-    onda(b) { if (inOnda === !!b) return; inOnda = !!b; if (piano || stanco) V = inOnda ? 1 : 0; dipingi(); sveglia(); },
+    onda(b) { if (inOnda === !!b) return; inOnda = !!b; if (piano || stanco) V = inOnda ? 1 : base; dipingi(); sveglia(); },
+    luce(v) { base = v; if (piano || stanco) V = inOnda ? 1 : base; dipingi(); sveglia(); },
     misura() { dipingi(); sveglia(); },
     segui(el) { oss.observe(el); },
     stato: () => ({ nome: m?.nome, V, T, muove: !!giro, stanco, disegnati, passo, posto }),

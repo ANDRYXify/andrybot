@@ -82,6 +82,43 @@ qui». Toccarlo le apre. Aspetta il suo turno se sei in diretta o c'è un altro 
 e con «riduci movimento» non vola. Aprire la campanella vale come averlo visto.
 Prova: `scripts/verifica-campanella.mjs`.
 
+## Una versione grande
+
+Una versione che segna un prima e un dopo ha una finestra sua, una volta per account:
+la «1.0» in mezzo allo schermo, con uno dei mondi dietro. Lo sceglie chi guarda, e «Entra»
+passa dallo schermo del bot e lascia il pannello con quel mondo addosso. Chiudere con la X
+o con Esc rimette tutto com'era.
+
+- Si apre dopo che le notifiche sono arrivate, e mai in diretta, sopra un altro riquadro o
+  sopra il giro guidato (`presentaVersione` in `app.js`, che chiede a `occupatoPerInvito`).
+- `VERSIONE` in `src/features/uscita.js` dice nome e ora d'uscita: chi si iscrive dopo
+  non la vede, perché per lui non è cambiato niente. Aperta una volta, resta scritto in
+  `settings.versioneVista`, su tutti i dispositivi.
+- Si spegne in «Cosa vuoi sapere» e si rivede da «Rivedi la 1.0», in fondo alla campanella.
+- Al primo accesso, prima della finestra, passa il filmato di com'è nato (`js/film.js`), a tutto
+  schermo e saltabile. Ci sono due tagli in `img/versione/`: `storia-larga.mp4` (16:9) e
+  `storia-alta.mp4` (9:16). `inquadra` prende quello che riempie meglio lo schermo e non taglia
+  mai la parte centrale, qualunque sia la proporzione. Se il filmato tarda più di nove secondi
+  la finestra si apre senza.
+- «Guarda com'è nato» resta nella finestra fino a `VERSIONE.raccontoFino`, poi sparisce da solo.
+- Con «riduci movimento» il mondo sta fermo, non c'è il tuffo e il filmato non parte da solo:
+  resta il tasto. Lo stesso col risparmio dati acceso.
+
+### Prima solo tu, poi tutti
+
+Con `VERSIONE.esce` a 0 la versione è sul server ma la vede solo chi gestisce il sito
+(`ADMIN_LOGINS`): la finestra, col suo «Per ora la vedi solo tu», «Rivedi la 1.0», la riga
+di `NOVITA.md` marcata `[anteprima]` e l'app da `VERSIONE.app` in su, che si aggiorna da
+sola solo sul computer suo. Gli altri restano dov'erano, e la home non ha il film.
+
+L'aggiornamento che la rende pubblica scrive in `esce` la data: da quel momento è di tutti,
+senza tasti da premere. L'ordine conta: prima questo sul server, poi il pacchetto nuovo
+dell'app, o il sito di prima lo offrirebbe a chiunque. La pagina dei rilasci su GitHub resta
+comunque leggibile da chi la va a cercare: qui si decide cosa offre il sito.
+
+La prossima volta basta cambiare `VERSIONE` e i disegni in `img/versione/`.
+Prova: `scripts/verifica-uno.mjs`.
+
 ## Da dove arrivano
 
 `avvisaStreamer` (`src/features/recapito.js`) è l'unica porta degli avvisi a una persona:

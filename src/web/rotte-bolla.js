@@ -119,7 +119,7 @@ export function montaBolla(app, { wrap, requireOwner, currentUser, identitaDi, p
     const d = dispositivoDi(req.body);
     if (!d) return no(res, 'dispositivo');
     if (!bolle.aperta(login)) return chiusa(res);
-    const altri = bolle.di(login).serrature.filter((s) => s.t === 'dispositivo' && s.id !== d.id).sort((x, y) => (y.quando || 0) - (x.quando || 0));
+    const altri = bolle.di(login).serrature.filter((s) => s.t === 'dispositivo' && s.id !== d.id).reverse().sort((x, y) => (y.quando || 0) - (x.quando || 0));
     const via = new Set([d.id, ...altri.slice(DISPOSITIVI_MAX - 1).map((s) => s.id)]);
     bolle.serrature(login, { via: (s) => s.t === 'dispositivo' && via.has(s.id), aggiungi: { tipo: 'dispositivo', segreto: d.segreto, id: d.id, altro: { nome: d.nome, quando: Date.now() } } });
     res.json({ ok: true, ...stato(req) });

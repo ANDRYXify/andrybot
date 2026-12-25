@@ -283,6 +283,21 @@ function capacitaHtml(L) {
 const GIOCO = `<svg class="vt-gioco" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice"><defs><pattern id="vt-punti" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.1"/></pattern></defs><path fill="#f7c3d6" d="M0 0h960v540H0z"/><path fill="url(#vt-punti)" opacity=".13" d="M0 0h960v250H0z"/><g stroke="#150910" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><circle cx="668" cy="196" r="78" fill="#fff3d6"/><path fill="#fffdf8" d="M196 186c-22 1-31-25-10-34 0-27 36-32 45-12 17-14 41-1 37 18 22 2 21 28 1 28zM806 128c-16 0-22-18-8-25 1-19 26-22 33-8 12-10 30 0 27 13 16 1 15 20 1 20z"/><path fill="#d9689f" d="M-9 372c70-92 128-120 196-52 62-88 150-104 222-6 66-60 128-58 188 14 74-94 160-98 226-18 60-44 104-30 146 22v220H-9z"/><path fill="#8c2f69" d="M-9 456c98-62 176-58 262-14 104-58 208-52 300-4 112-54 246-50 416 6v106H-9z"/><path fill="#5aa27c" d="M356 356l250-3 2 30-254 2zM712 288l154-2 1 28-154 2z"/><path fill="#6d3a2c" d="M366 385l230-2-22 46-46-10-38 22-52-20-48 12zM724 316l132-2-22 34-40-8-44 12z"/><path fill="#ffc83d" d="M786 206l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z"/><path fill="none" d="M452 330c18-54 56-86 104-88M470 338c10-30 26-52 48-66"/><g transform="rotate(9 590 262)"><path fill="none" d="M590 212v-20"/><circle cx="590" cy="186" r="7" fill="#ffc83d"/><path fill="#ff3fb0" d="M552 215q38-6 77 0 6 34 0 68-38 6-77 0-6-34 0-68z"/><path fill="#fffdf8" d="M563 229q27-4 55 0 3 17 0 34-27 4-55 0-3-17 0-34z"/><path fill="none" d="M579 240v7M602 240v7M580 254q10 8 21 0M552 250l-22-14M629 246l24-18M574 286l-14 18-14-4M606 286l10 20 16-2"/></g></g></svg>`;
 const CAM = `<svg class="vt-cam" viewBox="0 0 240 180"><path fill="#3c1c4a" d="M0 0h240v180H0z"/><g stroke="#150910" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path fill="#ffc83d" d="M18 26l46-3 2 40-47 2z"/><path fill="#6ec1c9" d="M190 0l3 74 34-2V0z"/><path fill="#c0007a" d="M44 190c2-42 28-56 76-56s76 14 78 56z"/><path fill="#f3c3a0" d="M104 122h32v20q-16 12-32 0zM82 78q0-40 38-40t38 40q0 50-38 50t-38-50z"/><path fill="#3a1d16" d="M80 80q-8-54 42-54 46 0 38 52-10-22-26-26-22 16-46 8-6 8-8 20z"/><path fill="none" d="M74 84q-4-64 46-64t46 64M104 84v5M136 84v5M108 104q12 11 25-1"/><path fill="#ff3fb0" d="M66 78q14-3 17 2v28q-6 5-17 1zM174 78q-14-3-17 2v28q6 5 17 1z"/></g></svg>`;
 
+// IL FILM, per chi arriva e non e' iscritto. E' un collegamento al video vero:
+// senza script si apre lo stesso. Con lo script parte al suo posto, con l'audio,
+// e solo quando lo si tocca: prima di allora si scarica la sola copertina
+// (`nofollow` lo tiene fuori anche dal prefetch dei collegamenti).
+export const FILE_FILM = ['film-larga.webp', 'film-alta.webp', 'storia-larga.mp4', 'storia-alta.mp4'].map((f) => 'img/versione/' + f);
+function filmHtml(L) {
+  return `<div class="vt-film">
+    <h2 class="vt-tit">${L('Com’è nato', 'How it came to be', 'Cómo nació')}</h2>
+    <a class="vt-film-qui" rel="nofollow" href="/img/versione/storia-larga.mp4" data-alta="/img/versione/storia-alta.mp4">
+      <picture><source media="(max-width: 640px) and (orientation: portrait)" srcset="/img/versione/film-alta.webp" width="720" height="1280"><img src="/img/versione/film-larga.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></picture>
+      <span class="vt-film-tasto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><b>${L('Guarda il film', 'Watch the film', 'Mira la película')}</b> <small>${L('28 secondi', '28 seconds', '28 segundos')}</small></span>
+    </a>
+  </div>`;
+}
+
 function heroAnteprima(L) {
   const stella = '<svg class="vt-stella" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 15.09 8.26 22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>';
   const riga = (cls, nome, testo) => `<li><b class="${cls}">${esc(nome)}</b> ${esc(testo)}</li>`;
@@ -650,7 +665,7 @@ function inArrivoHtml(L, l) {
     </section>`;
 }
 
-function corpo(L, l, kick, youtube, dirette, piani, recensioni) {
+function corpo(L, l, kick, youtube, dirette, piani, recensioni, film) {
   // con chi ci si registra: Twitch sempre, Kick e YouTube quando la porta e' aperta.
   // L'invito in fondo deve dire le stesse cose dell'apertura: una lista sola.
   const conChi = (o) => { const p = ['Twitch', kick ? 'Kick' : null, youtube ? 'YouTube' : null].filter(Boolean); return p.length > 1 ? p.slice(0, -1).join(', ') + o + p[p.length - 1] : p[0]; };
@@ -690,6 +705,7 @@ function corpo(L, l, kick, youtube, dirette, piani, recensioni) {
         <p>${L('Senza account. Arrivi da Nightbot, StreamElements o Fossabot?', 'No account needed. Coming from Nightbot, StreamElements or Fossabot?', 'Sin cuenta. ¿Vienes de Nightbot, StreamElements o Fossabot?')} <a href="/manuale/moduli#porta-qui-quello-che-hai-gia">${L('Guarda cosa puoi importare', 'See what you can import', 'Mira qué puedes importar')}</a>${l === 'it' ? '' : ` <span class="vt-lingua">(${L('', 'in Italian', 'en italiano')})</span>`}</p>
       </div>
       ${heroAnteprima(L)}
+      ${film ? filmHtml(L) : ''}
       ${fasciaLive(L, l, dirette)}
       ${recensioniHtml(L, l, recensioni)}
     </section>
@@ -749,10 +765,10 @@ function corpo(L, l, kick, youtube, dirette, piani, recensioni) {
 // Il markup della vetrina nella lingua chiesta. Funzione PURA: nessun DOM,
 // nessuna richiesta, nessuna data — cosi' i gusci si precalcolano una volta
 // all'avvio e si servono senza rifare niente.
-export function vetrinaHtml(lingua = 'it', { kick = false, youtube = false, dirette = [], piani = null, recensioni = null } = {}) {
+export function vetrinaHtml(lingua = 'it', { kick = false, youtube = false, dirette = [], piani = null, recensioni = null, film = true } = {}) {
   const l = LINGUE.includes(lingua) ? lingua : 'it';
   const L = (it, en, es) => (l === 'en' ? en : l === 'es' ? es : it);
-  return corpo(L, l, kick, youtube, dirette, piani, recensioni);
+  return corpo(L, l, kick, youtube, dirette, piani, recensioni, film);
 }
 
 export { ICO as ICONE_VETRINA, NOME_ADDON as PACCHETTI_VETRINA, CAPACITA as FUNZIONI_VETRINA };
