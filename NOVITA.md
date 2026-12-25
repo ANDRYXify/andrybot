@@ -46,6 +46,21 @@ comandi diversi da quelli della riga italiana.
 - [App] Sul Mac la bolla di sicurezza si apre anche con la passkey: confermi nel browser e l’app va avanti da sola. Dalla volta dopo basta un tasto. [vai: studio]
   en: On Mac the security bubble now unlocks with your passkey too: confirm in the browser and the app carries on by itself. From then on one button is enough.
   es: En Mac la burbuja de seguridad se abre también con la passkey: confirmas en el navegador y la app sigue sola. Desde la siguiente vez basta un botón.
+- [importante] Il menù è in ordine di serata: prima quello che serve mentre trasmetti, poi la chat, poi quello che resta fuori dalla diretta. [vai: stato]
+  > Ogni scheda dove la cerchi
+  > Monete, giochi, negozio e pew ora stanno insieme. Le grafiche hanno un gruppo loro, e i sondaggi e i giveaway sono con la chat. Se avevi messo i gruppi in ordine tu, resta il tuo.
+  en: The menu follows your night: first what you need while streaming, then chat, then what lives outside the stream.
+  en> Every tab where you look for it
+  en> Coins, games, shop and pew now sit together. Graphics have their own group, and polls and giveaways are with chat. If you had put the groups in your own order, it stays.
+  es: El menú sigue tu noche: primero lo que necesitas mientras emites, luego el chat, luego lo que queda fuera del directo.
+  es> Cada pestaña donde la buscas
+  es> Monedas, juegos, tienda y pew ahora están juntos. Los gráficos tienen su grupo, y las encuestas y sorteos van con el chat. Si habías ordenado tú los grupos, se queda así.
+- Nelle schede lunghe c’è un indice a sinistra: ti dice dove sei e ti porta alla parte che cerchi con un tocco solo.
+  en: Long tabs now have an index on the left: it shows where you are and takes you to the part you need in one go.
+  es: Las pestañas largas tienen un índice a la izquierda: te dice dónde estás y te lleva a la parte que buscas de una vez.
+- [Studio] La diretta da SocialBot passa da pre-alpha a beta. La nota che lo spiega non si copre più da sola. [vai: studio]
+  en: [Studio] Streaming from SocialBot moves from pre-alpha to beta. The note explaining it no longer overlaps itself.
+  es: [Studio] El directo desde SocialBot pasa de pre-alpha a beta. La nota que lo explica ya no se tapa a sí misma.
 
 ## 2026-12-24
 

@@ -17,7 +17,7 @@ export default {
   corpo: [
     { p: [
       'La chat ha una <strong>moneta</strong>: si guadagna guardando e scrivendo, si spende nei giochi. Il nome lo scegli tu, di base sono «monete».',
-      'Si regola da tre schede del gruppo «Intrattenimento» del menù, nell\'ordine in cui le cose succedono a chi guarda: «Presenza» (ci sei), «Monete» (ne guadagni e ne perdi) e «Giochi» (le spendi). Qui trovi prima ogni carta delle tre schede, poi i comandi in chat, come funziona ogni gioco e le manche.',
+      'Si regola da tre schede del gruppo «Monete e giochi» del menù, nell\'ordine in cui le cose succedono a chi guarda: «Presenza» (ci sei), «Monete» (ne guadagni e ne perdi) e «Giochi» (le spendi). Qui trovi prima ogni carta delle tre schede, poi i comandi in chat, come funziona ogni gioco e le manche.',
     ] },
 
     { h2: 'Presenza', scheda: 'presenza', p: [

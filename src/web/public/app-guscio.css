@@ -1,10 +1,10 @@
 /* © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live */
 /* Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live */
-body.app-sezioni { --rail: 76px; --lato: var(--rail); --top-h: 40px; --stato-h: 27px; --t-uscita: 0ms; min-width: 820px; padding-bottom: var(--stato-h); }
+body.app-sezioni { --cornice: 0px; --rail: 82px; --lato: var(--rail); --top-h: 40px; --stato-h: 27px; --t-uscita: 0ms; min-width: 820px; padding-bottom: var(--stato-h); }
 body.app-sezioni.ga-icone { --rail: 52px; }
 body.app-sezioni.in-studio { --top-h: 0px; padding-bottom: 0; }
 body.app-sezioni.studio-finestra .area-principale { margin-left: var(--rail) !important; }
-body.app-sezioni.studio-obs .guscio, body.app-sezioni.studio-obs .area-principale, body.app-sezioni.studio-obs .contenuto { height: calc(100dvh - var(--stato-h)); }
+body.app-sezioni.studio-obs .guscio, body.app-sezioni.studio-obs .area-principale, body.app-sezioni.studio-obs .contenuto { height: calc(100dvh - var(--stato-h) - var(--cornice)); }
 body.app-sezioni.studio-obs .studio-fuori { width: min(600px, calc(100% - 40px)); margin: 16vh auto 0; }
 body.app-sezioni.studio-obs #studio-carta { grid-template-rows: auto minmax(0, 1fr); }
 body.app-sezioni:not(.in-studio) .contenuto { max-width: 1100px; padding: 18px 22px 40px; }
@@ -30,11 +30,11 @@ body.app-sobria::before, body.app-sobria::after, body.app-sobria #anime-sfondo {
 .ga button { font: inherit; color: inherit; cursor: pointer; }
 .ga button:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
 
-.ga-barra { position: fixed; z-index: 45; inset: 0 auto var(--stato-h) 0; width: var(--rail); display: flex; flex-direction: column; gap: 4px; padding: 5px 4px 4px; border-right: 1px solid var(--border); background: var(--surface); }
+.ga-barra { position: fixed; z-index: 45; inset: var(--cornice) auto var(--stato-h) 0; width: var(--rail); display: flex; flex-direction: column; gap: 4px; padding: 5px 4px 4px; border-right: 1px solid var(--border); background: var(--surface); }
 .ga-mezzo { flex: 1; min-height: 0; overflow: hidden; padding-top: 4px; border-top: 1px solid var(--border); }
 .ga-fondo { padding-top: 4px; border-top: 1px solid var(--border); }
 .ga-barra hr { height: 0; margin: 4px 12px; border: 0; border-top: 1px solid var(--border); }
-.ga-voce { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; width: 100%; height: 48px; padding: 0 2px; border: 0; border-radius: 5px; background: none; color: var(--testo-2); }
+.ga-voce { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; width: 100%; height: 48px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--testo-2); }
 .ga-voce[hidden] { display: none; }
 .ga-voce svg { width: 19px; height: 19px; margin: 0; }
 .ga-voce > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 14px; }
@@ -52,7 +52,7 @@ body.app-sezioni .ga-barra .campana { display: grid; place-items: center; width:
 .ga-nome { position: fixed; z-index: 70; transform: translateY(-50%); max-width: 20rem; overflow: hidden; text-overflow: ellipsis; padding: 5px 9px; border: 1px solid var(--border-2); border-radius: 5px; background: var(--surface); white-space: nowrap; pointer-events: none; }
 .ga-nome kbd { margin-left: 10px; color: var(--testo-3); font: inherit; }
 
-.ga-testa { position: sticky; top: 0; z-index: 44; display: flex; align-items: stretch; height: var(--top-h); margin-left: var(--rail); padding-left: 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.ga-testa { position: sticky; top: var(--cornice); z-index: 44; display: flex; align-items: stretch; height: var(--top-h); margin-left: var(--rail); padding-left: 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
 body.in-studio .ga-testa { display: none; }
 .ga-schede { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
 .ga-schede::-webkit-scrollbar { display: none; }
@@ -87,11 +87,11 @@ body.in-studio .ga-testa { display: none; }
 
 body.app-sezioni.menu-destra.studio-finestra .area-principale { margin: 0 var(--rail) 0 0 !important; }
 body.menu-destra .ga-testa { margin: 0 var(--rail) 0 0; }
-body.menu-destra .ga-barra { inset: 0 0 var(--stato-h) auto; border-width: 0 0 0 1px; border-left: 1px solid var(--border); }
+body.menu-destra .ga-barra { inset: var(--cornice) 0 var(--stato-h) auto; border-width: 0 0 0 1px; border-left: 1px solid var(--border); }
 body.menu-destra .ga-mini { right: calc(var(--rail) + 14px); }
 body[data-mini$="sx"] .ga-mini { right: auto; left: calc(var(--rail) + 14px); }
 body.menu-destra[data-mini$="sx"] .ga-mini { left: 14px; }
-body[data-mini^="su"] .ga-mini { bottom: auto; top: calc(var(--top-h) + 14px); }
+body[data-mini^="su"] .ga-mini { bottom: auto; top: calc(var(--cornice) + var(--top-h) + 14px); }
 .ga-mini.presa { cursor: grabbing; box-shadow: 0 12px 32px rgb(0 0 0 / .4); }
 .ga-mini.presa * { pointer-events: none; }
 body.menu-destra .ga-nome { transform: translate(-100%, -50%); }
@@ -99,6 +99,45 @@ body.menu-fitto .ga-voce { height: 42px; }
 @media (pointer: coarse) { body.ga-icone .ga-voce, body.menu-fitto .ga-voce, body.app-sezioni .ga-barra .campana { height: 44px; } }
 .ga-mezzo { position: relative; }
 body.ga-scorre .ga-mezzo { padding-bottom: 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
+
+.ga-indice { display: none; }
+@media (min-width: 1180px) {
+  body.app-sezioni.ga-con-indice { --indice: 206px; }
+  body.ga-con-indice .ga-indice { position: fixed; z-index: 43; inset: calc(var(--cornice) + var(--top-h)) auto var(--stato-h) var(--rail); width: var(--indice); display: flex; flex-direction: column; gap: 1px; padding: 14px 8px; overflow-y: auto; scrollbar-width: thin; border-right: 1px solid var(--border); background: var(--surface-2); }
+  body.menu-destra.ga-con-indice .ga-indice { left: 0; }
+  body.app-sezioni.ga-con-indice .contenuto { margin-left: var(--indice); }
+}
+.ga-indice button { flex: none; padding: 7px 10px; border: 0; border-radius: 5px; background: none; text-align: left; line-height: 1.35; overflow-wrap: anywhere; }
+.ga .ga-indice button, .ga-indice button { color: var(--testo-2); }
+.ga-indice button.on { background: var(--acc-soft); color: var(--testo); font-weight: 600; }
+@media (hover: hover) { .ga-indice button:not(.on):hover { background: var(--surface-3); color: var(--testo); } }
+@media (pointer: coarse) { .ga-indice button { min-height: 44px; } }
+body.app-sezioni .carta { scroll-margin-top: calc(var(--cornice) + var(--top-h) + 14px); }
+body.app-sezioni .carta h2:focus { outline: none; }
+
+:root.con-cornice body.app-sezioni { --cornice: 40px; padding-top: var(--cornice); }
+.ga-cornice { position: fixed; z-index: 47; inset: 0 0 auto; height: var(--cornice); box-sizing: border-box; display: grid; grid-template-columns: 1fr minmax(180px, 420px) 1fr; align-items: center; gap: 12px; padding: 0 calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 10px) 0 calc(env(titlebar-area-x, 0px) + 8px); border-bottom: 1px solid var(--border); background: var(--surface); -webkit-app-region: drag; app-region: drag; }
+.ga-cornice button { -webkit-app-region: no-drag; app-region: no-drag; }
+:root.cornice-mac .ga-cornice { padding: 0 10px 0 84px; }
+.ga-cima-sx { display: flex; gap: 2px; }
+.ga-cima-sx button { display: grid; place-items: center; width: 32px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--testo-2); }
+.ga-cima-sx button:disabled { opacity: .35; }
+.ga-cima-sx svg { margin: 0; }
+.ga-cima-sx [data-ga-su="1"] svg { transform: scaleX(-1); }
+.ga-cerca { display: flex; align-items: center; gap: 8px; width: 100%; height: 27px; padding: 0 10px; border: 1px solid var(--border-2); border-radius: 6px; background: var(--surface-2); text-align: left; }
+.ga .ga-cerca { color: var(--testo-2); }
+.ga-cerca svg { flex: none; width: 14px; height: 14px; margin: 0; }
+.ga-cerca span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-cerca kbd { color: var(--testo-3); font: inherit; }
+.ga-vivo { justify-self: end; height: 26px; padding: 0 11px; border: 0; border-radius: 13px; background: #c2174e; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ga .ga-vivo { color: #fff; }
+.ga-vivo[hidden] { display: none; }
+@media (hover: hover) { .ga-cima-sx button:not(:disabled):hover, .ga-cerca:hover { background: var(--surface-3); color: var(--testo); } }
+
+body.app-sezioni:not(.sito-app) { overscroll-behavior: none; }
+body.app-sezioni:not(.sito-app) :is(button, summary, label, select, h1, h2, h3, h4, legend, .badge, .btn, a.btn, [role="button"]) { user-select: none; }
+body.app-sezioni:not(.sito-app) :is(button, summary, label, select, .btn, [role="button"], [role="option"], [role="menuitem"], input:is([type="checkbox"], [type="radio"], [type="range"], [type="color"])) { cursor: default; }
+body.app-sezioni:not(.sito-app) :is(img, a):not([draggable="true"]) { -webkit-user-drag: none; }
 
 body.app-sezioni .sv-barra { bottom: calc(var(--stato-h) + 12px); }
 body.app-sezioni.con-salva { padding-bottom: calc(var(--stato-h) + 84px); }
@@ -113,7 +152,7 @@ body.app-sezioni dialog.ntf-finestra { margin: auto auto calc(var(--stato-h) + 8
 body.app-sezioni.menu-destra dialog.ntf-finestra { margin: auto calc(var(--rail) + 8px) calc(var(--stato-h) + 8px) auto; }
 
 body.sito-app :is(#barra-top, #barra-giu, #backdrop, #bordo-menu, #drawer), body.sito-app:not(.ga-scorre) #cerca-lancia, body.sito-app.in-studio :is(#pagina-testata, #plancia-lancia, .pie, .pie-mano) { display: none !important; }
-body:not(.app-sezioni) :is(.ga-barra, .ga-testa, .ga-stato, .ga-mini, .ga-nome) { display: none; }
+body:not(.app-sezioni) :is(.ga-barra, .ga-testa, .ga-stato, .ga-mini, .ga-nome, .ga-indice, .ga-cornice) { display: none; }
 body.sito-app:not(.in-studio) { --stato-h: 0px; min-width: 0; }
 @media (min-height: 421px) { body.sito-app #cerca-lancia { display: none !important; } }
 @media (max-height: 420px) { body.sito-app.ga-scorre .ga-voce[data-ga="cerca"] { display: none; } }

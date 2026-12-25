@@ -3,7 +3,7 @@
 // SOCIALBOT STUDIO PER IL COMPUTER (docs/DIRETTA.md, «L'app per il computer»).
 // Una finestra con il pannello vero, e un tramite che gira qui: il video va da
 // questo computer alle piattaforme senza passare dal server.
-import { app, BrowserWindow, Menu, MessageChannelMain, desktopCapturer, dialog, globalShortcut, ipcMain, net, powerSaveBlocker, safeStorage, screen, session, shell, systemPreferences } from 'electron';
+import { app, BrowserWindow, Menu, MessageChannelMain, Notification, Tray, desktopCapturer, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, net, powerSaveBlocker, safeStorage, screen, session, shell, systemPreferences } from 'electron';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname, release } from 'node:os';
 import { join } from 'node:path';
@@ -16,6 +16,7 @@ import { creaAggiorna } from './aggiorna.js';
 import { creaAudioApp } from './audio-app.js';
 import { creaOverlayNascosti } from './overlay-nascosto.js';
 import { creaPermessi } from './permessi.js';
+import { creaVicino } from './vicino.js';
 import { posto } from './posto.js';
 import { creaRegistrazione } from './registra.js';
 import { normalizza as tastiBuoni } from './tramite/web/public/js/studio-tasti.js';
@@ -28,7 +29,7 @@ app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 if (!app.requestSingleInstanceLock()) app.quit();
 
-let finestra = null, gettone = '', scelte = {}, diretto = true, cartella = '', con = '', mostra = { cosa: 'collega' }, veglia = 0, scelta = null, inCorso = null, chiudo = false;
+let finestra = null, gettone = '', scelte = {}, diretto = true, cartella = '', con = '', mostra = { cosa: 'collega' }, veglia = 0, scelta = null, inCorso = null, chiudo = false, esco = false;
 const lingua = () => { const l = app.getLocale().slice(0, 2); return ['it', 'en', 'es'].includes(l) ? l : 'en'; };
 const L = (it, en, es) => ({ it, es })[lingua()] || en;
 const dove = (f) => join(app.getPath('userData'), f);
@@ -297,7 +298,10 @@ async function permesso(cosa, dato) {
 const staccati = new Map();
 function apri() {
   const prima = posto(scelte.posto, screen.getAllDisplays());
-  finestra = new BrowserWindow({ width: 1440, height: 900, ...prima, minWidth: 900, minHeight: 600, backgroundColor: '#17181c', title: 'SocialBot Studio', webPreferences: PREFERENZE });
+  finestra = new BrowserWindow({ width: 1440, height: 900, ...prima, minWidth: 900, minHeight: 600, backgroundColor: nativeTheme.shouldUseDarkColors ? '#17181c' : '#f1efe8', title: 'SocialBot Studio', titleBarStyle: 'hidden', ...(MAC ? { trafficLightPosition: { x: 13, y: 13 } } : { titleBarOverlay: { color: nativeTheme.shouldUseDarkColors ? '#17181c' : '#f1efe8', symbolColor: nativeTheme.shouldUseDarkColors ? '#ffffff' : '#16060f', height: 39 } }), webPreferences: PREFERENZE });
+  if (!MAC) finestra.setMenuBarVisibility(false);
+  finestra.on('page-title-updated', (e) => e.preventDefault());
+  finestra.webContents.on('dom-ready', () => { const wc = finestra?.webContents; if (wc) wc.insertCSS(TRASCINA + (nostro(wc.getURL()) && new URL(wc.getURL()).pathname === '/' ? '' : SCOSTA)).catch(() => {}); });
   if (prima?.pieno) finestra.maximize();
   let segna = 0;
   const mosso = () => { clearTimeout(segna); segna = setTimeout(() => { if (finestra && !finestra.isDestroyed() && !finestra.isMinimized() && !finestra.isFullScreen()) { scelte.posto = { ...finestra.getNormalBounds(), pieno: finestra.isMaximized() }; ricorda(); } }, 600); };
@@ -320,10 +324,17 @@ function apri() {
   finestra.webContents.on('did-fail-load', (_e, codice, _d, url, principale) => { if (principale && codice !== -3 && nostro(url)) daMostrare('rete'); });
   finestra.on('close', (e) => {
     if (chiudo) { e.preventDefault(); return; }
+    const davvero = esco || !vicino.resta();
+    esco = false;
+    // In diretta si chiede sempre: una finestra che sparisce non deve lasciare
+    // in onda chi crede di aver finito.
+    if (!davvero && !inDiretta()) { e.preventDefault(); nascondi(); return; }
     if (!inDiretta()) { if (registrazione.inCorso() || qui.congedo() || aggiorna.pronta()) { e.preventDefault(); esci(); } return; }
     e.preventDefault();
-    const r = dialog.showMessageBoxSync(finestra, { type: 'warning', message: L('Sei in diretta. Chiudo tutto?', 'You are live. Close everything?', 'Estás en directo. ¿Cierro todo?'), detail: L('Chiudendo l’app la diretta finisce su tutte le piattaforme.', 'Closing the app ends the stream on every platform.', 'Al cerrar la app el directo termina en todas las plataformas.'), buttons: [L('Resta in diretta', 'Stay live', 'Seguir en directo'), L('Chiudi e finisci', 'Close and end', 'Cerrar y terminar')], defaultId: 0, cancelId: 0 });
-    if (r === 1) esci();
+    if (!finestra.isVisible()) davanti();
+    const r = dialog.showMessageBoxSync(finestra, { type: 'warning', message: L('Sei in diretta. Chiudo tutto?', 'You are live. Close everything?', 'Estás en directo. ¿Cierro todo?'), detail: L('Chiudendo l’app la diretta finisce su tutte le piattaforme.', 'Closing the app ends the stream on every platform.', 'Al cerrar la app el directo termina en todas las plataformas.'), buttons: [L('Resta in diretta', 'Stay live', 'Seguir en directo'), L('Nascondi la finestra', 'Hide the window', 'Ocultar la ventana'), L('Chiudi e finisci', 'Close and end', 'Cerrar y terminar')], defaultId: 0, cancelId: 0 });
+    if (r === 1) nascondi();
+    if (r === 2) esci();
   });
   finestra.on('closed', () => { finestra = null; app.quit(); });
   if (daChiedere()) daMostrare('permessi', daDire()); else entra();
@@ -332,9 +343,28 @@ function apri() {
 // fanno nel browser vero, dove sono gia' aperti; su un Mac anche la passkey, che
 // il Portachiavi da' solo alle app firmate.
 const DAL_BROWSER = /^\/accedi\/(kick|youtube|discord|passkey)$/;
+// Senza barra del titolo ogni pagina deve lasciarsi trascinare: il pannello ha la
+// sua cornice (`con-cornice`), le altre (accesso, permessi, errori) questa fascia,
+// che ha un posto suo: sopra una fascia cosi' i tasti non si premono.
+const TRASCINA = 'html:not(.con-cornice)::before { content: ""; position: fixed; z-index: 2147483647; inset: 0 0 auto; height: 32px; -webkit-app-region: drag; }';
+const SCOSTA = 'html { padding-top: 32px !important; } body { min-height: calc(100vh - 32px) !important; }';
+// Il tasto destro del sistema dove si scrive o si e' scelto un testo. Dove la
+// pagina ha un menu suo, questo non arriva.
+function menuDelTesto(wc, p) {
+  const f = p.editFlags, voci = [];
+  if (p.isEditable) {
+    for (const x of p.dictionarySuggestions.slice(0, 5)) voci.push({ label: x, click: () => wc.replaceMisspelling(x) });
+    if (p.misspelledWord) voci.push({ label: L('Aggiungi al dizionario', 'Add to dictionary', 'Añadir al diccionario'), click: () => wc.session.addWordToSpellCheckerDictionary(p.misspelledWord) }, { type: 'separator' });
+    voci.push({ role: 'undo', label: L('Annulla', 'Undo', 'Deshacer'), enabled: f.canUndo }, { type: 'separator' }, { role: 'cut', label: L('Taglia', 'Cut', 'Cortar'), enabled: f.canCut });
+  }
+  if (p.isEditable || p.selectionText.trim()) voci.push({ role: 'copy', label: L('Copia', 'Copy', 'Copiar'), enabled: f.canCopy });
+  if (p.isEditable) voci.push({ role: 'paste', label: L('Incolla', 'Paste', 'Pegar'), enabled: f.canPaste }, { role: 'selectAll', label: L('Seleziona tutto', 'Select all', 'Seleccionar todo'), enabled: f.canSelectAll });
+  if (voci.length) Menu.buildFromTemplate(voci).popup({ window: BrowserWindow.fromWebContents(wc) || finestra });
+}
 function recinto(wc) {
   if (wc.recintata) return;
   wc.recintata = true;
+  wc.on('context-menu', (_e, p) => menuDelTesto(wc, p));
   const via = (e, u) => {
     if (u.startsWith(pagina)) return;
     if (nostro(u)) {
@@ -378,19 +408,29 @@ async function esci() {
   if (riaperta && !nuova?.riapre) app.relaunch();
   app.exit(0);
 }
+// Nascosta, l'app continua: la live, la registrazione e i tasti. La prima volta lo
+// dice, perche' una finestra che sparisce sembra un'app chiusa.
+function nascondi() {
+  if (finestra.isFullScreen()) { finestra.once('leave-full-screen', () => finestra?.hide()); finestra.setFullScreen(false); } else finestra.hide();
+  if (scelte.vistoNascosta || !Notification.isSupported()) return;
+  scelte.vistoNascosta = true; ricorda();
+  new Notification({ title: 'SocialBot Studio', body: MAC ? L('L’app resta aperta: la ritrovi nel Dock e in alto, nella barra dei menu.', 'The app is still open: find it in the Dock and at the top, in the menu bar.', 'La app sigue abierta: está en el Dock y arriba, en la barra de menús.') : L('L’app resta aperta: la ritrovi vicino all’orologio.', 'The app is still open: find it next to the clock.', 'La app sigue abierta: está junto al reloj.') }).show();
+}
+const vicino = creaVicino({ app, Menu, Tray, nativeImage, L, mac: MAC, icona: join(import.meta.dirname, 'icona.png'), finestra: () => finestra, apri: () => davanti(), esci: () => esciDavvero(), comanda, scelte: () => (scelte.abitudini ||= {}), ricorda });
+const esciDavvero = () => { esco = true; if (finestra) finestra.close(); else app.quit(); };
 // Chi la riapre mentre si sta chiudendo la ritrova aperta.
 function davanti() {
   if (chiudo) { riaperta = true; return; }
   if (!finestra) return;
   if (finestra.isMinimized()) finestra.restore();
-  finestra.focus();
+  finestra.show(); finestra.focus();
 }
 
 // ── LA PORTA DELLA PAGINA ────────────────────────────────────────────────
 const daPannello = (e) => !!e.senderFrame && e.senderFrame === e.sender.mainFrame && nostro(e.senderFrame.url);
 const daNoi = (e) => !!e.senderFrame && e.senderFrame.url.startsWith(pagina);
 const SA = ['vod', 'schermo', 'overlay', ...(AGGIORNA ? ['aggiorna'] : []), ...(audioApp.sa ? ['audio-app'] : []), ...(computer ? ['audio-computer'] : []), ...(SISTEMA ? ['permessi'] : [])];
-ipcMain.on('app:chi', (e) => { e.returnValue = daPannello(e) ? { pannello: true, versione: app.getVersion(), diretto, sa: SA } : { pannello: false, lingua: lingua() }; });
+ipcMain.on('app:chi', (e) => { e.returnValue = daPannello(e) ? { pannello: true, versione: app.getVersion(), diretto, sa: SA, cornice: MAC ? 'mac' : 'win' } : { pannello: false, lingua: lingua() }; });
 ipcMain.handle('app:diretto', (e, si) => {
   if (!daPannello(e) || inDiretta()) return diretto;
   diretto = si;
@@ -414,6 +454,14 @@ ipcMain.handle('app:permessi', (e, cosa) => { if (!daPannello(e)) return null; i
 ipcMain.handle('app:aggiorna', (e, cosa, dato) => (daPannello(e) ? aggiornati(cosa, dato) : null));
 ipcMain.on('app:overlay', (e) => { if (daPannello(e)) overlayNascosti.porta(e.sender); });
 ipcMain.handle('app:misure', (e) => (daPannello(e) ? misure() : null));
+ipcMain.on('app:vivo', (e, x) => {
+  if (!daPannello(e) || e.sender !== finestra?.webContents || !x || typeof x !== 'object') return;
+  vicino.vivo(x);
+  const colore = (c) => (/^rgba?\([\d., ]{5,40}\)$/.test(c) ? c : null);
+  if (!MAC && colore(x.fondo) && colore(x.testo)) try { finestra.setTitleBarOverlay({ color: x.fondo, symbolColor: x.testo, height: 39 }); } catch { /* sistema senza cornice */ }
+});
+ipcMain.on('app:menu', (e, x, y) => { if (daPannello(e) && e.sender === finestra?.webContents) Menu.getApplicationMenu()?.popup({ window: finestra, x: Math.round(Number(x)) || 0, y: Math.round(Number(y)) || 0 }); });
+ipcMain.handle('app:abitudini', (e, x) => (daPannello(e) ? vicino.abitudini(x) : null));
 ipcMain.handle('app:benvenuto', async (e, cosa, dato) => {
   if (!daNoi(e)) return;
   if (scelta && e.sender === scelta.w.webContents) { if (cosa === 'pronta') e.sender.send('app:mostra', scelta.dati); if (cosa === 'scelto') await scelta.chiudi(String(dato?.id || ''), dato?.suono); if (cosa === 'permessi') { await scelta.chiudi(''); apriPermessi(); } return; }
@@ -433,21 +481,25 @@ function menu() {
   const voce = (label, x, accelerator) => ({ label, accelerator, click: () => comanda(x) });
   const PANNELLI = { scene: L('Scene', 'Scenes', 'Escenas'), fonti: L('Fonti', 'Sources', 'Fuentes'), mixer: L('Mixer audio', 'Audio mixer', 'Mezclador de audio'), trans: L('Transizioni', 'Transitions', 'Transiciones'), ctrl: L('Controlli', 'Controls', 'Controles'), prop: L('Proprietà', 'Properties', 'Propiedades'), chat: 'Chat', canale: L('Titolo e categoria', 'Title and category', 'Título y categoría'), attivita: L('Attività', 'Activity', 'Actividad'), tasti: L('Tasti', 'Buttons', 'Botones'), azioni: L('Azioni rapide', 'Quick actions', 'Acciones rápidas'), numeri: L('Come va', 'How it’s going', 'Cómo va'), obiettivi: L('Obiettivi', 'Goals', 'Objetivos'), remoti: L('Dispositivi', 'Devices', 'Dispositivos') };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: process.platform === 'darwin' ? 'SocialBot Studio' : 'File', submenu: [
+    { label: MAC ? 'SocialBot Studio' : 'File', submenu: [
+      ...(MAC ? [{ role: 'about', label: L('Informazioni su SocialBot Studio', 'About SocialBot Studio', 'Acerca de SocialBot Studio') }, { type: 'separator' }] : []),
       { label: L('Apri le registrazioni', 'Show recordings', 'Ver las grabaciones'), click: () => registra('mostra') },
       voce(L('Impostazioni…', 'Settings…', 'Ajustes…'), 'impostazioni', 'CmdOrCtrl+,'),
       ...(SISTEMA ? [{ label: L('Permessi del computer…', 'Computer permissions…', 'Permisos del ordenador…'), click: apriPermessi }] : []),
       { type: 'separator' },
       { label: L('Cambia canale…', 'Change channel…', 'Cambiar de canal…'), click: cambiaCanale },
       { label: L('Ricarica', 'Reload', 'Recargar'), accelerator: 'CmdOrCtrl+R', click: () => { if (!inDiretta() && !registrazione.inCorso()) entra(); } },
-      { type: 'separator' }, { label: L('Esci', 'Quit', 'Salir'), accelerator: 'CmdOrCtrl+Q', click: () => finestra?.close() } ] },
+      { type: 'separator' },
+      ...(MAC ? [{ role: 'hide', label: L('Nascondi SocialBot Studio', 'Hide SocialBot Studio', 'Ocultar SocialBot Studio') }, { role: 'hideOthers', label: L('Nascondi altre', 'Hide others', 'Ocultar otros') }, { role: 'unhide', label: L('Mostra tutte', 'Show all', 'Mostrar todo') }, { type: 'separator' }] : []),
+      { label: L('Esci', 'Quit', 'Salir'), accelerator: 'CmdOrCtrl+Q', click: esciDavvero } ] },
     { role: 'editMenu', label: L('Modifica', 'Edit', 'Editar') },
     { label: L('Visualizza', 'View', 'Ver'), submenu: [{ role: 'zoomIn', label: L('Ingrandisci', 'Zoom in', 'Acercar') }, { role: 'zoomOut', label: L('Riduci', 'Zoom out', 'Alejar') }, { role: 'resetZoom', label: L('Dimensione normale', 'Actual size', 'Tamaño normal') }, { role: 'togglefullscreen', label: L('Schermo intero', 'Full screen', 'Pantalla completa') }, ...(app.isPackaged ? [] : [{ role: 'toggleDevTools' }])] },
     { label: L('Vai', 'Go', 'Ir'), submenu: [
-      ...Object.entries({ studio: 'Studio', stato: L('Stato', 'Status', 'Estado'), personalita: L('Il bot', 'The bot', 'El bot'), moduli: L('Comandi', 'Commands', 'Comandos'), giochi: L('Giochi', 'Games', 'Juegos'), alert: 'Overlay Studio', scudo: L('Scudo', 'Shield', 'Escudo'), statistiche: L('Statistiche', 'Statistics', 'Estadísticas') }).map(([k, n]) => voce(n, 'vai:' + k)),
+      ...Object.entries({ studio: 'Studio', stato: L('Stato', 'Status', 'Estado'), regia: L('Regia', 'Control room', 'Realización'), alert: 'Overlay Studio', personalita: L('Il bot', 'The bot', 'El bot'), moduli: L('Comandi', 'Commands', 'Comandos'), monete: L('Monete', 'Coins', 'Monedas'), giochi: L('Giochi', 'Games', 'Juegos'), scudo: L('Scudo', 'Shield', 'Escudo'), pagina: L('Pagina link', 'Link page', 'Página de enlaces'), statistiche: L('Statistiche', 'Stats', 'Estadísticas') }).map(([k, n]) => voce(n, 'vai:' + k)),
       { type: 'separator' }, voce(L('Cerca o fai…', 'Search or do…', 'Busca o haz…'), 'cerca'),
       voce(L('Indietro', 'Back', 'Atrás'), 'storia:-1'), voce(L('Avanti', 'Forward', 'Adelante'), 'storia:1')] },
     { label: L('Pannelli', 'Docks', 'Paneles'), submenu: [...Object.entries(PANNELLI).map(([k, n]) => voce(n, 'dock:' + k)), { type: 'separator' }, voce(L('Rimetti tutto com’era', 'Reset the layout', 'Restablecer la disposición'), 'disposizione')] },
+    { label: L('Finestra', 'Window', 'Ventana'), submenu: [{ role: 'minimize', label: L('Riduci a icona', 'Minimize', 'Minimizar') }, ...(MAC ? [{ role: 'zoom', label: L('Ingrandisci', 'Zoom', 'Ampliar') }, { type: 'separator' }, { role: 'front', label: L('Porta tutto in primo piano', 'Bring all to front', 'Traer todo al frente') }] : []), { role: 'close', label: L('Chiudi la finestra', 'Close window', 'Cerrar ventana') }] },
     { label: L('Strumenti', 'Tools', 'Herramientas'), submenu: [voce(L('Scorciatoie…', 'Hotkeys…', 'Atajos…'), 'impostazioni:studio-tasti-box'), voce(L('Registrazione…', 'Recording…', 'Grabación…'), 'impostazioni:studio-reg-box'), voce(L('Destinazioni…', 'Destinations…', 'Destinos…'), 'impostazioni:studio-dest-box'), { type: 'separator' }, { label: L('Apri SocialBot nel browser', 'Open SocialBot in the browser', 'Abrir SocialBot en el navegador'), click: () => fuori(SITO + '/') }] },
     { label: L('Aiuto', 'Help', 'Ayuda'), submenu: [{ label: L('Guida allo Studio', 'Studio guide', 'Guía del Estudio'), click: () => fuori(SITO + '/guide/diretta-dal-sito') }, { label: L('Novità', 'What’s new', 'Novedades'), click: () => fuori(SITO + '/novita') }, { type: 'separator' },
       ...(SISTEMA ? [{ label: L('Cerca aggiornamenti…', 'Check for updates…', 'Buscar actualizaciones…'), click: () => { comanda('impostazioni:studio-foglio-app'); aggiornati('cerca'); } }] : []), { label: 'SocialBot Studio ' + app.getVersion(), enabled: false }] },
@@ -457,4 +509,5 @@ function menu() {
 app.on('second-instance', davanti);
 app.on('activate', davanti);
 app.on('window-all-closed', () => app.quit());
-app.whenReady().then(() => { session.fromPartition('persist:socialbot'); leggi(); creaIPermessi(); creaLAggiornatore(); menu(); apri(); });
+app.on('before-quit', () => { esco = true; });
+app.whenReady().then(() => { session.fromPartition('persist:socialbot'); leggi(); creaIPermessi(); creaLAggiornatore(); menu(); apri(); vicino.accendi(); });

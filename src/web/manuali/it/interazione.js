@@ -15,7 +15,7 @@ export default {
   aggiornata: '2026-10-14',
   corpo: [
     { p: [
-      'Quattro schede che servono <strong>mentre trasmetti</strong>. Stanno nel gruppo «Intrattenimento» del menù, accanto a «Giochi»: «Partite», «Sondaggi e predizioni», «Giveaway» e «Penitenze».',
+      'Quattro schede che servono <strong>mentre trasmetti</strong>. «Sondaggi e predizioni» e «Giveaway» stanno nel gruppo «Chat» del menù, «Partite» e «Penitenze» nel gruppo «Monete e giochi».',
       'Il bot apre e chiude i voti di Twitch, pesa i biglietti del giveaway ed estrae, ascolta quello che dici durante una penitenza e tiene il conto.',
     ] },
 

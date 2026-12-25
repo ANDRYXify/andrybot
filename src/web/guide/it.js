@@ -420,14 +420,14 @@ export const GUIDE_IT = [
   {
     slug: 'diretta-dal-sito',
     schede: ['studio'],
-    titolo: 'In diretta dal sito, senza OBS: lo Studio SocialBot (pre-alpha)',
+    titolo: 'In diretta dal sito, senza OBS: lo Studio SocialBot (beta)',
     h1: 'In diretta dal sito, senza OBS: lo Studio di SocialBot',
-    desc: 'Lo Studio per andare in diretta da SocialBot su Twitch, Kick e YouTube insieme: cosa fa il tuo pc, cosa fa il server, a che punto è la pre-alpha e cosa arriva dopo.',
-    aggiornata: '2026-12-23',
+    desc: 'Lo Studio per andare in diretta da SocialBot su Twitch, Kick e YouTube insieme: cosa fa il tuo pc, cosa fa il server, a che punto è la beta e cosa arriva dopo.',
+    aggiornata: '2026-12-25',
     tipo: 'articolo',
     corpo: [
       { p: [
-        '<strong>A che punto è: pre-alpha.</strong> Lo Studio si può provare: nel pannello premi «Voglio provarlo» ed entri subito. Ma può non funzionare: la diretta può bloccarsi o cadere, quindi per le serate importanti usa OBS. Serve un browser aggiornato (Chrome o Edge su computer, Chrome su Android). Per aggiustarlo teniamo un diario tecnico di ogni diretta, senza video, audio, chat o chiavi. Quello che c\'è e quello che arriva dopo è scritto qui sotto, senza mescolarli.',
+        '<strong>A che punto è: beta.</strong> Lo Studio si può provare: nel pannello premi «Voglio provarlo» ed entri subito. Funziona, ma la diretta può ancora bloccarsi o cadere: per le serate importanti tieni OBS a portata di mano. Serve un browser aggiornato (Chrome o Edge su computer, Chrome su Android). Per aggiustarlo teniamo un diario tecnico di ogni diretta, senza video, audio, chat o chiavi. Quello che c\'è e quello che arriva dopo è scritto qui sotto, senza mescolarli.',
         'L\'idea è semplice: andare in diretta senza installare OBS, con uno studio che si usa come OBS, su Twitch, Kick, YouTube e TikTok insieme, in orizzontale, in verticale o in tutti e due, con una diretta fluida anche quando la connessione non è perfetta.',
       ] },
       { h2: 'Perché la prima versione laggava, e cosa cambia in questa', p: [
@@ -489,7 +489,7 @@ export const GUIDE_IT = [
       ] },
     ],
     faq: [
-      { d: 'Lo Studio di SocialBot si può già usare?', r: 'Sì, in pre-alpha: nel pannello premi «Voglio provarlo» ed entri subito. Può bloccarsi o cadere, quindi per le serate importanti tieni OBS. Serve un browser aggiornato (Chrome o Edge su computer, Chrome su Android), e alcune cose arrivano dopo: sono elencate qui sopra.' },
+      { d: 'Lo Studio di SocialBot si può già usare?', r: 'Sì, in beta: nel pannello premi «Voglio provarlo» ed entri subito. Può ancora bloccarsi o cadere, quindi per le serate importanti tieni OBS. Serve un browser aggiornato (Chrome o Edge su computer, Chrome su Android), e alcune cose arrivano dopo: sono elencate qui sopra.' },
       { d: 'Posso fare una diretta verticale e una orizzontale insieme?', r: 'Sì: accendi tutti e due i formati e partono due dirette vere dalle stesse scene, ognuna con le sue destinazioni. Ogni fonte ha la sua posizione in ogni formato. Serve il doppio della connessione in uscita.' },
       { d: 'Posso andare in diretta dal telefono?', r: 'Sì: sul telefono lo Studio apre una regia fatta per il pollice, in verticale, in orizzontale o in tutti e due. Scegli cosa fai (in giro, in camera, mani al lavoro, musica) e prepara scene, fotocamera e audio. Il gioco sul telefono invece dal browser non si può.' },
       { d: 'Le immagini che metto nelle scene finiscono sul vostro server?', r: 'No. Restano nel tuo browser; sul tuo account salviamo, cifrate, solo le scene, col nome del file al posto del file. Su un altro computer lo ricarichi una volta.' },

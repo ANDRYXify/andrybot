@@ -270,7 +270,7 @@ export default {
     ] },
     { p: [
       'Sotto ci sono le clip della diretta, fino a otto: titolo di Twitch, anteprima, durata e ora. Si aprono con un clic. Se Twitch non ha dato il titolo, al suo posto c\'è il motivo per cui la clip è nata.',
-      'Il rapporto tiene anche in che categorie hai trasmesso e per quanto, contate insieme agli spettatori ogni cinque minuti. Nella carta non le vedi: le usa il «Media kit» di «Strumenti» (<a href="/manuale/strumenti">manuale degli strumenti</a>).',
+      'Il rapporto tiene anche in che categorie hai trasmesso e per quanto, contate insieme agli spettatori ogni cinque minuti. Nella carta non le vedi: le usa il «Media kit» in «Vetrina» (<a href="/manuale/strumenti">manuale degli strumenti</a>).',
       'Senza nessun rapporto leggi «Ancora nessuna diretta finita da quando SocialBot le conta: la prossima lascerà qui il suo rapporto.»',
       'Un riavvio del bot non perde niente: la diretta in corso si salva ogni cinque minuti e riparte da lì. Se la diretta finisce mentre il bot è spento, il rapporto arriva lo stesso quando riparte.',
     ] },

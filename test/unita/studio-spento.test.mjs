@@ -49,7 +49,7 @@ test('la vetrina non promette una diretta dal browser', () => {
 // preparazione detta come tale non e' una promessa, una frase sciolta si'.
 test('nella vetrina lo Studio sta solo in «In arrivo», con lo stato accanto', async () => {
   const { vetrinaHtml } = await import('../../src/web/vetrina-vista.js');
-  const ROTTO = { it: 'può bloccarsi o non partire', en: 'it can freeze or fail to start', es: 'puede congelarse o no arrancar' };
+  const ROTTO = { it: 'può ancora bloccarsi o non partire', en: 'it can still freeze or fail to start', es: 'todavía puede congelarse o no arrancar' };
   for (const l of ['it', 'en', 'es']) {
     const h = vetrinaHtml(l);
     const i = h.indexOf('<section class="vt-sez" id="in-arrivo">');
@@ -58,7 +58,7 @@ test('nella vetrina lo Studio sta solo in «In arrivo», con lo stato accanto', 
     const fuori = h.slice(0, i) + h.slice(h.indexOf('</section>', i));
     const cose = dentro.split('<article ').slice(1);
     assert.equal(cose.length, 2);
-    for (const c of cose) assert.ok(c.startsWith('data-stato="pre-alpha"') && c.includes('>Pre-alpha<'), `${l}: manca «pre-alpha»`);
+    for (const [i, fase] of ['Beta', 'Pre-alpha'].entries()) assert.ok(cose[i].startsWith(`data-stato="${fase.toLowerCase()}"`) && cose[i].includes(`>${fase}<`), `${l}: manca «${fase}»`);
     assert.ok(cose[0].includes(ROTTO[l]) && cose[0].includes('OBS'), `${l}: lo Studio non dice che può non andare`);
     assert.ok(!/diretta-dal-sito|senza OBS|without OBS|sin OBS|dal browser|from the browser|desde el navegador/.test(fuori), `${l}: lo Studio nominato fuori da «In arrivo»`);
   }

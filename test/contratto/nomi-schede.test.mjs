@@ -14,7 +14,7 @@ const APP = readFileSync(new URL('../../src/web/public/app.js', import.meta.url)
 test('ogni scheda del menù ha il nome in italiano, inglese e spagnolo', () => {
   const i = APP.indexOf('const T_SCHEDA = {');
   const nomi = new Map([...APP.slice(i, APP.indexOf('\n};', i)).matchAll(/^ {2}([a-z0-9]+): \[('[^']*'), ('[^']*'), ('[^']*')\]/gm)].map((m) => [m[1], m.slice(2)]));
-  const a = APP.indexOf("{ id: 'inizio', nome: 'Stato', schede: [");
+  const a = APP.indexOf("{ id: 'inizio', nome: 'Stato', momento: 'live', schede: [");
   const schede = [...APP.slice(a, APP.indexOf('\n];', a)).matchAll(/\['([a-z0-9]+)',\s*'[^']+'\]/g)].map((m) => m[1]);
   assert.ok(schede.length >= 20, `schede trovate: ${schede.length}`);
   for (const id of schede) assert.ok(nomi.has(id), `la scheda «${id}» non ha il nome tradotto: nel menù esce in italiano`);

@@ -29,6 +29,10 @@ if (qui.pannello) {
     aggiorna: (cosa, dato) => ipcRenderer.invoke('app:aggiorna', String(cosa), String(dato || '')),
     quandoAggiorna: (fn) => { ipcRenderer.on('app:aggiorna-stato', (_e, x) => fn(x)); },
     overlay: () => ipcRenderer.send('app:overlay'),
+    cornice: qui.cornice,
+    menu: (x, y) => ipcRenderer.send('app:menu', Number(x), Number(y)),
+    vivo: (x) => ipcRenderer.send('app:vivo', JSON.parse(JSON.stringify(x))),
+    abitudini: (x) => ipcRenderer.invoke('app:abitudini', x ? JSON.parse(JSON.stringify(x)) : null),
     comando: (fn) => { ipcRenderer.on('app:comando', (_e, x) => fn(String(x))); },
   });
 } else {

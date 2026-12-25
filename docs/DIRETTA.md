@@ -401,10 +401,11 @@ riprodotti prima di correggerli.
 
 Con una destinazione sola il primo difetto non c'entra.
 
-## Pre-alpha, e il diario tecnico
+## Beta, e il diario tecnico
 
-La diretta da SocialBot può non funzionare, e lo diciamo dove la si accende:
-nella scheda Studio (`prealphaHtml`), nella guida e nella vetrina.
+La diretta da SocialBot era in pre-alpha fino al 25 dicembre 2026; ora è in beta:
+funziona, ma può ancora bloccarsi, e lo diciamo dove la si accende, nella scheda
+Studio (`studioFaseHtml`), nella guida e nella vetrina. OSify resta in pre-alpha.
 
 Per capire i blocchi ogni diretta tiene un diario (`DIARIO` in app.js, salvato da
 `src/features/app-studio.js`): inizio, un battito ogni mezzo minuto, fine col suo
@@ -539,6 +540,37 @@ stesse del sito, con lo stesso codice; cambia quello che sta attorno
   Impostazioni, Aspetto.
 - **Le altre pagine del sito** (guide, privacy, novità) si aprono nel browser:
   dentro l'app non resta mai una pagina senza la strada per tornare.
+
+- **La cornice è nostra** (dalla 0.7). Al posto della barra del titolo c'è una
+  riga con indietro, avanti, la ricerca al centro e il tempo della diretta; si
+  trascina come una finestra qualunque, e i tasti del sistema restano dove uno li
+  cerca. Il pannello la disegna solo se l'app dice che finestra ha
+  (`socialbotApp.cornice`); le pagine senza (accesso, permessi, errori) hanno una
+  fascia vuota in cima, che non copre mai un tasto.
+- **L'indice della scheda.** Dove una scheda ha almeno tre carte, a sinistra c'è
+  il loro elenco: segue quello che leggi e ti ci porta (`cartaDavanti`). C'è
+  anche sul sito, da 1180 px in su; si toglie col tasto destro sulla barra.
+
+### L'app che resta aperta
+
+`app/vicino.js`. Quello che un programma fa anche quando la sua finestra non c'è.
+
+- **La X fa quello che fa di solito su quel sistema.** Sul Mac chiude la finestra
+  e il programma resta; su Windows chiude il programma. Si cambia in
+  Impostazioni, App, «La finestra». In diretta chiede sempre: resta, nascondi la
+  finestra restando in onda, o chiudi e finisci. «Esci» esce davvero ovunque.
+- **L'icona vicino all'orologio** (o nella barra dei menu) dice se sei in diretta
+  e da quanto, accende e spegne il microfono, riapre la finestra. Se un Windows
+  non ha posto per l'icona, la finestra non si nasconde: non la si ritroverebbe.
+- **Il segno sull'icona del programma**: LIVE o REC nel Dock, un punto rosso
+  nella barra di Windows. Il titolo della finestra porta il tempo.
+- **Aprirsi col computer** è spento di serie: lo accende chi vuole.
+- **Il tasto destro** dove si scrive è quello del sistema: correzioni, taglia,
+  copia, incolla.
+
+Dalla pagina al guscio passano solo un tempo (`1:02:03`), due colori e un sì o un
+no (`vivoPulito`): non c'è modo di scrivere altro nel titolo o nell'icona.
+Nascosta, la finestra continua a disegnare: `app/prova.mjs` conta i fotogrammi.
 
 Le versioni vecchie dell'app caricano lo stesso pannello e quindi hanno la barra
 anche loro; mancano solo le voci del menù nativo. Nel browser non cambia niente.

@@ -33,6 +33,7 @@ const SOLO_TWITCH = valore('const SOLO_TWITCH = [', ']');
 test('nel menu, l\'ordine della strada: Presenza, Monete, Giochi, Partite, poi il resto', () => {
   const g = GRUPPI.find((x) => x.id === 'gioca');
   assert.deepEqual(g.schede.slice(0, 4).map(([id]) => id), ['presenza', 'monete', 'giochi', 'partite']);
+  assert.ok(['negozio', 'colpi'].every((id) => g.schede.some(([x]) => x === id)), 'dove si spendono le monete sta con le monete');
   assert.deepEqual(g.schede.slice(0, 2), [['presenza', 'Presenza'], ['monete', 'Monete']]);
 });
 

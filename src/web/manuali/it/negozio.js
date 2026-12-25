@@ -18,7 +18,7 @@ export default {
   corpo: [
     { p: [
       'Il negozio è un posto in cui si paga solo con le <strong>monete del canale</strong>, cioè con il tempo passato in chat e in diretta. Le monete non si comprano e non diventano soldi. Tu decidi cosa c\'è, quanto costa e chi lo può comprare; chi guarda compra dalla chat.',
-      'La scheda sta nel gruppo «Chat» del menù, voce «Negozio». Le monete, le regole per guadagnarle e la classifica restano nella scheda «Giochi» (vedi il <a href="/manuale/giochi">manuale dei giochi</a>): il negozio le spende soltanto.',
+      'La scheda sta nel gruppo «Monete e giochi» del menù, voce «Negozio». Le monete, le regole per guadagnarle e la classifica restano nella scheda «Giochi» (vedi il <a href="/manuale/giochi">manuale dei giochi</a>): il negozio le spende soltanto.',
     ] },
 
     { h2: 'Negozio', scheda: 'negozio', p: [

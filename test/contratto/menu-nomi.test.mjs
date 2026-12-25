@@ -89,6 +89,18 @@ test('un gruppo con una voce sola e\' una voce, col nome della voce', () => {
   }
 });
 
+test('il menu segue la serata: tre momenti di fila, e la barra non inventa nomi', () => {
+  const momenti = GRUPPI.map((g) => g.momento);
+  assert.deepEqual([...new Set(momenti)], ['live', 'chat', 'fuori', 'conto']);
+  assert.deepEqual(momenti, ['live', 'chat', 'fuori', 'conto'].flatMap((m) => momenti.filter((x) => x === m)), 'ogni momento e\' un blocco solo');
+  const guscio = readFileSync(new URL('../../src/web/public/js/app-guscio.js', import.meta.url), 'utf8');
+  const corti = guscio.match(/const breve = \(\) => \((\{.*?\})\);/s)[1];
+  const L = [0, 1, 2].map((l) => new Function('L', `return ${corti}`)((...x) => x[l]));
+  for (const [l, nomi] of L.entries()) for (const [id, n] of Object.entries(nomi)) {
+    assert.ok(T_GRUPPO[id][l].toLowerCase().includes(n.toLowerCase()), `«${n}» non e' un pezzo di «${T_GRUPPO[id][l]}»`);
+  }
+});
+
 test('una famiglia sono le parti di UNA cosa: la apre una voce sola, e le parti non stanno anche nel menu', () => {
   const nelMenu = new Set(VOCI.map((v) => v.id));
   const viste = new Set();

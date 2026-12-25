@@ -12,19 +12,22 @@ import { abbina, abbinaQui } from '../../app/abbina.js';
 import { creaAudioApp, daMac, daWindows, dellaFinestra } from '../../app/audio-app.js';
 import { creaPermessi } from '../../app/permessi.js';
 import { posto } from '../../app/posto.js';
+import { abitudiniPulite, creaVicino, pallino, titolo, vivoPulito } from '../../app/vicino.js';
 import { creaRegistrazione } from '../../app/registra.js';
 import { creaDirettaQui } from '../../app/diretta-qui.js';
 
 const leggi = (f) => readFileSync(new URL('../../app/' + f, import.meta.url), 'utf8');
 const L = (it) => it;
 
-test('la porta della pagina: diciassette cose, e nessuna dà chiavi, processi o un file a scelta sua', () => {
+test('la porta della pagina: ventuno cose, e nessuna dà chiavi, processi o un file a scelta sua', () => {
   const p = leggi('ponte.cjs');
   const porta = p.slice(p.indexOf("exposeInMainWorld('socialbotApp'"), p.indexOf('} else {'));
-  assert.deepEqual([...porta.matchAll(/^ {4}(\w+):/gm)].map((m) => m[1]), ['versione', 'sa', 'diretto', 'usaDiretto', 'diretta', 'racconta', 'registra', 'tasti', 'sopra', 'audio', 'schermo', 'permessi', 'misure', 'aggiorna', 'quandoAggiorna', 'overlay', 'comando']);
+  assert.deepEqual([...porta.matchAll(/^ {4}(\w+):/gm)].map((m) => m[1]), ['versione', 'sa', 'diretto', 'usaDiretto', 'diretta', 'racconta', 'registra', 'tasti', 'sopra', 'audio', 'schermo', 'permessi', 'misure', 'aggiorna', 'quandoAggiorna', 'overlay', 'cornice', 'menu', 'vivo', 'abitudini', 'comando']);
   const m = leggi('principale.js');
   for (const x of ['contextIsolation: true', 'sandbox: true', 'nodeIntegration: false']) assert.ok(m.includes(x), x);
   for (const r of m.matchAll(/ipcMain\.handle\('([^']+)', \((e[^)]*)\) => (.*)/g)) assert.ok(/daPannello\(e\)|daNoi\(e\)|\{$/.test(r[3]), r[1] + ' non guarda chi chiama');
+  const cornice = [...m.matchAll(/ipcMain\.on\('app:(vivo|menu)'[\s\S]*?daPannello\(e\) (?:\|\||&&) e\.sender [!=]== finestra\?\.webContents/g)].map((x) => x[1]);
+  assert.deepEqual(cornice, ['vivo', 'menu'], 'titolo e menù li comanda solo la finestra grande');
   assert.match(m, /const SITO = \(!app\.isPackaged && process\.env\.SB_SITO\) \|\| 'https:\/\/socialbot\.live';/, 'l\'app distribuita parla solo col sito vero');
 });
 
@@ -207,4 +210,34 @@ test('la finestra torna dov\'era, ma mai fuori dagli schermi che ci sono', () =>
   assert.deepEqual(posto(lontana, due), { ...lontana, pieno: false });
   assert.deepEqual(posto(lontana, uno), { width: 1000, height: 700, pieno: false }, 'lo schermo staccato: si apre al centro, grande uguale');
   assert.deepEqual(posto({ x: 10, y: 1070, width: 300, height: 200 }, uno), { width: 900, height: 600, pieno: false });
+});
+
+test('la X fa quello che fa di solito su quel sistema, finché non si sceglie altro', () => {
+  assert.deepEqual(abitudiniPulite({}, true), { resta: true, icona: true });
+  assert.deepEqual(abitudiniPulite({}, false), { resta: false, icona: true });
+  assert.deepEqual(abitudiniPulite({ resta: false, icona: false }, true), { resta: false, icona: false });
+  assert.deepEqual(abitudiniPulite({ resta: 'si' }, false), { resta: false, icona: true }, 'solo sì e no veri');
+});
+
+test('dalla pagina passano solo un tempo e un sì o no', () => {
+  assert.deepEqual(vivoPulito({ live: '1:02:03', rec: '0:05', mic: true }), { live: '1:02:03', rec: '0:05', mic: true });
+  assert.deepEqual(vivoPulito({ live: '<b>1:02</b>', rec: 'x'.repeat(9999), mic: 'si' }), { live: '', rec: '', mic: false });
+  assert.deepEqual(vivoPulito(null), { live: '', rec: '', mic: false });
+  const L = (it) => it;
+  assert.equal(titolo({ live: '1:02', rec: '' }, L), '● In diretta 1:02');
+  assert.equal(titolo({ live: '', rec: '' }, L), 'SocialBot Studio');
+});
+
+test('senza un posto per l\'icona, su Windows la finestra non si nasconde: non la si ritroverebbe', () => {
+  const finto = (mac, Tray) => creaVicino({ app: { isPackaged: false }, Menu: { buildFromTemplate: (x) => x }, Tray, nativeImage: { createFromPath: () => ({ resize: () => ({}) }) }, L: (it) => it, mac, icona: 'x', finestra: () => null, apri() {}, esci() {}, comanda() {}, scelte: () => ({ resta: true }), ricorda() {} });
+  class Rotta { constructor() { throw new Error('niente area di notifica'); } }
+  const w = finto(false, Rotta); w.accendi(); assert.equal(w.resta(), false);
+  const m = finto(true, Rotta); m.accendi(); assert.equal(m.resta(), true, 'sul Mac c\'è il Dock');
+});
+
+test('il segno rosso sull\'icona è tondo e sfumato ai bordi', () => {
+  const d = pallino(16, [224, 36, 94]), a = (x, y) => d[(y * 16 + x) * 4 + 3];
+  assert.equal(d.length, 16 * 16 * 4);
+  assert.equal(a(0, 0), 0); assert.equal(a(8, 8), 255);
+  assert.deepEqual([...d.subarray((8 * 16 + 8) * 4, (8 * 16 + 8) * 4 + 3)], [94, 36, 224], 'l\'ordine è blu, verde, rosso');
 });

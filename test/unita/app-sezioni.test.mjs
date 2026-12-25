@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { angoloVicino, contaPassi, dopoDiSolito, quanteEntrano } from '../../src/web/public/js/app-guscio.js';
+import { angoloVicino, cartaDavanti, contaPassi, dopoDiSolito, quanteEntrano } from '../../src/web/public/js/app-guscio.js';
 
 const cammina = (giri) => giri.reduce((p, [da, a]) => contaPassi(p, da, a), {});
 
@@ -51,4 +51,11 @@ test('ogni voce del menù «Vai» apre una scheda che esiste', () => {
   const gruppi = pannello.slice(pannello.indexOf('const GRUPPI = ['), pannello.indexOf('\n];', pannello.indexOf('const GRUPPI = [')));
   assert.ok(voci.length >= 8 && voci[0] === 'studio', voci.join());
   for (const v of voci) assert.ok(gruppi.includes(`['${v}',`), v);
+});
+
+test('l\'indice accende la carta che si sta leggendo, e in fondo l\'ultima', () => {
+  assert.equal(cartaDavanti([90, 700, 1400], 250, false), 0);
+  assert.equal(cartaDavanti([-600, 200, 900], 250, false), 1);
+  assert.equal(cartaDavanti([-900, -300, 500], 250, true), 2, 'in fondo vince l\'ultima, anche se e\' bassa');
+  assert.equal(cartaDavanti([400, 800], 250, false), 0, 'sopra la prima resta la prima');
 });

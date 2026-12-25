@@ -12,7 +12,7 @@ export default {
   aggiornata: '2026-10-04',
   corpo: [
     { p: [
-      'Nel menù, il gruppo «Community» ha due voci: «Telegram» e «Discord». Telegram è una scheda sola. Discord ne ha cinque, in fila in cima alla pagina: «Ruoli», «Avvisi», «Il server», «Chi entra», «Il filtro».',
+      'Nel menù, il gruppo «Community» ha tre voci: «Social», che è nel <a href="/manuale/vetrina">manuale della vetrina</a>, «Telegram» e «Discord». Telegram è una scheda sola. Discord ne ha cinque, in fila in cima alla pagina: «Ruoli», «Avvisi», «Il server», «Chi entra», «Il filtro».',
       'Su Telegram il bot è <strong>tuo</strong>: lo crei tu con @BotFather e ci dai la sua chiave. Su Discord porti nel tuo server il nostro bot, con un tasto.',
     ] },
     { tabella: [

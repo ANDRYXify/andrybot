@@ -25,6 +25,9 @@ const DIFETTI = [
   ['/app.js', 'if (!APP_SEZIONI || GUSCIO) return GUSCIO;', 'if (GUSCIO) return GUSCIO;', 'la barra dell\'app compare anche nella finestra staccata', /finestra staccata/, 2],
   ['/js/app-guscio.js', "corpo.classList.toggle('studio-obs', azioni.inRegia(id));", "corpo.classList.toggle('studio-obs', true);", 'le altre schede restano vestite da Studio', /ogni scheda si apre/, 2],
   ['/app.js', '  GUSCIO?.cambia(id);\n', '', 'la barra si accorge della scheda solo dopo', /nello stesso istante/, 3],
+  ['/js/app-guscio.js', "alti.forEach((y, k) => { if (y <= riga) i = k; });", '', "l'indice resta fermo sulla prima voce", /indice segue/, 4],
+  ['/js/app-guscio.js', "attributeFilter: ['hidden', 'class']", "attributeFilter: ['hidden']", "l'indice resta quello della scheda di prima", /indice elenca/, 5],
+  ['/js/app-guscio.js', "if (k !== detto) { detto = k; cornice.vivo(x); }", '', "l'icona vicino all'orologio non sa niente", /cornice/, 5],
 ];
 const rotti = autoprova(DIFETTI);
 const b = await apriBrowser(CON_DISPOSITIVI);
@@ -108,6 +111,31 @@ const pic = await p.evaluate(() => {
   return { dentro, nascoste: voci.filter((x) => x.hidden && x.dataset.ga !== 'altro').length, altre: document.querySelectorAll('.obs-menu button').length, lato: document.documentElement.scrollWidth - innerWidth };
 });
 ok('nella finestra piccola le voci ci stanno tutte, o si trovano sotto «Altro»', pic.dentro && pic.nascoste === pic.altre && pic.lato <= 0, JSON.stringify(pic));
+
+const INDICE = "l'indice elenca le parti della scheda aperta", SEGUE = "l'indice segue quello che si legge, e ci porta", CORNICE = 'la cornice dice al computer se sei in diretta, e i suoi tasti si premono';
+if (rotti.serve(INDICE, SEGUE)) {
+  await p.setViewportSize({ width: 1440, height: 860 }); await vai('moduli'); await aspetta(500); await vai('account'); await aspetta(700);
+  const voci = await p.evaluate(() => { const n = document.getElementById('app-indice'), t = (e) => e.textContent.trim().replace(/\s+/g, ' '); return { indice: [...n.querySelectorAll('button')].map(t), carte: [...document.querySelectorAll('.pannello-scheda.visibile > .carta h2:first-of-type')].filter((x) => x.checkVisibility()).map(t), vede: n.checkVisibility() }; });
+  ok(INDICE, voci.vede && voci.indice.length > 5 && voci.indice.every((x) => voci.carte.some((c) => c.startsWith(x))), JSON.stringify(voci));
+  await p.click('#app-indice button:nth-child(4)'); await aspetta(900);
+  const quarta = await p.evaluate(() => { const o = document.querySelector('#app-indice .on'), r = document.activeElement.getBoundingClientRect(); return { on: o?.textContent.trim(), attesa: document.querySelector('#app-indice button:nth-child(4)').textContent.trim(), alto: r.top, sotto: document.getElementById('app-schede').getBoundingClientRect().bottom }; });
+  await p.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' })); await aspetta(300);
+  const fondo = await p.evaluate(() => document.querySelector('#app-indice button:last-of-type').classList.contains('on'));
+  await vai('studio'); await aspetta(300);
+  const via = !(await p.evaluate(() => document.getElementById('app-indice').checkVisibility()));
+  ok(SEGUE, quarta.on === quarta.attesa && quarta.alto >= quarta.sotto - 1 && quarta.alto < 400 && fondo && via, JSON.stringify({ ...quarta, fondo, via }));
+}
+if (rotti.serve(CORNICE)) {
+  const c = await apriStudio(await b.newContext({ serviceWorkers: 'block' }), base, { app: true, cornice: 'win', rotti, errori }); await c.waitForTimeout(600);
+  const v = await c.evaluate(async () => {
+    const r = document.getElementById('app-cornice').getBoundingClientRect(), tasti = [...document.querySelectorAll('#app-cornice button')], prende = tasti.every((x) => getComputedStyle(x).webkitAppRegion === 'no-drag' || getComputedStyle(x).getPropertyValue('-webkit-app-region') === 'no-drag');
+    document.querySelector('#app-cornice [data-ga="menu"]').click();
+    const f = STUDIO.live; STUDIO.live = { da: Date.now() - 65_000 }; await new Promise((si) => setTimeout(si, 1500)); const live = window.__ponte.vivo?.live; STUDIO.live = f;
+    return { alta: r.height, su: r.top, prende, menu: window.__ponte.chieste.some((x) => /^menu \d+ \d+$/.test(x)), live, cerca: document.querySelectorAll('[data-ga="cerca"]').length };
+  });
+  ok(CORNICE, v.alta === 40 && v.su === 0 && v.prende && v.menu && /^\d+:\d\d/.test(v.live || '') && v.cerca === 1, JSON.stringify(v));
+  await c.close();
+}
 
 const q = await apriStudio(await b.newContext({ serviceWorkers: 'block' }), base, { rotti, errori }); await q.waitForTimeout(400);
 ok('la finestra staccata dal sito resta la sola regia, senza la barra dell\'app', !(await q.evaluate(() => !!document.getElementById('app-barra') || document.body.classList.contains('app-sezioni'))));

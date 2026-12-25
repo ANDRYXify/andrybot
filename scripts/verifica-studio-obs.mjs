@@ -22,6 +22,7 @@ const DIFETTI = [
   ['/js/studio-registra.js', '.then(() => (guasto ? null : file.scrivi(ev.data)))', '.then(() => null)', 'la registrazione e\' un file vuoto', /quello che si salva/],
   ['/js/studio-tasti.js', "if (DEL_SISTEMA.has(c)) return false;", '', 'Ctrl+C diventa una scorciatoia', /copia e incolla/],
   ['/app.js', 'if (STUDIO.audio) collegaTracce(); else studioAudioInit();', 'STUDIO.audio = null; studioAudioInit();', 'andando in diretta la registrazione perde l\'audio', /andando in diretta/],
+  ['/studio-obs.css', '.studio-fase-nota {', '.studio-fase-nota-no {', 'la nota della beta si apre dentro la riga e la rompe', /beta si apre/, 2],
 ];
 const rotti = autoprova(DIFETTI);
 const b = await apriBrowser(CON_DISPOSITIVI.slice(0, 1));
@@ -133,6 +134,16 @@ await ctx.close();
   const d = await a.evaluate(() => ({ file: window.__ponte.file, byte: window.__ponte.byte, chiusi: window.__ponte.chiusi, dati: document.getElementById('obs-dati').textContent, torna: !!document.querySelector('[data-fin="torna"]'), carta: !!document.querySelector('.obs-fogli #studio-app') }));
   ok('nell’app il menu comanda lo Studio, e la registrazione va sul disco a pezzi', dopo.docks.some((x) => x.d === 'remoti') && d.file.length === 1 && d.byte > 5000 && d.chiusi === 1, JSON.stringify(d));
   ok('nell’app si vedono carico e spazio sul disco, e niente «Rimettilo nel sito»', /CPU 12%/.test(d.dati) && /47 GB/.test(d.dati) && !d.torna && d.carta, d.dati);
+  await cx.close();
+}
+{
+  const cx = await b.newContext({ serviceWorkers: 'block' }), a = await apri(cx, { width: 1280, height: 760 });
+  const n = await a.evaluate(async () => {
+    const f = document.getElementById('studio-fase'), testa = f.parentElement.getBoundingClientRect().height; f.open = true; f.querySelectorAll('details').forEach((d) => { d.open = true; }); await new Promise((si) => setTimeout(si, 400));
+    const nota = f.querySelector('.studio-fase-nota'), r = nota.getBoundingClientRect(), pezzi = [...nota.children].map((x) => x.getBoundingClientRect()).filter((x) => x.height);
+    return { pezzi: pezzi.length, coperti: pezzi.some((x, i) => i && x.top < pezzi[i - 1].bottom - 1), dentro: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, cresce: f.parentElement.getBoundingClientRect().height - testa };
+  });
+  ok('la nota della beta si apre sopra lo Studio, e le sue righe non si coprono', n.pezzi > 1 && !n.coperti && n.dentro && Math.abs(n.cresce) < 2, JSON.stringify(n));
   await cx.close();
 }
 ok('nessun errore di pagina', !errori.length, errori.join(' | '));

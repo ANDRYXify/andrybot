@@ -248,13 +248,37 @@ try {
   assert.equal(detti.length, quante); assert.ok(detti.includes('vai:studio') && detti.includes('cerca') && detti.includes('storia:-1'), detti.join());
   passo('dal menù «Vai» si arriva alle sezioni');
 
+  // La cornice, lo stato sull'icona, e la finestra che si chiude senza chiudere l'app.
+  const vista = () => app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((x) => /finestra=studio/.test(x.webContents.getURL())); return { visibile: w?.isVisible(), titolo: w?.getTitle() }; });
+  const chiudiFinestra = () => app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((x) => /finestra=studio/.test(x.webContents.getURL())).close(); });
+  assert.equal(await f.evaluate(() => window.socialbotApp.cornice), process.platform === 'darwin' ? 'mac' : 'win');
+  await f.evaluate(() => window.socialbotApp.vivo({ live: '1:02:03', rec: '', mic: true, fondo: 'rgb(20, 20, 30)', testo: 'url(x)' }));
+  await dormi(200);
+  assert.match((await vista()).titolo, /^● .* 1:02:03$/);
+  await f.evaluate(() => window.socialbotApp.vivo({ live: '<b>', rec: '', mic: false }));
+  await dormi(200);
+  assert.equal((await vista()).titolo, 'SocialBot Studio');
+  const ab = await f.evaluate(() => window.socialbotApp.abitudini({ resta: true, avvio: 'x', altro: 1 }));
+  assert.deepEqual([ab.resta, ab.icona, ab.avvio, 'altro' in ab], [true, true, false, false], JSON.stringify(ab));
+  await chiudiFinestra(); await dormi(400);
+  assert.equal((await vista()).visibile, false, 'la finestra è ancora lì');
+  const giri = await f.evaluate(() => new Promise((ok) => { let n = 0; const g = () => { n++; requestAnimationFrame(g); }; g(); setTimeout(() => ok([n, document.visibilityState]), 1000); }));
+  assert.ok(giri[0] > 10 && giri[1] === 'visible', `nascosta si ferma: ${giri}`);
+  await app.evaluate(({ app: a }) => { a.emit('second-instance'); }); await dormi(300);
+  assert.equal((await vista()).visibile, true, 'riaprendola non torna');
+  passo('la X nasconde e l\'app continua a disegnare; il titolo dice se sei in diretta, e accetta solo un tempo');
+
   // Chiudere l'app in diretta, con una piattaforma lenta a chiudere la sua parte.
   uno.p.chiudeDopo = 1500;
   const seconda = await f.evaluate(() => window.socialbotApp.diretta('/api/diretta/avvio', JSON.stringify({ formato: 'o', destinazioni: ['twitch', 'd1'], kbps: 1500, margine: 1, video: { codec: 'avc1', config: 'AU0AHw==', larghezza: 640, altezza: 360, fps: 30 }, audio: { codec: 'aac', config: 'EZA=', frequenza: 48000, canali: 2 } })));
   assert.equal(seconda.stato, 200, JSON.stringify(seconda));
   for (let i = 0; i < 50 && uno.p.prese + due.p.prese < 4; i++) await dormi(100);
+  await app.evaluate(({ dialog }) => { dialog.showMessageBoxSync = () => 1; });
+  const primaVia = uno.p.prese; await chiudiFinestra(); await dormi(300);
+  assert.equal((await vista()).visibile, false); assert.ok(uno.p.prese >= primaVia, 'nascondendo la finestra la diretta è caduta');
+  passo('in diretta chiede sempre: si può nascondere la finestra e restare in onda');
   const uscita = new Promise((ok) => app.process().once('exit', () => ok(Date.now()))), da = Date.now();
-  await app.evaluate(({ dialog, BrowserWindow }) => { dialog.showMessageBoxSync = () => 1; setTimeout(() => BrowserWindow.getAllWindows()[0].close(), 0); });
+  await app.evaluate(({ dialog, BrowserWindow }) => { dialog.showMessageBoxSync = () => 2; setTimeout(() => BrowserWindow.getAllWindows()[0].close(), 0); });
   await dormi(400);
   assert.deepEqual(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.isVisible()).length), 0, 'la finestra è ancora lì');
   const ci = await uscita - da;

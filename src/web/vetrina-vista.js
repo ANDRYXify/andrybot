@@ -633,10 +633,10 @@ function inArrivoHtml(L, l) {
         <p class="vt-testo">${L('Due cose a cui stiamo lavorando, dette per quello che sono oggi.', 'Two things we are working on, described as they are today.', 'Dos cosas en las que estamos trabajando, contadas tal como están hoy.')}</p>
       </div>
       <div class="vt-arrivo">
-        <article data-stato="pre-alpha">
-          <span class="vt-stato">Pre-alpha</span>
+        <article data-stato="beta">
+          <span class="vt-stato">Beta</span>
           <h3>${L('Lo Studio della diretta', 'The live Studio', 'El Estudio del directo')}</h3>
-          <p>${L('In diretta dal sito, senza OBS: le scene dell’Overlay Studio, su Twitch, Kick e YouTube insieme. Il video lo comprime il tuo pc, con Chrome o Edge su computer. È una pre-alpha: può bloccarsi o non partire. Provala dal pannello, e per le serate importanti tieni OBS.', 'Go live from the site, without OBS: your Overlay Studio scenes, on Twitch, Kick and YouTube at once. Your own computer compresses the video, with Chrome or Edge on a computer. It is a pre-alpha: it can freeze or fail to start. Try it from the panel, and keep OBS for the nights that matter.', 'En directo desde el sitio, sin OBS: las escenas del Overlay Studio, en Twitch, Kick y YouTube a la vez. El vídeo lo comprime tu ordenador, con Chrome o Edge en un ordenador. Es una pre-alpha: puede congelarse o no arrancar. Pruébala desde el panel, y para las noches importantes quédate con OBS.')}</p>
+          <p>${L('In diretta dal sito, senza OBS: le scene dell’Overlay Studio, su Twitch, Kick e YouTube insieme. Il video lo comprime il tuo pc, con Chrome o Edge su computer. È in beta: può ancora bloccarsi o non partire. Provalo dal pannello, e per le serate importanti tieni OBS.', 'Go live from the site, without OBS: your Overlay Studio scenes, on Twitch, Kick and YouTube at once. Your own computer compresses the video, with Chrome or Edge on a computer. It is in beta: it can still freeze or fail to start. Try it from the panel, and keep OBS for the nights that matter.', 'En directo desde el sitio, sin OBS: las escenas del Overlay Studio, en Twitch, Kick y YouTube a la vez. El vídeo lo comprime tu ordenador, con Chrome o Edge en un ordenador. Está en beta: todavía puede congelarse o no arrancar. Pruébalo desde el panel, y para las noches importantes quédate con OBS.')}</p>
           <a href="/guide/diretta-dal-sito">${L('Come funziona', 'How it works', 'Cómo funciona')}</a>${inItaliano}
         </article>
         <article data-stato="pre-alpha">

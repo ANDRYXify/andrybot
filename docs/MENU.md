@@ -55,17 +55,46 @@ Questo elenco è quello di `GRUPPI` nel pannello, e un contratto lo tiene uguale
 lo dicesse.
 
 - Stato
-- Il bot
-- Chat: Comandi, Moderazione, Negozio
-- Intrattenimento: Presenza, Monete, Giochi, Partite, Sondaggi e predizioni, Giveaway, Penitenze
 - In diretta: Regia, Studio Web, Clip, Musica, Subathon, Walk-on, CONSOLify
-- Scena e overlay: Overlay Studio, Effetti e suoni, Emote (7TV), Pew
+- Scena e overlay: Overlay Studio, Effetti e suoni, Emote (7TV)
+- Il bot
+- Chat: Comandi, Moderazione, Sondaggi e predizioni, Giveaway
+- Monete e giochi: Presenza, Monete, Giochi, Partite, Negozio, Pew, Penitenze
 - Scudo e attacchi: Scudo anti-bot, Attacchi, Follower, Registro
+- Vetrina: Pagina link, Donazioni, Settimana, Media kit
+- Grafica: Grafiche social, QR su misura, Emote e badge, Pannelli
+- Community: Social, Telegram, Discord
 - Numeri: Statistiche, Dirette
-- Vetrina: Pagina link, Donazioni, Settimana, Grafiche social, Social
-- Community: Telegram, Discord
-- Strumenti: QR su misura, Emote e badge, Media kit, Pannelli
 - Account: Accesso e dati, Personalizzazione, Abbonamento
+
+### Tre momenti
+
+Chiesto così: «ordiniamo le schede, con questa nuova visualizzazione rischiamo di
+incasinare tutto se no». Con undici icone in fila non si legge più un elenco di
+titoli: si va a memoria di posto. L'ordine quindi segue la serata, e una linea
+divide i tre momenti (`momento` in `GRUPPI`):
+
+1. **mentre sei in diretta** (`live`): come va, i comandi della serata, quello che
+   si vede a schermo;
+2. **in chat** (`chat`): chi parla, cosa fa la chat, cosa ci guadagna, chi la
+   protegge;
+3. **fuori dalla diretta** (`fuori`): quello che resta quando spegni.
+
+Una scheda sta dove la si cerca, non dove è comodo il codice:
+
+* **Negozio** e **Pew** stanno con le Monete, perché sono i posti dove si spendono;
+* **Sondaggi e predizioni** e **Giveaway** stanno in Chat, perché è la chat che
+  risponde;
+* tutto quello che si disegna e si scarica sta in **Grafica**, prima diviso fra
+  Vetrina e Strumenti; il **Media kit** sta in Vetrina, perché si manda in giro;
+* **Social** sta con Telegram e Discord: sono i posti dove esci con un avviso.
+
+La barra non inventa nomi: un nome corto è un pezzo di quello intero («Giochi»
+per «Monete e giochi»), mai un'altra parola. «Attrezzi» e «Gruppi» erano due nomi
+in più per la stessa cosa. Gli id dei gruppi e delle schede non cambiano: chi si è
+sistemato il menù lo ritrova com'era, con le schede spostate al loro posto nuovo.
+I permessi dei moderatori restano sulla scheda (`SCHEDA_PERMESSO`), non sul gruppo:
+spostarla nel menù non apre e non chiude niente a nessuno.
 
 ## Come si misura
 
@@ -138,7 +167,7 @@ Bit e giochi valgono — una regola del canale messa dentro un modo di spenderle
 3. **Giochi**, **Partite**, **Negozio**, **Pew**: le spendi. Ognuno dice da
    dove vengono le monete con un tasto che porta lì.
 
-Il gruppo del menu «Intrattenimento» diventa quello di questa strada, nello
+Il gruppo del menu (oggi «Monete e giochi») è quello di questa strada, nello
 stesso ordine. Gli id di prima restano tutti raggiungibili: `giochi` apre i
 giochi, e un vecchio indirizzo alla sotto-scheda delle monete porta alla
 scheda Monete.
@@ -307,3 +336,11 @@ distingua un canale nuovo da uno che la barra non l'ha mai cambiata: la barra di
 serie nuova vale per tutti quelli che non ne hanno scelta una. La prova sta in
 `scripts/verifica-primo-minuto.mjs`.
 
+
+## L'indice della scheda
+
+Da 1180 px in su, una scheda con almeno tre carte ha a sinistra l'elenco delle
+sue parti: i titoli delle carte, presi dalla pagina e mai scritti due volte.
+Accesa è quella che si sta leggendo. Manca nello Studio e nell'Overlay Studio,
+che hanno già i loro pannelli, e si toglie dal tasto destro sulla barra. Lo prova
+`scripts/verifica-app-sezioni.mjs`.

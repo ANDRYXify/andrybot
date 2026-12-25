@@ -2,7 +2,7 @@
 // Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 import { creaMenu } from './studio-menu.js';
 
-const SEGNO = { inizio: 'stato', bot: 'personalita', pubblico: 'moduli', gioca: 'giochi', diretta: 'regia', scena: 'alert', difesa: 'scudo', numeri: 'statistiche', vetrina: 'pagina', community: 'telegram', strumenti: 'qr', account: 'account', admin: 'admin' };
+const SEGNO = { inizio: 'stato', bot: 'personalita', pubblico: 'moduli', gioca: 'giochi', diretta: 'regia', scena: 'alert', difesa: 'scudo', numeri: 'statistiche', vetrina: 'pagina', community: 'telegram', strumenti: 'grafiche', account: 'account', admin: 'admin' };
 const IN_FONDO = ['admin', 'account'];
 const ICONA = 38, DITO = 44, NOMI = 48;
 
@@ -25,23 +25,30 @@ export function angoloVicino(x, y, largo, alto) {
   return (y < alto / 2 ? 'su' : 'giu') + '-' + (x < largo / 2 ? 'sx' : 'dx');
 }
 
-export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
+export function cartaDavanti(alti, riga, inFondo) {
+  if (inFondo) return alti.length - 1;
+  let i = 0;
+  alti.forEach((y, k) => { if (y <= riga) i = k; });
+  return i;
+}
+
+export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false, cornice = null }) {
   const doc = document, corpo = doc.body, menu = creaMenu({ esc });
-  const breve = () => ({ bot: L('Bot', 'Bot', 'Bot'), gioca: L('Giochi', 'Games', 'Juegos'), diretta: L('Diretta', 'Live', 'Directo'), scena: 'Overlay', difesa: L('Scudo', 'Shield', 'Escudo'), community: L('Gruppi', 'Groups', 'Grupos'), strumenti: L('Attrezzi', 'Tools', 'Útiles') });
+  const breve = () => ({ bot: L('Bot', 'Bot', 'Bot'), gioca: L('Giochi', 'Games', 'Juegos'), diretta: L('Diretta', 'Live', 'Directo'), scena: 'Overlay', difesa: L('Scudo', 'Shield', 'Escudo') });
   const tieni = (k, v) => { try { localStorage.setItem(`andrybot-app-${k}:${chi()}`, JSON.stringify(v)); } catch {} };
   const prendi = (k) => { try { return JSON.parse(localStorage.getItem(`andrybot-app-${k}:${chi()}`)) || {}; } catch { return {}; } };
   const el = (tag, id, classe) => Object.assign(doc.createElement(tag), { id, className: classe });
 
-  const barra = el('nav', 'app-barra', 'ga ga-barra'), testa = el('nav', 'app-schede', 'ga ga-testa'), giu = el('div', 'app-stato', 'ga ga-stato'), mini = el('section', 'app-mini', 'ga ga-mini'), nome = el('div', 'app-nome', 'ga ga-nome');
+  const barra = el('nav', 'app-barra', 'ga ga-barra'), testa = el('nav', 'app-schede', 'ga ga-testa'), giu = el('div', 'app-stato', 'ga ga-stato'), mini = el('section', 'app-mini', 'ga ga-mini'), nome = el('div', 'app-nome', 'ga ga-nome'), indice = el('nav', 'app-indice', 'ga ga-indice'), cima = cornice ? el('header', 'app-cornice', 'ga ga-cornice') : null;
   const io = sito ? el('div', 'app-io', 'ga-io') : null; if (io) io.popover = 'auto';
   let acceso = !sito;
   mini.hidden = nome.hidden = true; nome.setAttribute('aria-hidden', 'true');
-  let qui = '', voci = [], ultime = prendi('ultime'), passi = prendi('passi'), gusti = prendi('gusti'), storia = [], punto = -1, verso = null, miniVia = false, giro = 0;
+  let qui = '', voci = [], ultime = prendi('ultime'), passi = prendi('passi'), gusti = prendi('gusti'), storia = [], punto = -1, verso = null, miniVia = false, giro = 0, carte = [], guarda = 0, corre = 0;
 
   function elenco() {
     const m = azioni.menu(), corti = breve();
     const mie = m.mie.filter((id) => id !== 'studio').map((id) => ({ k: 'm-' + id, nome: azioni.nomeVoce(id), icona: icona(id), schede: [id] }));
-    const gruppi = m.gruppi.map((g) => ({ k: 'g-' + g.id, id: g.id, nome: corti[g.id] || azioni.nomeGruppo(g.id, g.nome), intero: azioni.nomeGruppo(g.id, g.nome), icona: icona(SEGNO[g.id]) || icona(g.schede[0][0]), schede: g.schede.map(([id]) => id).filter((id) => id !== 'studio') })).filter((g) => g.schede.length);
+    const gruppi = m.gruppi.map((g) => ({ k: 'g-' + g.id, id: g.id, momento: g.momento, nome: corti[g.id] || azioni.nomeGruppo(g.id, g.nome), intero: azioni.nomeGruppo(g.id, g.nome), icona: icona(SEGNO[g.id]) || icona(g.schede[0][0]), schede: g.schede.map(([id]) => id).filter((id) => id !== 'studio') })).filter((g) => g.schede.length);
     return { mie, su: gruppi.filter((g) => !IN_FONDO.includes(g.id)), fondo: IN_FONDO.map((id) => gruppi.find((g) => g.id === id)).filter(Boolean) };
   }
   const gruppoDi = (id) => { const v = azioni.voceDi(id); return voci.find((x) => x.id && x.schede.includes(v)); };
@@ -61,8 +68,8 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
     const conStudio = azioni.puoStudio(), conto = sito && e.fondo.find((v) => v.id === 'account');
     const fuoco = barra.contains(doc.activeElement) ? doc.activeElement.dataset.ga : '';
     const campana = doc.getElementById('campana'), dove = barra.querySelector('.ga-mezzo')?.scrollTop || 0;
-    barra.innerHTML = `<div class="ga-capo">${conStudio ? bottone(studio, 0) : ''}</div><div class="ga-mezzo">${[...e.mie, ...e.su].map((v, i) => (i && i === e.mie.length ? '<hr>' : '') + bottone(v, i + 1)).join('')}${servizio('altro', L('Altro', 'More', 'Más'), ico('altri'))}</div>`
-      + `<div class="ga-fondo">${servizio('cerca', L('Cerca', 'Search', 'Buscar'), ico('lente'), azioni.tasto('K'))}<span id="app-campana"></span>${e.fondo.filter((v) => v !== conto).map((v) => bottone(v, voci.indexOf(v))).join('')}${sito ? chiSono() : ''}</div>`;
+    barra.innerHTML = `<div class="ga-capo">${conStudio ? bottone(studio, 0) : ''}</div><div class="ga-mezzo">${[...e.mie, ...e.su].map((v, i, tutte) => (i && v.momento !== tutte[i - 1].momento ? '<hr>' : '') + bottone(v, i + 1)).join('')}${servizio('altro', L('Altro', 'More', 'Más'), ico('altri'))}</div>`
+      + `<div class="ga-fondo">${cima ? '' : servizio('cerca', L('Cerca', 'Search', 'Buscar'), ico('lente'), azioni.tasto('K'))}<span id="app-campana"></span>${e.fondo.filter((v) => v !== conto).map((v) => bottone(v, voci.indexOf(v))).join('')}${sito ? chiSono() : ''}</div>`;
     if (sito) io.querySelector('.ga-conto').innerHTML = (conto?.schede || []).map((id) => `<button type="button" class="drawer-voce" data-ga-scheda="${esc(id)}">${icona(id)}<span>${esc(azioni.nomeVoce(id))}</span></button>`).join('');
     barra.setAttribute('aria-label', L('Sezioni', 'Sections', 'Secciones'));
     if (campana) doc.getElementById('app-campana').append(campana); else azioni.campana();
@@ -110,19 +117,19 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
     else { storia = [...storia.slice(0, punto + 1), id].slice(-30); punto = storia.length - 1; }
     verso = null;
     menu.chiudi(); nome.hidden = true;
-    segna();
+    segna(); frecceSu(); rifaiIndice();
   }
   function accendi(si) {
     if (si === acceso) return;
     acceso = si;
     corpo.classList.toggle('app-sezioni', si); corpo.classList.toggle('sito-app', si);
     const conto = doc.getElementById('area-utente-mob'), campana = doc.getElementById('campana'), alto = doc.getElementById('barra-top');
-    if (si) { io.append(conto); disegna(); return; }
+    if (si) { io.append(conto); disegna(); rifaiIndice(); return; }
     if (io.matches(':popover-open')) io.hidePopover();
     doc.getElementById('drawer').append(conto);
     if (campana) alto.insertBefore(campana, doc.getElementById('apri-menu'));
     mini.hidden = nome.hidden = true; delete corpo.dataset.mini;
-    corpo.classList.remove('ga-larga', 'ga-icone', 'studio-obs');
+    corpo.classList.remove('ga-larga', 'ga-icone', 'studio-obs'); faiIndice();
   }
   function veste(id) {
     if (!acceso) return;
@@ -130,16 +137,57 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
     corpo.classList.toggle('studio-obs', azioni.inRegia(id));
     vedi();
   }
+  function frecceSu() {
+    if (!cima) return;
+    cima.querySelector('[data-ga-su="-1"]').disabled = punto < 1;
+    cima.querySelector('[data-ga-su="1"]').disabled = punto >= storia.length - 1;
+  }
+
+  const titoloDi = (c) => {
+    const t = c.querySelector(':scope > h2, :scope > summary > h3, :scope > .carta-testa h2'); if (!t) return '';
+    const k = t.cloneNode(true); for (const x of k.querySelectorAll('button, svg, .badge, [hidden]')) x.remove();
+    return k.textContent.replace(/\s+/g, ' ').trim();
+  };
+  function rifaiIndice() { clearTimeout(guarda); guarda = setTimeout(faiIndice, 60); }
+  function faiIndice() {
+    const via = !acceso || gusti.indice === 'no' || azioni.inRegia(qui) || azioni.larga(qui);
+    const nuove = via ? [] : [...doc.querySelectorAll('#contenuto .pannello-scheda.visibile .carta')].filter((c) => !c.parentElement.closest('.carta') && c.checkVisibility()).map((c) => ({ c, t: titoloDi(c) })).filter((x) => x.t);
+    const si = nuove.length > 2;
+    corpo.classList.toggle('ga-con-indice', si);
+    const uguali = si && carte.length === nuove.length && carte.every((x, i) => x.t === nuove[i].t);
+    carte = si ? nuove : [];
+    if (!si) { indice.replaceChildren(); return; }
+    if (!uguali) { indice.setAttribute('aria-label', L('In questa sezione', 'In this section', 'En esta sección')); indice.innerHTML = carte.map((x, i) => `<button type="button" data-ga-carta="${i}">${esc(x.t)}</button>`).join(''); }
+    segnaCarta();
+  }
+  function segnaCarta() {
+    corre = 0; if (!carte.length) return;
+    const pagina = doc.documentElement, i = cartaDavanti(carte.map((x) => x.c.getBoundingClientRect().top), innerHeight * .3, pagina.scrollHeight - innerHeight - pagina.scrollTop < 4 && pagina.scrollTop > 0);
+    for (const b of indice.querySelectorAll('button')) {
+      const si = Number(b.dataset.gaCarta) === i;
+      if (si !== b.classList.contains('on')) { b.classList.toggle('on', si); if (si) { b.setAttribute('aria-current', 'true'); b.scrollIntoView({ block: 'nearest' }); } else b.removeAttribute('aria-current'); }
+    }
+  }
+  function apriCarta(i) {
+    const c = carte[i]?.c; if (!c?.isConnected) return rifaiIndice();
+    if (c.tagName === 'DETAILS') c.open = true;
+    const t = c.querySelector('h2, summary');
+    c.scrollIntoView({ block: 'start', behavior: azioni.fermo() ? 'auto' : 'smooth' });
+    if (t.tagName !== 'SUMMARY') t.tabIndex = -1;
+    t.focus({ preventScroll: true });
+  }
+
   function sposta(d) {
     const id = storia[punto + d]; if (!id) return;
     verso = { id, punto: punto + d };
-    azioni.vai(id);
+    azioni.vai(id); frecceSu();
   }
 
   const menuDi = (v, da, xy) => menu.apri({ da, ...xy, casa: corpo, voci: [
     ...v.schede.map((id) => ({ testo: azioni.nomeVoce(id), acceso: id === azioni.voceDi(qui), fai: () => azioni.vai(id) })), '-',
     !v.id && v.k !== 'studio' && { testo: L('Togli dalle tue', 'Remove from yours', 'Quitar de las tuyas'), fai: () => azioni.mia(v.schede[0]) },
     { testo: L('Solo le icone', 'Icons only', 'Solo los iconos'), acceso: !!gusti.icone, fai: () => { gusti.icone = !gusti.icone; tieni('gusti', gusti); misura(); } },
+    { testo: L('Indice della sezione', 'Section index', 'Índice de la sección'), acceso: gusti.indice !== 'no', fai: () => { gusti.indice = gusti.indice === 'no' ? 'si' : 'no'; tieni('gusti', gusti); faiIndice(); } },
     { testo: L('Sistema il menù…', 'Arrange the menu…', 'Ordena el menú…'), fai: azioni.sistema },
   ] });
   function menuAltro(da) {
@@ -151,7 +199,9 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
   }
 
   function premi(ev) {
-    const b = ev.target.closest('[data-ga], [data-ga-scheda], [data-ga-mini]'); if (!b) return;
+    const b = ev.target.closest('[data-ga], [data-ga-scheda], [data-ga-mini], [data-ga-carta], [data-ga-su]'); if (!b) return;
+    if (b.dataset.gaCarta) return apriCarta(Number(b.dataset.gaCarta));
+    if (b.dataset.gaSu) return sposta(Number(b.dataset.gaSu));
     if (b.dataset.gaScheda) { io?.hidePopover(); return azioni.vai(b.dataset.gaScheda); }
     if (b.dataset.gaMini === 'scene') return menuScene(b);
     if (b.dataset.gaMini === 'mic') { azioni.studio('mic'); return void setTimeout(vedi, 60); }
@@ -159,6 +209,7 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
     const k = b.dataset.ga;
     if (k === 'cerca') return azioni.cerca();
     if (k === 'altro') return menuAltro(b);
+    if (k === 'menu') { const r = b.getBoundingClientRect(); return cornice.menu(Math.round(r.left), Math.round(r.bottom)); }
     const v = voci.find((x) => x.k === k); if (v) vai(v);
   }
   function destro(ev) {
@@ -177,6 +228,7 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
     if (!acceso) return;
     const d = azioni.dati(), si = !!(d.live || d.rec) && qui !== 'studio' && !miniVia;
     if (!d.live && !d.rec) miniVia = false;
+    vediSu(d);
     barra.querySelector('[data-ga="studio"]')?.classList.toggle('in-onda', !!(d.live || d.altrove));
     if (!si) { delete corpo.dataset.mini; mini.hidden = true; clearInterval(giro); giro = 0; return; }
     corpo.dataset.mini = gusti.mini || (corpo.classList.contains('menu-destra') ? 'giu-sx' : 'giu-dx');
@@ -189,6 +241,15 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
     const sc = mini.querySelector('.ga-mini-scene'); if (sc.textContent !== d.scena) sc.textContent = d.scena;
     const m = mini.querySelector('[data-ga-mini="mic"]'); m.classList.toggle('muto', d.mic !== 'si');
     m.innerHTML = ico('voce'); m.setAttribute('aria-pressed', String(d.mic === 'si')); m.setAttribute('aria-label', L('Microfono', 'Microphone', 'Micrófono'));
+  }
+  let detto = '';
+  function vediSu(d) {
+    if (!cima) return;
+    const v = cima.querySelector('.ga-vivo'), t = d.live ? '● LIVE ' + d.live : d.rec ? '● REC ' + d.rec : '';
+    if (v.textContent !== t) v.textContent = t;
+    v.hidden = !t;
+    const c = getComputedStyle(cima), x = { live: d.live, rec: d.rec, mic: d.mic === 'si', fondo: c.backgroundColor, testo: c.color }, k = JSON.stringify(x);
+    if (k !== detto) { detto = k; cornice.vivo(x); }
   }
   function ritrai() {
     const t = azioni.programma(), c = mini.querySelector('canvas'); if (!t?.width || !c || doc.hidden) return;
@@ -232,12 +293,20 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false }) {
 
   function monta() {
     if (!sito) corpo.classList.add('app-sezioni');
-    corpo.prepend(barra); doc.querySelector('.area-principale').before(testa); corpo.append(mini, giu, nome);
+    corpo.prepend(barra); doc.querySelector('.area-principale').before(testa); corpo.append(mini, giu, nome); testa.after(indice);
+    if (cima) {
+      doc.documentElement.classList.add('con-cornice'); doc.documentElement.classList.toggle('cornice-mac', !!cornice.mac);
+      cima.innerHTML = `<div class="ga-cima-sx">${cornice.mac ? '' : `<button type="button" data-ga="menu" aria-haspopup="menu" aria-label="${esc(L('Menu dell’app', 'App menu', 'Menú de la app'))}">${ico('menu')}</button>`}<button type="button" data-ga-su="-1" aria-label="${esc(L('Indietro', 'Back', 'Atrás'))}">${ico('indietro')}</button><button type="button" data-ga-su="1" aria-label="${esc(L('Avanti', 'Forward', 'Adelante'))}">${ico('indietro')}</button></div>`
+        + `<button type="button" class="ga-cerca" data-ga="cerca">${ico('lente')}<span>${esc(L('Cerca o fai…', 'Search or do…', 'Busca o haz…'))}</span><kbd>${esc(azioni.tasto('K'))}</kbd></button><button type="button" class="ga-vivo" data-ga="studio" hidden></button>`;
+      corpo.prepend(cima); cima.addEventListener('click', premi); frecceSu();
+    }
+    new MutationObserver((m) => { if (m.some((x) => (x.type === 'attributes' && (x.attributeName === 'hidden' || x.target.matches('.pannello-scheda'))) || [...x.addedNodes, ...x.removedNodes].some((n) => n.nodeType === 1 && (n.matches('.carta, .pannello-scheda, h2') || n.querySelector('.carta'))))) rifaiIndice(); }).observe(doc.getElementById('contenuto'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+    addEventListener('scroll', () => { corre ||= requestAnimationFrame(segnaCarta); }, { passive: true });
     if (sito) {
       io.innerHTML = '<div class="ga-conto"></div>'; corpo.append(io);
       io.addEventListener('click', (ev) => { if (ev.target.closest('[data-canale], [data-rifai-giro], a[href]')) io.hidePopover(); });
     }
-    for (const x of [barra, testa, mini, ...(sito ? [io] : [])]) x.addEventListener('click', premi);
+    for (const x of [barra, testa, mini, indice, ...(sito ? [io] : [])]) x.addEventListener('click', premi);
     barra.addEventListener('contextmenu', destro); barra.addEventListener('keydown', frecce);
     for (const x of ['pointerover', 'focusin']) barra.addEventListener(x, mostraNome);
     for (const x of ['pointerleave', 'focusout', 'pointerdown']) barra.addEventListener(x, () => { nome.hidden = true; });

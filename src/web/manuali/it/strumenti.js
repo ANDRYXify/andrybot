@@ -13,7 +13,7 @@ export default {
   aggiornata: '2026-10-14',
   corpo: [
     { p: [
-      'Nel menù del pannello, sotto <em>Strumenti</em>, ci sono le cose che servono intorno alla diretta: il <strong>QR su misura</strong>, le <strong>emote e i badge</strong> alle misure di Twitch, 7TV e Discord, ferme o animate, il <strong>media kit</strong> e i <strong>pannelli</strong> del canale.',
+      'Queste sono le cose che servono intorno alla diretta. Nel menù stanno sotto <em>Grafica</em>, tranne il media kit che è in <em>Vetrina</em>: il <strong>QR su misura</strong>, le <strong>emote e i badge</strong> alle misure di Twitch, 7TV e Discord, ferme o animate, il <strong>media kit</strong> e i <strong>pannelli</strong> del canale.',
       'Si disegnano tutti nel tuo browser. Le immagini che prepari per emote e badge non passano dal nostro server; il logo del QR, le scelte del media kit e i pannelli ci arrivano solo se premi <em>Salva</em>, per ritrovarli la volta dopo.',
     ] },
 

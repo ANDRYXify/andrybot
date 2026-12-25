@@ -135,6 +135,7 @@ body.menu-aperto .drawer { visibility: visible; }
 }
 .drawer-grp { position: relative; margin: 0 .2rem .2rem; padding: 0; }
 .drawer-grp:first-child { margin-top: .25rem; }
+.drawer-momento { height: 0; margin: .6rem .8rem; border: 0; border-top: 1px solid var(--border-2); }
 .drawer-grp.drawer-solo + .drawer-grp:not(.drawer-solo) { margin-top: .5rem; }
 .drawer-grp:not(.chiuso):not(.drawer-solo) { margin-bottom: .6rem; }
 .drawer-grp-voci { margin-left: .85rem; padding-left: .45rem; border-left: 2px solid var(--contorno); }
@@ -1322,8 +1323,8 @@ body:not(.studio-obs) .studio-dock-pan { display: none; }
 
 .studio-testa { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .9rem; }
 .studio-testa h2 { display: none; }
-.studio-prealpha > summary { cursor: pointer; }
-.studio-prealpha[open] { flex: 1 0 100%; }
+.studio-fase > summary { cursor: pointer; }
+.studio-fase[open] { flex: 1 0 100%; }
 .studio-stacca { margin-left: auto; }
 .studio-lavoro { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
 .studio-salvato { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; min-height: 1.7rem; font-size: .8rem; color: var(--testo-3); }

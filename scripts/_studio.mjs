@@ -67,7 +67,7 @@ function ponteFinto() {
   }; });
 }
 
-export async function apriStudio(ctx, base, { width = 1440, height = 900, app = false, rotti = new Map(), errori = [], prima = null } = {}) {
+export async function apriStudio(ctx, base, { width = 1440, height = 900, app = false, cornice = '', rotti = new Map(), errori = [], prima = null } = {}) {
   const p = await ctx.newPage();
   await p.setViewportSize({ width, height });
   p.setDefaultTimeout(8000);
@@ -75,6 +75,7 @@ export async function apriStudio(ctx, base, { width = 1440, height = 900, app = 
   if (rotti.size) await ctx.route((u) => rotti.has(u.pathname), async (r) => r.fulfill({ response: await r.fetch(), body: rotti.get(new URL(r.request().url()).pathname) }));
   await p.addInitScript(() => localStorage.setItem('sb-giro', JSON.stringify({ viste: {}, mai: true })));
   if (app) await p.addInitScript(ponteFinto);
+  if (app && cornice) await p.addInitScript((c) => Object.assign(window.socialbotApp, { cornice: c, menu: (x, y) => window.__ponte.chieste.push(`menu ${x} ${y}`), vivo: (x) => { window.__ponte.vivo = x; }, abitudini: async (x) => Object.assign(window.__ponte.ab ||= { resta: c === 'mac', icona: true, avvio: false, sistema: c }, x || {}) }), cornice);
   if (prima) await p.addInitScript(prima);
   await entraStudio(p, base);
   return p;

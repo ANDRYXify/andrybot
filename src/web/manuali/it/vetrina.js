@@ -431,7 +431,7 @@ export default {
     { p: [
       '«Condivisione & link al canale»: scegli se la grafica porta a <code>socialbot.live/u/…</code>, la tua pagina link, o all\'indirizzo del tuo canale, come <code>twitch.tv/…</code>, <code>kick.com/…</code> o <code>youtube.com/@…</code>.',
       '«Stampa un QR + il link del canale sull\'immagine» mette in basso un QR con l\'indirizzo scritto accanto. Su Instagram l\'immagine del feed non è cliccabile: col QR chi la vede arriva lo stesso al canale. Le righe dei giorni gli fanno posto.',
-      'Il QR prende lo stile che hai salvato in «QR su misura», nel gruppo «Strumenti»: forme, colori e logo. «Dove porta» e la frase della cornice qui non contano: il QR di una grafica porta sempre all\'indirizzo che ha scritto accanto, quello che scegli qui sopra, e ha già il suo riquadro. Come si prepara lo stile è nel <a href="/manuale/strumenti">manuale degli strumenti</a>.',
+      'Il QR prende lo stile che hai salvato in «QR su misura», nel gruppo «Grafica»: forme, colori e logo. «Dove porta» e la frase della cornice qui non contano: il QR di una grafica porta sempre all\'indirizzo che ha scritto accanto, quello che scegli qui sopra, e ha già il suo riquadro. Come si prepara lo stile è nel <a href="/manuale/strumenti">manuale degli strumenti</a>.',
       'Sotto la casella leggi come esce il QR di quella grafica, e perché:',
     ] },
     { ul: [
