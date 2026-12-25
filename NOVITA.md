@@ -100,6 +100,9 @@ comandi diversi da quelli della riga italiana.
   es: SocialBot llega a la 1.0, y SocialBot Studio con él. Tu primera entrada empieza con el vídeo de cómo nació, y luego eliges un mundo vivo para tu panel.
   es> Elige el mundo detrás de tu panel
   es> La 1.0 se presenta una sola vez: eliges, entras y el panel se queda así.
+- [Studio] L’app mostra subito la finestra, anche se il Mac sta aspettando la password per il tuo accesso. [vai: studio]
+  en: [Studio] The app shows its window right away, even while your Mac is waiting for the password to your sign-in.
+  es: [Studio] La app muestra la ventana enseguida, aunque el Mac esté esperando la contraseña de tu acceso.
 
 ## 2026-12-24
 

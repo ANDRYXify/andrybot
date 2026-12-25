@@ -68,7 +68,7 @@ const SCHEDA = process.platform === 'darwin' ? [] : ['--use-angle=swiftshader', 
 // CIFRATA=1: su Linux si fa come se il sistema avesse un posto cifrato, cioe' il
 // percorso di Mac e Windows, che qui altrimenti non si proverebbe mai.
 const cifra = process.env.CIFRATA ? join(casa, 'cifra.cjs') : '';
-if (cifra) writeFileSync(cifra, "const { app, safeStorage } = require('electron'); app.whenReady().then(() => safeStorage.setUsePlainTextEncryption(true));");
+if (cifra) writeFileSync(cifra, "const { app, safeStorage, BrowserWindow } = require('electron'); app.whenReady().then(() => safeStorage.setUsePlainTextEncryption(true)); const apre = safeStorage.decryptString.bind(safeStorage); safeStorage.decryptString = (b) => { globalThis.davantiAllaChiave = BrowserWindow.getAllWindows().some((w) => w.isVisible() && w.webContents.getURL().startsWith('file:')); return apre(b); };");
 const apri = (altri = []) => gioca._electron.launch({ executablePath: ELECTRON, args: [...(cifra ? ['-r', cifra, '--password-store=basic'] : []), ...(IMPACCHETTATA ? [] : [QUI]), ...altri, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--user-data-dir=' + casa], env: { ...process.env, SB_SITO: SITO } });
 let app = await apri(), codice = 1;
 // Una finestra del sistema che aspetta una risposta terrebbe fermo tutto: si
@@ -287,9 +287,9 @@ try {
   passo('chiusa in diretta: la finestra sparisce subito, e il programma esce quando le piattaforme sanno che è finita');
   app = await apri(SCHEDA);
   f = await app.firstWindow();
-  if (process.platform === 'darwin') assert.ok(!f.url().startsWith('file:'), 'i permessi rimandati non si richiedono a ogni avvio');
+  if (process.platform === 'darwin') assert.equal(await f.locator('ul.permessi').count().catch(() => 0), 0, 'i permessi rimandati non si richiedono a ogni avvio');
   const sa = await app.evaluate(({ safeStorage }) => safeStorage.isEncryptionAvailable());
-  if (sa) { await f.waitForURL(SITO + PANNELLO, { timeout: 15_000 }); passo('riaperta, il canale è ancora collegato'); } else { await f.waitForURL(SITO + '/ingresso', { timeout: 15_000 }); passo('senza un posto cifrato dal sistema non tiene il gettone'); }
+  if (sa) { await f.waitForURL(SITO + PANNELLO, { timeout: 15_000 }); if (cifra) assert.equal(await app.evaluate(() => globalThis.davantiAllaChiave), true, 'la finestra c\'è prima che si legga il Portachiavi'); passo('riaperta, il canale è ancora collegato'); } else { await f.waitForURL(SITO + '/ingresso', { timeout: 15_000 }); passo('senza un posto cifrato dal sistema non tiene il gettone'); }
 
   // L'overlay disegnato a parte: una finestra che non si vede, i colori e i
   // punti giusti, anche se e' piu' alta dello schermo.

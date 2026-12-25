@@ -4,7 +4,7 @@
 // Una finestra con il pannello vero, e un tramite che gira qui: il video va da
 // questo computer alle piattaforme senza passare dal server.
 import { app, BrowserWindow, Menu, MessageChannelMain, Notification, Tray, desktopCapturer, dialog, globalShortcut, ipcMain, nativeImage, nativeTheme, net, powerSaveBlocker, safeStorage, screen, session, shell, systemPreferences } from 'electron';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname, release } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -42,8 +42,19 @@ const nostro = (u) => { try { return new URL(u).origin === new URL(SITO).origin;
 function leggi() {
   try { scelte = JSON.parse(readFileSync(dove('scelte.json'), 'utf8')) || {}; } catch { /* prima volta */ }
   diretto = scelte.diretto !== false; cartella = typeof scelte.cartella === 'string' ? scelte.cartella : '';
-  try { gettone = safeStorage.decryptString(readFileSync(dove('collegamento'))); } catch { gettone = ''; }
 }
+// Il Portachiavi puo' fermare tutto finche' non gli si risponde: prima si fa
+// vedere la finestra, poi si legge.
+let sbloccato = null, dipinta = () => {};
+const sblocca = () => (sbloccato ||= (async () => {
+  if (!existsSync(dove('collegamento'))) return;
+  const vista = new Promise((ok) => { dipinta = ok; setTimeout(ok, 3000); });
+  daMostrare('avvio', { chiave: MAC && scelte.chiave !== app.getVersion() });
+  await vista;
+  let letto = '';
+  try { letto = safeStorage.decryptString(readFileSync(dove('collegamento'))); scelte.chiave = app.getVersion(); ricorda(); } catch { /* ha detto di no, o la chiave e' cambiata: si rientra */ }
+  gettone ||= letto;
+})());
 const ricorda = () => { try { writeFileSync(dove('scelte.json'), JSON.stringify({ ...scelte, diretto, cartella })); } catch { /* disco pieno: vale per questa volta */ } };
 function tieni(g) {
   gettone = g;
@@ -144,6 +155,7 @@ async function collegaDaQui() {
 }
 
 async function entra() {
+  await sblocca();
   if (!gettone) return allaPorta();
   let r;
   try { r = await chiedi('/api/app/versione'); } catch { return daMostrare('rete'); }
@@ -471,6 +483,7 @@ ipcMain.handle('app:benvenuto', async (e, cosa, dato) => {
   if (cosa === 'avanti') { scelte.permessiVisti = app.getVersion(); ricorda(); return entra(); }
   if (cosa === 'pronta') e.sender.send('app:mostra', mostra);
   if (cosa === 'collega') collega();
+  if (cosa === 'avviato') dipinta();
   if (cosa === 'riprova') entra();
   if (cosa === 'entra') { inCorso?.annulla(); inCorso = null; allaPorta(); }
   if (cosa === 'altro-conto') cambiaCanale();

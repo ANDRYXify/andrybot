@@ -87,6 +87,11 @@ function permessi({ stati, mac, dopo }) {
 }
 
 const SCHERMATE = {
+  avvio: ({ chiave }) => {
+    requestAnimationFrame(() => setTimeout(() => fai('avviato'), 60));
+    return [marchio(), el('h1', { textContent: L('Un attimo, apro lo Studio', 'One moment, opening the Studio', 'Un momento, abro el Studio') }),
+      ...(chiave ? [el('p', { textContent: L('Se il Mac chiede la password, premi «Sempre»: serve a riaprire il tuo accesso, e fino al prossimo aggiornamento non la chiede più.', 'If your Mac asks for the password, press “Always Allow”: it reopens your sign-in, and it won’t ask again until the next update.', 'Si el Mac pide la contraseña, pulsa «Permitir siempre»: sirve para abrir tu acceso, y no la pide más hasta la próxima actualización.') })] : [])];
+  },
   permessi: (x) => { qui.className = 'permessi'; return permessi(x); },
   collega: ({ errore }) => [marchio(), el('h1', { textContent: errore === 'iscrizione' ? L('Manca l’iscrizione alla beta', 'You need to join the beta', 'Falta apuntarse a la beta') : L('Entra in SocialBot', 'Sign in to SocialBot', 'Entra en SocialBot') }),
     el('p', { textContent: ERRORI[errore] || ERRORI.rete }),
