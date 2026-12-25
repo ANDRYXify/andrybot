@@ -11,7 +11,7 @@ import { apriBrowser, apriSito } from './_sito.mjs';
 import { autoprova, CON_DISPOSITIVI, promesse } from './_studio.mjs';
 
 const DIFETTI = [
-  ['/app-guscio.css', '--rail: 76px; --lato: var(--rail);', '--rail: 76px; --lato: 0px;', 'la barra copre le pagine', /ogni scheda si apre intera/],
+  ['/app-guscio.css', '--rail: 86px; --lato: var(--rail);', '--rail: 86px; --lato: 0px;', 'la barra copre le pagine', /ogni scheda si apre intera/],
   ['/js/app-guscio.js', 'if (si) { io.append(conto); disegna(); return; }', 'if (si) { disegna(); return; }', 'lingua, tema e uscita non si trovano più', /il menù «Tu»/],
   ['/js/app-guscio.js', '    if (campana) alto.insertBefore', '    if (0) alto.insertBefore', 'tornando all’elenco la campanella sparisce', /l’elenco torna/],
   ['/js/app-guscio.js', "const conStudio = azioni.puoStudio()", 'const conStudio = true', 'lo Studio compare anche a chi non può', /senza il permesso/],

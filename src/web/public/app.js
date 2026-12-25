@@ -5101,7 +5101,7 @@ const T_GRUPPO = {
   difesa: ['Scudo e attacchi', 'Shield & attacks', 'Escudo y ataques'],
   numeri: ['Numeri', 'Numbers', 'Números'],
   vetrina: ['Vetrina', 'Showcase', 'Escaparate'],
-  community: ['Community', 'Communities', 'Comunidades'],
+  community: ['Community', 'Community', 'Comunidad'],
   strumenti: ['Grafica', 'Graphics', 'Gráfica'],
   account: ['Account', 'Account', 'Cuenta'],
   admin: ['Admin', 'Admin', 'Admin'],
@@ -6340,6 +6340,7 @@ function mondoArea(w, h) {
 }
 async function mondoPosa(m) {
   _mondoVuole = m;
+  document.body.classList.toggle('con-mondo', !!m);
   if (!m) { MONDO?.via(); MONDO = null; return; }
   if (!MONDO) {
     const X = await import('/js/mondi.js').catch(() => null), casa = document.getElementById('anime-sfondo');

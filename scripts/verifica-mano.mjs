@@ -62,10 +62,13 @@ async function manoCheCambia() {
   ok('sul computer parte da mouse, raccolto', daMouse(prima), JSON.stringify(prima)); await scatta(p, 'mouse');
 
   const PREMO = 'il menù non si sposta mentre si preme: la voce toccata è quella che si apre';
-  const v = await p.evaluate(() => { const x = document.querySelector('.ga-mezzo .ga-voce:nth-of-type(3)'), r = x.getBoundingClientRect(); addEventListener('click', () => { globalThis.AL_CLIC = document.documentElement.dataset.mano; }, { capture: true, once: true }); return { ga: x.dataset.ga, x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
-  await tocca(p, v.x, v.y); await p.evaluate(() => new Promise((si) => setTimeout(si, 20)));
-  const subito = await p.evaluate(() => [globalThis.AL_CLIC, document.documentElement.dataset.mano]);
-  ok(PREMO, await finche(p, (ga) => document.querySelector('#app-barra .on')?.dataset.ga === ga, v.ga) && subito.every((x) => x === 'mouse'), subito.join(' '));
+  const v = await p.evaluate(() => { const x = document.querySelector('.ga-mezzo .ga-voce:nth-of-type(3)'), r = x.getBoundingClientRect(); addEventListener('click', () => { globalThis.AL_CLIC = document.documentElement.dataset.mano; }, { capture: true, once: true });
+    const vero = globalThis.setTimeout, mano = () => document.documentElement.dataset.mano;   // quanto aspetta, chiesto al timer: il cronometro segna anche il carico della macchina
+    globalThis.setTimeout = (fai, quanto = 0, ...a) => vero(() => { const prima = mano(); fai(...a); if (mano() !== prima) { globalThis.DOPO = quanto; globalThis.setTimeout = vero; } }, quanto);
+    return { ga: x.dataset.ga, x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+  await tocca(p, v.x, v.y); const aperta = await finche(p, (ga) => document.querySelector('#app-barra .on')?.dataset.ga === ga, v.ga); await finche(p, () => globalThis.DOPO !== undefined);
+  const [alClic, dopo] = await p.evaluate(() => [globalThis.AL_CLIC, globalThis.DOPO]);
+  ok(PREMO, aperta && alClic === 'mouse' && dopo >= 200, `${alClic} ${dopo}`);
 
   await finche(p, () => document.documentElement.dataset.mano === 'dito'); await p.evaluate(() => vaiAScheda('stato')); await p.waitForTimeout(250);
   const d = await com(p), avviso = await p.evaluate(() => document.getElementById('toast-box').innerText);

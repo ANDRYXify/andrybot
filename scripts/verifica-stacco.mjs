@@ -214,9 +214,11 @@ await p.evaluate(() => {
 
 const schede = await p.evaluate(() => [...document.querySelectorAll('.pannello-scheda')].map((s) => s.dataset.scheda));
 const passaggi = [];
+// Settecento millesimi e poi finche' la pagina respira: con la macchina carica un disegno in ritardo finiva nel conto della scheda dopo.
+const ferma = async () => { await p.waitForTimeout(700); await p.evaluate(async () => { for (let ok = 0, n = 0; ok < 3 && n < 60; n++) { const da = performance.now(); await new Promise((f) => setTimeout(f, 40)); ok = performance.now() - da < 75 ? ok + 1 : 0; } }); };
 for (let i = 1; i < schede.length; i++) {
   await p.evaluate((x) => window.SB_APP.vai(x), schede[i - 1]);
-  await p.waitForTimeout(700);
+  await ferma();
   await p.evaluate(() => { window.__tele = []; });
   const stessa = await p.evaluate(([a, b2]) => stessaFamiglia(a, b2), [schede[i - 1], schede[i]]);
   // Quante vignette della scena vecchia sono a schermo: tante se ne devono disfare.
@@ -230,7 +232,7 @@ for (let i = 1; i < schede.length; i++) {
     }).length;
   });
   await p.evaluate((x) => window.SB_APP.vai(x), schede[i]);
-  await p.waitForTimeout(700);
+  await ferma();
   const tele = await p.evaluate(() => window.__tele);
   const disegni = tele.filter((t) => t.tipo === 'china' && t.scena).sort((x, y) => x.da - y.da);
   const inOrdine = disegni.every((t, k) => !k || t.top > disegni[k - 1].top + 2
