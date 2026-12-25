@@ -27831,7 +27831,7 @@ function appAbitudiniHtml() {
   const mac = s.sistema === 'mac', riga = (k, si, testo) => `<label class="riga-check"><input type="checkbox" name="app-abitudine" value="${k}"${si ? ' checked' : ''}> ${testo}</label>`;
   return `<fieldset class="app-gruppo spazio-sopra"><legend>${L('La finestra', 'The window', 'La ventana')}</legend>
     ${riga('resta', s.resta, L('Quando chiudo la finestra l’app resta aperta: diretta, registrazione e tasti continuano.', 'When I close the window the app stays open: stream, recording and hotkeys keep going.', 'Al cerrar la ventana la app sigue abierta: directo, grabación y atajos continúan.'))}
-    ${riga('icona', s.icona || (s.resta && !mac), mac ? L('Icona nella barra dei menu, con il tempo della diretta.', 'Icon in the menu bar, with the stream time.', 'Icono en la barra de menús, con el tiempo del directo.') : L('Icona vicino all’orologio. Se l’app resta aperta c’è sempre.', 'Icon next to the clock. It is always there if the app stays open.', 'Icono junto al reloj. Si la app sigue abierta está siempre.'))}
+    ${riga('icona', s.icona || (s.resta && !mac), mac ? L('Icona nella barra dei menù, con il tempo della diretta.', 'Icon in the menu bar, with the stream time.', 'Icono en la barra de menús, con el tiempo del directo.') : L('Icona vicino all’orologio. Se l’app resta aperta c’è sempre.', 'Icon next to the clock. It is always there if the app stays open.', 'Icono junto al reloj. Si la app sigue abierta está siempre.'))}
     ${riga('avvio', s.avvio, L('Apri SocialBot Studio quando accendo il computer.', 'Open SocialBot Studio when I turn on the computer.', 'Abrir SocialBot Studio al encender el ordenador.'))}</fieldset>`;
 }
 async function appAbitudine(k, si) {
