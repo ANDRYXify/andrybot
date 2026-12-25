@@ -51,7 +51,7 @@ test('il server dice la versione su ogni risposta, ma dopo il cancello', () => {
 });
 
 test('il pannello porta scritta dentro la versione, anche col file gia\' marcato', () => {
-  const [, re] = SERVER.match(/const pannelloDiAdesso = \(\) => PANNELLO\.replace\((\/.*?\/), /) || [];
+  const [, re] = SERVER.match(/const pannelloDiAdesso = [^\n]*\.replace\((\/<script.*?\/), /) || [];
   assert.ok(re, 'non trovo pannelloDiAdesso');
   assert.match(SERVER, /return res\.send\(pannelloDiAdesso\(\)\);/);
   const pagina = creaImpronte(PUB.replace(/\/$/, '')).marca(guscioPannello(readFileSync(join(PUB, 'index.html'), 'utf8')));

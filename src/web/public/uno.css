@@ -29,7 +29,7 @@
 .uno-porte li { border-bottom: 1px solid var(--border); }
 .uno-porte :is(button, a) { display: block; width: 100%; padding: .7rem 1.6rem .7rem 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; position: relative; }
 .uno-porte strong { display: block; }
-.uno-porte span { color: var(--tenue); font-size: .92em; line-height: 1.4; }
+.uno-porte span { color: var(--testo-2); font-size: .92em; line-height: 1.4; }
 .uno-porte :is(button, a)::after { content: ""; position: absolute; right: .35rem; top: 50%; width: .5rem; height: .5rem; margin-top: -.3rem; border: solid var(--acc); border-width: 2.5px 2.5px 0 0; transform: rotate(45deg); transition: translate .16s ease; }
 .uno-mondi { margin: 0; padding: 0; border: 0; min-width: 0; }
 .uno-mondi legend { padding: 0; margin-bottom: .7rem; font-weight: 700; }

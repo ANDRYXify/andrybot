@@ -190,7 +190,7 @@ test('il server: le regole vengono da un posto solo, e la pagina iniziale si rif
   assert.match(SERVER, /if \(!st\.puo\) return res\.status\(403\)/, 'chi non puo\' non scrive, qualunque cosa mostri il pannello');
   assert.match(SERVER, /const recensioniCambiate = \(\) => \{\n\s*_recensioni = vetrinaDi\(recensioniDb\.pubblicate\(\)\);\n\s*rifaiGusci\(\);/);
   assert.equal((SERVER.match(/recensioniCambiate\(\);/g) || []).length, 3, 'scrivere, togliere, moderare: tutte e tre rifanno la pagina');
-  assert.match(SERVER, /h = guscioVetrina\(h, codice, \{ kick: conKick, youtube: conYoutube, dirette: _dirette, piani: _piani, recensioni: _recensioni \}\);/, 'striscia e dati strutturati vengono dalla stessa cosa');
+  assert.match(SERVER, /h = guscioVetrina\(h, codice, \{ kick: conKick, youtube: conYoutube, dirette: _dirette, piani: _piani, recensioni: _recensioni, film: uscita\.aperta\(\) \}\);/, 'striscia e dati strutturati vengono dalla stessa cosa');
   assert.match(SERVER, /dirette: contaDirette\(user\.login\), lavoroDiscord: dcGiri\.ultimi\(user\.login, 1\)\.length > 0/);
 });
 

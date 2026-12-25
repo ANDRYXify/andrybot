@@ -603,7 +603,7 @@ test('le porte delle novità danno la lingua chiesta, e il pannello chiede la su
   const srv = readFileSync(join(RAD, 'src/web/server.js'), 'utf8');
   assert.match(srv, /const linguaNovita = \(req\) => \(novita\.LINGUE\.includes\(req\.query\.lang\) \? req\.query\.lang : 'it'\);/, 'una lingua valida, o l\'italiano');
   const pezzo = (via) => { const i = srv.indexOf(`app.get('${via}'`); return srv.slice(i, srv.indexOf('\n  });', i)); };
-  assert.match(pezzo('/api/novita'), /novita\.pubbliche\(novita\.leggi\(NOVITA_MD\), l\)/, '/api/novita nella lingua chiesta');
+  assert.match(pezzo('/api/novita'), /novita\.pubbliche\(leNovita\(\), l\)/, '/api/novita nella lingua chiesta');
   assert.match(pezzo('/api/novita'), /res\.json\(\{ lingua: l,/, 'e dice quale');
   const dv = pezzo('/api/novita/da-vedere');
   assert.match(dv, /const l = linguaNovita\(req\);/);
