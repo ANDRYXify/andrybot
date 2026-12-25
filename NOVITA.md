@@ -88,6 +88,9 @@ comandi diversi da quelli della riga italiana.
 - [App] Adesso si comporta da programma: finestra con la sua cornice, icona vicino all’orologio, menù col tasto destro. Se la chiudi mentre trasmetti, resta in onda. [vai: studio]
   en: The app now behaves like a real program: its own window frame, an icon near the clock, a right-click menu. Close it while streaming and you stay on air.
   es: Ahora se comporta como un programa: ventana con su propio marco, icono junto al reloj y menú con el botón derecho. Si la cierras mientras emites, sigues en directo.
+- Sul telefono le schede dello stesso gruppo compaiono una volta sola, in alto. Prima c’erano due file uguali.
+  en: On phones, the tabs of a group now show once, at the top. There used to be two identical rows.
+  es: En el móvil, las pestañas de un grupo aparecen una sola vez, arriba. Antes había dos filas iguales.
 
 ## 2026-12-24
 

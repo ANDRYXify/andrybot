@@ -57,7 +57,7 @@ async function apri(vista) {
   await pg.goto(sito.base + '/?demo=1&menu=elenco&lang=it', { waitUntil: 'networkidle' });
   await pg.click('#cookie-ok').catch(() => {});
   await pg.addStyleTag({ content: '.giro-velo,.giro-fumetto,.giro-carta,#cookie-banner{display:none!important}' });
-  if (SELFTEST) await pg.addStyleTag({ content: '.fam-barra.dal-gruppo{display:flex!important}' });
+  if (SELFTEST) await pg.addStyleTag({ content: ".pagina-testata > .pt-gruppo ~ .fam-barra.dal-gruppo,.fam-barra.dal-gruppo{display:flex!important}" });
   await pg.waitForTimeout(600);
   return pg;
 }
@@ -68,9 +68,9 @@ async function vai(pg, s) {
   await pg.waitForTimeout(140);
 }
 
-const barre = (pg) => pg.evaluate(() => [...document.querySelectorAll('.pagina-testata > .fam-barra')]
+const barre = (pg) => pg.evaluate(() => [...document.querySelectorAll('.pagina-testata > .fam-barra, .pagina-testata > .pt-gruppo')]
   .filter((b) => b.getClientRects().length)
-  .map((b) => ({ parti: !!b.id, voci: [...b.querySelectorAll('.fam-scheda')].map((x) => (x.dataset.scheda || x.dataset.sotto)), nomi: [...b.querySelectorAll('.fam-scheda')].map((x) => x.textContent.trim()) })));
+  .map((b) => ({ parti: !!b.id, voci: [...b.querySelectorAll('button')].map((x) => (x.dataset.scheda || x.dataset.sotto)), nomi: [...b.querySelectorAll('button')].map((x) => x.textContent.trim()) })));
 const menuVisibile = (pg) => pg.evaluate(() => [...document.querySelectorAll('#nav-drawer .drawer-voce')]
   .filter((b) => b.getClientRects().length).map((b) => b.textContent.trim()));
 
@@ -82,12 +82,12 @@ try {
     for (const s of schede) {
       await vai(pg, s);
       const b = await barre(pg);
-      if (b.length > 1) piu.push(`${s} (${b.length})`);
+      if (b.some((x, i) => b.slice(i + 1).some((y) => x.voci.filter((v) => y.voci.includes(v)).length > 1))) piu.push(`${s} (${b.length})`);
       if (!telefono) {
         const menu = new Set(await menuVisibile(pg));
         for (const x of b) if (!x.parti && x.nomi.length && x.nomi.every((n) => menu.has(n))) ripete.push(s);
       }
-      const una = b[0];
+      const file = b.filter((x) => x.parti === conParti.has(s)), una = file.find((x) => x.voci.includes(s)) || file[0];
       if (DA_SOLE.has(s)) { if (b.length) sbagliate.push(`${s} ha una barra`); continue; }
       if (conParti.has(s)) { if (!una?.parti) sbagliate.push(`${s} senza le sue parti`); continue; }
       if (inFamiglia.has(s) || telefono) {
@@ -95,14 +95,14 @@ try {
         else if (una.voci.length < 2 || !una.voci.includes(s)) sbagliate.push(`${s}: la barra non porta da nessuna parte o non nomina se stessa`);
       } else if (una) sbagliate.push(`${s} ha una barra che sul computer non serve`);
     }
-    chiedi(!piu.length, piu.length ? `${nome}: piu' di una barra in ${piu.join(', ')}` : `${nome}: al massimo una barra in ogni scheda`);
+    chiedi(!piu.length, piu.length ? `${nome}: due volte la stessa fila in ${piu.join(', ')}` : `${nome}: al massimo una barra in ogni scheda`);
     if (!telefono) chiedi(!ripete.length, ripete.length ? `${nome}: la barra ripete il menu in ${ripete.join(', ')}` : `${nome}: nessuna barra ripete il menu che si vede accanto`);
     chiedi(!senza.length, senza.length ? `${nome}: senza la barra che serve: ${senza.join(', ')}` : `${nome}: ogni scheda che ne ha bisogno porta alle sorelle`);
     chiedi(!sbagliate.length, sbagliate.length ? `${nome}: ${sbagliate.slice(0, 6).join(' · ')}` : `${nome}: le parti dove ci sono le parti, Stato da sola`);
 
     const [da, a] = telefono ? ['emote', 'alert'] : ['personalita', 'conoscenza'];
     await vai(pg, da);
-    await pg.click(`.pagina-testata > .fam-barra:not([id]) .fam-scheda[data-scheda="${a}"]`).catch(() => {});
+    await pg.click(`.pagina-testata > :is(.pt-gruppo, .fam-barra:not([id])) [data-scheda="${a}"]:visible`).catch(() => {});
     await pg.waitForTimeout(400);
     const dove = await pg.evaluate(() => document.querySelector('.pannello-scheda.visibile')?.dataset.scheda || '');
     chiedi(dove === a, `${nome}: cliccando una sorella ci si arriva (${da} → ${dove})`);

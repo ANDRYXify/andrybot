@@ -3260,7 +3260,7 @@ body:not(.con-nav) .salta { display: none; }
 }
 .pt-gruppo { display: none; }
 @media (max-width: 63.99rem) {
-  .pt-schermo, .pt-occhiello { display: none; }
+  .pt-schermo, .pt-occhiello, .pagina-testata > .pt-gruppo ~ .fam-barra.dal-gruppo { display: none; }
   .pt-gruppo { display: flex; margin: -.4rem calc(50% - 50vw) .9rem; padding-inline: calc(50vw - 50%); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; border-bottom: 1px solid var(--border-2); }
   .pt-gruppo::-webkit-scrollbar { display: none; }
   .pt-gruppo button { position: relative; flex: none; min-height: 46px; padding: 0 .8rem; border: 0; background: none; color: var(--testo-2); font: inherit; white-space: nowrap; }

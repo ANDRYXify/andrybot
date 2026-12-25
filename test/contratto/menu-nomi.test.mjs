@@ -119,6 +119,7 @@ test('al massimo una barra per pagina, e mai una che ripete il menu a schermo', 
   assert.match(CSS, /\.fam-barra\.dal-gruppo \{ display: none; \}/, 'le sorelle del gruppo col menu a schermo ripetono il menu');
   assert.match(CSS, /@media \(max-width: 720px\) \{\n {2}\.fam-barra\.dal-gruppo \{ display: flex; \}/, 'sul telefono il menu e\' chiuso: li\' servono');
   assert.match(CSS, /body\.tutto-schermo \.fam-barra\.dal-gruppo \{ display: flex; \}/, 'e a tutto schermo il menu non c\'e\'');
+  assert.match(CSS, /\.pagina-testata > \.pt-gruppo ~ \.fam-barra\.dal-gruppo \{ display: none; \}/, 'dove c\'e\' la striscia del gruppo, la barra la ripeterebbe');
 });
 
 test('ogni scheda di prima si apre ancora: i link, le novita\' e i manuali restano buoni', () => {
