@@ -106,6 +106,15 @@ comandi diversi da quelli della riga italiana.
 - Lo Studio si apre molto prima, sul sito e nell'app: i suoi pezzi partono insieme e dalla seconda volta sono già lì. Se la connessione cade a metà lo dice, con «Riprova». [vai: studio]
   en: The Studio opens much sooner, on the site and in the app: its parts load together and from the second time they are already there. If the connection drops halfway it says so, with “Try again”.
   es: El Estudio se abre mucho antes, en la web y en la app: sus piezas cargan juntas y desde la segunda vez ya están ahí. Si la conexión se corta a mitad lo dice, con «Reintentar».
+- Le pagine del pannello ora riempiono la finestra: i riquadri si mettono su due o tre colonne secondo lo spazio. Aprirne uno sposta solo quelli sotto di lui. [vai: stato]
+  en: Panel pages now fill the window: cards settle into two or three columns depending on the space. Opening one only moves the ones below it.
+  es: Las páginas del panel llenan la ventana: las tarjetas van en dos o tres columnas según el espacio. Al abrir una solo se mueven las de abajo.
+- Il menù di lato scorre fino in fondo anche quando la finestra è bassa, coi nomi per intero. Una freccia ti dice se sotto c’è altro.
+  en: The side menu scrolls all the way down even in a short window, with full names. An arrow tells you when there is more below.
+  es: El menú lateral se desplaza hasta el final también en una ventana baja, con los nombres completos. Una flecha avisa si hay más abajo.
+- Passare da una scheda all’altra è immediato, e «Come funziona» si apre solo quando lo chiedi, sopra la pagina invece che al suo posto.
+  en: Moving between tabs is now instant, and “How it works” opens only when you ask, over the page rather than instead of it.
+  es: Cambiar de pestaña es inmediato, y «Cómo funciona» se abre solo cuando lo pides, encima de la página y no en su lugar.
 
 ## 2026-12-24
 

@@ -58,9 +58,8 @@ test('la diretta in prima pagina sta accanto alla pagina link, non in Stato', ()
   assert.ok(!/La tua diretta sulla home/.test(APP), 'e «home» era gergo');
 });
 
-test('«Apri tutto» dove i riquadri sono tanti, e «Come funziona» aperto la prima volta', () => {
+test('«Apri tutto» dove i riquadri sono tanti, e «Come funziona» che si apre quando serve', () => {
   assert.match(funzione('barraCarteHtml'), /querySelectorAll\(':scope > \.carta:not\(\[hidden\]\)'\)\.length < CARTE_PER_BARRA\) return '';/);
   const g = funzione('guidaSchedaHtml');
-  assert.match(g, /localStorage\.getItem\('guida-vista:' \+ id\) === '1'\) aperta = false;/, 'dalla seconda volta resta chiusa');
-  assert.match(g, /if \(v === '0'\) aperta = false;\n\s+else if \(v === '1'\) aperta = true;/, 'e la scelta di chi la apre o la chiude vince sempre');
+  assert.ok(!/ open\b|aperta/.test(g), 'chiusa finché non la si chiede: aperta rubava mezza pagina');
 });

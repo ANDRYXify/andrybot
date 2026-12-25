@@ -5782,7 +5782,6 @@ function _inLavorazione(extra = '') {
 const _bIco = (d) => `<svg class="b-ico" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 const SEZ_BANCO = 'alert';
-const GUIDA_CHIUSA = new Set(['studio', 'regia']);
 
 function guidaSchedaHtml(id) {
   const g = GUIDE[id];
@@ -5790,18 +5789,8 @@ function guidaSchedaHtml(id) {
   const serve = id === SEZ_BANCO || !descScheda(id) ? (Array.isArray(g.serve) ? L(g.serve[0], g.serve[1], g.serve[2]) : g.serve) : '';
   const come = Array.isArray(g.come) ? g.come.map((c) => (Array.isArray(c) ? L(c[0], c[1], c[2]) : c)) : [];
 
-  let aperta = !stretto() && !SOTTO_SCHEDE[id] && id !== SEZ_BANCO && !GUIDA_CHIUSA.has(id);
-  try {
-    const v = localStorage.getItem('guida:' + id);
-    if (v === '0') aperta = false;
-    else if (v === '1') aperta = true;
-    else if (aperta && sessionStorage.getItem('guida-oggi:' + id) !== '1') {
-      if (localStorage.getItem('guida-vista:' + id) === '1') aperta = false;
-      else { localStorage.setItem('guida-vista:' + id, '1'); sessionStorage.setItem('guida-oggi:' + id, '1'); }
-    }
-  } catch {  }
   const dietroAlTasto = id === SEZ_BANCO && !document.body.classList.contains('banco-guida');
-  return `<details class="guida-scheda"${aperta ? ' open' : ''}${dietroAlTasto ? ' hidden' : ''} data-guida="${id}">
+  return `<details class="guida-scheda" data-dg-no${dietroAlTasto ? ' hidden' : ''} data-guida="${id}">
     <summary><span class="guida-ico">${_icoGuida}</span> ${L('Come funziona', 'How it works', 'Cómo funciona')}</summary>
     <div class="guida-corpo">
       ${serve ? `<p class="guida-serve"><strong>${L('A cosa serve.', 'What it’s for.', 'Para qué sirve.')}</strong> ${esc(serve)}</p>` : ''}
@@ -5813,11 +5802,11 @@ function guidaSchedaHtml(id) {
 document.addEventListener('toggle', (e) => {
   const d = e.target;
   if (!d || !d.classList || !d.classList.contains('guida-scheda')) return;
-  const id = d.dataset.guida;
-  if (!id) return;
-  try { localStorage.setItem('guida:' + id, d.open ? '1' : '0'); } catch {  }
-  if (id === 'studio') requestAnimationFrame(studioMisuraTela);
+  if (d.dataset.guida === 'studio') requestAnimationFrame(studioMisuraTela);
 }, true);
+const guidaVia = (fuori) => { const d = document.querySelector('body.app-sezioni:not(.banco-on) .pagina-testata > .guida-scheda[open]'); if (d && !d.contains(fuori)) d.open = false; };
+document.addEventListener('pointerdown', (e) => guidaVia(e.target), true);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') guidaVia(null); });
 
 function miniGuida({ titolo, serve = '', passi = [], note = [], aperta = false } = {}) {
   const t = titolo || L('Come funziona', 'How it works', 'Cómo funciona');
@@ -14182,7 +14171,7 @@ function cartaProvaGenerale() {
 }
 function esitoProvaGeneraleHtml(e) {
   if (!e || e.mai) return '';
-  const riga = (si, ok, no) => `<li><span class="badge ${si ? 'verde' : 'rosso'}">${si ? '✓' : '✗'}</span> ${si ? ok : no}</li>`;
+  const riga = (si, ok, no) => `<li><span class="badge ${si ? 'verde' : 'rosso'}">${si ? '✓' : '✗'}</span> <span class="testo-voce">${si ? ok : no}</span></li>`;
   return `<ul class="lista-voci spazio-sopra">
     ${riga(e.overlay, L('L’overlay è aperto e ha ricevuto l’alert.', 'The overlay is open and got the alert.', 'El overlay está abierto y recibió la alerta.'), L('L’overlay non è aperto da nessuna parte: copia il suo link dalla scheda Alert e mettilo come sorgente browser.', 'The overlay is not open anywhere: copy its link from the Alerts tab and add it as a browser source.', 'El overlay no está abierto en ningún sitio: copia su enlace desde la pestaña Alertas y ponlo como fuente de navegador.'))}
     ${riga(e.chat, L('Il bot ha scritto in chat.', 'The bot wrote in chat.', 'El bot escribió en el chat.'), L('Il bot non è in chat: guarda che sia acceso e che abbia i permessi, qui sopra.', 'The bot is not in chat: check it is on and has its permissions, above.', 'El bot no está en el chat: mira que esté encendido y tenga los permisos, aquí arriba.'))}
@@ -40423,7 +40412,21 @@ function pannelloFollower() {
     <div class="carta" id="fol-carta-lavoro" hidden>
       <div id="fol-lavoro"></div>
     </div>
-    <div class="carta" id="fol-carta-lista">
+    <div class="carta" id="fol-carta-ondate">
+      <h2>${_hIco(ICO.onda)}${L('Le ondate trovate', 'The waves found', 'Las oleadas encontradas')}</h2>
+      <p class="suggerimento">${L('Tanti follow arrivati nello stesso minuto. Se sono anche nati insieme, è una fabbrica di bot; se sono nati in anni diversi, è gente vera, per esempio da un raid.', 'Many follows arriving in the same minute. If they were also created together, it is a bot factory; if they were created years apart, they are real people, for example from a raid.', 'Muchos follows llegados en el mismo minuto. Si además se crearon juntos, es una fábrica de bots; si se crearon con años de diferencia, es gente real, por ejemplo de una raid.')}</p>
+      <div id="fol-ondate"></div>
+    </div>
+    <div class="carta" id="fol-carta-controlla">
+      <h2>${_hIco(ICO.occhio)}${L('Controlla un nome', 'Check a name', 'Revisa un nombre')}</h2>
+      <p class="suggerimento">${L('Scrivi un nome di Twitch: ti dico se ti segue, da quando, e cosa ne penso.', 'Type a Twitch name: I tell you if they follow you, since when, and what I think.', 'Escribe un nombre de Twitch: te digo si te sigue, desde cuándo y qué pienso.')}</p>
+      <div class="riga-flessibile" data-non-salva>
+        <input type="text" id="fol-nome" maxlength="32" placeholder="@nome" aria-label="${esc(L('nome da controllare', 'name to check', 'nombre a revisar'))}" autocomplete="off">
+        <button type="button" class="btn secondario" id="fol-controlla">${L('Controlla', 'Check', 'Revisar')}</button>
+      </div>
+      <div id="fol-esito"></div>
+    </div>
+    <div class="carta" id="fol-carta-lista" data-intera>
       <h2>${_hIco(ICO.lista)}${L('La lista', 'The list', 'La lista')}</h2>
       <div id="fol-conti" class="fol-conti" data-non-salva></div>
       <div class="fol-filtri" data-non-salva>
@@ -40454,20 +40457,6 @@ function pannelloFollower() {
         <button type="button" class="btn secondario mini" id="fol-altri" hidden>${L('Mostra altri', 'Show more', 'Mostrar más')}</button>
         <a class="btn secondario mini" id="fol-csv" href="/api/follower/esporta.csv" download>${_bIco(ICO.scarica)}${L('Scarica questa lista (CSV)', 'Download this list (CSV)', 'Descarga esta lista (CSV)')}</a>
       </p>
-    </div>
-    <div class="carta" id="fol-carta-ondate">
-      <h2>${_hIco(ICO.onda)}${L('Le ondate trovate', 'The waves found', 'Las oleadas encontradas')}</h2>
-      <p class="suggerimento">${L('Tanti follow arrivati nello stesso minuto. Se sono anche nati insieme, è una fabbrica di bot; se sono nati in anni diversi, è gente vera, per esempio da un raid.', 'Many follows arriving in the same minute. If they were also created together, it is a bot factory; if they were created years apart, they are real people, for example from a raid.', 'Muchos follows llegados en el mismo minuto. Si además se crearon juntos, es una fábrica de bots; si se crearon con años de diferencia, es gente real, por ejemplo de una raid.')}</p>
-      <div id="fol-ondate"></div>
-    </div>
-    <div class="carta" id="fol-carta-controlla">
-      <h2>${_hIco(ICO.occhio)}${L('Controlla un nome', 'Check a name', 'Revisa un nombre')}</h2>
-      <p class="suggerimento">${L('Scrivi un nome di Twitch: ti dico se ti segue, da quando, e cosa ne penso.', 'Type a Twitch name: I tell you if they follow you, since when, and what I think.', 'Escribe un nombre de Twitch: te digo si te sigue, desde cuándo y qué pienso.')}</p>
-      <div class="riga-flessibile" data-non-salva>
-        <input type="text" id="fol-nome" maxlength="32" placeholder="@nome" aria-label="${esc(L('nome da controllare', 'name to check', 'nombre a revisar'))}" autocomplete="off">
-        <button type="button" class="btn secondario" id="fol-controlla">${L('Controlla', 'Check', 'Revisar')}</button>
-      </div>
-      <div id="fol-esito"></div>
     </div>`);
 }
 
@@ -50020,7 +50009,7 @@ function togli(el, poi) {
 }
 
 function _duraUscita() {
-  const v = getComputedStyle(document.documentElement).getPropertyValue('--t-uscita').trim();
+  const v = getComputedStyle(document.body).getPropertyValue('--t-uscita').trim();
   const n = parseFloat(v) || 0;
   return /ms$/.test(v) ? n : n * 1000;
 }
@@ -50078,12 +50067,6 @@ function initGuscio() {
     const carta = h2.parentElement;
     _piegaCarta(carta, _cartaPiegata(carta));
   });
-
-  document.addEventListener('toggle', (ev) => {
-    const d = ev.target;
-    if (!d?.dataset?.guida) return;
-    try { localStorage.setItem('guida:' + d.dataset.guida, d.open ? '1' : '0'); } catch {  }
-  }, true);
 
   document.addEventListener('click', (ev) => {
     const sp = ev.target.closest('[data-stat-periodo]');

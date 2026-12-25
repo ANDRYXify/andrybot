@@ -15,7 +15,8 @@ import { apriStudio, autoprova, CON_DISPOSITIVI, promesse } from './_studio.mjs'
 const DIFETTI = [
   ['/js/app-guscio.js', 'voci = [studio, ...e.mie, ...e.su, ...e.fondo];', 'voci = [studio, ...e.mie, ...e.su];', "l'account non si apre dalla barra", /porta a tutte le sezioni/],
   ['/js/app-guscio.js', "doc.addEventListener('keydown', tasti);", '', 'le scorciatoie non fanno niente', /scorciatoie/],
-  ['/js/app-guscio.js', "tutte.forEach((b, i) => { b.hidden = i >= n; });", '', 'nella finestra piccola le voci in fondo si tagliano', /finestra piccola/],
+  ['/app-guscio.css', 'min-height: 0; overflow: hidden auto;', 'min-height: 0; overflow: hidden;', 'nella finestra piccola le voci in fondo non si raggiungono', /finestra piccola/],
+  ['/js/app-guscio.js', "m.classList.toggle('giu', c.giu); barra.querySelector('.ga-giu').hidden = !c.giu;", '', 'niente dice che sotto c’è altro', /finestra piccola/, 2],
   ['/js/app-guscio.js', 'v[0]?.[1] >= 3 &&', 'v[0]?.[1] >= 300 &&', 'la scheda di solito dopo non viene proposta', /di solito vai dopo/],
   ['/js/app-guscio.js', "const d = azioni.dati(), si = !!(d.live || d.rec) && qui !== 'studio' && !miniVia;", 'const d = azioni.dati(), si = false;', 'in diretta, dalle altre schede non si vede più niente', /resta sott'occhio/, 4],
   ['/js/app-guscio.js', "mini.addEventListener('pointerdown', trascina);", '', 'il riquadro della diretta non si sposta', /si trascina/],
@@ -105,13 +106,15 @@ const link = await p.evaluate(async () => { const aperti = [], vero = window.ope
 ok('le altre pagine del sito si aprono nel browser, non al posto dell\'app', link === '/privacy', link);
 
 await p.setViewportSize({ width: 900, height: 600 }); await aspetta(400);
-const pic = await p.evaluate(() => {
-  const b = document.getElementById('app-barra'), voci = [...b.querySelectorAll('.ga-voce')], giu = b.getBoundingClientRect().bottom;
-  const mezzo = b.querySelector('.ga-mezzo').getBoundingClientRect(), dentro = voci.filter((x) => !x.hidden).every((x) => { const r = x.getBoundingClientRect(), z = x.closest('.ga-mezzo') ? mezzo : { top: 0, bottom: giu }; return r.top >= z.top - 1 && r.bottom <= z.bottom + 1; });
-  b.querySelector('[data-ga="altro"]')?.click();
-  return { dentro, nascoste: voci.filter((x) => x.hidden && x.dataset.ga !== 'altro').length, altre: document.querySelectorAll('.obs-menu button').length, lato: document.documentElement.scrollWidth - innerWidth };
+const menu = () => p.evaluate(() => {
+  const b = document.getElementById('app-barra'), m = b.querySelector('.ga-mezzo'), z = m.getBoundingClientRect(), voci = [...m.querySelectorAll('.ga-voce')], r = voci.at(-1).getBoundingClientRect();
+  return { ultima: r.height > 30 && r.top >= z.top - 1 && r.bottom <= z.bottom + 1, freccia: b.querySelector('.ga-giu').checkVisibility(), su: m.classList.contains('su'), x: z.x + z.width / 2, y: z.y + z.height / 2,
+    tagliati: voci.map((x) => x.querySelector('span')).filter((n) => n.clientWidth < 10 || n.scrollWidth > n.clientWidth + 1).map((n) => n.textContent), lato: document.documentElement.scrollWidth - innerWidth };
 });
-ok('nella finestra piccola le voci ci stanno tutte, o si trovano sotto «Altro»', pic.dentro && pic.nascoste === pic.altre && pic.lato <= 0, JSON.stringify(pic));
+const m0 = await menu(); await p.mouse.move(m0.x, m0.y); await p.mouse.wheel(0, 3000); await aspetta(300); const m1 = await menu();
+await p.mouse.wheel(0, -3000); await aspetta(300); for (let i = 0; i < 6 && (await menu()).freccia; i++) { await p.click('#app-barra .ga-giu', { timeout: 1500 }).catch(() => {}); await aspetta(450); } const m2 = await menu();
+await p.mouse.wheel(0, -3000); await aspetta(200);
+ok('nella finestra piccola il menu scorre fino all\'ultima voce, e dice che sotto c\'è altro', !m0.ultima && m0.freccia && [m1, m2].every((x) => x.ultima && !x.freccia && x.su) && !m0.tagliati.length && m0.lato <= 0, JSON.stringify([m0, m1, m2]));
 
 const INDICE = "l'indice elenca le parti della scheda aperta", SEGUE = "l'indice segue quello che si legge, e ci porta", CORNICE = 'la cornice dice al computer se sei in diretta, e i suoi tasti si premono';
 if (rotti.serve(INDICE, SEGUE)) {

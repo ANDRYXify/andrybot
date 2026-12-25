@@ -526,8 +526,14 @@ stesse del sito, con lo stesso codice; cambia quello che sta attorno
   con la stella, poi i gruppi del menù nell'ordine che hai scelto. Una voce
   riapre la scheda di quel gruppo dov'eri rimasto. Le sue schede stanno in riga
   in alto. Nessuna sezione compare due volte.
-- **Ci stanno sempre tutte.** Se la finestra è bassa le voci diventano icone, e
-  quelle che non entrano si trovano sotto «Altro». La barra non scorre mai.
+- **Si arriva sempre a tutte.** Se la finestra è bassa la barra scorre, coi nomi
+  interi: i bordi sfumano dalla parte dove c'è altro e una freccia in fondo ci
+  porta. Le sole icone sono una scelta di chi le vuole, dal tasto destro.
+- **I riquadri usano la finestra** (`js/app-bacheca.js`). Una, due o tre colonne
+  secondo la larghezza, ognuno nella più corta. Da quando tocchi la pagina le
+  colonne non cambiano più: aprire un riquadro sposta solo quelli sotto di lui.
+  Uno con `data-intera` prende tutta la riga. «Come funziona» è un tasto accanto
+  alla descrizione e si apre sopra la pagina.
 - **La diretta resta sott'occhio.** In onda o in registrazione, dalle altre
   schede vedi un'anteprima piccola con il tempo, la scena e il microfono. La
   barra di stato dello Studio resta in fondo a tutte le schede: è la stessa, non
@@ -552,7 +558,7 @@ stesse del sito, con lo stesso codice; cambia quello che sta attorno
   cerca. Il pannello la disegna solo se l'app dice che finestra ha
   (`socialbotApp.cornice`); le pagine senza (accesso, permessi, errori) hanno una
   fascia vuota in cima, che non copre mai un tasto.
-- **L'indice della scheda.** Dove una scheda ha almeno tre carte, a sinistra c'è
+- **L'indice della scheda.** Dove una scheda ha più di cinque carte, a sinistra c'è
   il loro elenco: segue quello che leggi e ti ci porta (`cartaDavanti`). C'è
   anche sul sito, da 1180 px in su; si toglie col tasto destro sulla barra.
 

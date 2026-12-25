@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { angoloVicino, cartaDavanti, contaPassi, dopoDiSolito, quanteEntrano } from '../../src/web/public/js/app-guscio.js';
+import { disponi, quanteColonne } from '../../src/web/public/js/app-bacheca.js';
+import { angoloVicino, cartaDavanti, ceAltro, contaPassi, dopoDiSolito } from '../../src/web/public/js/app-guscio.js';
 
 const cammina = (giri) => giri.reduce((p, [da, a]) => contaPassi(p, da, a), {});
 
@@ -31,11 +32,34 @@ test('restare fermi, o arrivare la prima volta, non conta', () => {
   assert.deepEqual(prima, {}, 'i conti di prima non si toccano');
 });
 
-test('quante voci entrano nella barra, lasciando il posto ad «Altro» solo se serve', () => {
-  assert.equal(quanteEntrano(480, 10, 48), 10);
-  assert.equal(quanteEntrano(479, 10, 48), 8, 'una riga è per «Altro»');
-  assert.equal(quanteEntrano(40, 10, 48), 0);
-  assert.equal(quanteEntrano(500, 0, 48), 0);
+test('il menu dice da che parte ci sono altre voci', () => {
+  assert.deepEqual(ceAltro(0, 480, 480), { su: false, giu: false }, 'ci stanno tutte');
+  assert.deepEqual(ceAltro(0, 400, 480), { su: false, giu: true });
+  assert.deepEqual(ceAltro(40, 400, 480), { su: true, giu: true });
+  assert.deepEqual(ceAltro(79.5, 400, 480), { su: true, giu: false }, 'in fondo, anche col mezzo pixel degli schermi densi');
+});
+
+test('le colonne seguono lo spazio, e mai più dei riquadri', () => {
+  assert.equal(quanteColonne(900, 6), 1);
+  assert.equal(quanteColonne(1100, 6), 2);
+  assert.equal(quanteColonne(2300, 6), 3);
+  assert.equal(quanteColonne(2300, 2), 2);
+  assert.equal(quanteColonne(2300, 1), 1);
+});
+
+test('i riquadri si impilano nella colonna più corta senza mai sovrapporsi', () => {
+  const pezzi = [300, 100, 100, 0, 250].map((alto) => ({ alto })), posti = disponi(pezzi, 2);
+  assert.deepEqual(posti.map((x) => x.col), [1, 2, 2, 0, 2]);
+  assert.deepEqual(posti.map((x) => x.y), [0, 0, 118, 0, 236]);
+  const lista = disponi([{ alto: 300 }, { alto: 100 }, { alto: 500, intera: true }, { alto: 50 }], 2);
+  assert.deepEqual(lista.map((x) => x.y), [0, 0, 318, 836], 'uno largo quanto la pagina va sotto a tutti');
+});
+
+test('aprire un riquadro sposta solo quelli della sua colonna', () => {
+  const pezzi = [300, 100, 100, 250].map((alto) => ({ alto })), prima = disponi(pezzi, 2);
+  const dopo = disponi(pezzi.map((x, i) => (i === 1 ? { alto: 900 } : x)), 2, prima.map((x) => x.col));
+  assert.deepEqual(dopo.map((x) => x.col), prima.map((x) => x.col));
+  assert.equal(dopo[0].y, prima[0].y);
 });
 
 test('il riquadro della diretta si ferma nell\'angolo più vicino', () => {

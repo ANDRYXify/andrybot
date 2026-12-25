@@ -14,7 +14,7 @@ const DIFETTI = [
   ['/mano.js', 'if (r.media.mediaText !== t) r.media.mediaText = t;', '', 'cambia solo il menù, i tasti restano piccoli', /toccando lo schermo/],
   ['/mano.js', "var nuova = scelta === 'auto' ? vista : scelta;", 'var nuova = vista;', 'l’automatico non si spegne', /fissata/],
   ['/mano.js', '}, 350);', '}, 0);', 'il menù si sposta mentre si preme', /mentre si preme/, 1],
-  ['/js/app-guscio.js', "scorre = mano === 'dito'", 'scorre = false', 'col dito il menù non scorre', /toccando lo schermo/],
+  ['/app-guscio.css', 'min-height: 0; overflow: hidden auto;', 'min-height: 0; overflow: hidden;', 'il menù non scorre', /toccando lo schermo/],
   ['/pilota.js', 'return document.hasFocus() && ', 'return ', 'chi gioca clicca sul pannello che ha dietro', /finestra dietro/, 2],
   ['/pilota.js', 'polso = M.creaPolso();', 'polso = function () { return true; };', 'un controller appoggiato si prende la pagina', /appoggiato/, 2],
   ['/app-guscio.css', 'bottom: calc(var(--stato-h) + 10px); width: fit-content;', 'bottom: 0; left: 0 !important; right: 0 !important; max-width: none !important; width: 100%;', 'la legenda copre il menù', /legenda/, 2],
@@ -45,10 +45,10 @@ async function apri({ w = 1280, h = 600, mobile = false, pad = false, prima } = 
 const finche = (p, fai, arg) => p.waitForFunction(fai, arg, { timeout: 4000 }).then(() => true, () => false);
 const com = (p) => p.evaluate(() => {
   const m = document.querySelector('.ga-mezzo'), voci = [...m.querySelectorAll('.ga-voce')].filter((x) => x.getClientRects().length), alto = (e) => e.offsetHeight;
-  return { mano: document.documentElement.dataset.mano, voci: Math.min(...voci.map(alto)), nomi: !document.body.classList.contains('ga-icone'), scorre: getComputedStyle(m).overflowY === 'auto', altro: voci.some((x) => x.dataset.ga === 'altro'), tasto: Math.min(...[...document.querySelectorAll('.pannello-scheda.visibile .btn:not(.mini)')].filter((x) => x.getClientRects().length).map(alto)), fuori: document.documentElement.scrollWidth > innerWidth };
+  return { mano: document.documentElement.dataset.mano, voci: Math.min(...voci.map(alto)), nomi: !document.body.classList.contains('ga-icone'), scorre: getComputedStyle(m).overflowY === 'auto', tasto: Math.min(...[...document.querySelectorAll('.pannello-scheda.visibile .btn:not(.mini)')].filter((x) => x.getClientRects().length).map(alto)), fuori: document.documentElement.scrollWidth > innerWidth };
 });
-const daDito = (c) => c.mano === 'dito' && c.voci >= 44 && c.nomi && c.scorre && !c.altro && c.tasto >= 44 && !c.fuori;
-const daMouse = (c) => c.mano === 'mouse' && !c.nomi && !c.scorre && c.tasto < 44 && !c.fuori;
+const daDito = (c) => c.mano === 'dito' && c.voci >= 44 && c.nomi && c.scorre && c.tasto >= 44 && !c.fuori;
+const daMouse = (c) => c.mano === 'mouse' && c.nomi && c.scorre && c.tasto < 44 && !c.fuori;
 // Il tocco su un computer con lo schermo da toccare: senza «hasTouch», che direbbe al browser d'essere un tablet.
 const tocca = async (p, x, y) => {
   p.cdp ??= await p.context().newCDPSession(p);

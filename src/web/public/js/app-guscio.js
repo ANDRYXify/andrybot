@@ -1,10 +1,10 @@
 // © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
 // Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 import { creaMenu } from './studio-menu.js';
+import { creaBacheca } from './app-bacheca.js';
 
 const SEGNO = { inizio: 'stato', bot: 'personalita', pubblico: 'moduli', gioca: 'giochi', diretta: 'regia', scena: 'alert', difesa: 'scudo', numeri: 'statistiche', vetrina: 'pagina', community: 'telegram', strumenti: 'grafiche', account: 'account', admin: 'admin' };
 const IN_FONDO = ['admin', 'account'];
-const ICONA = 38, DITO = 44, NOMI = 48;
 
 export function contaPassi(passi, da, a) {
   if (!da || !a || da === a) return passi;
@@ -17,8 +17,8 @@ export function dopoDiSolito(passi, da) {
   const tot = v.reduce((x, [, n]) => x + n, 0);
   return v[0]?.[1] >= 3 && v[0][1] / tot >= .4 ? v[0][0] : '';
 }
-export function quanteEntrano(alto, n, alta) {
-  return n * alta <= alto ? n : Math.max(0, Math.floor(alto / alta) - 1);
+export function ceAltro(da, vista, tutto) {
+  return { su: da > 2, giu: tutto - vista - da > 2 };
 }
 
 export function angoloVicino(x, y, largo, alto) {
@@ -43,6 +43,7 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false, corn
   const io = sito ? el('div', 'app-io', 'ga-io') : null; if (io) io.popover = 'auto';
   let acceso = !sito;
   mini.hidden = nome.hidden = true; nome.setAttribute('aria-hidden', 'true');
+  let bacheca = null;
   let qui = '', voci = [], ultime = prendi('ultime'), passi = prendi('passi'), gusti = prendi('gusti'), storia = [], punto = -1, verso = null, miniVia = false, giro = 0, carte = [], guarda = 0, corre = 0;
 
   function elenco() {
@@ -68,8 +69,8 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false, corn
     const conStudio = azioni.puoStudio(), conto = sito && e.fondo.find((v) => v.id === 'account');
     const fuoco = barra.contains(doc.activeElement) ? doc.activeElement.dataset.ga : '';
     const campana = doc.getElementById('campana'), dove = barra.querySelector('.ga-mezzo')?.scrollTop || 0;
-    barra.innerHTML = `<div class="ga-capo">${conStudio ? bottone(studio, 0) : ''}</div><div class="ga-mezzo">${[...e.mie, ...e.su].map((v, i, tutte) => (i && v.momento !== tutte[i - 1].momento ? '<hr>' : '') + bottone(v, i + 1)).join('')}${servizio('altro', L('Altro', 'More', 'Más'), ico('altri'))}</div>`
-      + `<div class="ga-fondo">${cima ? '' : servizio('cerca', L('Cerca', 'Search', 'Buscar'), ico('lente'), azioni.tasto('K'))}<span id="app-campana"></span>${e.fondo.filter((v) => v !== conto).map((v) => bottone(v, voci.indexOf(v))).join('')}${sito ? chiSono() : ''}</div>`;
+    barra.innerHTML = `<div class="ga-capo">${conStudio ? bottone(studio, 0) : ''}</div><div class="ga-mezzo">${[...e.mie, ...e.su].map((v, i, tutte) => (i && v.momento !== tutte[i - 1].momento ? '<hr>' : '') + bottone(v, i + 1)).join('')}</div>`
+      + `<div class="ga-fondo"><button type="button" class="ga-giu" data-ga="giu" tabindex="-1" aria-hidden="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${cima ? '' : servizio('cerca', L('Cerca', 'Search', 'Buscar'), ico('lente'), azioni.tasto('K'))}<span id="app-campana"></span>${e.fondo.filter((v) => v !== conto).map((v) => bottone(v, voci.indexOf(v))).join('')}${sito ? chiSono() : ''}</div>`;
     if (sito) io.querySelector('.ga-conto').innerHTML = (conto?.schede || []).map((id) => `<button type="button" class="drawer-voce" data-ga-scheda="${esc(id)}">${icona(id)}<span>${esc(azioni.nomeVoce(id))}</span></button>`).join('');
     barra.setAttribute('aria-label', L('Sezioni', 'Sections', 'Secciones'));
     if (campana) doc.getElementById('app-campana').append(campana); else azioni.campana();
@@ -78,15 +79,12 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false, corn
   }
 
   function misura() {
-    const mezzo = barra.querySelector('.ga-mezzo'); if (!mezzo) return;
-    const tutte = [...mezzo.querySelectorAll('.ga-voce')], altro = tutte.pop(), righe = mezzo.querySelectorAll('hr').length * 9;
-    const mano = azioni.mano(), scorre = mano === 'dito', icona = mano === 'mouse' ? ICONA : DITO, intera = corpo.classList.contains('menu-fitto') ? (mano === 'mouse' ? 42 : DITO) : NOMI;
-    const servizi = barra.querySelectorAll('.ga-capo .ga-voce, .ga-fondo .ga-voce').length, campana = barra.querySelector('.campana') ? icona : 0;
-    const posto = (alta) => quanteEntrano(barra.clientHeight - righe - servizi * alta - campana - 28, tutte.length, alta);
-    const nomi = !gusti.icone && (mano !== 'mouse' || posto(intera) === tutte.length), n = scorre ? tutte.length : posto(nomi ? intera : icona);
-    corpo.classList.toggle('ga-icone', !nomi); corpo.classList.toggle('ga-scorre', scorre);
-    tutte.forEach((b, i) => { b.hidden = i >= n; });
-    altro.hidden = n >= tutte.length;
+    corpo.classList.toggle('ga-icone', !!gusti.icone); corpo.classList.toggle('ga-scorre', azioni.mano() === 'dito'); sfuma();
+  }
+  function sfuma() {
+    const m = barra.querySelector('.ga-mezzo'); if (!m) return;
+    const c = ceAltro(m.scrollTop, m.clientHeight, m.scrollHeight);
+    m.classList.toggle('su', c.su); m.classList.toggle('giu', c.giu); barra.querySelector('.ga-giu').hidden = !c.giu;
   }
 
   function segna() {
@@ -97,9 +95,9 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false, corn
       b.classList.toggle('on', si);
       if (si) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     }
-    const altro = barra.querySelector('[data-ga="altro"]'), mezzo = barra.querySelector('.ga-mezzo'), scelta = mezzo?.querySelector('.on:not([hidden])');
-    if (scelta) mezzo.scrollTop = Math.min(Math.max(mezzo.scrollTop, scelta.offsetTop + scelta.offsetHeight + 20 - mezzo.clientHeight), scelta.offsetTop - 4);
-    altro?.classList.toggle('on', !!barra.querySelector('.ga-mezzo .ga-voce.on[hidden]'));
+    const mezzo = barra.querySelector('.ga-mezzo'), scelta = mezzo?.querySelector('.on:not([hidden])');
+    if (scelta) mezzo.scrollTop = Math.min(Math.max(mezzo.scrollTop, scelta.offsetTop + scelta.offsetHeight + 40 - mezzo.clientHeight), scelta.offsetTop - 22);
+    sfuma();
     testa.setAttribute('aria-label', g?.intero || '');
     testa.innerHTML = (sito ? '<button type="button" class="ga-marchio" data-ga-scheda="stato" aria-label="SocialBot"><img src="/icons/logo-barra.png?v=10" alt="" width="64" height="24"></button>' : '') + (!g ? (sito && v === 'studio' ? `<b class="ga-titolo">${esc(azioni.nomeVoce(v))}</b>` : '') : `<div class="ga-schede">${g.schede.map((id) => `<button type="button" class="ga-scheda${id === v ? ' on' : ''}${azioni.bloccata(id) ? ' bloccata' : ''}" data-ga-scheda="${esc(id)}"${id === v ? ' aria-current="page"' : ''}>${esc(azioni.nomeVoce(id))}${azioni.nuovo(id) ? '<i class="ga-punto"></i>' : ''}</button>`).join('')}</div>
       <button type="button" class="ga-stella" id="pt-mia" aria-pressed="false">${ico('stella')}</button>`);
@@ -129,7 +127,7 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false, corn
     doc.getElementById('drawer').append(conto);
     if (campana) alto.insertBefore(campana, doc.getElementById('apri-menu'));
     mini.hidden = nome.hidden = true; delete corpo.dataset.mini;
-    corpo.classList.remove('ga-larga', 'ga-icone', 'studio-obs'); faiIndice();
+    corpo.classList.remove('ga-larga', 'ga-icone', 'studio-obs'); faiIndice(); bacheca?.guarda();
   }
   function veste(id) {
     if (!acceso) return;
@@ -148,11 +146,11 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false, corn
     const k = t.cloneNode(true); for (const x of k.querySelectorAll('button, svg, .badge, [hidden]')) x.remove();
     return k.textContent.replace(/\s+/g, ' ').trim();
   };
-  function rifaiIndice() { clearTimeout(guarda); guarda = setTimeout(faiIndice, 60); }
+  function rifaiIndice() { bacheca?.guarda(); clearTimeout(guarda); guarda = setTimeout(faiIndice, 60); }
   function faiIndice() {
     const via = !acceso || gusti.indice === 'no' || azioni.inRegia(qui) || azioni.larga(qui);
     const nuove = via ? [] : [...doc.querySelectorAll('#contenuto .pannello-scheda.visibile .carta')].filter((c) => !c.parentElement.closest('.carta') && c.checkVisibility()).map((c) => ({ c, t: titoloDi(c) })).filter((x) => x.t);
-    const si = nuove.length > 2;
+    const si = nuove.length > 5;
     corpo.classList.toggle('ga-con-indice', si);
     const uguali = si && carte.length === nuove.length && carte.every((x, i) => x.t === nuove[i].t);
     carte = si ? nuove : [];
@@ -190,10 +188,6 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false, corn
     { testo: L('Indice della sezione', 'Section index', 'Índice de la sección'), acceso: gusti.indice !== 'no', fai: () => { gusti.indice = gusti.indice === 'no' ? 'si' : 'no'; tieni('gusti', gusti); faiIndice(); } },
     { testo: L('Sistema il menù…', 'Arrange the menu…', 'Ordena el menú…'), fai: azioni.sistema },
   ] });
-  function menuAltro(da) {
-    const nascoste = [...barra.querySelectorAll('.ga-mezzo .ga-voce[hidden]')].map((b) => voci.find((v) => v.k === b.dataset.ga)).filter(Boolean);
-    menu.apri({ da, casa: corpo, voci: nascoste.map((v) => ({ testo: v.intero || v.nome, acceso: v.schede.includes(azioni.voceDi(qui)), fai: () => vai(v) })) });
-  }
   function menuScene(da) {
     menu.apri({ da, casa: corpo, voci: azioni.scene().map((s) => ({ testo: s.nome, acceso: s.inOnda, fai: () => azioni.scena(s.id) })) });
   }
@@ -208,7 +202,7 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false, corn
     if (b.dataset.gaMini === 'via') { miniVia = true; return vedi(); }
     const k = b.dataset.ga;
     if (k === 'cerca') return azioni.cerca();
-    if (k === 'altro') return menuAltro(b);
+    if (k === 'giu') { const m = barra.querySelector('.ga-mezzo'); return m.scrollBy({ top: m.clientHeight * .8, behavior: azioni.fermo() ? 'auto' : 'smooth' }); }
     if (k === 'menu') { const r = b.getBoundingClientRect(); return cornice.menu(Math.round(r.left), Math.round(r.bottom)); }
     const v = voci.find((x) => x.k === k); if (v) vai(v);
   }
@@ -300,7 +294,8 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false, corn
         + `<button type="button" class="ga-cerca" data-ga="cerca">${ico('lente')}<span>${esc(L('Cerca o fai…', 'Search or do…', 'Busca o haz…'))}</span><kbd>${esc(azioni.tasto('K'))}</kbd></button><button type="button" class="ga-vivo" data-ga="studio" hidden></button>`;
       corpo.prepend(cima); cima.addEventListener('click', premi); frecceSu();
     }
-    new MutationObserver((m) => { if (m.some((x) => (x.type === 'attributes' && (x.attributeName === 'hidden' || x.target.matches('.pannello-scheda'))) || [...x.addedNodes, ...x.removedNodes].some((n) => n.nodeType === 1 && (n.matches('.carta, .pannello-scheda, h2') || n.querySelector('.carta'))))) rifaiIndice(); }).observe(doc.getElementById('contenuto'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+    bacheca = creaBacheca({ contenuto: doc.getElementById('contenuto'), scheda: () => (acceso && !azioni.inRegia(qui) && !azioni.larga(qui) ? qui : '') });
+    new MutationObserver((m) => { if (m.some((x) => (x.type === 'attributes' && (x.attributeName === 'hidden' || x.target.matches('.pannello-scheda'))) || [...x.addedNodes, ...x.removedNodes].some((n) => n.nodeType === 1 && (n.matches('.carta, .pannello-scheda, h2') || n.querySelector('.carta'))))) { rifaiIndice(); if (m.some((x) => x.type === 'attributes' && x.target.matches('.pannello-scheda.visibile'))) { faiIndice(); bacheca.guarda(); } } }).observe(doc.getElementById('contenuto'), { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
     addEventListener('scroll', () => { corre ||= requestAnimationFrame(segnaCarta); }, { passive: true });
     if (sito) {
       io.innerHTML = '<div class="ga-conto"></div>'; corpo.append(io);
@@ -316,6 +311,7 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false, corn
       doc.addEventListener('keydown', tasti);
       addEventListener('mouseup', (ev) => { if (ev.button === 3 || ev.button === 4) { ev.preventDefault(); sposta(ev.button === 3 ? -1 : 1); } });
     }
+    barra.addEventListener('scroll', sfuma, { capture: true, passive: true });
     new ResizeObserver(misura).observe(barra);
     setInterval(vedi, 1000);
     disegna();
