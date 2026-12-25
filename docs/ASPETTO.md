@@ -161,9 +161,17 @@ mano. Misure e pannelli restano quelli di `studio-obs.css` e `app-guscio.css`.
 Chi vuole i colori del sito anche lì li sceglie («I miei colori del sito»), e
 arrivano solo i colori. Nel browser vale per lo Studio, quando è davanti.
 
-**I mondi** (`js/mondi.js`, manopola `mondo`) sono sette fondali disegnati dalla
-scheda video: città sveglia, in orbita, abisso, tavola d'azione, festa d'estate,
-aurora, pioggia sul vetro. Prendono i colori della veste, quale che sia: si può
+**I mondi** (`js/mondi.js`, manopola `mondo`) sono sette fondali: città sveglia,
+in orbita, abisso, tavola d'azione, festa d'estate, aurora, pioggia sul vetro. La
+tavola la disegna la scheda video da sola, le altre sei sono scene in 3D calcolate
+con Blender (`assets/mondi/`, si rifanno con `gira.sh`) e salvate come **luce, non
+come fotografia**: un'immagine in grigi con sei riquadri, cioè cielo e ambiente,
+luci calde, luci d'accento, giorno, sagoma e distanza
+(`img/mondi/<nome>.webp`; `-saggio` è quella piccola per la scelta). La scheda
+video ci mette sopra i colori e quello che si muove: le finestre che si accendono,
+l'acqua, l'aurora, le gocce che corrono. Se la lastra non arriva, o finché non
+arriva, resta la sfumatura di `--scena`.
+Prendono i colori della veste, quale che sia: si può
 mettere la pioggia sopra i propri colori. Il contrasto dipende solo dalla luce,
 quindi l'ultima riga del disegno la tiene sotto una soglia (`BUIO`) dietro a
 quello che si legge, e il testo è calcolato su quella soglia (`FINO`): non può

@@ -6611,7 +6611,7 @@ function disegnaAspetto() {
 }
 function aspettoFoto(box, s, posto) {
   const da = [...box.querySelectorAll('.as-scena[data-mondo]')]; if (!da.length || !box.offsetWidth) return;
-  import('/js/mondi.js').then(async (X) => { for (const e of da) { await new Promise((f) => setTimeout(f)); if (!e.isConnected || e.querySelector('canvas')) continue; const m = SB_ASPETTO.veste(SB_ASPETTO.completo(e.dataset.mondo, s), posto).mondo, c = m && X.fotoMondo(m); if (c) e.prepend(c); } }).catch(() => {});
+  import('/js/mondi.js').then(async (X) => { for (const e of da) { await new Promise((f) => setTimeout(f)); if (!e.isConnected || e.querySelector('canvas')) continue; const m = SB_ASPETTO.veste(SB_ASPETTO.completo(e.dataset.mondo, s), posto).mondo, c = m && await X.fotoMondo(m); if (c && e.isConnected) e.prepend(c); } }).catch(() => {});
 }
 
 function aspettoClic(ev) {

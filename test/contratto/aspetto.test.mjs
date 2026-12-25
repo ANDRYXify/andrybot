@@ -169,6 +169,18 @@ test('i mondi: il testo si legge anche sul punto piu\' forte che il fondale puo\
   assert.equal(A.veste({}, 'scuro').mondo, null);
 });
 
+
+test('i mondi: ogni scena calcolata ha le sue due lastre, della misura che il disegno si aspetta', () => {
+  const mondi = leggi('src/web/public/js/mondi.js'), scritte = [...mondi.matchAll(/'(\/img\/mondi\/([a-z]+)(-saggio)?\.webp)'/g)];
+  assert.deepEqual([...new Set(scritte.map((x) => x[2]))].sort(), A.MONDI.filter((x) => x !== 'tavola').sort(), 'solo la tavola si disegna da se\'');
+  for (const [, via, nome, saggio] of scritte) {
+    const f = readFileSync(join(RAD, 'src/web/public', via)), w = f.readUInt16LE(26) & 0x3fff, h = f.readUInt16LE(28) & 0x3fff;
+    assert.equal(f.toString('latin1', 12, 16), 'VP8 ', `${nome}: webp`);
+    assert.ok(w % 2 === 0 && Math.abs((w / 2) / (h / 3) - 16 / 9) < .01, `${via}: due colonne e tre righe in 16:9 (${w}x${h})`);
+    assert.ok(saggio ? w <= 960 && f.length < 120_000 : w >= 3200 && f.length < 1_600_000, `${via}: ${w}px, ${f.length} byte`);
+  }
+});
+
 test('ogni tema intero si legge, nei due temi e con ogni materiale, e lascia stare quello che e\' della persona', () => {
   assert.equal(Object.keys(A.COMPLETI).length, 15);
   const mie = pulisci({ grandezza: 120, moto: 'leggero', css: 'a { color: red }', chiaro: { preset: 'neon' } });
