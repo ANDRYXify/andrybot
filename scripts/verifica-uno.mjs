@@ -29,7 +29,7 @@ const DIFETTI = [
   [F, 'const k = Math.min(Math.max(w / q.r, h), w / (q.r * q.largo), h / q.alto);', 'const k = Math.max(w / q.r, h);', 'taglia il logo', /in ogni proporzione/, 1],
   [F, 'const k = Math.min(Math.max(w / q.r, h), w / (q.r * q.largo), h / q.alto);', 'const k = Math.min(w / q.r, h);', 'resta una cornice nera', /riempie lo schermo/, 2],
   [U, "${soloTu ? `", "${false ? `", 'chi la prova prima non lo sa', /per ora la vede solo lui/, 3],
-  [A, '${CAMPANA.d.uno ? `', '${true ? `', 'si riapre prima che esca', /prima che esca/, 5],
+  [A, '${CAMPANA.d.uno ? `', '${true ? `', 'si riapre prima che esca', /prima che esca/, 6],
 ];
 const rotti = autoprova(DIFETTI);
 // un filmato finto di tre secondi: il vero pesa mega, e qui conta quello che gli sta intorno
