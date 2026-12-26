@@ -327,3 +327,17 @@ export function creaSalotto({ archivio, ora = () => Date.now(), casuale = random
     },
   };
 }
+
+// L'archivio di chi non deve lasciare traccia: vive in memoria, e al riavvio si
+// ricomincia dal QR (la tavoletta dell'editor grafico).
+export function archivioDiPassaggio() {
+  const carte = new Map(), di = (l) => { l = String(l).toLowerCase(); if (!carte.has(l)) carte.set(l, new Map()); return carte.get(l); };
+  return {
+    elenco: (l) => [...di(l).values()],
+    trova: (l, id) => di(l).get(String(id)) || null,
+    salva: (l, r) => { di(l).set(r.id, { ...r }); },
+    aggiorna: (l, id, campi) => { const r = di(l).get(String(id)); if (r) Object.assign(r, campi); },
+    visto: (l, id, t) => { const r = di(l).get(String(id)); if (r) r.visto = t; },
+    togli: (l, id) => { di(l).delete(String(id)); if (!di(l).size) carte.delete(String(l).toLowerCase()); },
+  };
+}

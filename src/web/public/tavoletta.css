@@ -1,0 +1,51 @@
+/* © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live */
+/* Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live */
+body.in-tav .scrittura-tasto { display: none; }
+body.in-tav { padding: 0; overflow: hidden; background: var(--bg); overscroll-behavior: none; }
+.tav { position: fixed; inset: 0; display: grid; grid: auto 1fr auto auto / minmax(0, 1fr); padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); color: var(--testo); font: 15px/1.35 var(--semplice); accent-color: var(--acc); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.tav button { display: inline-flex; align-items: center; justify-content: center; min-width: 46px; min-height: 46px; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; touch-action: manipulation; cursor: pointer; }
+.tav button svg { width: 25px; height: 25px; }
+.tav button:disabled { opacity: .32; }
+.tav button:focus-visible, .tav input:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+.tav button[aria-pressed="true"] { background: var(--acc); color: var(--su-acc); }
+.tav-testa { display: flex; align-items: center; gap: 2px; padding: 3px 6px; border-bottom: 1px solid var(--border-2); }
+.tav-testa b { flex: 1; min-width: 0; padding: 0 8px; overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.tav-scena { position: relative; min-height: 0; overflow: hidden; background: color-mix(in srgb, var(--testo) 16%, var(--bg)); }
+.tav-scena canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.tav-velo { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 24px; background: var(--bg); color: var(--testo); text-align: center; font-size: 17px; text-wrap: balance; }
+.tav-velo:empty { display: none; }
+.tav-corse { display: flex; gap: 18px; padding: 8px 16px 2px; border-top: 1px solid var(--border-2); }
+.tav-corse label { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; font-size: 13px; color: var(--testo-2); }
+.tav-corse input { grid-column: 1 / -1; width: 100%; height: 34px; margin: 0; }
+.tav-corse output { font-variant-numeric: tabular-nums; }
+.tav-corse:empty { display: none; }
+.tav-arnesi { display: flex; justify-content: space-between; gap: 2px; max-width: 520px; width: 100%; margin: 0 auto; padding: 4px 8px 6px; }
+.tav .tav-tinta { padding: 7px; }
+.tav-tinta::before { content: ''; width: 30px; height: 30px; border-radius: 50%; background: var(--c, #000); box-shadow: 0 0 0 1px var(--border-2), inset 0 0 0 1px #ffffff55; }
+.tav .tav-tinta[aria-pressed="true"] { background: none; }
+.tav-tinta[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--testo); }
+.tav-scelte { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 122px); width: min(360px, calc(100% - 24px)); padding: 10px; border: 1px solid var(--border-2); border-radius: 12px; background: var(--surface); box-shadow: 0 10px 34px #0004; transform: translateX(-50%); }
+.tav-voci { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.tav-tinte { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 2px; justify-items: center; }
+.tav-altro { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding: 0 6px; }
+.tav-altro input { width: 64px; height: 44px; padding: 3px; border: 1px solid var(--border-2); border-radius: 8px; background: none; }
+.tav-avviso { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 66px); max-width: calc(100% - 32px); margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--testo); color: var(--bg); transform: translateX(-50%); pointer-events: none; }
+
+@media (orientation: landscape) {
+  .tav { grid: auto 1fr / auto minmax(0, 1fr); grid-template-areas: 'testa testa' 'arnesi scena'; }
+  .tav-testa { grid-area: testa; padding-right: 6px; }
+  .tav-scena { grid-area: scena; }
+  .tav-arnesi { grid-area: arnesi; flex-direction: column; justify-content: flex-start; width: auto; margin: 0; padding: 6px 5px; border-right: 1px solid var(--border-2); overflow-y: auto; scrollbar-width: none; }
+  .tav-corse { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 3px); left: calc(env(safe-area-inset-left, 0px) + 108px); width: min(46%, 460px); padding: 4px 0 0; border: 0; }
+  .tav-corse input { height: 24px; }
+  .tav-testa b { text-align: right; padding-left: calc(min(46%, 460px) + 12px); }
+  .tav-scelte { left: calc(env(safe-area-inset-left, 0px) + 68px); bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 64px); max-height: calc(100% - 80px); overflow-y: auto; transform: none; }
+}
+@media (max-width: 380px) and (orientation: portrait) {
+  .tav-arnesi { gap: 0; padding-inline: 1px; }
+  .tav-arnesi button { flex: 1; min-width: 44px; }
+}
+@media (max-height: 440px) and (orientation: landscape) {
+  .tav-arnesi { display: grid; grid-template-columns: 46px 46px; align-content: start; }
+  .tav-scelte { left: calc(env(safe-area-inset-left, 0px) + 116px); }
+}

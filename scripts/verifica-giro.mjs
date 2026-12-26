@@ -112,8 +112,10 @@ await p.waitForFunction(() => window.SB_APP && typeof GUIDE === 'object', null, 
 // qui non si possono visitare: si dichiarano, col motivo, e si saltano. Una
 // scheda che sparisse dalla demo per sbaglio resta rossa.
 //   · 'promo': le campagne e le loro pubblicita', solo dell'admin.
-const SOLO_ADMIN = new Set(['promo']);
-const schede = (await p.evaluate(() => Object.keys(GUIDE))).filter((s) => !SOLO_ADMIN.has(s));
+//   · 'tavolo': l'editor grafico, che sta solo nell'app (docs/GRAFICA-TAVOLO.md).
+//     Che sul sito manchi lo vuole verifica-tavolo, che lo apre anche nell'app.
+const NON_QUI = new Set(['promo', 'tavolo']);
+const schede = (await p.evaluate(() => Object.keys(GUIDE))).filter((s) => !NON_QUI.has(s));
 let passiTotali = 0, conFaro = 0;
 const vuoti = [];
 const povere = [];

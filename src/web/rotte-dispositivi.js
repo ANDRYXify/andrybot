@@ -35,7 +35,7 @@ export const MOTIVI_CAM = Object.freeze({
 const FINALI = new Set(['tolto', 'altrove', 'troppi', 'occupata']);
 const quandoPassa = (ms) => ms && new Promise((ok) => setTimeout(ok, ms));
 
-function flussoSse(req, res, suBattito = () => {}) {
+export function flussoSse(req, res, suBattito = () => {}) {
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.flushHeaders?.();
   res.write('retry: 2000\n\n');

@@ -99,6 +99,16 @@ body.app-sezioni:has(#scheda-tavolo.visibile) #app { flex: 1; min-height: 0; mar
 .tv-taglio :is(s, u) { position: absolute; background: #fff6; pointer-events: none; }
 .tv-taglio s { top: 0; bottom: 0; left: 33.33%; width: 1px; } .tv-taglio s + s { left: 66.66%; }
 .tv-taglio u { left: 0; right: 0; top: 33.33%; height: 1px; } .tv-taglio u + u { top: 66.66%; }
+.tv-tasto[aria-pressed="true"] { color: var(--acc); }
+.tv-tavoletta { position: fixed; inset: auto; width: 296px; max-height: calc(100vh - 80px); margin: 0; padding: 16px; overflow-y: auto; border: var(--tv-riga); border-radius: 10px; background: var(--surface); color: var(--testo); box-shadow: 0 10px 34px #0003; font-size: 14px; }
+.tv-tavoletta h2 { margin: 0 0 10px; font-size: 16px; line-height: 1.3; }
+.tv-tavoletta p { margin: 10px 0 0; line-height: 1.45; }
+.tv-qr { width: 196px; margin: 0 auto; padding: 10px; border-radius: 8px; background: #fff; }
+.tv-qr svg { display: block; width: 100%; height: auto; }
+.tv-tavoletta .tv-dispositivo { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+.tv-codice, .tv-tavoletta p:not(.tv-dispositivo) span { white-space: nowrap; }
+.tv-dispositivo span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
+.tv-dispositivo small { color: var(--testo-2); }
 .tv-guida { position: absolute; background: var(--acc); }
 .tv-guida.x { top: 0; bottom: 0; width: 1px; } .tv-guida.y { left: 0; right: 0; height: 1px; }
 .tv-rete { position: absolute; border: 1px solid var(--acc); background: color-mix(in srgb, var(--acc) 12%, transparent); pointer-events: none; }
@@ -116,7 +126,7 @@ body.app-sezioni:has(#scheda-tavolo.visibile) #app { flex: 1; min-height: 0; mar
 .tv .tv-campo input[type="range"] { width: 100%; min-width: 0; margin: 0; accent-color: var(--acc); }
 .tv-colore { grid-template-columns: 82px 30px minmax(0, 1fr); }
 .tv .tv-campo input[type="color"] { width: 30px; height: 26px; min-height: 0; margin: 0; padding: 2px; border: 1px solid var(--border-2); border-radius: 4px; background: var(--surface); cursor: pointer; }
-.tv-tinte { display: flex; gap: 5px; justify-content: flex-end; }
+.tv-tinte { display: flex; flex-wrap: wrap; gap: 5px 6px; justify-content: flex-end; }
 .tv-tinte button { flex: none; width: 20px; height: 20px; padding: 0; border-radius: 50% !important; background: var(--c) !important; box-shadow: inset 0 0 0 1px #0004; --c: transparent; }
 .tv-tinte .on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--testo); }
 .tv-due { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }

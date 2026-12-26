@@ -61,6 +61,9 @@ comandi diversi da quelli della riga italiana.
 - [App] Nell’editor si disegna e si ritocca: sette pennelli, gomma che si disfa, secchiello, selezioni, ritaglio, timbro e cerotto per i difetti. La penna sente quanto premi. [vai: studio]
   en: [App] You can draw and retouch in the editor: seven brushes, an eraser you can undo, fill, selections, crop, clone stamp and healing. The pen feels how hard you press.
   es: [App] En el editor se dibuja y se retoca: siete pinceles, goma que se deshace, cubo, selecciones, recorte, tampón y tirita para los defectos. El lápiz nota cuánto aprietas.
+- [App] iPad, tablet e telefono diventano la tavoletta dell’editor grafico: inquadri il QR e disegni lì, con la pressione della penna. Il tratto compare subito anche sul computer. [vai: studio]
+  en: [App] Your iPad, tablet or phone becomes the graphics editor’s drawing tablet: scan the QR code and draw there, with pen pressure. Your strokes show up on the computer right away.
+  es: [App] El iPad, la tableta o el teléfono se convierten en la tableta gráfica del editor: escaneas el QR y dibujas ahí, con la presión del lápiz. El trazo aparece enseguida en el ordenador.
 
 ## 2026-12-25
 

@@ -28,9 +28,10 @@ import { makeLog } from '../logger.js';
 import { db, tokens, streamers, memory, clips, knowledge, modiDiChiedere, notificheDb, QUANDO_CONOSCENZA, schedaPulita, effects as effectsDb, walkon as walkonDb, archivioDb, codiceEffetto, SCHERMI, normComando, baseDaFile, modules as modulesDb, MAX_MODULI, friends, sfondi as sfondiDb, carteLive, tgAttesa, tgScudo, paginaTelegram, TIPI_PAGINA_TELEGRAM, gsiStato, mortiSchede } from '../db.js';
 import { points, vips, tgConf, tgDest, amici, tgVisti, feedFonti, dcConf, passkeys, managers, quotes, battute, compleanni, membri, subscriptions, giochi as giochiDb, guide, GUIDE_MAX, pointAlerts, tgLogin, contatori, rapporti, postaStreamer, dcRuoli, dcLink, dcGiri, dcAccesso, dcDest, avvisiConf, ingressoDb, negozio as negozioDb, recapiti as recapitiDb } from '../db.js';
 import { direttaDest, MAX_DESTINAZIONI, studioScene, studioDispositivi } from '../db.js';
-import { creaSalotto } from '../features/studio-dispositivi.js';
+import { archivioDiPassaggio, creaSalotto } from '../features/studio-dispositivi.js';
 import { ponteDaUsare } from '../features/ponte.js';
 import { montaDispositivi } from './rotte-dispositivi.js';
+import { montaTavoletta } from './rotte-tavoletta.js';
 import { linkPage, visitePagina, TEMPLATE_LINKPAGE, LIMITI_LINKPAGE, FONT_LINKPAGE, ICONE_LINKPAGE, TIPI_BLOCCO, TIPI_PAGINA_NEGOZIO, contiDonazioni, contiSatispay, registroDonazioni, registroColpi, pewBit, pewZaino, segnoInstagram, paginaDona, paginaNegozio, paginaPannello, cartePagina, accessi, recensioni as recensioniDb, campagneDb, sito } from '../db.js';
 import { puoRecensire, validaRecensione, statoDopo, invitoAperto, rimandaFino, vetrinaDi, votoBasso, percheAperto, percheDopo, validaPerche, TESTO_MAX } from '../features/recensioni.js';
 import { funzioniCanale, concessioneDi } from '../features/accesso.js';
@@ -10345,6 +10346,10 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     camHtml: guscio.pagina('cam.html', '/cam'), baseUrl: config.baseUrl, turnAcceso,
   });
 
+  // LA TAVOLETTA DELL'EDITOR GRAFICO: una stanza sua, senza ponte e senza archivio.
+  const tavolozza = creaSalotto({ archivio: archivioDiPassaggio() });
+  montaTavoletta(app, { salotto: tavolozza, requireOwner, loginDi: (req) => currentUser(req).login, eLoginNostro, pagina: guscio.pagina('tavoletta.html', '/tavoletta'), baseUrl: config.baseUrl });
+
   montaModera(app, {
     requireOwner, wrap, currentUser, registra: registraAntibot, dillo: (login, cosa) => manager.toltoDallaChat?.(login, cosa),
     piattaforme: { twitch: { puo: moderazioneOk, mod: helix }, kick: { puo: kickApi.puoModerare, mod: kickApi.moderatoreKick } },
@@ -13811,7 +13816,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
     // i permessi presso Twitch, Kick e Google si ritirano PRIMA: dopo i token non ci sono piu'
     const ritirati = await ritiraTutto(login).catch(() => ({}));
     let esito;
-    try { esito = cancellaDati(login, { conferma: req.body?.conferma }); salotto.dimentica(login); }
+    try { esito = cancellaDati(login, { conferma: req.body?.conferma }); salotto.dimentica(login); tavolozza.dimentica(login); }
     catch (e) { return res.status(400).json({ errore: e?.message || 'cancellazione non riuscita' }); }
     esito = { ...esito, ritirati };
     // il bot esce dal canale al primo giro di sincronizzazione: la riga
@@ -14001,7 +14006,7 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
       if (!disdetta.ok) return res.status(409).json({ errore: 'Non riesco a disdire il suo abbonamento su Stripe: non ho cancellato niente.' });
       const ritirati = await ritiraTutto(login).catch(() => ({}));
       let esito;
-      try { esito = cancellaDati(login, { conferma: req.body?.conferma }); salotto.dimentica(login); }
+      try { esito = cancellaDati(login, { conferma: req.body?.conferma }); salotto.dimentica(login); tavolozza.dimentica(login); }
       catch (e) { return res.status(400).json({ errore: e?.message || 'cancellazione non riuscita' }); }
       sync();
       return res.json({ ok: true, ...esito, ritirati });

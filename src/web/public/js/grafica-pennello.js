@@ -9,6 +9,15 @@ export const PENNELLI = Object.freeze({
   spruzzo: { punta: 'gocce', passo: .16, stringe: .2, vela: .5, flusso: .8, gira: true },
   evidenziatore: { punta: 'scalpello', passo: .03, stringe: 0, vela: 0, flusso: 1, forza: .45, fusione: 'multiply' },
 });
+export function creaPressione() {
+  let prima = null;
+  return ({ tipo, forza = 0, x, y, t, pennello }) => {
+    if (tipo === 'pen') return Math.max(.02, Math.min(1, forza));
+    if (pennello !== 'penna') return 1;
+    const f = prima && t - prima.t < 400 ? prima.f + (Math.max(.3, 1 - Math.hypot(x - prima.x, y - prima.y) / Math.max(1, t - prima.t) * .28) - prima.f) * .25 : .75;
+    prima = { x, y, t, f }; return f;
+  };
+}
 export const caso = (n) => { let h = Math.imul(n + 1, 0x9e3779b1); h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
 
 export function creaTratto({ misura, pennello = 'penna', stabile = 0 }) {

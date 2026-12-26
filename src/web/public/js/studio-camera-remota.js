@@ -11,7 +11,7 @@ export const GRAZIA_REGIA_MS = 10000;
 
 const sessioneNuova = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(36).padStart(2, '0')).join('').slice(0, 10);
 
-export function creaCameraRemota({ trasporto, chiediIce, tunnel = null, suStato = () => {}, suMessaggio = () => {}, Pc = globalThis.RTCPeerConnection }) {
+export function creaCameraRemota({ trasporto, chiediIce, tunnel = null, soloDati = false, suStato = () => {}, suMessaggio = () => {}, Pc = globalThis.RTCPeerConnection }) {
   let pc = null, dc = null, sessione = '', stream = null, regia = false, chiuso = false, fermo = false, qual = '720p30';
   let offerta = '', fila = Promise.resolve();
   let tPerso = 0, tLento = 0, tGrazia = 0, inCorso = false, giro = '', giroPc = '', falliti = 0;
@@ -63,7 +63,7 @@ export function creaCameraRemota({ trasporto, chiediIce, tunnel = null, suStato 
       if (chiuso) return;
       if (!regia) { avvisa({ rete: 'attesa' }); return; }
       if (fermo) return;
-      if (!stream) { avvisa({ rete: 'camera' }); return; }
+      if (!stream && !soloDati) { avvisa({ rete: 'camera' }); return; }
       const { iceServers } = await chiediIce();
       if (chiuso || !regia) return;
       sessione = sessioneNuova();
@@ -74,7 +74,7 @@ export function creaCameraRemota({ trasporto, chiediIce, tunnel = null, suStato 
       dc.onopen = () => avvisa({ canale: true });
       dc.onclose = () => avvisa({ canale: false });
       dc.onmessage = (e) => { let m = null; try { m = JSON.parse(e.data); } catch (x) { m = null; } if (m && typeof m === 'object') suMessaggio(m); };
-      for (const tr of stream.getTracks()) pc.addTransceiver(tr, { direction: 'sendonly', streams: [stream] });
+      for (const tr of stream?.getTracks() || []) pc.addTransceiver(tr, { direction: 'sendonly', streams: [stream] });
       pc.onicecandidate = (e) => { if (e.candidate && mio === pc) trasporto.manda('ice', { s: sessione, c: e.candidate.toJSON() }); };
       pc.onconnectionstatechange = () => {
         if (mio !== pc) return;

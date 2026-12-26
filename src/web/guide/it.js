@@ -550,4 +550,41 @@ export const GUIDE_IT = [
     ],
   },
 
+  {
+    slug: 'editor-grafico',
+    schede: ['tavolo'],
+    titolo: 'L\'editor grafico dell\'app: miniature, post, emote e disegni',
+    h1: 'L\'editor grafico, dentro l\'app',
+    desc: 'Come fare miniature, post, storie, emote e pannelli con l\'editor grafico dell\'app di SocialBot: modelli, livelli, pennelli, ritocco delle foto e il tablet come tavoletta.',
+    aggiornata: '2026-12-26',
+    tipo: 'articolo',
+    corpo: [
+      { p: [
+        'L\'editor sta nell\'app per il computer, alla voce «Grafica». È gratis, tutto: niente funzioni chiuse e niente scritta nostra sulle tue immagini. Sul sito non c\'è, perché per disegnare serve una finestra larga.',
+        'Quello che fai <strong>resta sul tuo computer</strong>. Le grafiche si salvano da sole mentre lavori, e al nostro server non arrivano.',
+      ] },
+      { h2: 'Partire da un modello, o da un foglio bianco', p: [
+        'I modelli arrivano già con il tuo nome, la tua immagine e i colori che hai scelto per le grafiche del canale. Ne scegli uno, cambi le parole e hai finito.',
+        'Un\'altra misura non vuol dire rifare tutto: dal nome del formato, in alto, passi dalla miniatura alla storia o al post, e i pezzi si rimettono al loro posto. Poi «Scarica» ti dà il file alla misura esatta, trasparente quando serve, come per le emote.',
+      ] },
+      { h2: 'Dipingere e ritoccare', ul: [
+        '<strong>Pennello</strong>: penna, matita, pennarello, setole, aerografo, spruzzo ed evidenziatore. Con una penna vera sentono la pressione.',
+        '<strong>Gomma</strong>: su una foto toglie il fondo, e «Rimetti» fa tornare quello che hai cancellato per sbaglio. L\'originale non si perde mai.',
+        '<strong>Selezione</strong>: a riquadro, a mano libera o per colore. Finché c\'è, ogni strumento lavora solo lì dentro.',
+        '<strong>Cerotto</strong>, <strong>timbro</strong> e <strong>ritocco</strong>: tolgono una macchia, copiano un pezzo da un\'altra parte, schiariscono, scuriscono o sfocano dove passi.',
+        '<strong>Ritaglia</strong>, <strong>secchiello</strong>, <strong>sfumatura</strong> e <strong>contagocce</strong> fanno quello che ti aspetti.',
+      ] },
+      { h2: 'L\'iPad, il tablet o il telefono come tavoletta', p: [
+        'Apri una grafica e premi il tasto col foglio e la penna, in alto a destra, vicino a «Scarica». Inquadra il QR con la fotocamera del tablet, dai un nome al dispositivo e tocca «Collega»: il foglio compare lì, e ogni tratto arriva sul computer mentre lo fai. I due dispositivi devono essere sulla stessa Wi-Fi.',
+        'Con la penna il tratto segue la pressione, e la mano appoggiata non sporca. Senza penna si disegna col dito. Due dita spostano e ingrandiscono il foglio, un tocco con due dita annulla e uno con tre rifà.',
+        'I tratti vanno dritti dal tablet al computer, cifrati. Del dispositivo non teniamo niente: per staccarlo basta la X sul tablet, o «Stacca» nell\'editor.',
+      ] },
+    ],
+    faq: [
+      { d: 'Non trovo l\'editor grafico, dov\'è?', r: 'Nell\'app per il computer, non sul sito. Se non hai l\'app, la trovi nella scheda dello Studio.' },
+      { d: 'Il tablet non trova il computer', r: 'Quasi sempre sono su due reti diverse. Metti tutti e due sulla stessa Wi-Fi, non sui dati del telefono e non sulla rete degli ospiti, e inquadra di nuovo il QR.' },
+      { d: 'Posso spostare una grafica su un altro computer?', r: 'Sì: dall\'elenco delle grafiche salvi il file del lavoro, con dentro livelli e immagini, e sull\'altro computer lo riapri.' },
+    ],
+  },
+
 ];

@@ -38,7 +38,7 @@ const SELFTEST = process.argv.includes('--selftest');
 const esiti = [];
 const chiedi = (ok, t) => { esiti.push({ ok: !!ok, t }); console.log((ok ? '  ✓ ' : '  ✗ ') + t); };
 
-const FUORI = new Set(['admin', 'avatar', 'promo', 'studio']);
+const FUORI = new Set(['admin', 'avatar', 'promo', 'studio', 'tavolo']);
 const DA_SOLE = new Set(['stato']);
 const APP = readFileSync(join(RAD, 'src/web/public/app.js'), 'utf8');
 const schede = [...new Set([...APP.matchAll(/pannello\('([a-z0-9-]+)'/g)].map((m) => m[1]))].filter((s) => !FUORI.has(s));

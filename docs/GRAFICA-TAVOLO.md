@@ -103,7 +103,30 @@ di quello che si cancella è perso.
   l'impronta, in un magazzino separato dalle foto (`disegni-…`), che si ripulisce
   chiudendo il lavoro.
 
-## 6. A tappe
+## 6. Il tablet come tavoletta
+
+Un iPad, un tablet o un telefono inquadra il QR dell'editor e ci disegna sopra. La
+pagina `/tavoletta` si apre nel browser del dispositivo, ma da sola non fa niente:
+vive finché nell'app c'è una grafica aperta.
+
+- **Il computer resta l'unico a dipingere.** Il dispositivo manda i punti del foglio
+  (posto e pressione), il computer li passa agli stessi strumenti del mouse
+  (`arnesi.penna`): un tratto è un Annulla, la selezione vale, i livelli pure.
+- **Il tratto si vede subito.** Il dispositivo lo disegna da sé con gli stessi
+  pennelli, sopra l'ultimo foglio arrivato. Ogni tratto ha un numero: il foglio nuovo
+  dice fin dove è compreso, e quelli dopo si ridisegnano sopra. Così non sparisce e
+  non raddoppia.
+- **Il palmo non disegna.** Dalla prima volta che si usa una penna, le dita spostano e
+  ingrandiscono e basta. Senza penna un dito disegna, e il secondo dito ritira il
+  tratto appena cominciato. Due dita che toccano annullano, tre rifanno.
+- **Stanza sua** (`rotte-tavoletta.js`): il salotto è lo stesso codice di quello dei
+  telefoni dello Studio, ma un'altra istanza. Chi disegna non entra nella regia della
+  diretta. Il ponte da fuori casa qui non c'è, quindi si sta sulla stessa Wi-Fi.
+- **Niente resta.** L'elenco dei dispositivi vive in memoria: al riavvio del server si
+  inquadra di nuovo il QR. I tratti vanno da un capo all'altro cifrati, e il segreto
+  del QR conferma che dall'altra parte c'è proprio quel computer.
+
+## 7. A tappe
 
 1. Tavolo: livelli, testo, foto, forme, modelli, formati, PNG/JPG. Sfondo tolto
    col motore che lo Studio ha già. Pennelli, selezioni, ritaglio e ritocchi.
@@ -115,3 +138,5 @@ di quello che si cancella è perso.
 
 `test/unita/grafica-modello.test.mjs` e `grafica-strumenti.test.mjs` per i conti, `scripts/verifica-tavolo.mjs`
 per l'editor aperto davvero (e per il sito, dove non deve esserci).
+La tavoletta: `test/contratto/tavoletta.test.mjs` per le porte, `scripts/verifica-tavoletta.mjs` con un
+tablet vero di browser, penna e dita comprese.

@@ -2,7 +2,7 @@
 // Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 import * as G from './grafica-modello.js';
 import { disegna, inImmagine } from './grafica-disegno.js';
-import { creaTratto, punta, PENNELLI } from './grafica-pennello.js';
+import { creaPressione, creaTratto, PENNELLI } from './grafica-pennello.js';
 import { creaColpo, creaSbava, rattoppa, ritoccata, stringi, MASSIMO } from './grafica-pittura.js';
 import { allaga, allargata, creaSelezione, inTela } from './grafica-selezione.js';
 
@@ -14,6 +14,7 @@ const MEMO = 'sb-tavolo-arnesi', DI_CASA = Object.freeze({
 });
 export const ARNESI = Object.freeze({ sposta: 'v', scegli: 'm', ritaglia: 'c', pennello: 'b', gomma: 'e', secchio: 'k', sfumatura: 'g', pipetta: 'i', timbro: 's', cerotto: 'j', ritocco: 'o', mano: 'h' });
 const MISURA = { pennello: 'misura', gomma: 'gMisura', ritocco: 'rMisura', timbro: 'tMisura', cerotto: 'cMisura' };
+const FORZA = { pennello: 'forza', gomma: 'gForza', ritocco: 'rForza', timbro: 'tForza', secchio: 'forza' };
 const daCorsa = (v) => .001 * 500 ** (v / 100), aCorsa = (m) => Math.log(m / .001) / Math.log(500) * 100;
 
 export function creaStrumenti(t) {
@@ -157,11 +158,9 @@ export function creaStrumenti(t) {
 
   function prendi(k) { if (vivo) finisci(); punti = abbozzo = null; ora = k; taglio = null; if (k === 'ritaglia') { t.finisciTesto(); inTaglio(); } if (k !== 'sposta') t.senzaInquadra(); t.segna(); t.proprieta(); t.ridisegna(); sveglia(); cerchio(); }
 
-  const pressione = (ev) => (ev.pointerType === 'pen' ? Math.max(.02, ev.pressure || 0) : 1);
-  let passoPrima = null;
+  let pressione = creaPressione();
   function forzaDi(ev) {
-    if (ev.pointerType === 'pen') return pressione(ev); if (ora !== 'pennello' || o.pennello !== 'penna') return 1;
-    const q = passoPrima, n = { x: ev.clientX, y: ev.clientY, t: ev.timeStamp, f: .75 }; if (q) { const v = Math.hypot(n.x - q.x, n.y - q.y) / Math.max(1, n.t - q.t); n.f = q.f + (Math.max(.3, 1 - v * .28) - q.f) * .25; } passoPrima = n; return n.f;
+    return pressione({ tipo: ev.pointerType, forza: ev.pressure, x: ev.clientX, y: ev.clientY, t: ev.timeStamp, pennello: ora === 'pennello' ? o.pennello : '' });
   }
   function giu(ev, trascina) {
     if (ora === 'sposta') return false; const [x, y] = t.alFoglio(ev), tira = (muovi, fine) => trascina(ev, (e) => muovi(...t.alFoglio(e), e), (v, e) => fine?.(v, ...t.alFoglio(e), e));
@@ -170,7 +169,7 @@ export function creaStrumenti(t) {
     if (ora === 'pipetta' || ora === 'pennello' && ev.altKey) { pesca(x, y); tira((a, b) => pesca(a, b)); return true; }
     if (ora === 'secchio') { secchio(x, y); return true; }
     if (ora === 'sfumatura') { usa(colore()); const v = comincia(x, y, true, (v) => creaColpo({ base: v.base, modo: 'colore', pennello: 'pennarello', forza: o.forza, recinto: v.recinto, chiuso: !v.l.disegno })); if (v) tira((a, b, e) => { if (e.shiftKey) { if (Math.abs(a - x) > Math.abs(b - y)) b = y; else a = x; } sfuma(v, [x, y], [a, b]); }, (mosso) => { if (mosso) finisci(); else { vivo = null; t.ridisegna(); } }); return true; }
-    passoPrima = null; const v = parti(x, y, forzaDi(ev), ev); if (!v) return true; dito = ev.pointerId; const s = ev.currentTarget && t.scena();
+    pressione = creaPressione(); const v = parti(x, y, forzaDi(ev), ev); if (!v) return true; dito = ev.pointerId; const s = ev.currentTarget && t.scena();
     s.setPointerCapture(ev.pointerId);
     const muovi = (e) => { if (e.pointerId !== dito || vivo !== v) return; for (const p of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) v.va(...t.alFoglio(p), forzaDi(p)); };
     const via = (e) => { if (e.pointerId !== dito) return; s.removeEventListener('pointermove', muovi); s.removeEventListener('pointerup', via); s.removeEventListener('pointercancel', via); dito = null; if (vivo === v) alza(v); };
@@ -237,7 +236,7 @@ export function creaStrumenti(t) {
     if (k === 'enter') { if (punti) { chiudiPunti('nuova'); return true; } if (ora === 'ritaglia') { taglia(); return true; } return false; }
     if ((k === 'delete' || k === 'backspace') && c) { svuota(); return true; }
     if ((k === '[' || k === ']') && MISURA[ora]) { o[MISURA[ora]] = Math.min(.5, Math.max(.001, o[MISURA[ora]] * (k === ']' ? 1.15 : 1 / 1.15))); ricorda(); t.proprieta(); cerchio(); return true; }
-    if (/^\d$/.test(k) && MISURA[ora] && ora !== 'cerotto') { o[{ pennello: 'forza', gomma: 'gForza', ritocco: 'rForza', timbro: 'tForza' }[ora]] = k === '0' ? 1 : k / 10; ricorda(); t.proprieta(); return true; }
+    if (/^\d$/.test(k) && MISURA[ora] && ora !== 'cerotto') { o[FORZA[ora]] = k === '0' ? 1 : k / 10; ricorda(); t.proprieta(); return true; }
     if (k === 'x' && ora !== 'sposta') { o.colore = colore() === t.marca().sec ? t.marca().acc : t.marca().sec; ricorda(); t.proprieta(); return true; }
     const a = Object.entries(ARNESI).find(([, x]) => x === k)?.[0]; if (a) { prendi(a); return true; } return false;
   }
@@ -245,6 +244,14 @@ export function creaStrumenti(t) {
     ora: () => ora, prendi, giu, veste, pannello, sopra, sveglia, cerchio, regola, tasto, fondi, titoli, daScelta, svuota,
     vivo: (i) => (i === 'vivo' ? vivo?.colpo.esito : null), fai: (k) => { FAI[k]?.(); sveglia(); if (k !== 'taglia' && k !== 'lascia') t.proprieta(); }, scelta: () => scelta.maschera() && scelta.box(),
     campioni(dove) { for (const i of dove.querySelectorAll('[data-campione]')) i.replaceWith(campione(i.dataset.campione)); }, lascia() { if (vivo) { const v = vivo; if (v.chiudi) alza(v); else vivo = null; } punti = abbozzo = null; }, dimentica() { vivo = null; scelta.niente(); punti = abbozzo = taglio = posto = salto = ultimo = null; ora = 'sposta'; },
-    penna: { colore, opzioni: () => ({ ...o, colore: colore(), arnese: ora }), parti: (x, y, f) => (dito === null && !vivo ? parti(x, y, f) : null), alza },
+    penna: {
+      parti: (x, y, f) => (dito === null && !vivo ? parti(x, y, f) : null), alza,
+      annulla: () => { vivo = null; t.ridisegna(); }, tocca: (x, y) => { if (ora === 'secchio') secchio(x, y); else if (ora === 'pipetta') pesca(x, y); },
+      stato: () => ({ arnese: ora, colore: colore(), pennello: o.pennello, misura: MISURA[ora] ? Math.round(aCorsa(o[MISURA[ora]])) : null, px: MISURA[ora] ? Math.max(1, misura()) : 0, forza: FORZA[ora] ? Math.round(o[FORZA[ora]] * 100) : null, ritocco: o.ritocco, morbido: ora === 'gomma' ? o.gMorbido : o.morbido }),
+      imposta(k, v) {
+        const n = Math.max(0, Math.min(100, Number(v))); if (k === 'colore' ? !/^#[0-9a-f]{6}$/.test(v) : k === 'pennello' ? !Object.hasOwn(PENNELLI, v) : k === 'ritocco' ? !Object.hasOwn(NOMI.ritocco, v) : !Number.isFinite(n)) return;
+        if (k === 'misura' && MISURA[ora]) regola('misura', n); else if (k === 'forza' && FORZA[ora]) regola(FORZA[ora], Math.max(1, n)); else if (k === 'colore' || k === 'pennello' || k === 'ritocco') regola(k, v); else return; t.proprieta();
+      },
+    },
   };
 }

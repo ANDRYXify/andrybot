@@ -130,6 +130,7 @@ const PREFISSI = [
   '/api/tg-scudo/',      // le chiamate della prova: chi sei lo dice solo la firma di Telegram
   '/api/tg-porta/',      // la prova sulla porta, nel browser: chi sei lo dice solo il codice che il server ha dato alla pagina
   '/cam/',               // l'invito a diventare fotocamera della regia: un token monouso da dieci minuti
+  '/tavoletta/', '/api/tavoletta/',   // il tablet che disegna sull'editor grafico: come sopra, un invito o la sua chiave (rotte-tavoletta.js)
   '/app/', '/api/app/',  // l'app per il computer: ogni rotta chiede la sessione, il gettone dell'app o un codice monouso (rotte-app.js)
   '/api/cam/',           // i segnali delle fotocamere: chi sei lo dice la chiave del dispositivo, o un invito, o la sessione
 ];

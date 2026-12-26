@@ -4,6 +4,8 @@ import * as G from './grafica-modello.js';
 import { adagia, conAltezza, disegna, esporta, impagina } from './grafica-disegno.js';
 import { creaPitture } from './grafica-pittura.js';
 import { ARNESI, creaStrumenti } from './grafica-strumenti.js';
+import { ICO_ARNESI } from './grafica-icone.js';
+import { creaTavoletta } from './grafica-tavoletta.js';
 import { MODELLI, daModello, inchiostro, marchio } from './grafica-modelli.js';
 import { creaCasa } from './grafica-casa.js';
 import { creaScontorno } from './grafica-persona.js';
@@ -18,10 +20,7 @@ const ICO = {
   fermo: S('<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), libero: S('<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>'),
   sinistra: S('<path d="M4 3v18M8 7h12v4H8zM8 14h7v4H8z"/>'), centro: S('<path d="M12 3v18M5 7h14v4H5zM8 14h8v4H8z"/>'), destra: S('<path d="M20 3v18M4 7h12v4H4zM9 14h7v4H9z"/>'),
   alto: S('<path d="M3 4h18M7 8v12h4V8zM14 8v7h4V8z"/>'), mezzo: S('<path d="M3 12h18M7 5v14h4V5zM14 8v8h4V8z"/>'), basso: S('<path d="M3 20h18M7 4v12h4V4zM14 9v7h4V9z"/>'),
-  sposta: S('<path d="m5 3 14 7.5-6.2 1.8L10 19z"/>'), scegli: S('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M11 4h2M11 20h2M4 11v2M20 11v2"/>'), ritaglia: S('<path d="M6 2v16h16M2 6h16v16"/>'),
-  pennello: S('<path d="M20.5 3.5c-3 1.2-7.4 5-9.6 8.3l2.3 2.3c3.3-2.2 7.1-6.6 8.3-9.6z"/><path d="M10.5 13c-2.6-.6-4.4.8-4.7 3-.2 1.7-1 2.7-2.8 3.2 3.6 1.7 8.6.8 8.9-3.4"/>'), gomma: S('<path d="m9 20-5.3-5.3a1.6 1.6 0 0 1 0-2.3L12.4 4a1.6 1.6 0 0 1 2.3 0l5.3 5.3a1.6 1.6 0 0 1 0 2.3L11.5 20zM8.3 8.2l7.5 7.5M9 20h12"/>'),
-  secchio: S('<path d="m10.5 3.5 8 8-7 7a2 2 0 0 1-2.8 0l-5-5a2 2 0 0 1 0-2.8zM7 7 5 5M3.5 12.5h14.6M20.3 15.5s1.7 2 1.7 3.3a1.7 1.7 0 0 1-3.4 0c0-1.3 1.7-3.3 1.7-3.3z"/>'), sfumatura: S('<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M7 5v14M10 5v14M12.5 8v2M12.5 14v2M15.5 11v2M18 8v1M18 15v1"/>'), pipetta: S('<path d="m13 7 4 4M14.5 5.5l1.7-1.7a2.3 2.3 0 0 1 3.4 0l.6.6a2.3 2.3 0 0 1 0 3.4L18.5 9.500zM14.2 8.2 5 17.400V19h1.600l9.2-9.2"/>'),
-  timbro: S('<path d="M9.5 14c.8-2-1.7-4-1.7-7a4.2 4.2 0 0 1 8.4 0c0 3-2.5 5-1.7 7H18a2 2 0 0 1 2 2v1.500H4V16a2 2 0 0 1 2-2zM5 21h14"/>'), cerotto: S('<rect x="1.8" y="8" width="20.4" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="m8.8 9.2 6 6M9.2 14.800l5.6-5.6"/>'), ritocco: S('<circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v2.300M12 19.200v2.300M2.5 12h2.300M19.2 12h2.300M5.3 5.300l1.6 1.600M17.1 17.100l1.6 1.600M18.7 5.300l-1.6 1.600M6.9 17.100l-1.6 1.6"/>'), mano: S('<path d="M7 12V6.500a1.5 1.5 0 0 1 3 0V11V4.500a1.5 1.5 0 0 1 3 0V11V5.500a1.5 1.5 0 0 1 3 0V12V8.500a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.500a6 6 0 0 1-4.7-2.300L4 14.500a1.6 1.6 0 0 1 2.4-2z"/>'),
+  ...ICO_ARNESI, tavoletta: S('<rect x="3" y="4" width="15" height="17" rx="2"/><path d="M9 18h3M21.5 3.5l-7.6 8.7-2.7 1.1.8-2.8 7.4-8.6a1.5 1.5 0 0 1 2.1 1.6z"/>'),
   tsinistra: S('<path d="M4 6h16M4 11h10M4 16h13"/>'), tcentro: S('<path d="M4 6h16M7 11h10M5.5 16h13"/>'), tdestra: S('<path d="M4 6h16M10 11h10M7 16h13"/>'),
 };
 const CARATTERI = ['Anton', 'Archivo Black', 'Archivo', 'Permanent Marker', 'Instrument Serif', 'Zen Kaku Gothic New'];
@@ -29,7 +28,7 @@ const PESI = { Archivo: 1, 'Zen Kaku Gothic New': 1 };
 const DI_CASA = { ombra: { x: 10, y: 10, sfoca: 0, colore: '#15110f', forza: 1 }, bordo: { sp: 10, colore: '#15110f' }, fondo: { colore: '#15110f', aria: .3, angoli: 0 } };
 const vicini = (a, b) => Math.abs(a - b) < .5;
 
-export function creaTavolo({ L, esc, toast, chi, canale, scegli, chiedi, scarica, dona, mela = false }) {
+export function creaTavolo({ L, esc, toast: dice, qr, chi, canale, scegli, chiedi, scarica, dona, mela = false }) {
   const login = chi(), casa = creaCasa(login), menu = creaMenu({ esc }), scontorna = creaScontorno();
   const radice = Object.assign(document.createElement('div'), { className: 'tv' }), foto = new Map(), arrivano = new Map();
   const NOMI = {
@@ -61,6 +60,9 @@ export function creaTavolo({ L, esc, toast, chi, canale, scegli, chiedi, scarica
   const arnesi = creaStrumenti({ pitture, L, toast, doc, uno, fonte, immagine, ridisegna, metti, spazza, fai, seleziona, proprieta, tutto, adattaVista, finisciTesto, alFoglio: (ev) => alFoglio(ev), nomeDi: (l) => nomeDi(l), marca: () => marca, colori: () => colori(), vista: () => vista, porta: (x, y) => { vista = { ...vista, x, y, adatta: false }; ridisegna(); }, scena: () => q('.tv-scena'), formiche: () => q('.tv-formiche'), cerchio: () => q('.tv-cerchio'), sopraScena: () => sopra, segna: () => segnaArnese(), senzaInquadra: () => { inquadra = null; }, troppi: () => troppi() });
   const troppi = () => toast(L(`Il foglio tiene al massimo ${G.MISURE.livelli} livelli.`, `A canvas holds up to ${G.MISURE.livelli} layers.`, `El lienzo admite hasta ${G.MISURE.livelli} capas.`), 'errore');
   function segnaArnese() { const k = arnesi.ora(); for (const b of radice.querySelectorAll('[data-tv="arnese"]')) b.setAttribute('aria-pressed', String(b.dataset.id === k)); q('.tv-scena')?.setAttribute('data-arnese', k); }
+
+  function toast(m, c) { dice(m, c); tavoletta.avvisa(m); }
+  const tavoletta = creaTavoletta({ L, esc, chi, qr, arnesi, disegna: (c, k) => { const d = doc(); c.width = Math.round(d.w * k); c.height = Math.round(d.h * k); disegna(c.getContext('2d'), d, { k, immagine }); }, doc: () => (st ? doc() : null), colori: () => colori(), puo: () => st.puo(), volta: (k) => { if (k === 'annulla' ? st.puo().annulla : st.puo().rifai) voltaStoria(k); }, suCambio: () => { const b = q('[data-tv="tavoletta"]'); if (b) b.setAttribute('aria-pressed', String(tavoletta.collegati() > 0)); } });
 
   async function prepara() {
     if (marca) return marca;
@@ -114,6 +116,7 @@ export function creaTavolo({ L, esc, toast, chi, canale, scegli, chiedi, scarica
         <span class="tv-vuoto"></span>
         <button type="button" class="tv-tasto" data-tv="annulla" title="${mela ? '⌘Z' : 'Ctrl+Z'}" aria-label="${L('Annulla', 'Undo', 'Deshacer')}">${ICO.annulla}</button><button type="button" class="tv-tasto" data-tv="rifai" title="${mela ? '⇧⌘Z' : 'Ctrl+Y'}" aria-label="${L('Rifai', 'Redo', 'Rehacer')}">${ICO.rifai}</button>
         <button type="button" class="tv-tasto tv-zoom" data-tv="zoom" aria-haspopup="menu"></button>
+        <button type="button" class="tv-tasto" data-tv="tavoletta" aria-pressed="false" aria-label="${L('Disegna da iPad, tablet o telefono', 'Draw from an iPad, tablet or phone', 'Dibuja desde un iPad, una tableta o un teléfono')}" title="${L('Disegna da iPad, tablet o telefono', 'Draw from an iPad, tablet or phone', 'Dibuja desde un iPad, una tableta o un teléfono')}">${ICO.tavoletta}</button>
         <button type="button" class="btn mini" data-tv="esporta" aria-haspopup="menu">${L('Scarica', 'Download', 'Descargar')}</button></header>
       <div class="tv-corpo"><nav class="tv-attrezzi" aria-label="${L('Strumenti', 'Tools', 'Herramientas')}">${strumenti.map(([k, n]) => `<button type="button" data-tv="attrezzo" data-id="${k}" aria-pressed="false">${ICO[k]}<span>${n}</span></button>`).join('')}<div class="tv-arnesi" role="group" aria-label="${L('Disegno e ritocco', 'Drawing and retouching', 'Dibujo y retoque')}">${Object.entries(ARNESI).map(([k, t]) => `<button type="button" data-tv="arnese" data-id="${k}" aria-pressed="${k === arnesi.ora()}" title="${arnesi.titoli[k]} (${t.toUpperCase()})" aria-label="${arnesi.titoli[k]}">${ICO[k]}</button>`).join('')}</div></nav>
       <aside class="tv-cassetto"></aside>
@@ -136,7 +139,7 @@ export function creaTavolo({ L, esc, toast, chi, canale, scegli, chiedi, scarica
 
   function ridisegna() { filo ||= requestAnimationFrame(() => { filo = 0; if (st && q('.tv-foglio')) dipingi(); }); }
   function dipingi() {
-    const d = doc(), f = q('.tv-foglio'), c = f.firstChild, k = Math.min(vista.z * (devicePixelRatio || 1), 4096 / Math.max(d.w, d.h)), W = Math.max(1, Math.round(d.w * k)), H = Math.max(1, Math.round(d.h * k));
+    tavoletta.cambiato(); const d = doc(), f = q('.tv-foglio'), c = f.firstChild, k = Math.min(vista.z * (devicePixelRatio || 1), 4096 / Math.max(d.w, d.h)), W = Math.max(1, Math.round(d.w * k)), H = Math.max(1, Math.round(d.h * k));
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } else c.getContext('2d').clearRect(0, 0, W, H);
     f.style.cssText = `width:${d.w * vista.z}px;height:${d.h * vista.z}px;transform:translate(${vista.x}px,${vista.y}px)`; f.classList.toggle('vuoto', !d.fondo);
     disegna(c.getContext('2d'), arnesi.veste(d), { k, immagine, senza: scrive });
@@ -196,7 +199,7 @@ export function creaTavolo({ L, esc, toast, chi, canale, scegli, chiedi, scarica
   const posa = () => pezzo('', tasti([['allinea', 'sinistra', ICO.sinistra, L('A sinistra', 'Left', 'A la izquierda')], ['allinea', 'centro', ICO.centro, L('Al centro', 'Center', 'Al centro')], ['allinea', 'destra', ICO.destra, L('A destra', 'Right', 'A la derecha')], ['allinea', 'alto', ICO.alto, L('In alto', 'Top', 'Arriba')], ['allinea', 'mezzo', ICO.mezzo, L('A metà altezza', 'Middle', 'A media altura')], ['allinea', 'basso', ICO.basso, L('In basso', 'Bottom', 'Abajo')]]));
 
   function proprieta() {
-    const p = q('.tv-prop'); if (!p) return;
+    tavoletta.cambiato(); const p = q('.tv-prop'); if (!p) return;
     const l = uno(), d = doc(); let h = '';
     const suo = arnesi.pannello(); if (suo) { const su = p.scrollTop; p.innerHTML = suo; arnesi.campioni(p); p.scrollTop = su; return; }
     if (scelti.length > 1) h = `<h2>${L(`${scelti.length} livelli`, `${scelti.length} layers`, `${scelti.length} capas`)}</h2>` + posa() + pezzo('', `<div class="tv-fila"><button type="button" class="btn secondario mini" data-tv="gruppo">${G.prendi(d, scelti[0])?.gruppo ? L('Separa', 'Ungroup', 'Separar') : L('Unisci', 'Group', 'Agrupar')}</button>${scelti.length > 2 ? `<button type="button" class="btn secondario mini" data-tv="distribuisci" data-v="x">${L('Spazi uguali in largo', 'Even spacing across', 'Espacios iguales a lo ancho')}</button><button type="button" class="btn secondario mini" data-tv="distribuisci" data-v="y">${L('Spazi uguali in alto', 'Even spacing down', 'Espacios iguales a lo alto')}</button>` : ''}</div>`);
@@ -326,7 +329,7 @@ export function creaTavolo({ L, esc, toast, chi, canale, scegli, chiedi, scarica
     ({
       casa: mostraCasa, dona, modello: () => nuova(daModello(id, marca.chi, L)), riapri: async () => { const o = await casa.leggi(id); if (o) apri(o); }, 'opera-menu': () => operaMenu(b), 'apri-file': () => pesca('.socialbot', false, ([f]) => apriFile(f)),
       vuota: () => menu.apri({ da: b, voci: formati((w, h) => nuova(G.normalizza({ w, h, fondo: '#ffffff', livelli: [] }))) }),
-      arnese: () => { arnesi.prendi(id); q('.tv-scena').focus(); }, ar: () => { arnesi.regola(id, v); proprieta(); }, 'ar-fai': () => arnesi.fai(v), originale: () => originale(uno()),
+      arnese: () => { arnesi.prendi(id); q('.tv-scena').focus(); }, tavoletta: () => tavoletta.apri(b), ar: () => { arnesi.regola(id, v); proprieta(); }, 'ar-fai': () => arnesi.fai(v), originale: () => originale(uno()),
       annulla: () => voltaStoria('annulla'), rifai: () => voltaStoria('rifai'),
       formato: () => menu.apri({ da: b, titolo: L('Cambia formato', 'Change size', 'Cambiar formato'), voci: formati(cambiaFormato) }),
       zoom: () => menu.apri({ da: b, voci: [{ testo: L('Adatta alla finestra', 'Fit to window', 'Ajustar a la ventana'), tasto: mela ? '⌘0' : 'Ctrl+0', fai: () => { adattaVista(); ridisegna(); } }, ...[50, 100, 200, 400].map((n) => ({ testo: n + '%', fai: () => zoom(n / 100) }))] }),
@@ -485,5 +488,5 @@ export function creaTavolo({ L, esc, toast, chi, canale, scegli, chiedi, scarica
   }, true);
   addEventListener('pagehide', () => { if (st) salvaOra(); });
 
-  return { monta(dove) { if (radice.parentElement !== dove) dove.replaceChildren(radice); if (!st && !radice.firstChild) mostraCasa(); else ridisegna(); }, lascia() { if (st) { finisciTesto(); arnesi.lascia(); salvaOra(); } }, prova: { arnesi, pitture, immagine, doc, casa, scelti: () => scelti, vista: () => vista } };
+  return { monta(dove) { if (radice.parentElement !== dove) dove.replaceChildren(radice); if (!st && !radice.firstChild) mostraCasa(); else ridisegna(); }, lascia() { if (st) { finisciTesto(); arnesi.lascia(); salvaOra(); } }, prova: { arnesi, pitture, immagine, tavoletta, doc, casa, scelti: () => scelti, vista: () => vista } };
 }
