@@ -567,6 +567,12 @@ export const GUIDE_IT = [
         'I modelli arrivano già con il tuo nome, la tua immagine e i colori che hai scelto per le grafiche del canale. Ne scegli uno, cambi le parole e hai finito.',
         'Un\'altra misura non vuol dire rifare tutto: dal nome del formato, in alto, passi dalla miniatura alla storia o al post, e i pezzi si rimettono al loro posto. Poi «Scarica» ti dà il file alla misura esatta, trasparente quando serve, come per le emote.',
       ] },
+      { h2: DENTRO.it, passi: [
+        { t: 'Apri l\'app sul computer. ', d: 'Nel menù scegli «Grafica», e la prima scheda è l\'editor.' },
+        { t: 'Scegli un modello o una misura. ', d: 'C\'è anche il foglio bianco, con le misure di miniature, post, storie, emote e pannelli già pronte.' },
+        { t: 'Cambia testo, foto e colori. ', d: 'Tocchi un pezzo sul foglio e a destra trovi tutto quello che si può cambiare. «Annulla» torna indietro quanto vuoi.' },
+        { t: 'Premi «Scarica». ', d: 'La grafica resta nell\'elenco, e la riapri quando vuoi.' },
+      ] },
       { h2: 'Dipingere e ritoccare', ul: [
         '<strong>Pennello</strong>: penna, matita, pennarello, setole, aerografo, spruzzo ed evidenziatore. Con una penna vera sentono la pressione.',
         '<strong>Gomma</strong>: su una foto toglie il fondo, e «Rimetti» fa tornare quello che hai cancellato per sbaglio. L\'originale non si perde mai.',

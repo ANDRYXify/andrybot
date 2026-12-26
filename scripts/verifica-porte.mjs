@@ -226,7 +226,7 @@ const PUBBLICHE = new Map([
   ['GET /app/bolla', 'la pagina che apre la bolla con la passkey: da sola non sa niente, e le rotte della bolla vogliono il proprietario'],
   ['GET /app/collega', 'la pagina che chiede «vuoi collegare quest\'app?»: da sola non fa niente, e chi non e\' entrato legge solo di entrare'],
   ['POST /api/app/scambia', 'il codice dell\'abbinamento col segreto che solo l\'app conosce (PKCE): vale un minuto e una volta sola, con un tetto per indirizzo'],
-  ['GET /api/cam/versione', 'la versione del sito per il telefono-fotocamera, che una sessione non ce l\'ha: l\'impronta dei file pubblici, nient\'altro'],
+  ['GET /api/cam/versione', 'la versione del sito per il telefono-fotocamera e la tavoletta, che una sessione non ce l\'ha: l\'impronta dei file pubblici, nient\'altro'],
 ]);
 
 // Pubbliche per il guardiano, ma dietro il cancello della sessione: servono a

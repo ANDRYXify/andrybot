@@ -59,7 +59,7 @@ const VIE = {
     streamer/youtube instagram/controlla tiktok/prova`,
   community: 'discord paginatelegram streamer/dcserver streamer/discord streamer/ruoli streamer/telegram tgapp',
   numeri: 'streamer/attivita streamer/recapiti streamer/rapporti streamer/statistiche',
-  strumenti: 'paginapannello streamer/kit streamer/pannelli',
+  strumenti: 'paginapannello streamer/kit streamer/pannelli tavolo',
   servizi: `/auth/instagram spotify/config spotify/connect spotify/disconnect instagram/connect instagram/disconnect tiktok/connect tiktok/disconnect seventv/connect seventv/disconnect
     discord/disconnect streamer/telegram/token streamer/telegram/collega streamer/telegram/scollega tgapp/collega tgapp/scollega`,
   soldi: 'donazioni paginadona',

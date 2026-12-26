@@ -216,4 +216,5 @@ for (const c of [$('codice'), $('nome')]) c.addEventListener('keydown', (ev) => 
 
 const m = memoria(); S.penna = !!m.penna;
 if (!TOKEN && m.id) { S.io = m; porta(); avvia(); } else porta();
+window.SB_VERSIONE?.registra({ modo: 'pannello', fonte: '/api/cam/versione', lingua: () => document.documentElement.lang, posto: () => 'sopra', inUso: () => !!S.canale });
 export const prova = { S, manda };

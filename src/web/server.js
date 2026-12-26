@@ -10347,8 +10347,9 @@ ${tastoDecidi(u, chiave, 'conferma', 'Va bene così')}
   });
 
   // LA TAVOLETTA DELL'EDITOR GRAFICO: una stanza sua, senza ponte e senza archivio.
+  // E' della persona e non del canale: il tablet di chi modera resta il suo.
   const tavolozza = creaSalotto({ archivio: archivioDiPassaggio() });
-  montaTavoletta(app, { salotto: tavolozza, requireOwner, loginDi: (req) => currentUser(req).login, eLoginNostro, pagina: guscio.pagina('tavoletta.html', '/tavoletta'), baseUrl: config.baseUrl });
+  montaTavoletta(app, { salotto: tavolozza, requireLogin, chiE: (req) => identitaDi(currentUser(req)), pagina: guscio.pagina('tavoletta.html', '/tavoletta'), baseUrl: config.baseUrl });
 
   montaModera(app, {
     requireOwner, wrap, currentUser, registra: registraAntibot, dillo: (login, cosa) => manager.toltoDallaChat?.(login, cosa),

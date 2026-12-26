@@ -121,7 +121,8 @@ vive finché nell'app c'è una grafica aperta.
   tratto appena cominciato. Due dita che toccano annullano, tre rifanno.
 - **Stanza sua** (`rotte-tavoletta.js`): il salotto è lo stesso codice di quello dei
   telefoni dello Studio, ma un'altra istanza. Chi disegna non entra nella regia della
-  diretta. Il ponte da fuori casa qui non c'è, quindi si sta sulla stessa Wi-Fi.
+  diretta. È della persona e non del canale: chi modera ha il suo tablet, non vede
+  quello dello streamer. Il ponte da fuori casa qui non c'è, quindi si sta sulla stessa Wi-Fi.
 - **Niente resta.** L'elenco dei dispositivi vive in memoria: al riavvio del server si
   inquadra di nuovo il QR. I tratti vanno da un capo all'altro cifrati, e il segreto
   del QR conferma che dall'altra parte c'è proprio quel computer.

@@ -28,7 +28,7 @@ const PESI = { Archivo: 1, 'Zen Kaku Gothic New': 1 };
 const DI_CASA = { ombra: { x: 10, y: 10, sfoca: 0, colore: '#15110f', forza: 1 }, bordo: { sp: 10, colore: '#15110f' }, fondo: { colore: '#15110f', aria: .3, angoli: 0 } };
 const vicini = (a, b) => Math.abs(a - b) < .5;
 
-export function creaTavolo({ L, esc, toast: dice, qr, chi, canale, scegli, chiedi, scarica, dona, mela = false }) {
+export function creaTavolo({ L, esc, toast: dice, qr, chi, persona = chi, canale, scegli, chiedi, scarica, dona, mela = false }) {
   const login = chi(), casa = creaCasa(login), menu = creaMenu({ esc }), scontorna = creaScontorno();
   const radice = Object.assign(document.createElement('div'), { className: 'tv' }), foto = new Map(), arrivano = new Map();
   const NOMI = {
@@ -62,7 +62,7 @@ export function creaTavolo({ L, esc, toast: dice, qr, chi, canale, scegli, chied
   function segnaArnese() { const k = arnesi.ora(); for (const b of radice.querySelectorAll('[data-tv="arnese"]')) b.setAttribute('aria-pressed', String(b.dataset.id === k)); q('.tv-scena')?.setAttribute('data-arnese', k); }
 
   function toast(m, c) { dice(m, c); tavoletta.avvisa(m); }
-  const tavoletta = creaTavoletta({ L, esc, chi, qr, arnesi, disegna: (c, k) => { const d = doc(); c.width = Math.round(d.w * k); c.height = Math.round(d.h * k); disegna(c.getContext('2d'), d, { k, immagine }); }, doc: () => (st ? doc() : null), colori: () => colori(), puo: () => st.puo(), volta: (k) => { if (k === 'annulla' ? st.puo().annulla : st.puo().rifai) voltaStoria(k); }, suCambio: () => { const b = q('[data-tv="tavoletta"]'); if (b) b.setAttribute('aria-pressed', String(tavoletta.collegati() > 0)); } });
+  const tavoletta = creaTavoletta({ L, esc, chi: persona, qr, arnesi, disegna: (c, k) => { const d = doc(); c.width = Math.round(d.w * k); c.height = Math.round(d.h * k); disegna(c.getContext('2d'), d, { k, immagine }); }, doc: () => (st ? doc() : null), colori: () => colori(), puo: () => st.puo(), volta: (k) => { if (k === 'annulla' ? st.puo().annulla : st.puo().rifai) voltaStoria(k); }, suCambio: () => { const b = q('[data-tv="tavoletta"]'); if (b) b.setAttribute('aria-pressed', String(tavoletta.collegati() > 0)); } });
 
   async function prepara() {
     if (marca) return marca;

@@ -31,11 +31,11 @@ if (!b) { console.log('Chromium o Playwright non ci sono su questa macchina: col
 const { archivioDiPassaggio, creaSalotto } = await import('../src/features/studio-dispositivi.js'), { montaTavoletta } = await import('../src/web/rotte-tavoletta.js');
 const rotte = express(); rotte.use(express.json({ limit: '2mb' }));
 const { base, chiudi } = await apriSito({ rotte: (req, res, q) => { if (!/^\/(tavoletta(\/|$)|api\/(tavolo|tavoletta)\/)/.test(q) || /\.\w+$/.test(q)) return false; rotte(req, res); return true; } });
-montaTavoletta(rotte, { salotto: creaSalotto({ archivio: archivioDiPassaggio() }), requireOwner: (req, res, poi) => poi(), loginDi: () => 'prova', eLoginNostro: (l) => l === 'prova', pagina: path.join(PUB, 'tavoletta.html'), baseUrl: base });
+montaTavoletta(rotte, { salotto: creaSalotto({ archivio: archivioDiPassaggio() }), requireLogin: (req, res, poi) => poi(), chiE: () => 'prova', pagina: path.join(PUB, 'tavoletta.html'), baseUrl: base });
 
 const { ok, rossi } = promesse(), errori = [], pausa = (ms) => new Promise((si) => setTimeout(si, ms));
 const ctx = await b.newContext({ serviceWorkers: 'block' }), p = await apriStudio(ctx, base, { app: true, rotti, errori });
-await p.waitForFunction(() => !!GUSCIO, null, { timeout: 15_000 }); await p.evaluate(() => { stato.user.login = 'prova'; vaiAScheda('tavolo'); }); await p.waitForSelector('.tv-casa', { timeout: 15_000 });
+await p.waitForFunction(() => !!GUSCIO, null, { timeout: 15_000 }); await p.evaluate(() => { stato.user.login = stato.identita = 'prova'; vaiAScheda('tavolo'); }); await p.waitForSelector('.tv-casa', { timeout: 15_000 });
 await p.click('[data-tv="vuota"]'); await p.click('.obs-menu button >> nth=0'); await p.waitForSelector('.tv-scena'); await pausa(300);
 await p.click('[data-tv="tavoletta"]'); await p.waitForSelector('.tv-qr svg', { timeout: 10_000 }); const url = await p.evaluate(() => TAVOLO.prova.tavoletta.prova.invito().url);
 

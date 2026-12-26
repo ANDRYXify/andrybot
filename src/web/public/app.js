@@ -12724,7 +12724,7 @@ async function avviaTavolo() {
   const casa = _g('tavolo-casa'); if (!casa) return;
   if (!TAVOLO) {
     const [{ creaTavolo }] = await Promise.all([import('/js/grafica.js'), stileDi('/grafica.css'), stileDi('/studio-obs.css')]);
-    TAVOLO ||= creaTavolo({ L, esc, toast, chi: studioChi, mela: _dispositivo.apple, scegli: chiediScelta, chiedi: chiediTesto, scarica: scaricaBlob, qr: studioRemotiQr, dona: () => window.open('/sostieni', '_blank', 'noopener'),
+    TAVOLO ||= creaTavolo({ L, esc, toast, chi: studioChi, persona: () => String(stato?.identita || studioChi()).toLowerCase(), mela: _dispositivo.apple, scegli: chiediScelta, chiedi: chiediTesto, scarica: scaricaBlob, qr: studioRemotiQr, dona: () => window.open('/sostieni', '_blank', 'noopener'),
       canale: () => { const u = stato?.user || {}, g = impostazioni().grafiche || {}; return { nome: u.display || u.login || '', accento: g.accento, secondo: g.accento2, faccia: `/u/${encodeURIComponent(String(u.login || '').toLowerCase())}/avatar` }; } });
   }
   TAVOLO.monta(_g('tavolo-casa'));

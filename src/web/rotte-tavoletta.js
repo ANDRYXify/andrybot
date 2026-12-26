@@ -19,9 +19,9 @@ const MOTIVI = Object.freeze({
   'nessuna-regia': 'L’editor non è aperto: apri una grafica nell’app.',
 });
 
-export function montaTavoletta(app, { salotto, requireOwner, loginDi, eLoginNostro, pagina, baseUrl }) {
+export function montaTavoletta(app, { salotto, requireLogin, chiE, pagina, baseUrl }) {
   const camDi = (req, res) => {
-    const b = req.body || {}, login = String(b.canale || '').toLowerCase(), r = eLoginNostro(login) ? salotto.riconosci(login, b.id, b.chiave) : null;
+    const b = req.body || {}, login = String(b.canale || '').toLowerCase(), r = salotto.riconosci(login, b.id, b.chiave);
     if (!r) { res.status(401).json({ errore: MOTIVI.sconosciuto, tolto: true }); return null; }
     return { login, id: r.id };
   };
@@ -66,27 +66,27 @@ export function montaTavoletta(app, { salotto, requireOwner, loginDi, eLoginNost
   });
 
   // ---- l'editor
-  app.post('/api/tavolo/invito', requireOwner, (req, res) => {
-    const i = salotto.invita(loginDi(req));
+  app.post('/api/tavolo/invito', requireLogin, (req, res) => {
+    const i = salotto.invita(chiE(req));
     privato(res).json({ ...i, url: `${baseUrl}/tavoletta/${i.token}` });
   });
-  app.post('/api/tavolo/togli/:id', requireOwner, (req, res) => {
-    salotto.togli(loginDi(req), req.params.id);
+  app.post('/api/tavolo/togli/:id', requireLogin, (req, res) => {
+    salotto.togli(chiE(req), req.params.id);
     res.json({ ok: true });
   });
-  app.get('/api/tavolo/eventi', requireOwner, (req, res) => {
-    const login = loginDi(req), id = String(req.query.r || '');
+  app.get('/api/tavolo/eventi', requireLogin, (req, res) => {
+    const login = chiE(req), id = String(req.query.r || '');
     if (!/^[a-z0-9]{8,24}$/.test(id)) return res.status(400).json({ errore: 'finestra senza nome' });
     const { scrivi, allaFine } = flussoSse(req, res);
     salotto.apriRegia(login, { id, scrivi });
     scrivi('pronto', {});
     allaFine(() => salotto.chiudiRegia(login, id));
   });
-  app.post('/api/tavolo/segnale', requireOwner, (req, res) => {
+  app.post('/api/tavolo/segnale', requireLogin, (req, res) => {
     const b = req.body || {};
-    esito(res, salotto.dallaRegia(loginDi(req), String(b.r || ''), { a: b.a, tipo: b.tipo, dati: b.dati }));
+    esito(res, salotto.dallaRegia(chiE(req), String(b.r || ''), { a: b.a, tipo: b.tipo, dati: b.dati }));
   });
-  app.get('/api/tavolo/ice', requireOwner, (req, res) => {
-    privato(res).json(salotto.ice(loginDi(req)));
+  app.get('/api/tavolo/ice', requireLogin, (req, res) => {
+    privato(res).json(salotto.ice(chiE(req)));
   });
 }

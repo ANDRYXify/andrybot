@@ -1,8 +1,8 @@
 // © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
 // Proprietà intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 // LA TAVOLETTA (docs/GRAFICA-TAVOLO.md): le porte da cui passa un tablet che
-// disegna sull'editor. Chi non ha un invito resta fuori, la regia e' solo del
-// proprietario, il ponte da fuori casa qui non esiste e niente finisce sul disco.
+// disegna sull'editor. Chi non ha un invito resta fuori, ogni persona ha la sua
+// stanza, il ponte da fuori casa qui non esiste e niente finisce sul disco.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ const RAD = join(dirname(fileURLToPath(import.meta.url)), '../..'), PUB = join(R
 async function banco(salotto = creaSalotto({ archivio: archivioDiPassaggio() })) {
   const app = express(), srv = http.createServer(app); app.use(express.json()); await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${srv.address().port}`;
-  montaTavoletta(app, { salotto, requireOwner: (req, res, poi) => (req.get('x-prova') ? poi() : res.status(401).json({})), loginDi: (req) => req.get('x-prova'), eLoginNostro: (l) => ['andrea', 'bea'].includes(l), pagina: join(PUB, 'tavoletta.html'), baseUrl: base });
+  montaTavoletta(app, { salotto, requireLogin: (req, res, poi) => (req.get('x-prova') ? poi() : res.status(401).json({})), chiE: (req) => req.get('x-prova'), pagina: join(PUB, 'tavoletta.html'), baseUrl: base });
   const chiama = async (via, corpo, chi) => { const r = await fetch(base + via, { method: corpo ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', ...(chi ? { 'x-prova': chi } : {}) }, body: corpo && JSON.stringify(corpo) }); return { stato: r.status, dati: await r.json().catch(() => null) }; };
   return { salotto, base, chiama, chiudi: () => new Promise((ok) => { srv.closeAllConnections?.(); srv.close(ok); }) };
 }
@@ -33,7 +33,7 @@ test('dal cancello passano la pagina e le chiamate del tablet, e niente dell’e
 });
 
 test('la stanza e’ sua: non e’ quella dello Studio, non ha il ponte e cancellando l’account si svuota', () => {
-  assert.match(SRV, /const tavolozza = creaSalotto\(\{ archivio: archivioDiPassaggio\(\) \}\);/); assert.match(SRV, /montaTavoletta\(app, \{ salotto: tavolozza, requireOwner,/);
+  assert.match(SRV, /const tavolozza = creaSalotto\(\{ archivio: archivioDiPassaggio\(\) \}\);/); assert.match(SRV, /montaTavoletta\(app, \{ salotto: tavolozza, requireLogin, chiE: \(req\) => identitaDi\(currentUser\(req\)\),/, 'la stanza è della persona, non del canale che sta gestendo');
   assert.equal((SRV.match(/salotto\.dimentica\(login\); tavolozza\.dimentica\(login\);/g) || []).length, 2);
 });
 
