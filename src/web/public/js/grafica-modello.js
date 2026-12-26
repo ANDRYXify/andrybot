@@ -16,7 +16,7 @@ const num = (v, a, b, base) => { const n = Number(v); return v !== '' && v != nu
 const una = (v, fra, base = fra[0]) => (fra.includes(v) ? v : base);
 const testo = (v, n) => String(v ?? '').slice(0, n);
 export const tinta = (v, base = '#000000') => (/^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : base);
-const IMPRONTA = /^[0-9a-f]{64}$/;
+const IMPRONTA = /^(?:[0-9a-f]{64}|p-[a-z0-9]{2,24})$/;
 
 let conto = 0;
 export const nuovoId = () => 'l' + (globalThis.crypto?.randomUUID?.().replace(/-/g, '').slice(0, 12) || (Date.now().toString(36) + (++conto).toString(36)));
@@ -33,7 +33,7 @@ export function normalizzaLivello(l, w = 1080, h = 1350) {
   if (!l || !['testo', 'immagine', 'forma'].includes(l.tipo)) return null;
   const [min] = [1], max = MISURE.lato[1] * 2;
   const c = {
-    id: /^[a-z0-9-]{2,40}$/i.test(l.id) ? l.id : nuovoId(), tipo: l.tipo, nome: testo(l.nome, 60),
+    id: typeof l.id === 'string' && /^[a-z0-9-]{2,40}$/i.test(l.id) ? l.id : nuovoId(), tipo: l.tipo, nome: testo(l.nome, 60),
     x: num(l.x, -max, max, w / 2), y: num(l.y, -max, max, h / 2), w: num(l.w, min, max, w / 2), h: num(l.h, min, max, h / 4),
     giro: ((num(l.giro, -3600, 3600, 0) % 360) + 360) % 360, opaco: num(l.opaco, 0, 1, 1), fusione: una(l.fusione, FUSIONI),
     visto: l.visto !== false, fermo: !!l.fermo, gruppo: l.gruppo ? testo(l.gruppo, 40) : null, ombra: ombra(l.ombra), bordo: bordo(l.bordo),
@@ -49,7 +49,7 @@ export function normalizzaLivello(l, w = 1080, h = 1350) {
     const t = l.taglio || {}, tx = num(t.x, 0, .99, 0), ty = num(t.y, 0, .99, 0);
     Object.assign(c, {
       img: l.img, scontorno: IMPRONTA.test(l.scontorno) ? l.scontorno : null, ritaglio: una(l.ritaglio, RITAGLI), angoli: num(l.angoli, 0, 1, .2),
-      taglio: { x: tx, y: ty, w: num(t.w, .01, 1 - tx, 1 - tx), h: num(t.h, .01, 1 - ty, 1 - ty) }, specchio: !!l.specchio,
+      taglio: { x: tx, y: ty, w: num(t.w, .01, 1 - tx, 1 - tx), h: num(t.h, .01, 1 - ty, 1 - ty) }, specchio: !!l.specchio, disegno: !!l.disegno, dipinto: !!l.dipinto,
       ritocchi: Object.fromEntries(Object.entries(RITOCCHI).map(([k, [a, b]]) => [k, num(l.ritocchi?.[k], a, b, 0)])),
     });
   }
@@ -267,6 +267,7 @@ export function adatta(d, w, h) {
 export function creaStoria(primo, max = MISURE.storia) {
   let passati = [], futuri = [], ora = primo, gesto = null;
   return {
+    tutti: () => [...passati, ora, ...futuri], accorcia(n) { passati = passati.slice(-n); },
     ora: () => ora,
     metti(d, chi = null) {
       if (d === ora) return ora;
@@ -279,3 +280,16 @@ export function creaStoria(primo, max = MISURE.storia) {
     puo: () => ({ annulla: passati.length > 0, rifai: futuri.length > 0 }),
   };
 }
+
+export function matrice(l, iw, ih) {
+  const c = Math.cos(l.giro * RAD), s = Math.sin(l.giro * RAD), t = l.taglio, m = l.specchio ? -1 : 1, sx = l.w / (iw * t.w) * m, sy = l.h / (ih * t.h), ox = (-t.x / t.w - .5) * l.w * m, oy = (-t.y / t.h - .5) * l.h;
+  return [sx * c, sx * s, -sy * s, sy * c, l.x + ox * c - oy * s, l.y + ox * s + oy * c];
+}
+export const porta = ([a, b, c, d, e, f], x, y) => [a * x + c * y + e, b * x + d * y + f];
+export function rovescia([a, b, c, d, e, f]) { const q = a * d - b * c; return [d / q, -b / q, -c / q, a / q, (c * f - d * e) / q, (b * e - a * f) / q]; }
+export const ingrandisce = ([a, b, c, d]) => Math.sqrt(Math.abs(a * d - b * c));
+export function stretta(l, iw, ih, r) {
+  const [x, y] = porta(matrice(l, iw, ih), r.x + r.w / 2, r.y + r.h / 2), t = l.taglio;
+  return { ...l, x, y, w: l.w * r.w / (t.w * iw), h: l.h * r.h / (t.h * ih), taglio: { x: r.x / iw, y: r.y / ih, w: r.w / iw, h: r.h / ih } };
+}
+export const rifila = (d, r) => normalizza({ ...d, w: Math.max(MISURE.lato[0], Math.round(r.w)), h: Math.max(MISURE.lato[0], Math.round(r.h)), livelli: d.livelli.map((l) => ({ ...l, x: l.x - r.x, y: l.y - r.y })) });

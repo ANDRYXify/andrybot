@@ -16,12 +16,18 @@ import { apriStudio, autoprova, promesse } from './_studio.mjs';
 const SITO = 'sul sito l’editor non c’è: né voce, né ricerca, né indirizzo', PRIMO = 'nell’app è la prima voce di Grafica, e si trova cercando', MARCA = 'i modelli hanno già nome e colori del canale';
 const INTERO = 'sta tutto nella finestra, senza scorrere', SPOSTA = 'si trascina dove si vuole, e un solo Annulla torna indietro', SCRIVE = 'doppio clic e si scrive; il testo finisce nel disegno';
 const TAGLIO = 'tirando il lato di una foto cambia il taglio, non le proporzioni', SCARICA = 'si scarica alla misura esatta, e l’emote esce trasparente', RITROVA = 'riaprendo l’app si ritrova il lavoro com’era', CASA = 'niente esce dal computer', FILE = 'un file .socialbot si riapre intero, e di uno storto non entra niente di strano';
+const DIPINGE = 'il pennello segue la mano, resta nella zona scelta, e un Annulla toglie un tratto', RIMETTE = 'la gomma sulla foto si disfa: «Rimetti» e l’originale tornano', RITAGLIO = 'ritagliare il foglio tiene tutto al suo posto', TIENE = 'il disegno si ritrova riaprendo', SOLO = 'quello che si aggiunge resta scelto da solo';
 const DIFETTI = [
   ['/app.js', 'if (APP_PC) GRUPPI.find', 'if (true) GRUPPI.find', 'l’editor compare anche sul sito', /sul sito l’editor/],
   ['/js/grafica-modelli.js', 'nome: String(m.nome ||', 'nome: String("" ||', 'i modelli non sanno di chi sono', /nome e colori/],
   ['/grafica.css', 'max-width: none; flex: none; height', 'max-width: none; height', 'l’editor esce dalla finestra', /nella finestra/],
   ['/js/grafica-modello.js', "if (!chi || chi !== gesto)", 'if (true)', 'ogni pixel di trascinamento è un Annulla', /un solo Annulla/],
   ['/js/grafica-casa.js', 'doc: o.doc, mini', 'doc: { ...o.doc, livelli: [] }, mini', 'il lavoro salvato è vuoto', /riaprendo/],
+  ['/js/grafica-pittura.js', "if (recinto) { q.globalCompositeOperation = 'destination-in'", "if (false) { q.globalCompositeOperation = 'destination-in'", 'si dipinge fuori dalla zona scelta', /il pennello segue/, 2],
+  ['/js/grafica-strumenti.js', "? 'sorgente' : 'gomma', sorgente: s", "? 'gomma' : 'gomma', sorgente: s", '«Rimetti» cancella invece di rimettere', /la gomma sulla foto/, 2],
+  ['/js/grafica-modello.js', 'x: l.x - r.x, y: l.y - r.y', 'x: l.x - r.x, y: l.y', 'ritagliando le cose scivolano', /ritagliare il foglio/, 2],
+  ['/js/grafica.js', 'const di = (i) => impronte.get(i) || i;', 'const di = (i) => i;', 'il disegno non arriva sul disco', /disegno si ritrova/, 2],
+  ['/js/grafica-modello.js', "id: typeof l.id === 'string' && /", 'id: /', 'due livelli si scelgono insieme', /resta scelto da solo/, 3],
 ];
 const rotti = autoprova(DIFETTI);
 const b = await apriBrowser();
@@ -103,6 +109,24 @@ const file = await p.evaluate(async () => {
   return { livelli: o.doc.livelli.length === d.livelli.length, uno: (await casa.tutte()).length - prima, altro: await entra('{"ciao":1}'), rotto: await entra('non è json'), w: storto?.doc.w, sconosciuti: storto?.doc.livelli.some((l) => l.tipo === 'script'), lontane };
 });
 ok(FILE, file.livelli && !file.altro && !file.rotto && file.w <= 8192 && !file.sconosciuti && !file.lontane, JSON.stringify(file));
+
+await p.click('[data-tv="casa"]'); await p.click('[data-tv="vuota"]'); await p.click('.obs-menu button >> nth=0'); await p.waitForSelector('.tv-scena'); await aspetta(300);
+const usa = (k) => p.click(`[data-tv="arnese"][data-id="${k}"]`), sul = async (x, y) => (await punto({ x, y })).slice(0, 2), tinta = (x, y) => p.evaluate(async ([x, y]) => { const { disegna } = await import('/js/grafica-disegno.js'), d = TAVOLO.prova.doc(), c = new OffscreenCanvas(d.w, d.h), t = c.getContext('2d'); disegna(t, d, { k: 1, immagine: TAVOLO.prova.immagine }); return [...t.getImageData(x, y, 1, 1).data].slice(0, 3); }, [x, y]);
+const bianco = (c) => c.every((n) => n > 250), tirata = async (a, z) => trascina(await sul(...a), await sul(...z));
+await usa('scegli'); await tirata([300, 200], [700, 500]); await usa('pennello'); await tirata([100, 350], [950, 350]);
+const fuori = await tinta(200, 350), centro = await tinta(500, 350); await tirata([500, 250], [500, 450]); const due = await tinta(500, 260); await p.keyboard.press('Control+z'); await aspetta(100);
+ok(DIPINGE, bianco(fuori) && !bianco(centro) && !bianco(due) && bianco(await tinta(500, 260)) && !bianco(await tinta(500, 350)), JSON.stringify({ fuori, centro, due }));
+await p.keyboard.press('Escape'); await p.click('[data-tv="attrezzo"][data-id="foto"]'); const apre = p.waitForEvent('filechooser'); await p.click('[data-tv="carica"]'); await (await apre).setFiles({ name: 'foto.png', mimeType: 'image/png', buffer: png(600) }); await p.waitForFunction(() => TAVOLO.prova.doc().livelli.length === 2); await aspetta(200);
+const nuova = (await doc()).livelli.at(-1), scelti = await p.evaluate(() => { const s = TAVOLO.prova.scelti(); return TAVOLO.prova.doc().livelli.filter((l) => s.includes(l.id)).length; });
+await usa('sposta'); await p.click('[data-tv="attrezzo"][data-id="forme"]'); await p.locator('[data-tv="metti-forma"]').first().click(); await aspetta(150); const poi = await p.evaluate(() => { const s = TAVOLO.prova.scelti(); return TAVOLO.prova.doc().livelli.filter((l) => s.includes(l.id)).length; });
+ok(SOLO, scelti === 1 && poi === 1, JSON.stringify({ scelti, poi })); await p.keyboard.press('Control+z'); await aspetta(100); await p.mouse.click(...await sul(nuova.x, nuova.y)); await aspetta(100);
+const da = [nuova.x - 100, nuova.y], a = [nuova.x + 100, nuova.y], intera = await tinta(nuova.x, nuova.y); await usa('gomma'); await tirata(da, a); const tolta = await tinta(nuova.x, nuova.y); await p.click('[data-tv="ar"][data-id="gomma"][data-v="torna"]'); await tirata(da, a);
+ok(RIMETTE, !bianco(intera) && bianco(tolta) && (await tinta(nuova.x, nuova.y)).every((n, i) => Math.abs(n - intera[i]) < 3), JSON.stringify({ intera, tolta }));
+const segno = await tinta(500, 350), d0 = await doc(); await usa('ritaglia'); await p.click('[data-tv="ar"][data-id="rapporto"][data-v="quadrato"]'); await p.keyboard.press('Enter'); await aspetta(200);
+const d1 = await doc(), giu = Math.round((d0.h - d1.h) / 2); ok(RITAGLIO, d1.w === d0.w && d1.h === d0.w && JSON.stringify(await tinta(500, 350 - giu)) === JSON.stringify(segno) && d1.livelli[0].x === d0.livelli[0].x, JSON.stringify({ w: d1.w, h: d1.h, giu, segno }));
+await tirata([200, 60], [500, 60]).catch(() => {}); await p.click('[data-tv="casa"]'); await p.waitForSelector('[data-tv="riapri"]'); await p.close();
+p = await apriStudio(ctx, base, { app: true, rotti, errori }); await entra(); await p.click('[data-tv="riapri"] >> nth=0'); await p.waitForSelector('.tv-scena'); await aspetta(600);
+ok(TIENE, JSON.stringify(await tinta(500, 350 - giu)) === JSON.stringify(segno), JSON.stringify(await tinta(500, 350 - giu)));
 ok(CASA, !uscite.length, uscite.slice(0, 3).join(' | '));
 ok('nessun errore di pagina', !errori.length, errori.slice(0, 3).join(' | '));
 

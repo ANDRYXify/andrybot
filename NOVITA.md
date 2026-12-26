@@ -52,12 +52,15 @@ comandi diversi da quelli della riga italiana.
   es: SocialBot llega a la 1.0, y SocialBot Studio con él. Tu primera entrada empieza con el vídeo de cómo nació, y luego eliges un mundo vivo para tu panel.
   es> Elige el mundo detrás de tu panel
   es> La 1.0 se presenta una sola vez: eliges, entras y el panel se queda así.
-- Il pulsante tondo col controller non sta più sopra le pagine. La modalità gaming si apre da Personalizzazione, con Ctrl+G (⌘G su Mac) o dal tasto menu del controller. [vai: personalizza]
+- Il pulsante tondo col controller non sta più sopra le pagine. La modalità gaming si apre da Personalizzazione, con Ctrl+G (⌘G su Mac) o dal tasto menù del controller. [vai: personalizza]
   en: The round controller button no longer sits on top of your pages. Open gaming mode from Personalization, with Ctrl+G (⌘G on Mac) or the controller’s menu button.
   es: El botón redondo del mando ya no tapa las páginas. El modo gaming se abre desde Personalización, con Ctrl+G (⌘G en Mac) o con el botón de menú del mando.
 - [App] C’è l’editor grafico, gratis: copertine, post, miniature e pannelli a livelli, con modelli già coi tuoi colori. Togli lo sfondo a una foto con un tasto e cambi formato senza rifare niente. [vai: studio]
   en: [App] There’s a graphics editor, free: covers, posts, thumbnails and panels in layers, with templates in your colors. Remove a photo’s background in one press and change size without starting over.
   es: [App] Hay un editor gráfico, gratis: portadas, posts, miniaturas y paneles por capas, con plantillas en tus colores. Quita el fondo a una foto con un botón y cambia de formato sin rehacer nada.
+- [App] Nell’editor si disegna e si ritocca: sette pennelli, gomma che si disfa, secchiello, selezioni, ritaglio, timbro e cerotto per i difetti. La penna sente quanto premi. [vai: studio]
+  en: [App] You can draw and retouch in the editor: seven brushes, an eraser you can undo, fill, selections, crop, clone stamp and healing. The pen feels how hard you press.
+  es: [App] En el editor se dibuja y se retoca: siete pinceles, goma que se deshace, cubo, selecciones, recorte, tampón y tirita para los defectos. El lápiz nota cuánto aprietas.
 
 ## 2026-12-25
 

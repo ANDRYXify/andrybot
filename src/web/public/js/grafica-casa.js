@@ -5,7 +5,7 @@ import { normalizza, immagini, nuovoId } from './grafica-modello.js';
 
 const OPERE = 'opere';
 export function creaCasa(login, { idb = globalThis.indexedDB } = {}) {
-  const opz = { chi: 'tavolo-' + login, idb };
+  const opz = { chi: 'tavolo-' + login, idb }, mano = { chi: 'disegni-' + login, idb };
   const apri = () => new Promise((ok, ko) => {
     const r = idb.open('socialbot-tavolo:' + String(login).toLowerCase().replace(/[^a-z0-9_#-]/g, '').slice(0, 40), 1);
     r.onupgradeneeded = () => r.result.createObjectStore(OPERE, { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error);
@@ -20,9 +20,10 @@ export function creaCasa(login, { idb = globalThis.indexedDB } = {}) {
     tutte: async () => (await giro('readonly', (s) => s.getAll())).sort((a, b) => b.quando - a.quando),
     async togli(id) {
       await giro('readwrite', (s) => s.delete(id));
-      await togliTranne(new Set((await casa.tutte()).flatMap((o) => [...immagini(normalizza(o.doc))])), opz);
+      await casa.pulisci(opz); await casa.pulisci(mano);
     },
-    metti: (blob) => conserva(blob, opz), prendi: (imp) => prendi(imp, opz), foto: () => elenco(opz),
+    async pulisci(dove = mano) { await togliTranne(new Set((await casa.tutte()).flatMap((o) => [...immagini(normalizza(o.doc))])), dove); },
+    metti: (blob) => conserva(blob, opz), disegno: (blob) => conserva(blob, mano), prendi: async (imp) => await prendi(imp, opz) || prendi(imp, mano), foto: () => elenco(opz),
     async pacco(doc) {
       const d = normalizza(doc), dentro = {};
       for (const i of immagini(d)) { const b = await casa.prendi(i); if (b) dentro[i] = await new Promise((ok, ko) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ko(f.error); f.readAsDataURL(b); }); }

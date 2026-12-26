@@ -175,3 +175,8 @@ export async function esporta(d, { k = 1, tipo = 'image/png', qualita = .92, imm
   const c = tela(d.w * k, d.h * k); disegna(c.getContext('2d'), d, { k, immagine, trasparente: trasparente && tipo !== 'image/jpeg' });
   return new Promise((ok, ko) => c.toBlob((b) => (b ? ok(b) : ko(new Error('tela'))), tipo, qualita));
 }
+
+export function inImmagine(l, immagine, k = 1) {
+  const m = l.tipo === 'immagine' ? (l.bordo?.sp || 0) + 1 : (l.bordo?.sp || 0) * 1.5 + (l.corpo || 0) * .4 + 2, w = l.w + m * 2, h = l.h + m * 2, q = Math.min(k, 8000 / Math.max(w, h)), c = tela(w * q, h * q), nudo = { ...l, x: c.width / q / 2, y: c.height / q / 2, giro: 0, opaco: 1, fusione: 'normale', ombra: null, visto: true };
+  disegna(c.getContext('2d'), { w: c.width / q, h: c.height / q, fondo: null, livelli: [nudo] }, { k: q, immagine }); return { tela: c, w: c.width / q, h: c.height / q };
+}

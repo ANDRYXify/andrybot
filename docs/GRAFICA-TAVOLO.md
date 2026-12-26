@@ -79,15 +79,39 @@ codificatore: NPU o processore, oppure si aspetta.
 Modelli: solo con licenza che permette l'uso commerciale, scaricati dal nostro
 sito la prima volta che servono, con l'impronta controllata.
 
-## 5. A tappe
+## 5. Dipingere e ritoccare
+
+Un disegno è un livello `immagine` con `disegno: true`; una foto ritoccata tiene
+la foto intera in `img` e quella ritoccata in `scontorno`, con `dipinto: true`.
+Per questo «Torna alla foto intera» e la gomma «Rimetti» ci sono sempre: niente
+di quello che si cancella è perso.
+
+- **Il tratto** (`grafica-pennello.js`) non sa niente di tele: riceve punti e
+  pressione, restituisce timbri a passo fisso. Lo stesso tratto fatto piano o in
+  fretta dà gli stessi timbri. «Mano ferma» è un filo: la punta si muove solo
+  quando il filo è teso.
+- **I pixel** (`grafica-pittura.js`) stanno in tegole da 256 che non cambiano mai.
+  Un colpo di pennello rifà solo le tegole toccate, le altre sono le stesse nella
+  storia: tenere cinquanta passi costa quanto quello che è cambiato. Oltre
+  384 MB la storia si accorcia dal fondo.
+- **La zona scelta** (`grafica-selezione.js`) è una maschera grande come il
+  foglio. Tutto quello che dipinge ci passa in mezzo (`recinto`), quindi non
+  esiste uno strumento che se la dimentica.
+- **Gli strumenti** (`grafica-strumenti.js`) traducono la mano in uno dei quattro
+  gesti: colore, gomma, sorgente (timbro, ritocco, rimetti) e sbavatura.
+- Le chiavi `p-…` vivono solo in memoria. Al salvataggio diventano PNG con
+  l'impronta, in un magazzino separato dalle foto (`disegni-…`), che si ripulisce
+  chiudendo il lavoro.
+
+## 6. A tappe
 
 1. Tavolo: livelli, testo, foto, forme, modelli, formati, PNG/JPG. Sfondo tolto
-   col motore che lo Studio ha già.
+   col motore che lo Studio ha già. Pennelli, selezioni, ritaglio e ritocchi.
 2. Motori con NPU, sfondo tolto ai capelli, ingrandimento.
-3. Pennello, maschere a mano, pacchetto di tutte le misure, mandare a Telegram,
+3. Penna vettoriale, curve e livelli, pacchetto di tutte le misure, mandare a Telegram,
    Discord, pannelli e overlay senza scaricare.
 
 ## Chi controlla
 
-`test/unita/grafica-modello.test.mjs` per i conti, `scripts/verifica-tavolo.mjs`
+`test/unita/grafica-modello.test.mjs` e `grafica-strumenti.test.mjs` per i conti, `scripts/verifica-tavolo.mjs`
 per l'editor aperto davvero (e per il sito, dove non deve esserci).
