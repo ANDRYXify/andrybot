@@ -1529,7 +1529,7 @@ body:not(.studio-obs) .studio-dock-pan { display: none; }
 .studio-tasto-riga input { cursor: pointer; text-align: center; }
 .studio-tasto-riga input[aria-invalid="true"] { border-color: var(--rosso-bordo); }
 .studio-tasto-riga .suggerimento { grid-column: 1 / -1; }
-body.in-studio #cerca-lancia, body.in-studio #plancia-lancia { display: none !important; }
+body.in-studio #cerca-lancia { display: none !important; }
 .studio-dock { display: flex; flex-direction: column; gap: .45rem; min-width: 0; border: 1px solid var(--border); border-radius: var(--r-m); background: var(--surface-2); padding: .7rem .75rem; }
 .studio-dock-tit { display: flex; align-items: center; gap: .35rem; margin: 0 0 .15rem; font-size: .8rem; font-weight: 700; color: var(--testo-2); }
 .studio-dock-tit .b-ico { margin: 0; vertical-align: 0; }
@@ -3255,7 +3255,7 @@ body:not(.con-nav) .salta { display: none; }
   body.con-nav.menu-destra.tutto-schermo .bordo-menu { left: auto; right: 0; }
   body.con-nav.menu-destra.tutto-schermo .contenuto { padding-left: var(--margine-pagina); padding-right: max(var(--margine-pagina), calc(var(--bordo-menu) + .6rem)); }
   body.con-nav.menu-destra.tutto-schermo .apri-menu { order: 0; margin-left: auto; }
-  body.con-nav.menu-destra #cerca-lancia, body.con-nav.menu-destra #plancia-lancia { right: auto; left: calc(18px + env(safe-area-inset-left, 0px)); }
+  body.con-nav.menu-destra #cerca-lancia { right: auto; left: calc(18px + env(safe-area-inset-left, 0px)); }
   body.con-nav.tutto-schermo .bordo-menu {
     display: block; position: fixed; left: 0; top: var(--top-h); bottom: 0; width: var(--bordo-menu); z-index: 39;
   }
@@ -3620,7 +3620,7 @@ body.tel-aperta #toast-box { z-index: 1100; left: 12px; right: 12px; top: calc(e
 .studio-pillola.guasto { border-color: var(--rosso-bordo); background: var(--rosso-soft); color: var(--rosso); }
 .studio-pillola:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
 body.studio-finestra { --lato: 0px; }
-body.studio-finestra #barra-top, body.studio-finestra #barra-giu, body.studio-finestra #backdrop, body.studio-finestra #bordo-menu, body.studio-finestra #drawer, body.studio-finestra #pagina-testata, body.studio-finestra .pie-mano, body.studio-finestra .pie, body.studio-finestra #cookie-banner, body.studio-finestra #cerca-lancia, body.studio-finestra #plancia-lancia { display: none !important; }
+body.studio-finestra #barra-top, body.studio-finestra #barra-giu, body.studio-finestra #backdrop, body.studio-finestra #bordo-menu, body.studio-finestra #drawer, body.studio-finestra #pagina-testata, body.studio-finestra .pie-mano, body.studio-finestra .pie, body.studio-finestra #cookie-banner, body.studio-finestra #cerca-lancia { display: none !important; }
 body.studio-finestra .area-principale { margin-left: 0 !important; }
 body.studio-finestra .contenuto { max-width: none; padding: 10px 14px 14px; }
 body.studio-finestra .studio-largo { --lw: 100%; width: 100%; margin-left: 0; }

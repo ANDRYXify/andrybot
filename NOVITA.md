@@ -52,6 +52,9 @@ comandi diversi da quelli della riga italiana.
   es: SocialBot llega a la 1.0, y SocialBot Studio con él. Tu primera entrada empieza con el vídeo de cómo nació, y luego eliges un mundo vivo para tu panel.
   es> Elige el mundo detrás de tu panel
   es> La 1.0 se presenta una sola vez: eliges, entras y el panel se queda así.
+- Il pulsante tondo col controller non sta più sopra le pagine. La modalità gaming si apre da Personalizzazione, con Ctrl+G (⌘G su Mac) o dal tasto menu del controller. [vai: personalizza]
+  en: The round controller button no longer sits on top of your pages. Open gaming mode from Personalization, with Ctrl+G (⌘G on Mac) or the controller’s menu button.
+  es: El botón redondo del mando ya no tapa las páginas. El modo gaming se abre desde Personalización, con Ctrl+G (⌘G en Mac) o con el botón de menú del mando.
 
 ## 2026-12-25
 

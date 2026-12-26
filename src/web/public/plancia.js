@@ -13,7 +13,6 @@
   function modoOn() { try { return localStorage.getItem(K_MODO) === '1'; } catch (e) { return false; } }
   function setModo(v) {
     try { localStorage.setItem(K_MODO, v ? '1' : '0'); } catch (e) {}
-    aggiornaLancia();
     try { if (window.SB_PILOTA) { v ? window.SB_PILOTA.attiva() : window.SB_PILOTA.disattiva(); } } catch (e) {}
   }
   function suonoOn() { try { return localStorage.getItem(K_SUONO) === '1'; } catch (e) { return false; } }
@@ -39,12 +38,6 @@
   var overlay = null, eroe = null, rail = null, pista = null, voci = [], focus = 0, aperto = false, rafPad = 0;
 
   function costruisci() {
-    var b = document.createElement('button');
-    b.id = 'plancia-lancia'; b.type = 'button';
-    b.addEventListener('click', function () { if (!modoOn()) setModo(true); apri(); });
-    document.body.appendChild(b);
-    aggiornaLancia();
-
     overlay = document.createElement('div'); overlay.id = 'plancia-overlay'; overlay.hidden = true;
     overlay.setAttribute('data-dg-parti', '.pl-suono, .pl-esci, .pl-eroe-grp, .pl-tile, .pl-cop > span');
     overlay.innerHTML =
@@ -122,16 +115,6 @@
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     var et = on ? L('Suoni attivi', 'Sounds on', 'Sonidos activos') : L('Suoni spenti', 'Sounds off', 'Sonidos apagados');
-    b.setAttribute('aria-label', et); b.title = et;
-  }
-
-  function aggiornaLancia() {
-    var b = document.getElementById('plancia-lancia');
-    if (!b) return;
-    var on = modoOn();
-    b.classList.toggle('modo-on', on);
-    b.innerHTML = ICO_PAD + (on ? '<span class="pl-lancia-txt">' + esc(L('Plancia', 'Deck', 'Consola')) + '</span>' : '');
-    var et = on ? L('Torna alla Plancia', 'Back to the Deck', 'Volver a la Consola') : L('Modalità gaming', 'Gaming mode', 'Modo gaming');
     b.setAttribute('aria-label', et); b.title = et;
   }
 
@@ -322,7 +305,7 @@
 
   function avvia() {
     if (!A()) { window.addEventListener('sb-app-pronta', avvia, { once: true }); return; }
-    if (document.getElementById('plancia-lancia')) return;
+    if (overlay) return;
     costruisci();
     document.addEventListener('keydown', scorc);
     if (modoOn()) setTimeout(apri, 120);

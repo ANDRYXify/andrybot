@@ -64,7 +64,7 @@ const ROTTURE = [
   ['la demo prende la veste di chi la guarda', 'tema.js', '(aspetto=serie|demo=1)', '(aspetto=serie)'],
   ['le carte restano in Accesso e dati', 'app.js', '    ${pannelloAccount()}\n    ${pannelloPersonalizza()}', '    ${pannelloAccount()}'],
   ['«Come il dispositivo» resta un tema fisso', 'app.js', "try { if (TEMA === 'auto') localStorage.removeItem('tema'); else localStorage.setItem('tema', TEMA); } catch (e) {  }", "TEMA = TEMA === 'auto' ? 'light' : TEMA; try { localStorage.setItem('tema', TEMA); } catch (e) {  }"],
-  ['il menù a destra non sposta la lente', 'style.css', 'body.con-nav.menu-destra #cerca-lancia, body.con-nav.menu-destra #plancia-lancia { right: auto; left: calc(18px + env(safe-area-inset-left, 0px)); }', ''],
+  ['il menù a destra non sposta la lente', 'style.css', 'body.con-nav.menu-destra #cerca-lancia { right: auto; left: calc(18px + env(safe-area-inset-left, 0px)); }', ''],
   ['il lato del menù non si applica', 'app.js', "document.body.classList.toggle('menu-destra', con && menuMio().lato === 'destra');", ''],
   ['il lato scelto aspetta il primo cambio del menù', 'app.js', "  menuVeste();\n  const salta", '  const salta'],
   ['un colore scelto ridisegna la carta', 'app.js', "s[posto][t.dataset.asRuolo] = t.value; }, { carta: false }); aspettoNote(); return; }", "s[posto][t.dataset.asRuolo] = t.value; }); return; }"],
@@ -435,7 +435,7 @@ async function giro(rottura, dice) {
     await p4.waitForTimeout(250);
     const destra = await p4.evaluate(() => {
       const d = document.getElementById('drawer').getBoundingClientRect(), a = document.querySelector('.area-principale').getBoundingClientRect();
-      const tondi = ['cerca-lancia', 'plancia-lancia'].map((id) => document.getElementById(id)).filter((e) => e && e.offsetWidth).map((e) => e.getBoundingClientRect());
+      const tondi = [document.getElementById('cerca-lancia')].filter((e) => e && e.offsetWidth).map((e) => e.getBoundingClientRect());
       // Dall'altra parte vuol dire nell'angolo opposto, come a destra stanno di serie: a 18 px dal bordo.
       const tocca = tondi.some((r) => r.right > d.left && r.left < d.right) || tondi.some((r) => Math.round(r.left) !== 18);
       return { menu: Math.round(d.right) === window.innerWidth, area: Math.round(a.right) <= Math.round(d.left) + 1 && a.left < 40, tocca, tondi: tondi.map((r) => Math.round(r.left)), largo: document.documentElement.scrollWidth - window.innerWidth };

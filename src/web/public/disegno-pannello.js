@@ -258,7 +258,7 @@
     if ('ResizeObserver' in window) new ResizeObserver(adatta).observe(carta);
   }
 
-  var CORNICI = '.barra-top, .barra-giu, #cerca-lancia, #plancia-lancia, #pil-legenda, #demo-barra';
+  var CORNICI = '.barra-top, .barra-giu, #cerca-lancia, #pil-legenda, #demo-barra';
   var cornici = new Map();
 
   function sulleCornici() {

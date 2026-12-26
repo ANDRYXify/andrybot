@@ -42,8 +42,8 @@ li la barra e il capo non possono restare indietro rispetto al titolo — sono l
 a destra, il suggerimento nascosto. La coppia bottone + spiegazione (`p:has(> .btn):has(>
 .suggerimento)`) si impila invece di far tracimare il testo fuori dalla carta. La riga
 dell'interruttore manda le pillole a capo invece di spezzare «Bot acceso». Il banner dei cookie e la
-lente si alzano sopra la barra. La plancia (`#plancia-lancia`) sparisce: e una modalita console, sul
-telefono non ha senso.
+lente si alzano sopra la barra. La plancia non ha un pulsante, da nessuna parte: si apre con Ctrl+G,
+col tasto menu di un controller o dalla ricerca.
 
 **Copy che sa dov'e.** `tocco()` (`pointer: coarse`) trasforma «Clicca il titolo» in «Tocca il
 titolo».

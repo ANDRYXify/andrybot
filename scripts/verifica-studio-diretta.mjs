@@ -130,7 +130,7 @@ const DIFETTI = {
     ['.tel-riga { display: grid; gap: 6px; margin-top: 12px; }', '.tel-riga { display: grid; gap: 6px; margin-top: 70px; }', 'il foglio Fotocamera non si scorre', 7, /sta tutto in una schermata/],
     ['.tel-palco { position: absolute; top: var(--p-su); left: var(--p-sx); right: var(--p-dx); bottom: var(--p-giu);', '.tel-palco { position: absolute; top: 0; left: 0; right: 0; bottom: 0;', 'la tela sta fuori dai comandi', 1, /mai sotto i comandi|lascia posto a barra/],
     ['min-width: 48px; min-height: 60px; padding: 4px;', 'min-width: 30px; min-height: 30px; padding: 0;', 'i tasti sono da pollice', 1, /il pollice arriva a tutto/],
-    ['body.in-studio #cerca-lancia, body.in-studio #plancia-lancia { display: none !important; }', 'body.in-studio #nessuno, body.in-studio #plancia-lancia { display: none !important; }', 'niente bottoni volanti nello Studio', 7, /niente bottoni volanti/],
+    ['body.in-studio #cerca-lancia { display: none !important; }', 'body.in-studio #nessuno { display: none !important; }', 'niente bottoni volanti nello Studio', 7, /niente bottoni volanti/],
     ['width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%;', 'width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%;', 'i tasti tondi sono da pollice', 7, /tasti della fotocamera sulla tela/],
   ],
 };
@@ -400,7 +400,7 @@ console.log('Studio della diretta a portata (1366×768):');
   await p.waitForTimeout(800);
   const m = await p.evaluate(() => {
     const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { su: Math.round(b.top + scrollY), giu: Math.round(b.bottom + scrollY), alto: Math.round(b.height) }; };
-    return { vista: innerHeight, prog: r('#studio-palco-prog'), live: r('#studio-live'), cam: r('[data-studio-cam]'), scena: r('#studio-scene > li'), guida: !!document.querySelector('.guida-scheda[data-guida="studio"]')?.open, volanti: ['cerca-lancia', 'plancia-lancia'].filter((id) => { const e = document.getElementById(id); return e && e.getClientRects().length; }) };
+    return { vista: innerHeight, prog: r('#studio-palco-prog'), live: r('#studio-live'), cam: r('[data-studio-cam]'), scena: r('#studio-scene > li'), guida: !!document.querySelector('.guida-scheda[data-guida="studio"]')?.open, volanti: ['cerca-lancia'].filter((id) => { const e = document.getElementById(id); return e && e.getClientRects().length; }) };
   });
   const dentro = (x) => !!x && x.alto > 0 && x.giu <= m.vista;
   ok('aperto su un portatile, la guida dello Studio e\' chiusa: e\' uno strumento', !m.guida);

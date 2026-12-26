@@ -452,22 +452,6 @@ body.leggero .cerca-voce, body.leggero .cerca-sugg .chip-domanda, body.leggero .
 .sc-voce .sc-testo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-voce .sc-check { flex: 0 0 auto; display: inline-flex; color: var(--acc); }
 
-#plancia-lancia {
-  position: fixed; z-index: 70;
-  right: calc(18px + env(safe-area-inset-right, 0px));
-  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
-  min-width: 48px; height: 48px; padding: 0 14px; border-radius: 999px;
-  border: var(--contorno-sp) solid var(--contorno); cursor: pointer;
-  background: var(--surface); color: var(--testo); box-shadow: var(--alone-contorno), var(--ombra-ink);
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  transition: transform var(--colpo) var(--scatto), box-shadow var(--colpo) var(--scatto), background .3s ease, color .3s ease;
-}
-@media (hover: hover) {
-#plancia-lancia:hover { transform: translate(-2px, -3px); box-shadow: var(--alone-contorno), var(--ombra-ink-alta); }
-}
-#plancia-lancia:active { transform: translate(2px, 2px); box-shadow: var(--alone-contorno), var(--ombra-ink-timbro); }
-#plancia-lancia.modo-on { background: var(--acc); color: var(--su-acc); }
-.pl-lancia-txt { font-family: var(--mano); font-size: .84rem; font-weight: 400; letter-spacing: .01em; }
 body.plancia-on { overflow: hidden; }
 
 #plancia-overlay {
@@ -662,7 +646,6 @@ body.pad-vivo { padding-bottom: 52px; }
 }
 
 body.pad-vivo #cerca-lancia { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
-body.pad-vivo #plancia-lancia { bottom: calc(130px + env(safe-area-inset-bottom, 0px)); }
 
 @media (pointer: coarse) {
   .btn, button.btn, a.btn { min-height: 44px; padding: .6rem 1.1rem; }
@@ -699,9 +682,6 @@ body.pad-vivo #plancia-lancia { bottom: calc(130px + env(safe-area-inset-bottom,
   #pil-legenda .pil-t:nth-child(n+4) { display: none; }
   body.pad-vivo { padding-bottom: 46px; }
   body.pad-vivo #cerca-lancia { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
-  body.pad-vivo #plancia-lancia { bottom: calc(116px + env(safe-area-inset-bottom, 0px)); }
-  #plancia-lancia { min-width: 46px; height: 46px; padding: 0 11px; }
-  .pl-lancia-txt { display: none; }
   .scudo-kpi .kpi { flex: 1 1 calc(50% - 5px); }
   .scudo-seg { flex-direction: column; align-items: stretch; gap: 10px; }
   .scudo-seg-azioni { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1056,7 +1036,6 @@ body.leggero .vivo::after, body.meno-moto .vivo::after { animation: none; opacit
     top: calc(5px + env(safe-area-inset-top, 0px)); bottom: auto; right: calc(62px + env(safe-area-inset-right, 0px));
     width: 40px; height: 40px; border-radius: var(--ang-mano); box-shadow: var(--ombra-ink-timbro);
   }
-  body.con-nav #plancia-lancia { display: none !important; }
   body.con-nav .cookie-banner { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
   body.menu-aperto #cerca-lancia { opacity: 0; pointer-events: none; }
 
