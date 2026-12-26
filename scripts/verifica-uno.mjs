@@ -26,8 +26,9 @@ const DIFETTI = [
   [A, "if (ev.target.closest('[data-ntf-uno]')) { f.close(); conErrore(() => apriVersione()); return; }", '', 'non si rivede più', /si rivede dalle notifiche/, 4],
   [F, "e.preventDefault(); fine(); });\n    f.addEventListener('close', fine);", 'e.preventDefault(); });', 'Esc non ferma il filmato', /Esc chiude il filmato/, 2],
   [U, "if (cosa === 'film') {", "if (cosa === 'mai') {", 'il tasto del filmato non fa niente', /lo fa rivedere/, 4],
-  [F, 'const k = Math.min(Math.max(w / q.r, h), w / (q.r * q.largo), h / q.alto);', 'const k = Math.max(w / q.r, h);', 'taglia il logo', /in ogni proporzione/, 1],
-  [F, 'const k = Math.min(Math.max(w / q.r, h), w / (q.r * q.largo), h / q.alto);', 'const k = Math.min(w / q.r, h);', 'resta una cornice nera', /riempie lo schermo/, 2],
+  [F, 'Math.min(Math.max(w / q.r, h), w / (q.r * z.largo), h / z.alto)', 'Math.max(w / q.r, h)', 'taglia il logo', /in ogni proporzione/, 1],
+  [F, "f.classList.toggle('film-titolo', v.currentTime >= ATTERRA)", '0', 'sui telefoni lunghi il titolo esce dallo schermo', /il titolo sta intero/, 6],
+  [F, 'Math.min(Math.max(w / q.r, h), w / (q.r * z.largo), h / z.alto)', 'Math.min(w / q.r, h)', 'resta una cornice nera', /riempie lo schermo/, 2],
   [U, "${soloTu ? `", "${false ? `", 'chi la prova prima non lo sa', /per ora la vede solo lui/, 3],
   [A, '${CAMPANA.d.uno ? `', '${true ? `', 'si riapre prima che esca', /prima che esca/, 6],
 ];
@@ -60,7 +61,7 @@ for (const [nome, w, h, tel, tema] of [['computer', 1360, 820, false, 'dark'], [
   dice(f1?.copre && f1.tasti && f1.src.includes(tel ? 'alta' : 'larga'), `${nome}: al primo accesso il filmato riempie lo schermo, col taglio giusto`, JSON.stringify(f1));
   await esce; dice(await aperta(), `${nome}: poi esce`);
   await p.waitForSelector('#finestra-film', { state: 'detached', timeout: 5000 }).catch(() => {}); dice(!await p.$('#finestra-film'), `${nome}: finito il filmato non resta sopra`);
-  const tagli = await p.evaluate(async () => { const { inquadra } = await import('/js/film.js'); return [[21, 9], [18, 9], [16, 9], [16, 10], [4, 3], [1, 1], [3, 4], [9, 16], [9, 18], [9, 21]].filter(([w, h]) => { const q = inquadra(w * 100, h * 100); return q.pieno < .93 || q.l * q.largo > w * 100 + 1 || q.k * q.alto > h * 100 + 1; }).join(' '); });
+  const tagli = await p.evaluate(async () => { const { inquadra } = await import('/js/film.js'); return [[21, 9], [18, 9], [16, 9], [16, 10], [4, 3], [1, 1], [3, 4], [9, 16], [9, 18], [9, 21]].filter(([w, h]) => { const q = inquadra(w * 100, h * 100); return q.pieno < .93 || q.l * q.largo > w * 100 + 1 || q.k * q.alto > h * 100 + 1 || q.allarga * q.l * q.titolo.largo > w * 100 + 1 || q.allarga * q.k * q.titolo.alto > h * 100 + 1; }).join(' '); });
   dice(!tagli, `${nome}: in ogni proporzione lo schermo è pieno e il centro non si taglia`, tagli);
   dice(await p.evaluate(() => detto.includes('/api/notifiche/versione')), `${nome}: il server lo sa`);
   await p.waitForSelector('#uno-mondo.pronto', { timeout: 15_000 }).catch(() => {}); await p.waitForTimeout(1200);
@@ -93,6 +94,12 @@ for (const [nome, w, h, tel, tema] of [['computer', 1360, 820, false, 'dark'], [
   dice(await p.evaluate(() => { const r = document.querySelector('.uno-tasti span')?.getBoundingClientRect(); return !!r && r.width > 0 && r.right <= innerWidth; }), `${nome}: chi la prova prima legge che per ora la vede solo lui`);
   const film = () => p.evaluate(() => !!document.querySelector('#finestra-film[open]'));
   await p.locator('[data-uno="film"]').click(); await p.waitForTimeout(700); dice(await film(), `${nome}: «Guarda com’è nato» lo fa rivedere`);
+  const titolo = await p.evaluate(async () => {
+    const v = document.querySelector('.film video'), { inquadra } = await import('/js/film.js'), q = inquadra(innerWidth, innerHeight), prima = v.getBoundingClientRect().height;
+    Object.defineProperty(v, 'currentTime', { get: () => 25, set() {}, configurable: true }); v.dispatchEvent(new Event('timeupdate')); await Promise.all(v.getAnimations().map((a) => a.finished));
+    const r = v.getBoundingClientRect(); return { pieno: prima >= innerHeight * .93, largo: r.width * q.titolo.largo <= innerWidth + 1, alto: r.height * q.titolo.alto <= innerHeight + 1, segue: Math.abs(r.height / prima - q.allarga) < .01 };
+  });
+  dice(Object.values(titolo).every(Boolean), `${nome}: quando arriva, il titolo sta intero nello schermo`, JSON.stringify(titolo));
   // gira in tondo, così se si ferma è stato Esc e non la fine
   await p.evaluate(() => { const v = document.querySelector('.film video'); if (v) v.loop = true; });
   await p.keyboard.press('Escape'); await p.waitForSelector('#finestra-film', { state: 'detached', timeout: 4000 }).catch(() => {}); dice(!await p.$('#finestra-film') && await aperta(), `${nome}: Esc chiude il filmato e lascia la finestra`);

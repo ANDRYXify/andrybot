@@ -41,6 +41,18 @@ questa non è una cosa da ricordarsi: il cancello boccia una riga pubblica senza
 traduzione, una traduzione staccata dalla sua riga, o una che dice numeri e
 comandi diversi da quelli della riga italiana.
 
+## 2026-12-26
+
+- [anteprima] [importante] SocialBot è alla 1.0, e SocialBot Studio con lui. Al primo ingresso parte il filmato di com’è nato, poi scegli un mondo vivo da tenere dietro al pannello. [vai: personalizza]
+  > Scegli il mondo dietro al pannello
+  > La 1.0 si presenta una volta sola: scegli, entri, e il pannello resta così.
+  en: SocialBot has reached 1.0, and SocialBot Studio with it. Your first visit opens with a short film of how it began, then you pick a living world for your panel.
+  en> Pick the world behind your panel
+  en> 1.0 introduces itself just once: choose, come in, and your panel stays that way.
+  es: SocialBot llega a la 1.0, y SocialBot Studio con él. Tu primera entrada empieza con el vídeo de cómo nació, y luego eliges un mundo vivo para tu panel.
+  es> Elige el mundo detrás de tu panel
+  es> La 1.0 se presenta una sola vez: eliges, entras y el panel se queda así.
+
 ## 2026-12-25
 
 - [App] Sul Mac la bolla di sicurezza si apre anche con la passkey: confermi nel browser e l’app va avanti da sola. Dalla volta dopo basta un tasto. [vai: studio]
@@ -91,15 +103,6 @@ comandi diversi da quelli della riga italiana.
 - Sul telefono le schede dello stesso gruppo compaiono una volta sola, in alto. Prima c’erano due file uguali.
   en: On phones, the tabs of a group now show once, at the top. There used to be two identical rows.
   es: En el móvil, las pestañas de un grupo aparecen una sola vez, arriba. Antes había dos filas iguales.
-- [anteprima] [importante] SocialBot è alla 1.0, e SocialBot Studio con lui. Al primo ingresso parte il filmato di com’è nato, poi scegli un mondo vivo da tenere dietro al pannello. [vai: personalizza]
-  > Scegli il mondo dietro al pannello
-  > La 1.0 si presenta una volta sola: scegli, entri, e il pannello resta così.
-  en: SocialBot has reached 1.0, and SocialBot Studio with it. Your first visit opens with a short film of how it began, then you pick a living world for your panel.
-  en> Pick the world behind your panel
-  en> 1.0 introduces itself just once: choose, come in, and your panel stays that way.
-  es: SocialBot llega a la 1.0, y SocialBot Studio con él. Tu primera entrada empieza con el vídeo de cómo nació, y luego eliges un mundo vivo para tu panel.
-  es> Elige el mundo detrás de tu panel
-  es> La 1.0 se presenta una sola vez: eliges, entras y el panel se queda así.
 - [Studio] L’app mostra subito la finestra, anche se il Mac sta aspettando la password per il tuo accesso. [vai: studio]
   en: [Studio] The app shows its window right away, even while your Mac is waiting for the password to your sign-in.
   es: [Studio] La app muestra la ventana enseguida, aunque el Mac esté esperando la contraseña de tu acceso.
