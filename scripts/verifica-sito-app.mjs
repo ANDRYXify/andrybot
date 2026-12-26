@@ -12,7 +12,7 @@ import { autoprova, CON_DISPOSITIVI, promesse } from './_studio.mjs';
 
 const DIFETTI = [
   ['/app-guscio.css', '--rail: 86px; --lato: var(--rail);', '--rail: 86px; --lato: 0px;', 'la barra copre le pagine', /ogni scheda si apre intera/],
-  ['/js/app-guscio.js', 'if (si) { io.append(conto); disegna(); return; }', 'if (si) { disegna(); return; }', 'lingua, tema e uscita non si trovano più', /il menù «Tu»/],
+  ['/js/app-guscio.js', 'if (si) { io.append(conto); disegna(); rifaiIndice(); return; }', 'if (si) { disegna(); rifaiIndice(); return; }', 'lingua, tema e uscita non si trovano più', /il menù «Tu»/],
   ['/js/app-guscio.js', '    if (campana) alto.insertBefore', '    if (0) alto.insertBefore', 'tornando all’elenco la campanella sparisce', /l’elenco torna/],
   ['/js/app-guscio.js', "const conStudio = azioni.puoStudio()", 'const conStudio = true', 'lo Studio compare anche a chi non può', /senza il permesso/],
   ['/style.css', 'padding: 0 .8rem; border: 0; background: none; color: var(--testo-2); font: inherit; white-space: nowrap; }', 'padding: 0 .8rem; border: 0; background: none; color: var(--testo-2); font: inherit; white-space: nowrap; display: none; }', 'sul telefono non si passa da una scheda all’altra', /si passa alle altre schede/],

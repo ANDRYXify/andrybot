@@ -5101,7 +5101,7 @@ const T_GRUPPO = {
   difesa: ['Scudo e attacchi', 'Shield & attacks', 'Escudo y ataques'],
   numeri: ['Numeri', 'Numbers', 'Números'],
   vetrina: ['Vetrina', 'Showcase', 'Escaparate'],
-  community: ['Community', 'Community', 'Comunidad'],
+  community: ['Community', 'Communities', 'Comunidades'],
   strumenti: ['Grafica', 'Graphics', 'Gráfica'],
   account: ['Account', 'Account', 'Cuenta'],
   admin: ['Admin', 'Admin', 'Admin'],

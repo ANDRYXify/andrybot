@@ -199,7 +199,8 @@ body.con-nav .ga-io .drawer-utente { display: contents; }
 .ga-titolo { align-self: center; padding-left: 13px; font-size: 16px; }
 .ga-marchio { flex: none; display: grid; place-items: center; margin-right: 8px; padding: 0 8px 0 0; border: 0; background: none; }
 
-body.sito-app:not(.app-sobria, .in-studio) { --rail: 94px; --top-h: 46px; }
+body.sito-app:not(.app-sobria, .in-studio) { --rail: 104px; --top-h: 46px; }
+body.sito-app:not(.app-sobria, .in-studio, .ga-icone) .ga-barra { padding-inline: 3px; }
 body.sito-app.ga-icone:not(.app-sobria, .in-studio) { --rail: 58px; }
 body.sito-app.ga-scorre:not(.in-studio) { --top-h: 50px; }
 body.sito-app:not(.app-sobria, .in-studio) .ga { font-size: 15px; }

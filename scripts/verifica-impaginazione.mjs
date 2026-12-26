@@ -19,7 +19,7 @@ const DIFETTI = [
   ['/js/app-bacheca.js', "for (const c of pezzi) occhio.observe(c);", '', 'un riquadro che cresce copre quello sotto', /sposta solo/, 5],
   ['/app.js', "getComputedStyle(document.body).getPropertyValue('--t-uscita')", "getComputedStyle(document.documentElement).getPropertyValue('--t-uscita')", 'ogni cambio di pagina aspetta un quarto di secondo', /arriva subito/, 6],
   ['/js/app-guscio.js', 'nuove.length > 5', 'nuove.length > 1', "l'indice ruba posto dove i riquadri si vedono tutti", /indice/, 6],
-  ['/app-guscio.css', '.in-studio) { --rail: 94px;', '.in-studio) { --rail: 86px;', 'i nomi del menù escono dalla loro casella', /nomi del menù/, 7],
+  ['/app-guscio.css', '.in-studio) { --rail: 104px;', '.in-studio) { --rail: 86px;', 'i nomi del menù escono dalla loro casella', /nomi del menù/, 7],
   ['/app-guscio.css', '.contenuto.con-bacheca { max-width: min(2400px, calc(100% - clamp(40px, 100vw - 1200px, 16vw))); }', '.contenuto.con-bacheca { max-width: 2400px; }', 'i riquadri coprono il mondo del tema', /mondo del tema/, 7],
 ];
 const rotti = autoprova(DIFETTI);
