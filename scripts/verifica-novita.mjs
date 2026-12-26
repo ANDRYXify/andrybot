@@ -270,7 +270,7 @@ if (process.argv.includes('--selftest')) {
     ['una riga senza inglese', 'mancano', cambia(/^  en: /, (r, i) => r.splice(i, 1))],
     ['una riga senza spagnolo', 'mancano', cambia(/^  es: /, (r, i) => r.splice(i, 1))],
     ["un'importante senza titolo e perché in spagnolo", 'importanti', cambia(/^  es> /, (r, i) => r.splice(i, 2))],
-    ['un titolo tradotto su una riga normale', 'importanti', cambia(/^- (?!\[importante\])/, (r, i) => r.splice(i + 3, 0, '  en> A title', '  en> A reason.'))],
+    ['un titolo tradotto su una riga normale', 'importanti', cambia(/^- (?!(\[\w+\] )*\[importante\])/, (r, i) => r.splice(i + 3, 0, '  en> A title', '  en> A reason.'))],
     ['una traduzione staccata da una riga vuota', 'sperse', cambia(/^  en: /, (r, i) => r.splice(i, 0, ''))],
     ['una traduzione scritta due volte', 'sperse', cambia(/^  es: /, (r, i) => r.splice(i, 0, r[i]))],
     ['un numero cambiato', 'numeri', cambia(/^  en: .*\d/, (r, i) => { r[i] = r[i].replace(/\d+/, (n) => String(Number(n) + 1)); })],

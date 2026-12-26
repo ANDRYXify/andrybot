@@ -16,7 +16,7 @@
 .uno-chiudi svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
 .uno-guarda { position: absolute; z-index: 2; left: 1rem; bottom: 1rem; min-height: 44px; display: inline-flex; align-items: center; gap: .55rem; padding: .3rem 1.1rem .3rem .85rem; border: 0; border-radius: 999px; background: rgba(12, 8, 12, .72); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .uno-guarda svg { width: 18px; height: 18px; fill: currentColor; }
-.film { position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #000; color: #fff; transition: background-color .5s; }
+.film { --allarga: 1; position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #000; color: #fff; transition: background-color .5s; }
 .film-titolo { background: rgb(235 228 206); }
 .film::backdrop { background: #000; }
 .film video { position: absolute; left: 50%; top: 50%; max-width: none; transform: translate(-50%, -50%); transition: transform 1.3s cubic-bezier(.45, 0, .2, 1); }
