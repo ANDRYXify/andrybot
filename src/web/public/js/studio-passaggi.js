@@ -1,5 +1,8 @@
 // © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live
 // Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
+import { NUOVI, creaNuovi } from './passaggi-nuovi.js';
+
+export { NUOVI };
 export const FORME = Object.freeze(['tutto', 'tendina', 'cerchio', 'orologio', 'strisce', 'quadri', 'inchiostro', 'retino', 'luce', 'immagine']);
 export const MOTI = Object.freeze(['fermo', 'spinge', 'copre', 'zoom', 'gira', 'sfoca', 'disturbo', 'colpo']);
 export const CURVE = Object.freeze(['dolce', 'lineare', 'accelera', 'frena', 'rimbalzo']);
@@ -10,6 +13,7 @@ export const CON_CENTRO = Object.freeze(['cerchio', 'orologio', 'inchiostro']);
 export const CON_GRANA = Object.freeze(['strisce', 'quadri', 'inchiostro', 'retino']);
 export const MISURE = Object.freeze({
   ms: [100, 5000, 800], verso: [0, 359, 0], x: [0, 1, .5], y: [0, 1, .5], morbido: [0, 1, .2], grana: [2, 40, 12], forza: [0, 1, .5], bordo: [0, 1, 0], lampo: [0, 1, 0],
+  sosta: [0, 5000, 700], grande: [0, 1, .5],
   'pezzi.passo': [0, 1000, 120], 'pezzi.ms': [100, 3000, 500], 'pezzi.dopo': [0, 3000, 300], 'pezzi.verso': [0, 359, 180],
 });
 const GESTO = Object.freeze({ ritardo: [0, 5000, 0], ms: [100, 5000, 500], verso: [0, 359, 180] });
@@ -18,16 +22,45 @@ const num = (v, [a, b, d]) => (typeof v === 'number' && Number.isFinite(v) ? Mat
 const uno = (v, elenco, d) => (elenco.includes(v) ? v : d);
 const testo = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n);
 
-export function normalizzaPassaggio(p) {
-  const o = p && typeof p === 'object' ? p : {}, z = o.pezzi && typeof o.pezzi === 'object' ? o.pezzi : {}, im = o.immagine;
+export const PORTE = Object.freeze(['webcam', 'punto']);
+export const TAPPE = 3, PUNTI = 80;
+const lasagoma = (im) => (im && IMPRONTA.test(String(im.impronta || '')) ? { impronta: String(im.impronta), nome: testo(im.nome, 80) } : null);
+const latinta = (v, d) => (TINTA.test(v) ? v.toLowerCase() : d);
+const latraccia = (l) => (Array.isArray(l) ? l : []).filter((q) => Array.isArray(q) && q.length === 2 && q.every((v) => typeof v === 'number' && Number.isFinite(v))).slice(0, PUNTI).map((q) => q.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000));
+
+export function normalizzaTratto(p) {
+  const o = p && typeof p === 'object' ? p : {};
   return {
+    effetto: uno(o.effetto, NUOVI, ''), traccia: latraccia(o.traccia), porta: uno(o.porta, PORTE, 'webcam'),
     ms: Math.round(num(o.ms, MISURE.ms)), forma: uno(o.forma, FORME, 'tutto'), verso: Math.round(num(o.verso, MISURE.verso)), x: num(o.x, MISURE.x), y: num(o.y, MISURE.y),
     morbido: num(o.morbido, MISURE.morbido), grana: Math.round(num(o.grana, MISURE.grana)), contrario: o.contrario === true,
-    immagine: im && IMPRONTA.test(String(im.impronta || '')) ? { impronta: String(im.impronta), nome: testo(im.nome, 80) } : null,
-    moto: uno(o.moto, MOTI, 'fermo'), forza: num(o.forza, MISURE.forza), tinta: TINTA.test(o.tinta) ? o.tinta.toLowerCase() : '#ffffff', bordo: num(o.bordo, MISURE.bordo), lampo: num(o.lampo, MISURE.lampo),
-    curva: uno(o.curva, CURVE, 'dolce'), resta: o.resta === true,
+    immagine: lasagoma(o.immagine),
+    moto: uno(o.moto, MOTI, 'fermo'), forza: num(o.forza, MISURE.forza), tinta: latinta(o.tinta, '#ffffff'), bordo: num(o.bordo, MISURE.bordo), lampo: num(o.lampo, MISURE.lampo),
+    curva: uno(o.curva, CURVE, 'dolce'),
+  };
+}
+export const normalizzaTappa = (t) => ({
+  sosta: Math.round(num(t?.sosta, MISURE.sosta)), fondo: latinta(t?.fondo, '#ba007a'), immagine: lasagoma(t?.immagine), intera: t?.intera === true,
+  retino: t?.retino !== false, semplice: t?.semplice === true, testo: testo(t?.testo, 60), inchiostro: latinta(t?.inchiostro, '#ffffff'), grande: num(t?.grande, MISURE.grande), poi: normalizzaTratto(t?.poi),
+});
+export function normalizzaPassaggio(p) {
+  const o = p && typeof p === 'object' ? p : {}, z = o.pezzi && typeof o.pezzi === 'object' ? o.pezzi : {};
+  return {
+    ...normalizzaTratto(o), resta: o.resta === true, tappe: (Array.isArray(o.tappe) ? o.tappe : []).slice(0, TAPPE).map(normalizzaTappa),
     pezzi: { gesto: uno(z.gesto, GESTI, 'niente'), passo: Math.round(num(z.passo, MISURE['pezzi.passo'])), ms: Math.round(num(z.ms, MISURE['pezzi.ms'])), dopo: Math.round(num(z.dopo, MISURE['pezzi.dopo'])), verso: Math.round(num(z.verso, MISURE['pezzi.verso'])) },
   };
+}
+export const tratti = (o) => [o, ...o.tappe.map((t) => t.poi)];
+export const ultimoTratto = (o) => o.tappe.reduce((s, t, i) => s + t.sosta + (i ? o.tappe[i - 1].poi.ms : o.ms), 0);
+export const durataTutta = (o) => ultimoTratto(o) + tratti(o).at(-1).ms;
+export function dove(o, ms) {
+  let da = 0;
+  for (const [i, x] of tratti(o).entries()) {
+    const ultimo = i === o.tappe.length, sosta = ultimo ? 0 : o.tappe[i].sosta;
+    if (ultimo || ms < da + x.ms) return { i, o: x, t: Math.min(1, Math.max(0, (ms - da) / x.ms)), da };
+    if (ms < da + x.ms + sosta) return { i, o: x, t: 1, da };
+    da += x.ms + sosta;
+  }
 }
 export function normalizzaGesto(g) {
   if (!g || typeof g !== 'object' || !GESTI.includes(g.gesto)) return null;
@@ -50,6 +83,16 @@ export const normalizzaMossa = (m) => ({ ms: Math.round(num(m?.ms, [0, 5000, 600
 
 export const PRONTE = Object.freeze(Object.fromEntries(Object.entries({
   dissolvenza: { ms: 300, curva: 'lineare' },
+  sciame: { effetto: 'sciame', ms: 2200, grana: 10, forza: .5, curva: 'lineare' },
+  tuffocam: { effetto: 'dentro', ms: 1300, curva: 'lineare' },
+  diorama: { effetto: 'diorama', ms: 2400, forza: .5, curva: 'lineare' },
+  goccia: { effetto: 'acqua', ms: 1800, grana: 2, forza: .5, curva: 'lineare' },
+  acquazzone: { effetto: 'acqua', ms: 2200, grana: 26, forza: .45, curva: 'lineare' },
+  vetro: { effetto: 'vetro', ms: 1700, grana: 14, forza: .5, x: .62, y: .4, curva: 'lineare' },
+  telo: { effetto: 'telo', ms: 1500, verso: 330, forza: .5, curva: 'lineare' },
+  matita: { effetto: 'tratto', ms: 2800, tinta: '#17171c', curva: 'lineare' },
+  pennellata: { effetto: 'mano', ms: 1600, grana: 14, curva: 'lineare' },
+  annuncio: { effetto: 'mano', ms: 900, grana: 16, curva: 'lineare', tappe: [{ sosta: 700, fondo: '#ba007a', testo: '{scena}', inchiostro: '#ffffff', grande: .6, poi: { effetto: 'vetro', ms: 1300, grana: 10, forza: .6, curva: 'lineare' } }] },
   inchiostro: { ms: 1100, forma: 'inchiostro', morbido: .08, grana: 9, bordo: .5, tinta: '#101014' },
   retino: { ms: 900, forma: 'retino', morbido: .04, grana: 22, verso: 35 },
   squarcio: { ms: 650, forma: 'tendina', verso: 24, morbido: .01, bordo: .8, tinta: '#ffffff', moto: 'colpo', forza: .5, curva: 'accelera' },
@@ -219,19 +262,22 @@ void main() {
 }`;
 
 export function creaPassaggi({ tela = null } = {}) {
-  let gl = null, dove = {}, trame = [], guasto = '', perso = false, formaDi = null;
+  let gl = null, dove = {}, trame = [], guasto = '', perso = false, formaDi = null, nuovi = null, base = null, intoppo = '';
   function monta() {
     if (gl || guasto || perso) return !!gl;
     try {
       tela ||= typeof OffscreenCanvas === 'function' ? new OffscreenCanvas(16, 16) : document.createElement('canvas');
       gl = tela.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
       if (!gl) throw new Error('webgl2');
-      tela.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); perso = true; gl = null; formaDi = null; });
+      tela.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); perso = true; gl = null; formaDi = null; nuovi = null; });
       tela.addEventListener('webglcontextrestored', () => { perso = false; });
       const pezzo = (tipo, t) => { const s = gl.createShader(tipo); gl.shaderSource(s, t); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-      const p = gl.createProgram(); gl.attachShader(p, pezzo(gl.VERTEX_SHADER, VERTICE)); gl.attachShader(p, pezzo(gl.FRAGMENT_SHADER, PUNTO)); gl.linkProgram(p);
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-      gl.useProgram(p); gl.bindVertexArray(gl.createVertexArray());
+      const programma = (v, f) => {
+        const p = gl.createProgram(); gl.attachShader(p, pezzo(gl.VERTEX_SHADER, v)); gl.attachShader(p, pezzo(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+        return p;
+      };
+      const p = programma(VERTICE, PUNTO); base = { p, lista: gl.createVertexArray() }; gl.useProgram(p); gl.bindVertexArray(base.lista);
       dove = new Proxy({}, { get: (t, k) => (k in t ? t[k] : (t[k] = gl.getUniformLocation(p, 'u_' + k))) });
       trame = [0, 1, 2].map((i) => {
         const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -239,6 +285,7 @@ export function creaPassaggi({ tela = null } = {}) {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255]));
         return t;
       });
+      nuovi = creaNuovi(gl, { programma, trame });
       gl.uniform1i(dove.a, 0); gl.uniform1i(dove.b, 1); gl.uniform1i(dove.d, 2);
     } catch (e) { guasto = String(e?.message || e).slice(0, 200); gl = null; }
     return !!gl;
@@ -248,13 +295,15 @@ export function creaPassaggi({ tela = null } = {}) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, sfuma ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); if (sfuma) gl.generateMipmap(gl.TEXTURE_2D);
   }
   return {
-    fondi(a, b, o, t, forma = null) {
+    fondi(a, b, o, t, forma = null, con = {}) {
       if (!monta()) return null;
       const w = a.width, h = a.height, m = curva(o.curva, t), p = t <= 0 ? 0 : t >= 1 ? 1 : Math.min(1, Math.max(.0001, m)), g = o.verso * Math.PI / 180, x = parseInt(o.tinta.slice(1), 16);
       try {
         if (tela.width !== w) tela.width = w;
         if (tela.height !== h) tela.height = h;
-        carica(0, a, o.moto === 'sfoca'); carica(1, b, o.moto === 'sfoca');
+        const sfuma = !!o.effetto || o.moto === 'sfoca'; carica(0, a, sfuma); carica(1, b, sfuma);
+        if (o.effetto) { nuovi.disegna(o.effetto, { a, b, o, p, w, h, chiave: '', ...con }); return tela; }
+        gl.useProgram(base.p); gl.bindVertexArray(base.lista);
         const conForma = o.forma === 'immagine' && forma;
         if (conForma && formaDi !== forma) { carica(2, forma, false); formaDi = forma; }
         gl.viewport(0, 0, w, h);
@@ -263,9 +312,10 @@ export function creaPassaggi({ tela = null } = {}) {
         for (const k of ['morbido', 'grana', 'forza', 'bordo', 'lampo']) gl.uniform1f(dove[k], o[k]);
         gl.uniform2f(dove.verso, Math.cos(g), Math.sin(g)); gl.uniform2f(dove.c, o.x, o.y); gl.uniform3f(dove.tinta, (x >> 16) / 255, (x >> 8 & 255) / 255, (x & 255) / 255);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-      } catch (e) { return null; }
+      } catch (e) { intoppo = String(e?.message || e).slice(0, 300); return null; }
       return tela;
     },
-    stato: () => ({ guasto, perso }),
+    scalda(o) { try { if (monta()) { for (const x of tratti(o)) if (x.effetto) nuovi.scalda(x.effetto); } } catch (e) { intoppo = String(e?.message || e).slice(0, 300); } },
+    stato: () => ({ guasto: guasto || intoppo, perso }),
   };
 }

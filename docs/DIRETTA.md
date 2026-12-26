@@ -873,6 +873,20 @@ inchiostro, retino, un'immagine tua…) è la mappa; il movimento sposta le due
 scene mentre succede; luce e colore accendono il bordo. Si combinano tutte:
 dieci forme per otto movimenti, più cinque andature.
 
+Accanto alle mappe ci sono **otto effetti con un motore loro**
+(`js/passaggi-nuovi.js`): sciame, dentro la webcam, diorama, acqua, vetro, telo,
+ridisegnata a penna, pennellata. Usano geometria vera in tre dimensioni e la
+scia del movimento, e tre di loro sanno cosa c'è nella scena: «dentro la webcam»
+parte dal riquadro della webcam e arriva in quello della scena nuova, il diorama
+stacca le fonti una dall'altra (fino a sette piani, il resto insieme all'ultimo),
+la pennellata segue la strada disegnata a mano sull'anteprima.
+
+Una transizione può avere **tappe in mezzo**, al massimo tre: un cartello con una
+scritta (`{scena}` diventa il nome di quella che entra) o un'immagine, che resta
+quanto si vuole. Ogni tratto fra una tappa e l'altra ha il suo effetto. In ogni
+istante `dove(o, ms)` dice in che tratto si è e a che punto: anteprima, onda e
+striscia dell'editor leggono tutte da lì.
+
 - **I due capi sono esatti per costruzione.** A zero si disegna la scena
   vecchia e basta, a uno la nuova e basta: nessuna combinazione può lasciare un
   velo o finire con uno scatto.
@@ -884,8 +898,15 @@ dieci forme per otto movimenti, più cinque andature.
   cambio di scena e quando la si mostra o nasconde con l'occhio, e vince su
   quello della transizione. Chi esce finisce insieme alla scena vecchia, anche
   se gli si è chiesto di più: dopo non ci sarebbe più niente da cui uscire.
-- **Niente tasto Salva.** Toccando una pronta nasce la tua, già scelta. Le
-  pronte non cambiano mai.
+- **Nell'editor si lavora sull'anteprima**, con le tue scene: si tocca il punto da
+  cui parte, si trascina la direzione, si disegna la strada del pennello. Sotto c'è
+  la striscia del tempo, dove si allunga un tratto tirandone il bordo e col «+» si
+  mette una tappa. A destra compaiono solo i comandi che quell'effetto usa.
+- **Niente tasto Salva, e si torna indietro.** Scegliere una pronta la mette in uso
+  e basta; appena la si cambia nasce la tua. Le pronte non cambiano mai. Annulla e
+  Rifai tengono sessanta passi.
+- I programmi della scheda video si preparano quando si sceglie la transizione, non
+  al primo cambio di scena: se no la prima volta in onda perderebbe un attimo.
 - Una scena può avere la sua (`scena.passaggio`), che vince su quella di tutte.
 - **Senza scheda video** va in onda una dissolvenza semplice, e l'editor lo
   scrive. Ogni formato ha la sua tela, e l'editor una a parte: provare una

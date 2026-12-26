@@ -24690,11 +24690,11 @@ function pannelloStudio() {
 
         <section class="studio-dock" aria-labelledby="studio-t-trans">
           <h3 class="studio-dock-tit" id="studio-t-trans">${_bIco(ICO.freccia)}${L('Transizioni', 'Transitions', 'Transiciones')}</h3>
-          <label class="campo" for="studio-trans-tipo">${L('Tipo', 'Type', 'Tipo')}</label>
+          <button type="button" class="btn campo-largo" id="studio-trans-crea">${_bIco(ICO.effetti)}${L('Scegli e crea', 'Choose and create', 'Elige y crea')}</button>
+          <label class="campo spazio-sopra" for="studio-trans-tipo">${L('In uso', 'In use', 'En uso')}</label>
           <select id="studio-trans-tipo" class="campo-largo"></select>
           <label class="campo spazio-sopra" for="studio-trans-ms">${L('Durata (millisecondi)', 'Duration (milliseconds)', 'Duración (milisegundos)')}</label>
           <input id="studio-trans-ms" type="number" min="100" max="5000" step="50" class="campo-largo">
-          <button type="button" class="btn secondario campo-largo spazio-sopra" id="studio-trans-crea">${_bIco(ICO.effetti)}${L('Crea la tua…', 'Make your own…', 'Crea la tuya…')}</button>
           <label class="campo spazio-sopra" for="studio-trans-scena" id="studio-trans-scena-nome"></label>
           <select id="studio-trans-scena" class="campo-largo"></select>
         </section>
@@ -25112,27 +25112,57 @@ function studioDisegnaPosata(c, x, posto, s, W, H, f, ora = performance.now()) {
 }
 
 function studioPassaggioPrepara(da, a, o, f) {
-  const P = STUDIO.PA, coppie = o.resta ? P.chiResta(da, a, f) : [], tolti = new Set(coppie.flatMap((c) => [c.da.id, c.a.id])), gesti = P.gestiEntrata(o, a, f, tolti);
-  return { coppie, tolti, gesti, ms: Math.max(o.ms, ...[...gesti.values()].map(P.fineGesto)) };
+  const P = STUDIO.PA, coppie = o.resta ? P.chiResta(da, a, f) : [], tolti = new Set(coppie.flatMap((c) => [c.da.id, c.a.id])), gesti = P.gestiEntrata(o, a, f, tolti), poi = P.ultimoTratto(o);
+  return { coppie, tolti, gesti, poi, ms: Math.max(P.durataTutta(o), ...[...gesti.values()].map((g) => poi + P.fineGesto(g))) };
+}
+function studioTappaDisegna(b, t, scena, W, H) {
+  const carattere = t.semplice ? 'system-ui, sans-serif' : "'SocialBot Mano', 'Mano Riserva', system-ui, sans-serif", pronto = document.fonts.check(`40px ${carattere}`); if (!pronto) document.fonts.load(`40px ${carattere}`).then(studioRidisegna, () => {});
+  const im = t.immagine && studioSagomaDi(t.immagine), chiave = JSON.stringify([t, scena?.nome, W, H, !!im, pronto, b.width, b.height]); if (b.dataset.tappa === chiave) return b;
+  const c = b.getContext('2d'); b.dataset.tappa = chiave;
+  c.setTransform(b.width / W, 0, 0, b.height / H, 0, 0); c.globalAlpha = 1; c.fillStyle = t.fondo; c.fillRect(0, 0, W, H);
+  const l = Math.min(W, H), passo = l / 34;
+  if (t.retino) {
+    c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath();
+    for (let y = -1; y * passo * .866 < H + passo; y++) for (let x = -1; x * passo < W + passo; x++) { const px = (x + (y & 1) / 2) * passo, py = y * passo * .866, r = passo * .56 * Math.min(1, Math.max(0, Math.hypot(px / W - .5, (py / H - .5) * 1.05) * 1.75 - .28)); if (r > .4) { c.moveTo(px + r, py); c.arc(px, py, r, 0, 6.2832); } }
+    c.fill();
+  }
+  if (im) { const k = (t.intera ? Math.min : Math.max)(W / im.width, H / im.height) * (t.intera ? .8 : 1); c.drawImage(im, (W - im.width * k) / 2, (H - im.height * k) / 2, im.width * k, im.height * k); }
+  const scritta = t.testo.replaceAll('{scena}', scena?.nome || ''); if (!scritta.trim()) return b;
+  let dim = l * (.1 + t.grande * .3); const font = () => { c.font = `${t.semplice ? 800 : 400} ${dim}px ${carattere}`; };
+  font(); const larga = c.measureText(scritta).width; if (larga > W * .84) { dim *= W * .84 / larga; font(); }
+  c.save(); c.translate(W / 2, H / 2); c.rotate(-.05); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = dim * .16; c.strokeStyle = c.fillStyle = '#101014';
+  c.strokeText(scritta, dim * .055, dim * .075); c.strokeText(scritta, 0, 0); c.fillStyle = t.inchiostro; c.fillText(scritta, 0, 0); c.restore();
+  return b;
+}
+function studioStrati(scena, f, q, W, H, k, buf, posa, fondo) {
+  const vive = scena?.fonti.map((x, i) => [x, i]).filter(([x]) => x.pos[f].vis && !q.tolti.has(x.id)) || [], out = [];
+  vive.slice(0, 7).forEach(([x, i], n) => {
+    const p = x.pos[f], ultimo = n === 6, piena = !n || ultimo || x.viva || x.tipo === 'overlay' || p.x < 0 || p.y < 0 || p.x + p.w > W || p.y + p.h > H, r = piena ? { x: 0, y: 0, w: W, h: H } : p;
+    const w = Math.max(2, Math.round(r.w * k)), h = Math.max(2, Math.round(r.h * k)), b = buf('s' + (out.length + (posa === 'a' ? 0 : 7)), w, h);
+    const c = b.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, w, h); c.setTransform(w / r.w, 0, 0, h / r.h, -r.x * w / r.w, -r.y * h / r.h); if (!n) { c.fillStyle = fondo || '#0b0b0f'; c.fillRect(0, 0, W, H); }
+    for (const [y, j] of ultimo ? vive.slice(6) : [[x, i]]) q.posata(c, y, j, posa === 'a');
+    out.push({ r: [r.x / W, r.y / H, r.w / W, r.h / H], tela: b });
+  });
+  return out;
 }
 function studioPassaggioDisegna(cx, tela, f, { da, a, o, q, ms, buf, fondi = [], pg = STUDIO.PG[f] }) {
-  const { W, H } = STUDIO.M.FORMATI[f], P = STUDIO.PA, ora = performance.now();
+  const { W, H } = STUDIO.M.FORMATI[f], P = STUDIO.PA, ora = performance.now(), D = P.dove(o, ms), x = D.o, ultimo = D.i === o.tappe.length;
+  q.posata = (c, y, i, esce) => { const p = y.pos[f], g = esce ? P.gestoDi(y, i, o, true) : q.gesti.get(y.id); studioDisegnaPosata(c, y, p, g ? P.posa(g, esce ? ms : ms - q.poi, { p, W, H, esce }) : P.FERMA, W, H, f, ora); };
   const piena = (b, scena, esce, fondo) => {
-    const c = b.getContext('2d'); c.setTransform(b.width / W, 0, 0, b.height / H, 0, 0); c.globalAlpha = 1; c.fillStyle = fondo || '#0b0b0f'; c.fillRect(0, 0, W, H);
-    scena?.fonti.forEach((x, i) => {
-      const p = x.pos[f]; if (!p.vis || q.tolti.has(x.id)) return;
-      const g = esce ? P.gestoDi(x, i, o, true) : q.gesti.get(x.id);
-      studioDisegnaPosata(c, x, p, g ? P.posa(g, ms, { p, W, H, esce }) : P.FERMA, W, H, f, ora);
-    });
+    const c = b.getContext('2d'); delete b.dataset.tappa; c.setTransform(b.width / W, 0, 0, b.height / H, 0, 0); c.globalAlpha = 1; c.fillStyle = fondo || '#0b0b0f'; c.fillRect(0, 0, W, H);
+    scena?.fonti.forEach((y, i) => { if (y.pos[f].vis && !q.tolti.has(y.id)) q.posata(c, y, i, esce); });
     return b;
   };
-  const A = piena(buf('a'), da, true, fondi[0]), B = piena(buf('b'), a, false, fondi[1]), t = Math.min(1, ms / o.ms), m = pg.fondi(A, B, o, t, o.immagine ? studioSagomaDi(o.immagine) : null);
+  const A = D.i ? studioTappaDisegna(buf('a'), o.tappe[D.i - 1], a, W, H) : piena(buf('a'), da, true, fondi[0]), B = ultimo ? piena(buf('b'), a, false, fondi[1]) : studioTappaDisegna(buf('b'), o.tappe[D.i], a, W, H), con = { chiave: `${q.chiave || [da?.id, a?.id, JSON.stringify(o.tappe)]}|${D.i}` };
+  if (x.effetto === 'dentro' && x.porta === 'webcam') { const cam = (s) => { const y = s?.fonti.findLast((z) => (z.tipo === 'webcam' || z.tipo === 'remota') && z.pos[f].vis && !q.tolti.has(z.id))?.pos[f]; return y && [Math.max(0, y.x / W), Math.max(0, y.y / H), Math.min(1, y.w / W), Math.min(1, y.h / H)]; }; con.porta = { a: D.i ? null : cam(da), b: ultimo ? cam(a) : null }; }
+  if (x.effetto === 'diorama' && D.t > 0 && D.t < 1) { const k = tela.width / W; con.strati = { a: D.i ? [] : studioStrati(da, f, q, W, H, k, buf, 'a', fondi[0]), b: ultimo ? studioStrati(a, f, q, W, H, k, buf, 'b', fondi[1]) : [] }; }
+  const m = pg.fondi(A, B, x, D.t, x.immagine ? studioSagomaDi(x.immagine) : null, con);
   cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalAlpha = 1;
   if (m) cx.drawImage(m, 0, 0, tela.width, tela.height);
-  else { cx.drawImage(A, 0, 0, tela.width, tela.height); cx.globalAlpha = Math.min(1, Math.max(0, P.curva(o.curva, t))); cx.drawImage(B, 0, 0, tela.width, tela.height); cx.globalAlpha = 1; }
+  else { cx.drawImage(A, 0, 0, tela.width, tela.height); cx.globalAlpha = Math.min(1, Math.max(0, P.curva(x.curva, D.t))); cx.drawImage(B, 0, 0, tela.width, tela.height); cx.globalAlpha = 1; }
   if (!q.coppie.length) return;
   cx.setTransform(tela.width / W, 0, 0, tela.height / H, 0, 0);
-  const k = P.curva(o.curva, t), op = Math.min(1, Math.max(0, k));
+  const k = P.curva(o.effetto ? 'dolce' : o.curva, Math.min(1, ms / P.durataTutta(o))), op = Math.min(1, Math.max(0, k));
   for (const c of q.coppie) {
     const p = P.fraDue(c.da.pos[f], c.a.pos[f], k), uguali = c.a.tipo === 'overlay' || JSON.stringify([c.da.fx, c.da.inq?.[f], c.da.colore, c.da.sfondo, c.da.dim, c.da.grassetto]) === JSON.stringify([c.a.fx, c.a.inq?.[f], c.a.colore, c.a.sfondo, c.a.dim, c.a.grassetto]);
     if (!uguali) studioDisegnaPosata(cx, c.da, p, P.FERMA, W, H, f, ora);
@@ -25162,12 +25192,10 @@ function studioDisegnaPiena(cx, tela, scena, f) {
   studioDisegnaScena(cx, scena, f);
 }
 
-function studioBuffer(f, k) {
-  const tela = STUDIO.tele[f];
-  let b = STUDIO.buf[f][k];
-  if (!b) { b = document.createElement('canvas'); STUDIO.buf[f][k] = b; }
-  if (b.width !== tela.width) b.width = tela.width;
-  if (b.height !== tela.height) b.height = tela.height;
+function studioBuffer(f, k, w = STUDIO.tele[f].width, h = STUDIO.tele[f].height) {
+  const b = STUDIO.buf[f][k] ||= document.createElement('canvas');
+  if (b.width !== w) b.width = w;
+  if (b.height !== h) b.height = h;
   return b;
 }
 
@@ -25181,7 +25209,7 @@ function studioDisegnaProgramma(f, ora) {
   studioAvanzaTransizione(ora);
   const tela = studioTela(f), cx = STUDIO.cx[f], t = STUDIO.trans;
   if (!t) { studioDisegnaPiena(cx, tela, studioScena(STUDIO.doc.inOnda), f); return; }
-  studioPassaggioDisegna(cx, tela, f, { da: studioScena(t.da), a: studioScena(t.a), o: t.o, q: t.q[f], ms: ora - t.inizio, buf: (k) => studioBuffer(f, k) });
+  studioPassaggioDisegna(cx, tela, f, { da: studioScena(t.da), a: studioScena(t.a), o: t.o, q: t.q[f], ms: ora - t.inizio, buf: (k, w, h) => studioBuffer(f, k, w, h) });
 }
 
 function studioDisegna() {
@@ -25209,6 +25237,7 @@ function studioVaiInOnda(id) {
   if (!d || !studioScena(id) || id === d.inOnda) return;
   if (STUDIO.trans) studioFineTransizione();
   const o = studioPassaggioDi(studioScena(id)), q = o && Object.fromEntries(['o', 'v'].map((f) => [f, studioPassaggioPrepara(studioScena(d.inOnda), studioScena(id), o, f)]));
+  if (q) for (const x of Object.values(q)) x.chiave = `onda${performance.now()}`;
   STUDIO.trans = { da: d.inOnda, a: id, inizio: performance.now(), o, q, ms: o ? Math.max(...['o', 'v'].filter(studioFormatoServe).map((f) => q[f].ms), o.ms) : 0 };
   studioVideoSegui();
   studioRidisegna();
@@ -28527,12 +28556,14 @@ function renderStudioTransizioni() {
   const tipo = document.getElementById('studio-trans-tipo'), ms = document.getElementById('studio-trans-ms');
   if (tipo) { tipo.innerHTML = studioPassaggiOpzioni(t.tipo); }
   const o = STUDIO.PA?.risolvi(t.tipo, STUDIO.doc.scelte.passaggi);
-  if (ms) { ms.value = /^m:/.test(t.tipo) && o ? o.ms : t.ms; ms.disabled = t.tipo === 'taglio'; }
+  if (ms) { ms.value = o?.tappe.length ? STUDIO.PA.durataTutta(o) : /^m:/.test(t.tipo) && o ? o.ms : t.ms; ms.disabled = t.tipo === 'taglio' || !!o?.tappe.length; }
   const s = studioSceneAttiva(), nome = document.getElementById('studio-trans-scena-nome'), sua = document.getElementById('studio-trans-scena');
   if (nome && s) nome.textContent = L(`Quando entra «${s.nome}»`, `When “${s.nome}” comes in`, `Cuando entra «${s.nome}»`);
   if (sua && s) sua.innerHTML = `<option value=""${s.passaggio ? '' : ' selected'}>${L('Come le altre scene', 'Like the other scenes', 'Como las demás escenas')}</option>${studioPassaggiOpzioni(s.passaggio)}`;
 }
 const PASSAGGI_NOMI = () => ({
+  sciame: L('Sciame', 'Swarm', 'Enjambre'), tuffocam: L('Dentro la webcam', 'Into the webcam', 'Dentro de la cámara'), diorama: L('Diorama', 'Diorama', 'Diorama'), goccia: L('Una goccia', 'One drop', 'Una gota'), acquazzone: L('Acquazzone', 'Downpour', 'Aguacero'),
+  vetro: L('Vetro rotto', 'Broken glass', 'Cristal roto'), telo: L('Telo che vola', 'Flying cloth', 'Tela al viento'), matita: L('Ridisegnata a penna', 'Redrawn in pen', 'Redibujada a pluma'), pennellata: L('Pennellata', 'Brush stroke', 'Pincelada'), annuncio: L('Annuncio col titolo', 'Title card', 'Anuncio con título'),
   dissolvenza: L('Dissolvenza', 'Fade', 'Fundido'), inchiostro: L('Inchiostro', 'Ink', 'Tinta'), retino: L('Retino manga', 'Manga dots', 'Trama manga'), squarcio: L('Squarcio', 'Slash', 'Tajo'), iride: L('Cerchio che si apre', 'Opening circle', 'Círculo que se abre'),
   sipario: L('Sipario', 'Curtain', 'Telón'), mosaico: L('Mosaico', 'Mosaic', 'Mosaico'), lancetta: L('Lancetta', 'Clock hand', 'Aguja de reloj'), lampo: L('Lampo', 'Flash', 'Destello'), tuffo: L('Tuffo', 'Dive', 'Zambullida'),
   vortice: L('Vortice', 'Vortex', 'Vórtice'), spinta: L('Spinta', 'Push', 'Empuje'), carta: L('Carta che sale', 'Rising card', 'Carta que sube'), nebbia: L('Nebbia', 'Mist', 'Niebla'), interferenza: L('Interferenza', 'Glitch', 'Interferencia'),
@@ -28542,27 +28573,34 @@ const studioPassaggioNome = (q) => (q === 'taglio' ? L('Taglio', 'Cut', 'Corte')
 function studioPassaggiOpzioni(ora) {
   const voce = (q) => `<option value="${esc(q)}"${q === ora ? ' selected' : ''}>${esc(studioPassaggioNome(q))}</option>`, mie = STUDIO.doc.scelte.passaggi;
   return voce('taglio') + voce('dissolvenza') + (mie.length ? `<optgroup label="${L('Le tue', 'Yours', 'Las tuyas')}">${mie.map((x) => voce('m:' + x.id)).join('')}</optgroup>` : '')
-    + `<optgroup label="${L('Pronte', 'Ready made', 'Listas')}">${Object.keys(STUDIO.PA?.PRONTE || {}).filter((k) => k !== 'dissolvenza').map((k) => voce('p:' + k)).join('')}</optgroup>`;
+    + [[L('Da provare', 'Try these', 'Para probar'), true], [L('Classiche', 'Classic', 'Clásicas'), false]].map(([n, nuove]) => `<optgroup label="${n}">${Object.entries(STUDIO.PA?.PRONTE || {}).filter(([k, x]) => k !== 'dissolvenza' && !!x.effetto === nuove).map(([k]) => voce('p:' + k)).join('')}</optgroup>`).join('');
 }
 function studioPassaggioScegli(q) {
   const t = STUDIO.doc?.scelte.transizione; if (!t || !STUDIO.PA.valida(q)) return;
   t.tipo = q; const o = STUDIO.PA.risolvi(q, STUDIO.doc.scelte.passaggi); if (o) t.ms = o.ms;
-  renderStudioTransizioni(); studioSporco();
+  renderStudioTransizioni(); studioSporco(); studioPassaggiScalda();
+}
+function studioPassaggiScalda() {
+  if (!STUDIO.doc || !STUDIO.PA) return;
+  const { transizione: t, passaggi } = STUDIO.doc.scelte, usate = [t.tipo, ...STUDIO.doc.scene.map((s) => s.passaggio)].filter(Boolean).map((q) => STUDIO.PA.risolvi(q, passaggi)).filter(Boolean);
+  for (const f of ['o', 'v']) if (studioFormatoServe(f)) for (const o of usate) STUDIO.PG[f].scalda(o);
 }
 async function studioPassaggiApri() {
   if (!STUDIO.doc || STUDIO.fxAperto?.aperto()) return;
   const { apriPassaggi } = await import('/js/studio-passaggi-lavoro.js'), d = STUDIO.doc, f = STUDIO.lavoro, bufs = {}, prima = studioScena(d.inOnda), i = d.scene.indexOf(prima);
-  const dopo = (studioModalita() && d.anteprima !== d.inOnda && studioScena(d.anteprima)) || (d.scene.length > 1 ? d.scene[(i + 1) % d.scene.length] : { fonti: [STUDIO.M.nuovaFonte('testo', { testo: L('La prossima scena', 'The next scene', 'La próxima escena') })] });
-  const buf = (w, h) => (k) => { const c = bufs[k + w] ||= document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; };
+  const finta = { id: 'finta', nome: L('La prossima scena', 'The next scene', 'La próxima escena'), fonti: [STUDIO.M.nuovaFonte('testo', { testo: L('La prossima scena', 'The next scene', 'La próxima escena') })] };
+  const scene = () => (d.scene.length > 1 ? d.scene : [...d.scene, finta]), coppia = { da: prima, a: (studioModalita() && d.anteprima !== d.inOnda && studioScena(d.anteprima)) || scene()[(i + 1) % scene().length] };
+  const buf = (W1, H1) => (k, w = W1, h = H1) => { const c = bufs[k + W1] ||= document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } return c; };
   const { W, H } = STUDIO.M.FORMATI[f];
   STUDIO.fxAperto = apriPassaggi({
     L, esc, durata: _duraUscita(), P: STUDIO.PA, fermo: _menoMoto, W, H, nomi: PASSAGGI_NOMI(), max: STUDIO.M.LIMITI.passaggi, guasto: () => STUDIO.PG.prova.stato().guasto,
     scelta: () => d.scelte.transizione.tipo, mie: () => d.scelte.passaggi, scegli: studioPassaggioScegli, sagoma: studioSagomaNuova,
+    scene, coppia: () => ({ da: coppia.da.id, a: coppia.a.id }), accoppia(k, id) { const altra = k === 'da' ? 'a' : 'da', x = scene().find((y) => y.id === id); if (!x) return; if (coppia[altra] === x) coppia[altra] = coppia[k]; coppia[k] = x; },
     cambia(m) { const l = d.scelte.passaggi, n = STUDIO.PA.normalizzaMie([m], 1)[0], j = l.findIndex((x) => x.id === n.id); if (j < 0) l.push(n); else l[j] = n; if (d.scelte.transizione.tipo === 'm:' + n.id) d.scelte.transizione.ms = n.ms; else studioPassaggioScegli('m:' + n.id); renderStudioTransizioni(); studioSporco(); },
     togli(id) { d.scelte.passaggi = d.scelte.passaggi.filter((x) => x.id !== id); for (const s of d.scene) if (s.passaggio === 'm:' + id) s.passaggio = ''; if (d.scelte.transizione.tipo === 'm:' + id) studioPassaggioScegli('dissolvenza'); renderStudioTransizioni(); studioSporco(); },
     nuovoId: () => STUDIO.M.nuovoId('t'),
-    dura: (o) => studioPassaggioPrepara(prima, dopo, o, f).ms,
-    disegna(c, o, ms) { studioPassaggioDisegna(c.getContext('2d'), c, f, { da: prima, a: dopo, o, q: studioPassaggioPrepara(prima, dopo, o, f), ms, buf: buf(c.width, c.height), fondi: ['#1d3f72', '#b8442f'], pg: STUDIO.PG.prova }); },
+    dura: (o) => studioPassaggioPrepara(coppia.da, coppia.a, o, f).ms,
+    disegna(c, o, ms) { studioPassaggioDisegna(c.getContext('2d'), c, f, { da: coppia.da, a: coppia.a, o, q: studioPassaggioPrepara(coppia.da, coppia.a, o, f), ms, buf: buf(c.width, c.height), fondi: ['#1d3f72', '#b8442f'], pg: STUDIO.PG.prova }); },
   });
 }
 function studioVaiAlPosto(f, id) {

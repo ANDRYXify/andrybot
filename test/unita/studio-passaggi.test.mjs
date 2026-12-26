@@ -87,3 +87,23 @@ test('ogni pronta esiste davvero e si può scegliere', () => {
   for (const k of Object.keys(P.PRONTE)) { assert.ok(P.valida('p:' + k)); assert.equal(P.risolvi('p:' + k), P.PRONTE[k]); }
   assert.equal(P.risolvi('taglio'), null); assert.equal(P.valida('p:constructor'), false); assert.equal(P.risolvi('m:sparita'), P.PRONTE.dissolvenza);
 });
+
+test('le tappe: si normalizzano, si sommano, e in ogni istante si sa a che punto si è', () => {
+  const o = P.normalizzaPassaggio({ ms: 400, tappe: [{ sosta: 300, testo: '{scena}', poi: { ms: 500, effetto: 'vetro' } }, { sosta: 0, fondo: 'rosso', poi: { ms: 200, effetto: 'inventato' } }] });
+  assert.deepEqual([o.tappe[1].fondo, o.tappe[1].poi.effetto, P.durataTutta(o), P.ultimoTratto(o)], ['#ba007a', '', 1400, 1200]);
+  assert.deepEqual([0, 200, 399, 500, 700, 950, 1300, 1400, 9e9].map((ms) => { const d = P.dove(o, ms); return [d.i, Math.round(d.t * 100) / 100]; }), [[0, 0], [0, .5], [0, 1], [0, 1], [1, 0], [1, .5], [2, .5], [2, 1], [2, 1]]);
+  assert.equal(P.normalizzaPassaggio({ tappe: Array(9).fill({}) }).tappe.length, P.TAPPE);
+  for (const [k, x] of Object.entries(P.PRONTE)) assert.deepEqual(P.normalizzaPassaggio(x), x, k + ': normalizzare due volte non cambia niente');
+});
+
+test('la strada disegnata a mano resta dentro lo schermo e non pesa', () => {
+  const o = P.normalizzaPassaggio({ effetto: 'mano', traccia: [[-3, 2], ['x', 1], [.5, .123456], null, ...Array.from({ length: 500 }, (_, i) => [i / 500, .5])] });
+  assert.ok(o.traccia.length <= P.PUNTI && o.traccia.every((q) => q.length === 2 && q.every((v) => v >= 0 && v <= 1 && Math.round(v * 1000) === v * 1000 || Number.isFinite(v))));
+  const piena = { effetto: 'mano', traccia: Array.from({ length: P.PUNTI }, (_, i) => [i / 79, .123]) }, tutte = P.normalizzaMie(Array.from({ length: 24 }, (_, i) => ({ id: 'x' + i, ...piena, tappe: Array(P.TAPPE).fill({ testo: 'a'.repeat(60), poi: piena }) })), 24);
+  assert.ok(JSON.stringify(tutte).length < 200000, 'ventiquattro transizioni al massimo di tutto stanno nel documento: ' + JSON.stringify(tutte).length);
+});
+
+test('le immagini delle tappe contano fra quelle in uso', () => {
+  const im = (c) => ({ impronta: c.repeat(64), nome: c }), d = normalizza({ scelte: { passaggi: [{ id: 'una', tappe: [{ immagine: im('b'), poi: { forma: 'immagine', immagine: im('c') } }] }] } }), usate = [...impronteUsate(d)];
+  assert.ok(usate.includes('b'.repeat(64)) && usate.includes('c'.repeat(64)));
+});

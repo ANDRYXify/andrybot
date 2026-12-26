@@ -67,6 +67,18 @@ comandi diversi da quelli della riga italiana.
 - Sul sito il tema è uno: aprendo lo Studio, colori, scritte e menù restano quelli che hai scelto tu. [vai: personalizza]
   en: The site has one theme: when you open the Studio, colors, lettering and menu stay the ones you chose.
   es: La web tiene un solo tema: al abrir el Estudio, colores, letras y menú siguen siendo los que elegiste.
+- [importante] [Studio] Transizioni mai viste: la scena si sbriciola e si ricompone, si tuffa nella tua webcam, va in frantumi, vola via come un telo o torna un disegno a penna. Sono dieci, già pronte. [vai: studio]
+  > Cambia scena come nessun altro
+  > Scegli quella che ti piace e la vedi subito con le tue scene, prima di mandarla in onda
+  en: [Studio] Transitions you haven’t seen before: the scene crumbles and rebuilds, dives into your webcam, shatters, flies off like a cloth or turns into a pen drawing. There are ten, ready to use.
+  en> Change scene like nobody else
+  en> Pick one and see it straight away on your own scenes, before it goes on air
+  es: [Studio] Transiciones nunca vistas: la escena se deshace y se recompone, se zambulle en tu cámara, se rompe, vuela como una tela o vuelve a ser un dibujo a pluma. Son diez, ya listas.
+  es> Cambia de escena como nadie
+  es> Elige la que te guste y la ves enseguida con tus escenas, antes de emitirla
+- [Studio] L’editor delle transizioni è rifatto: lavori sull’anteprima, disegni la strada del pennello, allunghi i pezzi sulla striscia e metti in mezzo un cartello con scritta o immagine. C’è anche Annulla. [vai: studio]
+  en: [Studio] The transition editor is all new: work on the preview, draw the brush’s path, stretch the pieces on the timeline and add a card with text or an image in between. There’s Undo too.
+  es: [Studio] El editor de transiciones es nuevo: trabajas en la vista previa, dibujas el camino del pincel, alargas las piezas en la línea de tiempo y pones un cartel con texto o imagen. También hay Deshacer.
 
 ## 2026-12-25
 

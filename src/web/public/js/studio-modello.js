@@ -335,7 +335,7 @@ export function impronteUsate(doc) {
   giro(doc?.scene);
   for (const p of doc?.preset || []) giro(p.scene);
   for (const c of doc?.scelte?.audio?.canali || []) if (c.file?.impronta) out.add(c.file.impronta);
-  for (const x of doc?.scelte?.passaggi || []) if (x.immagine) out.add(x.immagine.impronta);
+  for (const x of doc?.scelte?.passaggi || []) for (const y of [x, ...(x.tappe || []).flatMap((t) => [t, t.poi])]) if (y?.immagine) out.add(y.immagine.impronta);
   return out;
 }
 
