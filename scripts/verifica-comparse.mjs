@@ -286,6 +286,7 @@ const esiti = [];
 const dice = (ok, msg, extra = '') => { esiti.push(ok); console.log(`  ${ok ? '✓' : '✗'} ${msg}${!ok && extra ? `  → ${extra}` : ''}`); };
 const eventiTutti = [];
 let righeMosse = null;
+let guidaVa = null;
 const attesi = [];
 
 const pagina = async (url, vista, { cookie = true } = {}) => {
@@ -503,8 +504,11 @@ if (tocca('studio')) {
   await pg.evaluate(() => { window.__comparse.azione = 'preparazione'; document.getElementById('ovl-liv-aggiungi').click(); });
   await pg.waitForTimeout(700);
   await fa(pg, D, 'e ci si rimette', 'compare', clic('#ovl-agg [data-metti="alert"]'));
-  await fa(pg, D, 'la guida del banco si apre', 'compare', clic('#ovl-aiuto'));
-  await fa(pg, D, 'e si chiude', 'sparisce', clic('#ovl-aiuto'));
+  // La guida e' un riquadro semplice (data-dg-no): non si disegna, ma il tasto
+  // la deve mostrare e togliere.
+  const guidaSu = () => pg.evaluate(() => { const g = document.querySelector('.pagina-testata .guida-scheda'), r = g?.getBoundingClientRect(); return !!g?.open && g.checkVisibility() && r.bottom > 40 && r.top < innerHeight; });
+  await fa(pg, D, 'la guida del banco si apre', '', clic('#ovl-aiuto')); const aperta = await guidaSu();
+  await fa(pg, D, 'e si chiude', '', clic('#ovl-aiuto')); guidaVa = aperta && !(await guidaSu());
   await pg.evaluate(() => { window.__comparse.azione = 'preparazione'; window.scrollTo(0, 0); });
   await pg.waitForTimeout(600);
   await fa(pg, D, 'la tendina dell\'overlay si apre', 'compare', () => pg.click('.tendina:has(#ovl-quale) > .tendina-btn'));
@@ -546,6 +550,7 @@ dice(!giaFatti.length, 'niente compare senza disegnarsi', giaFatti.slice(0, 12).
 const diColpo = sparizioni.filter((e) => !e.ok);
 dice(!diColpo.length, 'e niente se ne va senza disfarsi', diColpo.slice(0, 12).map(dir).join(' · '));
 if (righeMosse) dice(!righeMosse.length, 'togliendo un elemento dai livelli le altre righe restano dove sono: nessuna si sposta o si ridisegna', righeMosse.slice(0, 8).join(' · '));
+if (guidaVa !== null) dice(guidaVa, 'la guida del banco si apre e si chiude col suo tasto');
 const muti = attesi.filter(([dove, azione, tipo]) => !eventiTutti.some((e) => e.dove === dove && e.azione === azione && e.tipo === tipo));
 dice(!muti.length, `ogni gesto provato fa davvero comparire o sparire qualcosa (${attesi.length} gesti)`, muti.map(([d, a, t]) => `${d}, ${a}: nessun «${t}»`).join(' · '));
 
