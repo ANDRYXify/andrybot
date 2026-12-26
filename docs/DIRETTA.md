@@ -905,8 +905,8 @@ striscia dell'editor leggono tutte da lì.
 - **Niente tasto Salva, e si torna indietro.** Scegliere una pronta la mette in uso
   e basta; appena la si cambia nasce la tua. Le pronte non cambiano mai. Annulla e
   Rifai tengono sessanta passi.
-- I programmi della scheda video si preparano quando si sceglie la transizione, non
-  al primo cambio di scena: se no la prima volta in onda perderebbe un attimo.
+- I programmi della scheda video si preparano aprendo lo Studio e quando si
+  sceglie la transizione, non al primo cambio di scena: se no la prima volta in onda perderebbe un attimo.
 - Una scena può avere la sua (`scena.passaggio`), che vince su quella di tutte.
 - **Senza scheda video** va in onda una dissolvenza semplice, e l'editor lo
   scrive. Ogni formato ha la sua tela, e l'editor una a parte: provare una

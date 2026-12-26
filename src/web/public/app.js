@@ -28553,6 +28553,7 @@ function renderStudioMixer() {
 
 function renderStudioTransizioni() {
   const t = STUDIO.doc?.scelte.transizione; if (!t) return;
+  studioPassaggiScalda();
   const tipo = document.getElementById('studio-trans-tipo'), ms = document.getElementById('studio-trans-ms');
   if (tipo) { tipo.innerHTML = studioPassaggiOpzioni(t.tipo); }
   const o = STUDIO.PA?.risolvi(t.tipo, STUDIO.doc.scelte.passaggi);
@@ -28578,12 +28579,13 @@ function studioPassaggiOpzioni(ora) {
 function studioPassaggioScegli(q) {
   const t = STUDIO.doc?.scelte.transizione; if (!t || !STUDIO.PA.valida(q)) return;
   t.tipo = q; const o = STUDIO.PA.risolvi(q, STUDIO.doc.scelte.passaggi); if (o) t.ms = o.ms;
-  renderStudioTransizioni(); studioSporco(); studioPassaggiScalda();
+  renderStudioTransizioni(); studioSporco();
 }
 function studioPassaggiScalda() {
-  if (!STUDIO.doc || !STUDIO.PA) return;
-  const { transizione: t, passaggi } = STUDIO.doc.scelte, usate = [t.tipo, ...STUDIO.doc.scene.map((s) => s.passaggio)].filter(Boolean).map((q) => STUDIO.PA.risolvi(q, passaggi)).filter(Boolean);
-  for (const f of ['o', 'v']) if (studioFormatoServe(f)) for (const o of usate) STUDIO.PG[f].scalda(o);
+  const d = STUDIO.doc, formati = ['o', 'v'].filter((f) => d.scelte.formati[f] || studioFormatoServe(f)), usate = [d.scelte.transizione.tipo, ...d.scene.map((s) => s.passaggio)].map((q) => q && STUDIO.PA?.risolvi(q, d.scelte.passaggi)).filter((o) => o && STUDIO.PA.tratti(o).some((x) => x.effetto));
+  const chiave = formati + '|' + usate.flatMap((o) => STUDIO.PA.tratti(o).map((x) => x.effetto)); if (!usate.length || STUDIO.caldi === chiave) return;
+  STUDIO.caldi = chiave; const vai = () => { for (const f of formati) for (const o of usate) STUDIO.PG[f].scalda(o); };
+  if (window.requestIdleCallback) requestIdleCallback(vai, { timeout: 2000 }); else setTimeout(vai, 300);
 }
 async function studioPassaggiApri() {
   if (!STUDIO.doc || STUDIO.fxAperto?.aperto()) return;

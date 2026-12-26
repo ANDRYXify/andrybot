@@ -27,6 +27,8 @@ const DIFETTI = [
   ['/app.js', '    if (x.viva || x.tipo ===', '    if (x.tipo ===', 'l’animazione continua si pianta', /animazione continua/, 3],
   ['/app.js', '  const p = studioDove(x, posto, f, ora);', '  const p = posto;', 'la fonte salta al posto', /scivola fin lì/, 3],
   ['/app.js', '  else { cx.drawImage(A,', '  else if (0) { cx.drawImage(A,', 'senza scheda video in onda va il nero', /senza scheda video/, 3],
+  ['/app.js', '  studioPassaggiScalda();\n', '', 'la scheda video si prepara in onda', /si prepara appena/, 3],
+  ['/js/passaggi-nuovi.js', 'onda(d / max(r, 1e-4) * 1.6 + vec2(9., 9. + p * 2.))', 'onda(vec2(atan(d.y, d.x) * 1.4 + 9., p * 2.))', 'l’onda si spezza di lato', /senza un taglio/, 3],
   [E, 'detta.textContent = guasto() ?', 'detta.textContent = false ?', 'l’editor tace il guasto', /lo dice/, 3],
   ['/app.js', "o.tappe[D.i - 1], a, W, H) : piena(", "o.tappe[D.i - 1], a, W, H) && piena(buf('a'), da, true, fondi[0]) : piena(", 'dopo la tappa si rivede la scena vecchia', /cartello/, 4],
   ['/app.js', "con.porta = { a: D.i ? null : cam(da)", "con.porta = { a: D.i ? cam(da) : null", 'ci si tuffa nel posto sbagliato', /nella webcam/, 4],
@@ -83,14 +85,19 @@ const nuovi = await p.evaluate(async (via) => {
     out.quanti++; if (dista(f(0), a) || dista(f(1), z)) out.capi.push(k);
     const m = f(.5); if (dista(m, a) < 4 || dista(m, z) < 4) out.fermi.push(k);
   }
+  const o = M.normalizzaPassaggio({ ...M.PRONTE.goccia, x: .5, y: .5 }), salto = (d, da) => { let s = 0; for (let x = da; x < da + 70; x++) for (let k = 0; k < 3; k++) s += Math.abs(d[(44 * W + x) * 4 + k] - d[(45 * W + x) * 4 + k]); return s / 210; };
+  out.tagli = [.3, .45, .6].map((t) => { const d = dati(P.fondi(A, B, o, t, null, { chiave: 'taglio' })); return [salto(d, 2), salto(d, 88)].map((v) => +v.toFixed(2)); });
   return out;
 }, '/js/studio-passaggi.js');
+ok('l’onda è intera tutto intorno alla goccia, senza un taglio di lato', nuovi.tagli.every(([sx, dx]) => sx < dx * 2 + 1), JSON.stringify(nuovi.tagli));
 ok(`gli ${nuovi.quanti} effetti nuovi partono e finiscono esatti, e in mezzo succede qualcosa`, nuovi.quanti === 8 && !nuovi.capi.length && !nuovi.fermi.length && !nuovi.guasti.length, JSON.stringify(nuovi));
 const tappa = await p.evaluate(async () => {
   STUDIO.doc.scelte.passaggi = STUDIO.PA.normalizzaMie([{ id: 't', nome: 'Tappa', ms: 400, tappe: [{ sosta: 400, fondo: '#000000', retino: false, poi: { ms: 400, forma: 'cerchio' } }] }], 24); __parti('m:t');
   const r = [__istante(0, [[640, 600]]), __istante(600, [[640, 600]]), __istante(1000, [[640, 360], [20, 700]]), STUDIO.trans.ms].flat(); STUDIO.trans = null; return r;
 });
 ok('con una tappa in mezzo si vede il cartello, e da lì si apre la scena nuova', tappa.join() === 'verde,nero,rosso,nero,1200', tappa.join());
+const caldi = await p.evaluate(async () => { const visti = [], vero = STUDIO.PG.o.scalda; STUDIO.PG.o.scalda = (o) => visti.push(o.effetto); STUDIO.doc.scelte.transizione.tipo = 'p:telo'; renderStudioTransizioni(); await new Promise((f) => setTimeout(f, 2300)); STUDIO.PG.o.scalda = vero; vero(STUDIO.PA.PRONTE.telo); return [visti.join(), STUDIO.PG.o.stato().guasto || '']; });
+ok('la scheda video si prepara appena si sa quale transizione serve', caldi[0] === 'telo' && !caldi[1], caldi.join(' | '));
 const cam = await p.evaluate(() => {
   const d = STUDIO.doc, f = d.scene[0].fonti[1], g = d.scene[1].fonti[1], tipi = [f.tipo, g.tipo]; let porta; const vero = STUDIO.PG.o.fondi; STUDIO.PG.o.fondi = (...x) => { porta = x[5].porta; return vero(...x); };
   f.tipo = g.tipo = 'webcam'; __parti('p:tuffocam'); __istante(200, []); STUDIO.trans = null; STUDIO.PG.o.fondi = vero; [f.tipo, g.tipo] = tipi; return JSON.stringify(porta);

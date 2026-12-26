@@ -2,7 +2,7 @@
 // Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live
 export const NUOVI = Object.freeze(['sciame', 'dentro', 'diorama', 'acqua', 'vetro', 'telo', 'tratto', 'mano']);
 
-const F = 1.7;
+const F = 1.7, SCATTO = 16;
 const seme = (n) => { let s = Math.imul(n + 1, 0x9E3779B1) >>> 0; return () => { s = Math.imul(s ^ s >>> 15, 0x2C1B3C6D); s = Math.imul(s ^ s >>> 12, 0x297A2D39); s ^= s >>> 15; return (s >>> 0) / 4294967296; }; };
 const fra = (v, a, b) => Math.min(b, Math.max(a, v));
 const dolce = (u) => { const x = fra(u, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
@@ -133,7 +133,7 @@ void main() {
 }`],
   acqua: [PIENO, TESTA + `in vec2 v; out vec4 o;
 float R; vec3 goccia(vec2 q, vec2 c, float parte, float tutto) {
-  float p = clamp((u_p - parte) / (1. - parte), 0., 1.); vec2 d = q - c; float a = atan(d.y, d.x), r = length(d) * (1. + (onda(vec2(a * 1.4 + 9., p * 2.)) - .5) * .06);
+  float p = clamp((u_p - parte) / (1. - parte), 0., 1.); vec2 d = q - c; float r = length(d); r *= 1. + (onda(d / max(r, 1e-4) * 1.6 + vec2(9., 9. + p * 2.)) - .5) * .06;
   float fronte = (pow(p, .82) * 1.32 - .02) * tutto, dietro = fronte - r;
   float busta = smoothstep(-.05, .02, dietro) * exp(-max(dietro, 0.) * 4.6) * (1. - smoothstep(.72, 1., p)) * step(.0001, p);
   float k = 34., h = cos(dietro * k) * busta, dh = (-sin(dietro * k) * k - 4.6 * cos(dietro * k)) * busta;
@@ -146,7 +146,7 @@ void main() {
     if (i >= n) break; float f = float(i); vec2 x = i == 0 ? c : (vec2(caso(vec2(f, 3.7)), caso(vec2(f, 8.1))) - .5) * s * .86;
     w += goccia(q, x, f * .34 / float(max(n, 2)), length(s * .5 + abs(x)) * (n > 1 ? .78 : 1.));
   }
-  R = max(R, smoothstep(.86, .97, u_p));
+  w *= n > 1 ? .5 : 1.; w.xy *= min(1., 26. / max(length(w.xy), 1e-4)); R = max(R, smoothstep(.86, .97, u_p));
   vec2 g = w.xy * .0056 * u_forza; vec3 N = normalize(vec3(-w.xy * (.03 + .06 * u_forza), 1.));
   vec2 da = g / s; float l = min(length(w.xy) * .05, 2.5);
   vec3 a = vec3(textureLod(u_a, v + da * .9, l).r, textureLod(u_a, v + da, l).g, textureLod(u_a, v + da * 1.12, l).b), b = vec3(textureLod(u_b, v + da * .9, l).r, textureLod(u_b, v + da, l).g, textureLod(u_b, v + da * 1.12, l).b);
@@ -319,8 +319,8 @@ export function creaNuovi(gl, { programma, trame }) {
         scarta(D.v); D.v = lista(v, 7, [[1, 4], [2, 3]], 1); D.v.c = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, D.v.c); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-.5, -.5, .5, -.5, -.5, .5, .5, .5]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
         Object.assign(D, { chiave, gw, gh, n });
       }
-      scatti(w * h > 3e5 ? 3 : 1, w, h, (s) => {
-        const q = fra(p + s * .012, 0, 1); fondo(o, q, w, h, .34);
+      scatti(w * h > 3e5 ? 5 : 1, w, h, (s) => {
+        const q = fra(p + s * SCATTO / o.ms, 0, 1); fondo(o, q, w, h, .34);
         const u = usa('sciame'); comuni(u, o, q, w, h); gl.uniform2f(u.cella, 1 / gw, 1 / gh); sopra(); gl.bindVertexArray(D.v.a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, D.n);
       });
     },
@@ -357,8 +357,8 @@ export function creaNuovi(gl, { programma, trame }) {
         }
         scarta(D.v); D.v = lista(new Float32Array(v), 12, [[0, 4], [1, 4], [2, 4]]); D.n = v.length / 12; D.k = k;
       }
-      scatti(w * h > 3e5 ? 4 : 1, w, h, (s) => {
-        const q = fra(p + s * .014, 0, 1); copia(1); const u = usa('vetro'); comuni(u, o, q, w, h); sopra(); gl.bindVertexArray(D.v.a);
+      scatti(w * h > 3e5 ? 6 : 1, w, h, (s) => {
+        const q = fra(p + s * SCATTO / o.ms, 0, 1); copia(1); const u = usa('vetro'); comuni(u, o, q, w, h); sopra(); gl.bindVertexArray(D.v.a);
         gl.uniform1f(u.ombra, 1); gl.drawArrays(gl.TRIANGLES, 0, D.n); gl.uniform1f(u.ombra, 0); gl.drawArrays(gl.TRIANGLES, 0, D.n);
       });
     },
@@ -371,8 +371,8 @@ export function creaNuovi(gl, { programma, trame }) {
         for (const [x, y] of celle) { const X = x + 1 / nx, Y = y + 1 / ny; v.push(x, y, X, y, X, Y, x, y, X, Y, x, Y); }
         scarta(D.v); D.v = lista(new Float32Array(v), 2, [[0, 2]]); D.n = v.length / 2; D.k = k;
       }
-      scatti(w * h > 3e5 ? 3 : 1, w, h, (s) => {
-        const q = fra(p + s * .012, 0, 1); copia(1); const u = usa('telo'); comuni(u, o, q, w, h); gl.bindVertexArray(D.v.a); sopra();
+      scatti(w * h > 3e5 ? 5 : 1, w, h, (s) => {
+        const q = fra(p + s * SCATTO / o.ms, 0, 1); copia(1); const u = usa('telo'); comuni(u, o, q, w, h); gl.bindVertexArray(D.v.a); sopra();
         for (let x = .5; x < 1.5; x += .1) { gl.uniform1f(u.ombra, x); gl.drawArrays(gl.TRIANGLES, 0, D.n); } gl.uniform1f(u.ombra, 0); gl.disable(gl.BLEND); gl.drawArrays(gl.TRIANGLES, 0, D.n);
       });
     },
@@ -381,8 +381,8 @@ export function creaNuovi(gl, { programma, trame }) {
       gl.activeTexture(gl.TEXTURE5);
       tutti.forEach((x, i) => { if (!x.tela) return; x.t = D.t[i] ||= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, x.t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, x.tela); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); for (const e of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, e, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); });
       const LONTANO = 2.6, passo = .3 * (.5 + o.forza);
-      scatti(w * h > 3e5 ? 4 : 1, w, h, (s) => {
-        const q = fra(p + s * .014, 0, 1), via = dolce((q - .22) / .66), giro = Math.sin(Math.PI * dolce(q * 1.02)), apre = dolce(q / .3), chiude = 1 - dolce((q - .7) / .3), g = (o.verso || 0) * Math.PI / 180;
+      scatti(w * h > 3e5 ? 6 : 1, w, h, (s) => {
+        const q = fra(p + s * SCATTO / o.ms, 0, 1), via = dolce((q - .22) / .66), giro = Math.sin(Math.PI * dolce(q * 1.02)), apre = dolce(q / .3), chiude = 1 - dolce((q - .7) / .3), g = (o.verso || 0) * Math.PI / 180;
         fondo(o, q, w, h, .42); const u = usa('diorama'); comuni(u, o, q, w, h); gl.uniform1i(u.s, 5); sopra(true); gl.bindVertexArray(D.v.a);
         const occhio = [giro * .52 * o.forza * 1.6 * Math.cos(g), -giro * .3 * o.forza * 1.4 * Math.sin(g) - giro * .1, -via * LONTANO + Math.sin(Math.PI * dolce(q / .5)) * (q < .5 ? .34 : 0)];
         gl.uniform3fv(u.occhio, occhio); gl.activeTexture(gl.TEXTURE5);
