@@ -1,15 +1,17 @@
 /* © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live */
 /* Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live */
-html:not([data-studio-mio]) body.studio-obs, html:not([data-studio-mio]) body.app-sobria, html:not([data-studio-mio]) body:not(.sito-app) .ga, html:not([data-studio-mio]) body.studio-obs.tel-aperta .bv-velo {
+html:not([data-studio-mio]) body.studio-obs:not(.veste-sito), html:not([data-studio-mio]) body.app-sobria, html:not([data-studio-mio]) body:not(.sito-app) .ga, html:not([data-studio-mio]) body.studio-obs.tel-aperta .bv-velo {
   --bg: #e4e6e9; --surface: #ffffff; --surface-2: #f3f4f6; --surface-2-tinta: #f3f4f6; --surface-3: #e2e5e9; --surface-3-tinta: #e2e5e9; --border: #cdd1d7; --border-2: #aeb4bd;
   --testo: #1b1d21; --testo-2: #474c55; --testo-3: #5a606a;
   --r-s: 4px; --r-m: 5px;
   --carta-fondo: var(--surface); --orlo-carta: var(--contorno); --scena: var(--bg); --menu-fondo: var(--bg);
 }
-html[data-studio-mio] body.studio-obs :is(#studio-carta, .obs-corpo, .obs-div:not(:hover, :focus-visible)) { background: none; }
-html[data-studio-mio] body.studio-obs .obs-dock { border-color: var(--orlo-carta); border-radius: min(var(--r-l), 10px); background: var(--carta-fondo); overflow: hidden; }
-html[data-studio-mio] body.studio-obs .obs-testa { background: none; }
-body.studio-obs, body.app-sobria, body:not(.sito-app) .ga, body.studio-obs.tel-aperta .bv-velo {
+:is(html[data-studio-mio] body.studio-obs, body.studio-obs.veste-sito) :is(#studio-carta, .obs-corpo, .obs-div:not(:hover, :focus-visible)) { background: none; }
+:is(html[data-studio-mio] body.studio-obs, body.studio-obs.veste-sito) .obs-dock { border-color: var(--orlo-carta); border-radius: min(var(--r-l), 10px); background: var(--carta-fondo); overflow: hidden; }
+:is(html[data-studio-mio] body.studio-obs, body.studio-obs.veste-sito) .obs-testa { background: none; }
+body.studio-obs.veste-sito #studio-carta { --tono-carta: none; --surface-2: var(--surface-2-tinta); --surface-3: var(--surface-3-tinta); }
+body.studio-obs.veste-sito :is(#studio-carta :is(output, input[type="number"], input[type="time"], .mix-val), .obs-barra, .obs-barra *) { font-family: var(--semplice); }
+body.studio-obs:not(.veste-sito), body.app-sobria, body:not(.sito-app) .ga, body.studio-obs.tel-aperta .bv-velo {
   --testo-font: var(--app-lettere); --mano: var(--testo-font);
   --contorno: var(--border-2); --alone-contorno: 0 0 0 0 transparent;
   --tono-carta: none; --contorno-sp: 1px;
@@ -18,7 +20,7 @@ body.studio-obs, body.app-sobria, body:not(.sito-app) .ga, body.studio-obs.tel-a
 body.studio-obs {
   margin: 0; min-width: 820px; height: 100dvh; overflow: hidden; background: var(--scena); color: var(--testo); font: 14px/1.4 var(--testo-font);
 }
-html[data-theme="dark"]:not([data-studio-mio]) body.studio-obs, html[data-theme="dark"]:not([data-studio-mio]) body.app-sobria, html[data-theme="dark"]:not([data-studio-mio]) body:not(.sito-app) .ga, html:not([data-studio-mio]) body.studio-obs.tel-aperta .bv-velo {
+html[data-theme="dark"]:not([data-studio-mio]) body.studio-obs:not(.veste-sito), html[data-theme="dark"]:not([data-studio-mio]) body.app-sobria, html[data-theme="dark"]:not([data-studio-mio]) body:not(.sito-app) .ga, html:not([data-studio-mio]) body.studio-obs.tel-aperta .bv-velo {
   --bg: #17181c; --surface: #24262c; --surface-2: #1f2126; --surface-2-tinta: #1f2126; --surface-3: #33363e; --surface-3-tinta: #33363e; --border: #34373f; --border-2: #4b505b;
   --testo: #eceef1; --testo-2: #c0c4cc; --testo-3: #a0a6b0;
 }

@@ -52,10 +52,10 @@ body.app-sobria::before, body.app-sobria::after, body.app-sobria #anime-sfondo {
 .ga-mezzo { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; padding-top: 4px; border-top: 1px solid var(--border); }
 .ga-fondo { padding-top: 4px; border-top: 1px solid var(--border); }
 .ga-barra hr { height: 0; margin: 4px 12px; border: 0; border-top: 1px solid var(--border); }
-.ga-voce { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; width: 100%; min-height: 48px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--testo-2); }
+.ga-voce { position: relative; display: grid; flex: none; justify-items: center; align-content: center; gap: 3px; width: 100%; min-height: 48px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--testo-2); }
 .ga-voce[hidden] { display: none; }
 .ga-voce svg { width: 19px; height: 19px; margin: 0; }
-.ga-voce > span { max-width: calc(100% + 8px); margin-inline: -4px; overflow: hidden; text-overflow: ellipsis; text-wrap: balance; font-size: 12px; line-height: 14px; }
+.ga-voce > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: normal; text-wrap: balance; text-align: center; font-size: 12px; line-height: 14px; }
 .ga .ga-voce.on { background: var(--acc-soft); color: var(--testo); }
 .ga-voce.on svg { color: var(--acc); }
 @media (hover: hover) { .ga-voce:not(.on):hover { background: var(--surface-3); color: var(--testo); } }
@@ -199,24 +199,25 @@ body.con-nav .ga-io .drawer-utente { display: contents; }
 .ga-titolo { align-self: center; padding-left: 13px; font-size: 16px; }
 .ga-marchio { flex: none; display: grid; place-items: center; margin-right: 8px; padding: 0 8px 0 0; border: 0; background: none; }
 
-body.sito-app:not(.app-sobria, .in-studio) { --rail: 104px; --top-h: 46px; }
-body.sito-app:not(.app-sobria, .in-studio, .ga-icone) .ga-barra { padding-inline: 3px; }
-body.sito-app.ga-icone:not(.app-sobria, .in-studio) { --rail: 58px; }
+body.sito-app:not(.app-sobria) { --rail: 104px; }
+body.sito-app:not(.app-sobria, .in-studio) { --top-h: 46px; }
+body.sito-app:not(.app-sobria, .ga-icone) .ga-barra { padding-inline: 3px; }
+body.sito-app.ga-icone:not(.app-sobria) { --rail: 58px; }
 body.sito-app.ga-scorre:not(.in-studio) { --top-h: 50px; }
-body.sito-app:not(.app-sobria, .in-studio) .ga { font-size: 15px; }
-body.sito-app:not(.app-sobria, .in-studio) .ga-voce > span { font-size: 13px; }
-body.sito-app:not(.app-sobria, .in-studio) .ga-voce svg { stroke-width: 2.1; }
-body.sito-app:not(.app-sobria, .in-studio) .ga-barra { padding-inline: 6px; border-right: 3px solid var(--contorno); background: var(--tono-carta) 0 0 / var(--tono-passo), var(--bg); }
-body.sito-app.menu-destra:not(.app-sobria, .in-studio) .ga-barra { border-width: 0 0 0 3px; border-left: 3px solid var(--contorno); }
-body.sito-app:not(.app-sobria, .in-studio) :is(.ga-mezzo, .ga-fondo, .ga-barra hr) { border-color: color-mix(in srgb, var(--contorno) 30%, transparent); }
-body.sito-app:not(.app-sobria, .in-studio) .ga-voce.on { border: 2px solid var(--contorno); border-radius: var(--ang-mano); background: var(--acc); color: var(--su-acc); box-shadow: 2px 3px 0 var(--contorno); }
-body.sito-app:not(.app-sobria, .in-studio) .ga-voce.on :is(svg, .ga-punto) { color: inherit; }
-body.sito-app:not(.app-sobria, .in-studio) .ga-voce.on .ga-punto { background: var(--su-acc); }
-body.sito-app:not(.app-sobria, .in-studio) .ga-voce.on b { background: var(--su-acc); color: var(--acc); }
-body.sito-app:not(.app-sobria, .in-studio) .ga-testa { border-bottom: 3px solid var(--contorno); background: var(--bg); }
-body.sito-app:not(.app-sobria, .in-studio) .ga-scheda { font-size: 16px; }
-body.sito-app:not(.app-sobria, .in-studio) .ga-scheda.on::after { inset: auto 8px 4px; height: 3px; border-radius: 2px; }
-body.sito-app:not(.app-sobria, .in-studio) .ga-io { border: 3px solid var(--contorno); border-radius: var(--ang-mano); background: var(--bg); box-shadow: 4px 5px 0 var(--contorno); }
+body.sito-app:not(.app-sobria) .ga { font-size: 15px; }
+body.sito-app:not(.app-sobria) .ga-voce > span { font-size: 13px; }
+body.sito-app:not(.app-sobria) .ga-voce svg { stroke-width: 2.1; }
+body.sito-app:not(.app-sobria) .ga-barra { padding-inline: 6px; border-right: 3px solid var(--contorno); background: var(--tono-carta) 0 0 / var(--tono-passo), var(--bg); }
+body.sito-app.menu-destra:not(.app-sobria) .ga-barra { border-width: 0 0 0 3px; border-left: 3px solid var(--contorno); }
+body.sito-app:not(.app-sobria) :is(.ga-mezzo, .ga-fondo, .ga-barra hr) { border-color: color-mix(in srgb, var(--contorno) 30%, transparent); }
+body.sito-app:not(.app-sobria) .ga-voce.on { border: 2px solid var(--contorno); border-radius: var(--ang-mano); background: var(--acc); color: var(--su-acc); box-shadow: 2px 3px 0 var(--contorno); }
+body.sito-app:not(.app-sobria) .ga-voce.on :is(svg, .ga-punto) { color: inherit; }
+body.sito-app:not(.app-sobria) .ga-voce.on .ga-punto { background: var(--su-acc); }
+body.sito-app:not(.app-sobria) .ga-voce.on b { background: var(--su-acc); color: var(--acc); }
+body.sito-app:not(.app-sobria) .ga-testa { border-bottom: 3px solid var(--contorno); background: var(--bg); }
+body.sito-app:not(.app-sobria) .ga-scheda { font-size: 16px; }
+body.sito-app:not(.app-sobria) .ga-scheda.on::after { inset: auto 8px 4px; height: 3px; border-radius: 2px; }
+body.sito-app:not(.app-sobria) .ga-io { border: 3px solid var(--contorno); border-radius: var(--ang-mano); background: var(--bg); box-shadow: 4px 5px 0 var(--contorno); }
 
 body.app-sezioni.pad-vivo #pil-legenda { left: calc(var(--rail) + 12px); right: 12px; bottom: calc(var(--stato-h) + 10px); width: fit-content; max-width: calc(100% - var(--rail) - 24px); margin: 0 auto; padding: 8px 16px; border: var(--contorno-sp) solid var(--contorno); border-radius: var(--ang-mano); background: var(--surface); }
 body.app-sezioni.menu-destra.pad-vivo #pil-legenda { left: 12px; right: calc(var(--rail) + 12px); }

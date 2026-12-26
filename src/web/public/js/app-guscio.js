@@ -3,7 +3,7 @@
 import { creaMenu } from './studio-menu.js';
 import { creaBacheca } from './app-bacheca.js';
 
-const SEGNO = { inizio: 'stato', bot: 'personalita', pubblico: 'moduli', gioca: 'giochi', diretta: 'regia', scena: 'alert', difesa: 'scudo', numeri: 'statistiche', vetrina: 'pagina', community: 'telegram', strumenti: 'grafiche', account: 'account', admin: 'admin' };
+const SEGNO = { inizio: 'stato', bot: 'personalita', pubblico: 'moduli', gioca: 'giochi', diretta: 'regia', scena: 'alert', difesa: 'scudo', numeri: 'statistiche', vetrina: 'pagina', community: 'telegram', strumenti: 'grafiche', produzione: 'tavolo', account: 'account', admin: 'admin' };
 const IN_FONDO = ['admin', 'account'];
 
 export function contaPassi(passi, da, a) {
@@ -99,7 +99,7 @@ export function creaGuscio({ L, esc, ico, icona, chi, azioni, sito = false, corn
     if (scelta) mezzo.scrollTop = Math.min(Math.max(mezzo.scrollTop, scelta.offsetTop + scelta.offsetHeight + 40 - mezzo.clientHeight), scelta.offsetTop - 22);
     sfuma();
     testa.setAttribute('aria-label', g?.intero || '');
-    testa.innerHTML = (sito ? '<button type="button" class="ga-marchio" data-ga-scheda="stato" aria-label="SocialBot"><img src="/icons/logo-barra.png?v=10" alt="" width="64" height="24"></button>' : '') + (!g ? (sito && v === 'studio' ? `<b class="ga-titolo">${esc(azioni.nomeVoce(v))}</b>` : '') : `<div class="ga-schede">${g.schede.map((id) => `<button type="button" class="ga-scheda${id === v ? ' on' : ''}${azioni.bloccata(id) ? ' bloccata' : ''}" data-ga-scheda="${esc(id)}"${id === v ? ' aria-current="page"' : ''}>${esc(azioni.nomeVoce(id))}${azioni.nuovo(id) ? '<i class="ga-punto"></i>' : ''}</button>`).join('')}</div>
+    testa.innerHTML = (sito ? '<button type="button" class="ga-marchio" data-ga-scheda="stato" aria-label="SocialBot"><img src="/icons/logo-barra.png?v=10" alt="" width="64" height="24"></button>' : '') + (!g ? (v && (sito || v !== 'studio') ? `<b class="ga-titolo">${esc(azioni.nomeVoce(v))}</b>` : '') : `<div class="ga-schede">${g.schede.map((id) => `<button type="button" class="ga-scheda${id === v ? ' on' : ''}${azioni.bloccata(id) ? ' bloccata' : ''}" data-ga-scheda="${esc(id)}"${id === v ? ' aria-current="page"' : ''}>${esc(azioni.nomeVoce(id))}${azioni.nuovo(id) ? '<i class="ga-punto"></i>' : ''}</button>`).join('')}</div>
       <button type="button" class="ga-stella" id="pt-mia" aria-pressed="false">${ico('stella')}</button>`);
     testa.querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     azioni.stella();

@@ -560,7 +560,7 @@ export const GUIDE_IT = [
     tipo: 'articolo',
     corpo: [
       { p: [
-        'L\'editor sta nell\'app per il computer, alla voce «Grafica». È gratis, tutto: niente funzioni chiuse e niente scritta nostra sulle tue immagini. Sul sito non c\'è, perché per disegnare serve una finestra larga.',
+        'L\'editor sta nell\'app per il computer, alla voce «Produzione». È gratis, tutto: niente funzioni chiuse e niente scritta nostra sulle tue immagini. Sul sito non c\'è, perché per disegnare serve una finestra larga.',
         'Quello che fai <strong>resta sul tuo computer</strong>. Le grafiche si salvano da sole mentre lavori, e al nostro server non arrivano.',
       ] },
       { h2: 'Partire da un modello, o da un foglio bianco', p: [
@@ -568,7 +568,7 @@ export const GUIDE_IT = [
         'Un\'altra misura non vuol dire rifare tutto: dal nome del formato, in alto, passi dalla miniatura alla storia o al post, e i pezzi si rimettono al loro posto. Poi «Scarica» ti dà il file alla misura esatta, trasparente quando serve, come per le emote.',
       ] },
       { h2: DENTRO.it, passi: [
-        { t: 'Apri l\'app sul computer. ', d: 'Nel menù scegli «Grafica», e la prima scheda è l\'editor.' },
+        { t: 'Apri l\'app sul computer. ', d: 'Nel menù scegli «Produzione»: la prima scheda è l\'editor.' },
         { t: 'Scegli un modello o una misura. ', d: 'C\'è anche il foglio bianco, con le misure di miniature, post, storie, emote e pannelli già pronte.' },
         { t: 'Cambia testo, foto e colori. ', d: 'Tocchi un pezzo sul foglio e a destra trovi tutto quello che si può cambiare. «Annulla» torna indietro quanto vuoi.' },
         { t: 'Premi «Scarica». ', d: 'La grafica resta nell\'elenco, e la riapri quando vuoi.' },

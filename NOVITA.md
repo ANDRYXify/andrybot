@@ -55,15 +55,18 @@ comandi diversi da quelli della riga italiana.
 - Il pulsante tondo col controller non sta più sopra le pagine. La modalità gaming si apre da Personalizzazione, con Ctrl+G (⌘G su Mac) o dal tasto menù del controller. [vai: personalizza]
   en: The round controller button no longer sits on top of your pages. Open gaming mode from Personalization, with Ctrl+G (⌘G on Mac) or the controller’s menu button.
   es: El botón redondo del mando ya no tapa las páginas. El modo gaming se abre desde Personalización, con Ctrl+G (⌘G en Mac) o con el botón de menú del mando.
-- [App] C’è l’editor grafico, gratis: copertine, post, miniature e pannelli a livelli, con modelli già coi tuoi colori. Togli lo sfondo a una foto con un tasto e cambi formato senza rifare niente. [vai: studio]
-  en: [App] There’s a graphics editor, free: covers, posts, thumbnails and panels in layers, with templates in your colors. Remove a photo’s background in one press and change size without starting over.
-  es: [App] Hay un editor gráfico, gratis: portadas, posts, miniaturas y paneles por capas, con plantillas en tus colores. Quita el fondo a una foto con un botón y cambia de formato sin rehacer nada.
+- [App] Nel menù c’è Produzione, con l’editor grafico gratis: copertine, post, miniature e pannelli a livelli, con modelli già coi tuoi colori. Togli lo sfondo a una foto con un tasto. [vai: studio]
+  en: [App] The menu now has Production, with a free graphics editor: covers, posts, thumbnails and panels in layers, with templates in your colors. Remove a photo’s background in one press.
+  es: [App] En el menú está Producción, con un editor gráfico gratis: portadas, posts, miniaturas y paneles por capas, con plantillas en tus colores. Quita el fondo a una foto con un botón.
 - [App] Nell’editor si disegna e si ritocca: sette pennelli, gomma che si disfa, secchiello, selezioni, ritaglio, timbro e cerotto per i difetti. La penna sente quanto premi. [vai: studio]
   en: [App] You can draw and retouch in the editor: seven brushes, an eraser you can undo, fill, selections, crop, clone stamp and healing. The pen feels how hard you press.
   es: [App] En el editor se dibuja y se retoca: siete pinceles, goma que se deshace, cubo, selecciones, recorte, tampón y tirita para los defectos. El lápiz nota cuánto aprietas.
 - [App] iPad, tablet e telefono diventano la tavoletta dell’editor grafico: inquadri il QR e disegni lì, con la pressione della penna. Il tratto compare subito anche sul computer. [vai: studio]
   en: [App] Your iPad, tablet or phone becomes the graphics editor’s drawing tablet: scan the QR code and draw there, with pen pressure. Your strokes show up on the computer right away.
   es: [App] El iPad, la tableta o el teléfono se convierten en la tableta gráfica del editor: escaneas el QR y dibujas ahí, con la presión del lápiz. El trazo aparece enseguida en el ordenador.
+- Sul sito il tema è uno: aprendo lo Studio, colori, scritte e menù restano quelli che hai scelto tu. [vai: personalizza]
+  en: The site has one theme: when you open the Studio, colors, lettering and menu stay the ones you chose.
+  es: La web tiene un solo tema: al abrir el Estudio, colores, letras y menú siguen siendo los que elegiste.
 
 ## 2026-12-25
 

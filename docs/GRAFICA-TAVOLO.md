@@ -14,6 +14,11 @@ menù, la ricerca e gli indirizzi non lo conoscono. Lo stesso varrà per il
 montaggio. Quindi si disegna per mouse, tastiera e finestra larga, non per il
 telefono.
 
+Nel menù dell'app sta in **Produzione**, dove arriverà anche il montaggio. La
+sezione Grafica del sito (grafiche social, QR, emote, pannelli) lì non c'è: due
+posti per disegnare si confondono. Le sue schede si aprono ancora dalla ricerca e
+dai rimandi, perché è lì che si regolano le storie automatiche.
+
 ## 1. Il documento è la sola verità
 
 `grafica-modello.js` non tocca la pagina. Un documento è una tela `w × h` e una

@@ -37,7 +37,7 @@ export function autoprova(difetti) {
   return rotti;
 }
 
-function ponteFinto() {
+export function ponteFinto() {
   const P = window.__ponte = { chieste: [], pronta: null, ultimo: null, permesso: true, file: [], byte: 0, chiusi: 0, agg: { fase: 'pari', nuova: '', parte: 0, perche: '', appena: '', versione: '9.9.9', come: 'sola' }, aperte: [['spotify', 'Spotify'], ['discord', 'Discord'], ['cs2', 'Counter-Strike 2']] };
   const e = async (x) => x;
   window.socialbotApp = {

@@ -5053,7 +5053,8 @@ const GRUPPI = [
   ] },
 ];
 
-if (APP_PC) GRUPPI.find((g) => g.id === 'strumenti').schede.unshift(['tavolo', 'Editor grafico']);
+if (APP_PC) GRUPPI.splice(GRUPPI.findIndex((g) => g.id === 'vetrina'), 0, { id: 'produzione', nome: 'Produzione', momento: 'fuori', schede: [['tavolo', 'Editor grafico']] });
+const FUORI_MENU = new Set(APP_PC ? ['strumenti'] : []);
 
 const GRUPPO_ADMIN = { id: 'admin', nome: 'Admin', momento: 'conto', schede: [
   ['admin', 'Gestione'],
@@ -5105,6 +5106,7 @@ const T_GRUPPO = {
   vetrina: ['Vetrina', 'Showcase', 'Escaparate'],
   community: ['Community', 'Communities', 'Comunidades'],
   strumenti: ['Grafica', 'Graphics', 'Gráfica'],
+  produzione: ['Produzione', 'Production', 'Producción'],
   account: ['Account', 'Account', 'Cuenta'],
   admin: ['Admin', 'Admin', 'Admin'],
 };
@@ -5177,7 +5179,7 @@ function percorso(id) {
   const voce = f ? f.parti[0] : id;
   const g = GRUPPI.find((x) => x.schede.some(([sid]) => sid === voce));
   const pezzi = [];
-  if (g && g.schede.length > 1) pezzi.push(tGruppo(g.id, g.nome));
+  if (g && g.schede.length > 1 && !FUORI_MENU.has(g.id)) pezzi.push(tGruppo(g.id, g.nome));
   pezzi.push(voceDelMenu(voce));
   if (f) pezzi.push(tScheda(id));
   return pezzi.join(' → ');
@@ -5269,7 +5271,7 @@ function menuScelte() {
   if (DEMO && !stato?.menu) { const f = new URLSearchParams(location.search).get('menu'); if (f) locale = { forma: f }; }
   return (_menuScelte = menuPulito(locale || stato?.menu));
 }
-const menuMio = () => menuSuMisura(elencoGruppi(), menuScelte());
+const menuMio = () => menuSuMisura(elencoGruppi().filter((g) => !FUORI_MENU.has(g.id)), menuScelte());
 const voceMenuDi = (id) => famigliaDi(id)?.parti[0] || id;
 
 function menuCambia(cambia) {
@@ -6326,9 +6328,10 @@ function aspettoMoto(m) {
   } catch (e) {  }
 }
 
-const aspettoInApp = () => /(^| )(app-sobria|studio-obs)( |$)/.test(document.body.className);
+const vesteSito = () => !APP_PC && guscioGusto() === 'sito';
+const aspettoInApp = () => { const c = document.body.classList; return c.contains('app-sobria') || (c.contains('studio-obs') && !vesteSito()); };
 let _aspLuogo = false;
-function aspettoLuogo() { if (_aspLuogo !== aspettoInApp()) { _aspLuogo = !_aspLuogo; applicaTema(); } }
+function aspettoLuogo() { document.body.classList.toggle('veste-sito', vesteSito()); if (_aspLuogo !== aspettoInApp()) { _aspLuogo = !_aspLuogo; applicaTema(); } }
 function aspettoDipingi() {
   const scelte = aspettoScelte(), dentro = !!(stato && stato.user);
   const v = SB_ASPETTO.dipingi(ASPETTO_FUGA ? {} : scelte, aspettoPosto(), { css: dentro, app: aspettoInApp() });
@@ -6410,7 +6413,7 @@ const _aspNomi = () => ({
   manopole: {
     carattere: L('Il carattere', 'The typeface', 'La tipografía'), titoli: L('I titoli', 'The headings', 'Los títulos'),
     angoli: L('Gli angoli', 'The corners', 'Las esquinas'), tratto: L('Il tratto', 'The stroke', 'El trazo'), ombre: L('Le ombre', 'The shadows', 'Las sombras'),
-    trama: L('La trama', 'The texture', 'La trama'), puntatore: L('Il puntatore', 'The pointer', 'El puntero'), contorni: L('I contorni', 'The outlines', 'Los contornos'), parole: L('Quanto si fanno sentire', 'How loud they are', 'Cuánto se hacen notar'), scritte: L('In che scrittura', 'In which writing', 'En qué escritura'), mondo: L('Il mondo dietro la pagina', 'The world behind the page', 'El mundo detrás de la página'), luci: L('Quanta luce ai lati', 'How much light at the sides', 'Cuánta luz a los lados'), ritmo: L('Come si muove', 'How it moves', 'Cómo se mueve'), materia: L('Il materiale delle carte', 'What the cards are made of', 'El material de las tarjetas'), studio: L('L’app e lo Studio', 'The app and the Studio', 'La app y el Estudio'), moto: L('Il movimento', 'The motion', 'El movimiento'),
+    trama: L('La trama', 'The texture', 'La trama'), puntatore: L('Il puntatore', 'The pointer', 'El puntero'), contorni: L('I contorni', 'The outlines', 'Los contornos'), parole: L('Quanto si fanno sentire', 'How loud they are', 'Cuánto se hacen notar'), scritte: L('In che scrittura', 'In which writing', 'En qué escritura'), mondo: L('Il mondo dietro la pagina', 'The world behind the page', 'El mundo detrás de la página'), luci: L('Quanta luce ai lati', 'How much light at the sides', 'Cuánta luz a los lados'), ritmo: L('Come si muove', 'How it moves', 'Cómo se mueve'), materia: L('Il materiale delle carte', 'What the cards are made of', 'El material de las tarjetas'), studio: L('L’app', 'The app', 'La app'), moto: L('Il movimento', 'The motion', 'El movimiento'),
   },
   valori: {
     carattere: { serie: L('Di serie (Archivo)', 'Standard (Archivo)', 'De serie (Archivo)') },
@@ -6547,8 +6550,8 @@ function disegnaAspetto() {
         <div class="as-detta"><input type="text" id="as-detta-${m}" data-as-detta="${m}" maxlength="${A.DETTA_MAX}" autocomplete="off" spellcheck="false" placeholder="${esc(suggerita(m))}" value="${esc(s.dette[m] || '')}">${m === 'volume' ? '' : `<button type="button" class="btn secondario mini" data-as-senti="${m}" aria-label="${esc(L(`Prova: ${momenti[m]}`, `Try: ${momenti[m]}`, `Prueba: ${momenti[m]}`))}">${L('Prova', 'Try', 'Prueba')}</button>`}</div></div>`).join('')}</div>
     </details>`;
   _aspCarta.sito = !!box.querySelector('details.as-del-sito')?.open;
-  const temiApp = `<h3>${L('L’app e lo Studio', 'The app and the Studio', 'La app y el Estudio')}</h3>
-    <p class="suggerimento">${L('Hanno un tema loro, che non segue quello del sito: compatto, senza disegni, fatto per stare aperto ore accanto al gioco.', 'They have a theme of their own that doesn’t follow the website’s: compact, no drawings, made to stay open for hours next to the game.', 'Tienen un tema propio que no sigue el de la web: compacto, sin dibujos, hecho para estar abierto horas junto al juego.')}</p>
+  const temiApp = `<h3>${L('L’app', 'The app', 'La app')}</h3>
+    <p class="suggerimento">${L('Ha un tema suo, che non segue quello del sito: compatto, senza disegni, fatto per stare aperto ore accanto al gioco.', 'It has a theme of its own that doesn’t follow the website’s: compact, no drawings, made to stay open for hours next to the game.', 'Tiene un tema propio que no sigue el de la web: compacto, sin dibujos, hecho para estar abierta horas junto al juego.')}</p>
     <div class="as-interi">${A.MANOPOLE.studio.map(interoApp).join('')}</div>`;
 
   box.innerHTML = `
@@ -30269,7 +30272,7 @@ async function studioRegia() {
       misura: studioMisuraTela, impostazioni: studioApriImpostazioni, avvisa: (m) => toast(m, 'errore'), davanti: (d) => STUDIO.pannelli?.rileggi(d), chiedi: chiediTesto, sito: guscioAcceso() ? null : () => studioFinestraFuori('stato'),
       stato: GUSCIO && ((b) => { GUSCIO.stato(b); for (const [x, f] of [['click', onStudioClick], ['input', onStudioInput], ['change', onStudioChange]]) b.addEventListener(x, f); }),
       aspetto: guscioAcceso() && guscioGustoTieni, gusto: guscioGusto,
-      vesti: () => ({ qui: aspettoScelte().studio, elenco: Object.entries(_aspNomi().valori.studio) }), vestiCon: aspettoVestiApp, personalizza: () => vaiAScheda('personalizza'),
+      vesti: () => ({ vale: !vesteSito(), qui: aspettoScelte().studio, elenco: Object.entries(_aspNomi().valori.studio) }), vestiCon: aspettoVestiApp, personalizza: () => vaiAScheda('personalizza'),
       tema: (v) => { TEMA = v; try { if (v === 'auto') localStorage.removeItem('tema'); else localStorage.setItem('tema', v); } catch (e) {  } applicaTema(); },
       dati: () => ({ registro: STUDIO.reg ? studioDurata(Date.now() - STUDIO.reg.da) : '', qualita: ({ '1440p30': '2K 30 fps', '1440p60': '2K 60 fps' })[STUDIO.qual] || STUDIO.qual.replace('p', 'p ') + ' fps' }),
     } });

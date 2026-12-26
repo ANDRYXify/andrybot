@@ -97,7 +97,7 @@ e sopra c'è la veste di chi usa il pannello.
    | mondo | nessuno, città sveglia, in orbita, abisso, tavola d'azione, festa d'estate, aurora, pioggia sul vetro | la tela `#mondo-tela` e `--scena` |
    | luci | di serie, poca, tutta | quanta luce ha il mondo ai lati della pagina |
    | ritmo | di serie (fermo in diretta), lento, fermo | come si muove il mondo |
-   | studio | di serie (regia), sette temi interi, i colori del sito | il tema dell'app e dello Studio: vedi «L'app non è il sito» |
+   | studio | di serie (regia), sette temi interi, i colori del sito | il tema dell'app: vedi «L'app non è il sito» |
    | puntatore | di serie (disegnato), del sistema | `--cursore`, `--cursore-mano` |
    | movimento | di serie, leggero | l'interruttore che c'era già (`SB_LEGGERO`, `docs/MOTO.md`) |
    | parole | di serie, piano, forte, spente | quanto si fanno sentire le parole che cadono (`docs/PAROLE.md`) |
@@ -159,7 +159,13 @@ colori del tema scelto e ci mette sempre la forma dell'app: tratto sottile,
 contorni morbidi, nessuna ombra a inchiostro, niente trama, niente scrittura a
 mano. Misure e pannelli restano quelli di `studio-obs.css` e `app-guscio.css`.
 Chi vuole i colori del sito anche lì li sceglie («I miei colori del sito»), e
-arrivano solo i colori. Nel browser vale per lo Studio, quando è davanti.
+arrivano solo i colori.
+
+**Sul sito il tema è uno.** Lo Studio nel browser sta dentro la stessa finestra
+delle altre pagine, con lo stesso menù: se si vestisse da app, passare da una
+pagina all'altra sembrerebbe un tema che cambia da solo. Perciò prende colori,
+scritture e menù del sito (`body.veste-sito`), e di suo tiene solo le misure
+strette dei pannelli. Vale anche per la finestra staccata.
 
 **I mondi** (`js/mondi.js`, manopola `mondo`) sono sette fondali: città sveglia,
 in orbita, abisso, tavola d'azione, festa d'estate, aurora, pioggia sul vetro. La

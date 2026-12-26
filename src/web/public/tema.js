@@ -43,7 +43,7 @@ window.__ax2 = '4f7b-taliento';
   try {
     if (/[?&](aspetto=serie|demo=1)(&|$)/.test(location.search)) return;
     var a = JSON.parse(localStorage.getItem('aspetto') || 'null');
-    var v = a && a.v === 1 && (/[?&]finestra=studio/.test(location.search) ? a.app || {} : a)[scuro ? 'scuro' : 'chiaro'];
+    var v = a && a.v === 1 && (window.socialbotApp && /[?&]finestra=studio/.test(location.search) ? a.app || {} : a)[scuro ? 'scuro' : 'chiaro'];
     if (!v || !v.vars) return;
     for (var n in v.vars) {
       var val = String(v.vars[n]);

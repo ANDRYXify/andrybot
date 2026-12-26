@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import { apriSito, apriBrowser } from './_sito.mjs';
 import { apriStudio, autoprova, promesse } from './_studio.mjs';
 
-const SITO = 'sul sito l’editor non c’è: né voce, né ricerca, né indirizzo', PRIMO = 'nell’app è la prima voce di Grafica, e si trova cercando', MARCA = 'i modelli hanno già nome e colori del canale';
+const SITO = 'sul sito l’editor non c’è: né voce, né ricerca, né indirizzo', PRIMO = 'nell’app sta in Produzione, e si trova cercando; le grafiche del sito escono dal menù ma i rimandi le aprono ancora', MARCA = 'i modelli hanno già nome e colori del canale';
 const INTERO = 'sta tutto nella finestra, senza scorrere', SPOSTA = 'si trascina dove si vuole, e un solo Annulla torna indietro', SCRIVE = 'doppio clic e si scrive; il testo finisce nel disegno';
 const TAGLIO = 'tirando il lato di una foto cambia il taglio, non le proporzioni', SCARICA = 'si scarica alla misura esatta, e l’emote esce trasparente', RITROVA = 'riaprendo l’app si ritrova il lavoro com’era', CASA = 'niente esce dal computer', FILE = 'un file .socialbot si riapre intero, e di uno storto non entra niente di strano';
 const DIPINGE = 'il pennello segue la mano, resta nella zona scelta, e un Annulla toglie un tratto', RIMETTE = 'la gomma sulla foto si disfa: «Rimetti» e l’originale tornano', RITAGLIO = 'ritagliare il foglio tiene tutto al suo posto', TIENE = 'il disegno si ritrova riaprendo', SOLO = 'quello che si aggiunge resta scelto da solo';
@@ -65,9 +65,10 @@ await entra();
 const v = await p.evaluate(async () => {
   const prima = document.querySelector('#app-schede [data-ga-scheda]')?.dataset.gaScheda;
   SB_CERCA.apri(); const c = document.querySelector('.cerca-campo input, #cerca-input, [type="search"]'); c.value = 'photoshop'; c.dispatchEvent(new Event('input', { bubbles: true })); await new Promise((si) => setTimeout(si, 400));
-  return { prima, trovato: [...document.querySelectorAll('.cerca-voce, [role="option"]')].some((x) => /editor grafico/i.test(x.textContent)) };
+  const nel = (id) => !!document.querySelector(`#app-barra [data-ga="g-${id}"]`), menu = nel('produzione') && !nel('strumenti'); vaiAScheda('grafiche'); await new Promise((si) => setTimeout(si, 300)); const rimando = schedaAttiva === 'grafiche' && document.querySelector('#app-schede').textContent.trim(); vaiAScheda('tavolo'); await new Promise((si) => setTimeout(si, 300));
+  return { prima, menu, rimando, trovato: [...document.querySelectorAll('.cerca-voce, [role="option"]')].some((x) => /editor grafico/i.test(x.textContent)) };
 });
-ok(PRIMO, v.prima === 'tavolo' && v.trovato, JSON.stringify(v)); await p.keyboard.press('Escape'); await aspetta(200);
+ok(PRIMO, v.prima === 'tavolo' && v.menu && v.rimando === 'Grafiche social' && v.trovato, JSON.stringify(v)); await p.keyboard.press('Escape'); await aspetta(200);
 
 p.on('request', (r) => { if (!['GET', 'HEAD'].includes(r.method()) && !r.url().startsWith('blob:')) uscite.push(`${r.method()} ${r.url()}`); });
 await p.click('[data-tv="modello"][data-id="miniatura"]'); await p.waitForSelector('.tv-scena'); await aspetta(400);

@@ -67,6 +67,7 @@ const DIFETTI = {
     ['  const alta = Math.max(240, Math.floor(window.innerHeight - sopra - 16));', '  const alta = 2000;', 'la tela si misura sulla finestra', 9, /tela intera, «Vai live»/],
     ['&& !GUIDA_CHIUSA.has(id);', ';', 'la guida dello strumento e\' chiusa', 9, /guida dello Studio e' chiusa/],
     ['  d.inOnda = t.a;\n', '  void t.a;\n', 'la transizione cambia il programma', 1, /transizione manda in onda|dissolvenza finita/],
+    ['t = Math.min(1, ms / o.ms), m = pg.fondi(', 't = 1, m = pg.fondi(', 'la dissolvenza passa da tutte e due', 6, /si mescolano/],
     ['const studioPos = (f) => f.pos[STUDIO.lavoro];', 'const studioPos = (f) => f.pos.o;', 'ogni formato ha la sua posizione', 1, /non sposta l'orizzontale/],
     ['  STUDIO.salvo.timer = setTimeout(() => { STUDIO.salvo.timer = 0; studioSalva(); }, 1500);', '  STUDIO.salvo.timer = 0;', 'le scene si salvano da sole', 1, /si salvano da sole/],
     ['  if (STUDIO.live) { studioTelAvviso(', '  if (STUDIO.live) { fermaLive(); return; studioTelAvviso(', 'un tocco non chiude la diretta', 2, /un tocco non chiude/],
@@ -205,6 +206,14 @@ const disegnati = (p, quale, testo = false) => p.evaluate(([q, testo]) => {
   for (let i = 0; i < d.length; i += 16) if (Math.abs(d[i] - 11) + Math.abs(d[i + 1] - 11) + Math.abs(d[i + 2] - 15) > 30) n++;
   return n;
 }, [quale, testo]);
+// Quanto e' acceso il testo, non quanti punti: a meta' dissolvenza le lettere ci
+// sono tutte, solo piu' tenui, e contarle da' lo stesso numero.
+const luce = (p, quale) => p.evaluate((q) => {
+  const c = STUDIO.tele[q], d = c.getContext('2d').getImageData(Math.floor(c.width * 0.35), Math.floor(c.height * 0.78), Math.floor(c.width * 0.5), Math.floor(c.height * 0.15)).data;
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) n += Math.max(0, d[i] + d[i + 1] + d[i + 2] - 60);
+  return n;
+}, quale);
 const clic = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); if (e) e.click(); return !!e; }, sel);
 const fotogrammi = (p) => p.waitForTimeout(180);
 const TENUTA = 1750;
@@ -255,7 +264,7 @@ console.log('Studio della diretta sul computer (1280×900):');
   await clic(p, '#studio-transizione');
   await fotogrammi(p);
   const t = await p.evaluate(() => ({ onda: STUDIO.doc.inOnda, ant: STUDIO.doc.anteprima }));
-  const prog2 = await disegnati(p, 'o', true);
+  const prog2 = await disegnati(p, 'o', true), piena = await luce(p, 'o');
   ok('la transizione manda in onda l\'anteprima', t.onda === m.ant && prog2 > 50, `in onda ${t.onda}, pixel ${prog2}`);
   ok('come in OBS, l\'anteprima prende la scena che era in onda', t.ant === m.onda);
   await p.selectOption('#studio-trans-tipo', 'dissolvenza');
@@ -263,10 +272,10 @@ console.log('Studio della diretta sul computer (1280×900):');
   await clic(p, '#studio-transizione');
   await p.waitForTimeout(450);
   const meta = await p.evaluate(() => ({ corre: !!STUDIO.trans, onda: STUDIO.doc.inOnda }));
-  const prog3 = await disegnati(p, 'o', true);
+  const mezza = await luce(p, 'o');
   await p.waitForTimeout(1100);
   const fine = await p.evaluate(() => ({ corre: !!STUDIO.trans, onda: STUDIO.doc.inOnda }));
-  ok('a meta\' dissolvenza le due scene si mescolano', meta.corre && prog3 > 0 && prog3 < prog2, `${prog3} su ${prog2}`);
+  ok('a meta\' dissolvenza le due scene si mescolano', meta.corre && mezza > piena * 0.1 && mezza < piena * 0.9, `${mezza} su ${piena}`);
   ok('a dissolvenza finita l\'anteprima e\' in onda', !fine.corre && fine.onda === m.onda);
 
   // Due formati: ogni fonte ha una posizione per formato.

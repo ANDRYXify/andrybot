@@ -349,9 +349,9 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
       <p>${esc(L('Trascina un pannello dal titolo per spostarlo, o fuori dalla finestra per staccarlo: puoi metterlo su un altro schermo. I bordi lo allargano, e i tre puntini fanno tutto da tastiera.', 'Drag a dock by its title to move it, or out of the window to detach it: you can put it on another screen. Edges resize it, and the three dots do it all from the keyboard.', 'Arrastra un panel por el título para moverlo, o fuera de la ventana para separarlo: puedes ponerlo en otra pantalla. Los bordes lo ensanchan y los tres puntos lo hacen todo desde el teclado.'))}</p>
       <div class="obs-spunte"></div><p><button type="button" class="btn secondario mini" data-obs="serie">${esc(L('Rimetti tutto com’era', 'Reset the layout', 'Restablecer la disposición'))}</button></p>
       <label class="campo" for="obs-tema">${esc(L('Colori', 'Colours', 'Colores'))}</label><select id="obs-tema" class="campo-largo">${[['auto', L('Come il computer', 'Same as the computer', 'Como el ordenador')], ['dark', L('Scuri', 'Dark', 'Oscuros')], ['light', L('Chiari', 'Light', 'Claros')]].map(([k, t]) => `<option value="${k}">${esc(t)}</option>`).join('')}</select>
-      ${azioni.vesti ? `<label class="campo" for="obs-veste">${esc(L('Tema', 'Theme', 'Tema'))}</label><select id="obs-veste" class="campo-largo"></select>
+      ${azioni.vesti ? `<div id="obs-veste-riga"><label class="campo" for="obs-veste">${esc(L('Tema', 'Theme', 'Tema'))}</label><select id="obs-veste" class="campo-largo"></select></div>
       <p><button type="button" class="btn secondario mini" data-obs="personalizza">${esc(L('Personalizza tutto', 'Customise everything', 'Personalizarlo todo'))}</button></p>` : ''}
-      ${azioni.aspetto ? `<label class="campo" for="obs-aspetto">${esc(L('Le altre sezioni', 'The other sections', 'Las otras secciones'))}</label><select id="obs-aspetto" class="campo-largo"><option value="sobrio">${esc(L('Semplici, come lo Studio', 'Plain, like the Studio', 'Sencillas, como el Estudio'))}</option><option value="sito">${esc(L('Disegnate a mano, come sul sito', 'Hand-drawn, like the site', 'Dibujadas a mano, como en la web'))}</option></select>` : ''}`);
+      ${azioni.aspetto ? `<label class="campo" for="obs-aspetto">${esc(app ? L('Le altre sezioni', 'The other sections', 'Las otras secciones') : L('Il pannello', 'The panel', 'El panel'))}</label><select id="obs-aspetto" class="campo-largo"><option value="sobrio">${esc(app ? L('Semplici, come lo Studio', 'Plain, like the Studio', 'Sencillas, como el Estudio') : L('Semplice, come l’app', 'Plain, like the app', 'Sencillo, como la app'))}</option><option value="sito">${esc(app ? L('Disegnate a mano, come sul sito', 'Hand-drawn, like the site', 'Dibujadas a mano, como en la web') : L('Col tuo tema del sito', 'With your site theme', 'Con tu tema de la web'))}</option></select>` : ''}`);
     fogli.push(aspetto);
     const cartaApp = doc.getElementById('studio-app');
     if (cartaApp) { const s = el('section', 'studio-dock', `<h3 class="studio-dock-tit">${ico('monitor')}App</h3>`); s.id = 'studio-foglio-app'; s.append(cartaApp); fogli.push(s); }
@@ -378,7 +378,7 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
     });
     imp.addEventListener('change', (ev) => {
       if (ev.target.id === 'obs-tema') azioni.tema(ev.target.value);
-      if (ev.target.id === 'obs-aspetto') azioni.aspetto(ev.target.value);
+      if (ev.target.id === 'obs-aspetto') { azioni.aspetto(ev.target.value); elencoVesti(); }
       if (ev.target.id === 'obs-veste') { azioni.vestiCon(ev.target.value); elencoVesti(); }
       if (ev.target.dataset.obsVedi) commuta(ev.target.dataset.obsVedi);
     });
@@ -390,7 +390,7 @@ export function creaRegia({ L, esc, ico, chi, app, azioni }) {
   }
   function elencoVesti() {
     const s = doc.getElementById('obs-veste'); if (!s) return;
-    const { qui, elenco } = azioni.vesti();
+    const { qui, elenco, vale } = azioni.vesti(); doc.getElementById('obs-veste-riga').hidden = !vale;
     s.innerHTML = elenco.map(([k, t]) => `<option value="${k}"${k === qui ? ' selected' : ''}>${esc(t)}</option>`).join('');
   }
   function impostazioni(aperte) {

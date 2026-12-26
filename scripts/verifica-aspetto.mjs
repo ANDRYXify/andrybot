@@ -42,6 +42,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { apriSito, apriBrowser } from './_sito.mjs';
+import { ponteFinto } from './_studio.mjs';
 
 const RAD = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PUB = join(RAD, 'src/web/public');
@@ -77,6 +78,8 @@ const ROTTURE = [
   ['lo Studio resta grigio con ogni tema', 'aspetto.js', "el.toggleAttribute(DELL_APP, !!o.app && mie.studio !== 'serie');", "el.toggleAttribute(DELL_APP, false);", 'temi'],
   ['il tema del sito entra nell\'app', 'app.js', 'app: aspettoInApp() });', 'app: false });', 'temi'],
   ['l\'app prende la scrittura a mano', 'studio-obs.css', '--testo-font: var(--app-lettere); --mano: var(--testo-font);', '', 'temi'],
+  ['lo Studio nel browser si veste da app', 'app.js', "const vesteSito = () => !APP_PC && guscioGusto() === 'sito';", 'const vesteSito = () => false;', 'temi'],
+  ['il menu\' cambia faccia aprendo lo Studio', 'app-guscio.css', 'body.sito-app:not(.app-sobria) { --rail: 104px; }', 'body.sito-app:not(.app-sobria, .in-studio) { --rail: 104px; }', 'temi'],
   ['il tema in uso non risulta scelto', 'app.js', 'aria-pressed="${qui === id}"', 'aria-pressed="false"', 'temi'],
 ];
 
@@ -208,7 +211,7 @@ async function giro(rottura, dice) {
       await pg.context().close();
     };
     const regia = async (tema) => {
-      const pg = await apri({ width: 1366, height: 900 }, { tema, indirizzo: '/?demo=1&studio=1&lang=it&finestra=studio' }), male = []; let lette = 0;
+      const pg = await apri({ width: 1366, height: 900 }, { tema, indirizzo: '/?demo=1&studio=1&lang=it&finestra=studio', prima: { fn: ponteFinto } }), male = []; let lette = 0;
       await pg.waitForFunction(() => typeof STUDIO !== 'undefined' && !!STUDIO.regia && !!document.querySelector('.obs-corpo'), null, { timeout: 30000 });
       const fondo = () => pg.evaluate(() => { const s = (q) => getComputedStyle(document.querySelector(q)); return [s('.obs-dock').backgroundColor, s('.obs-dock').borderColor, s('.obs-corpo').color, s('body').fontFamily, s('body').backgroundColor].join('|'); });
       const neutro = await fondo(), visti = new Set(), appunto = Object.values(await pg.evaluate(() => SB_ASPETTO.MANOPOLE.studio));
@@ -230,10 +233,28 @@ async function giro(rottura, dice) {
       }
       // «i colori del sito» sono quelli della lavagna, che il sito indossa: due uguali apposta
       if (visti.size !== appunto.length - 1) male.push(`solo ${visti.size} vesti diverse`);
-      chiedi(male.length === 0 && lette > temi.length * 30, `lo Studio ${ore[tema]} ha un tema suo: non segue il sito, resta compatto, e si legge (${lette} scritte)${male.length ? ' — ' + male.slice(0, 40).join('; ') : ''}`);
+      chiedi(male.length === 0 && lette > temi.length * 30, `l'app ${ore[tema]} ha un tema suo: non segue il sito, resta compatto, e si legge (${lette} scritte)${male.length ? ' — ' + male.slice(0, 40).join('; ') : ''}`);
       await pg.context().close();
     };
-    await Promise.all([pannello('light'), pannello('dark'), regia('light'), regia('dark')]);
+    // Nel browser invece e' la stessa finestra: da una scheda allo Studio e ritorno non
+    // cambia niente di quello che si ha gia' davanti, col tema dell'app scelto diverso apposta.
+    const giro = async (tema) => {
+      const pg = await apri({ width: 1440, height: 900 }, { tema, indirizzo: '/?demo=1&studio=1&lang=it' }), male = []; let lette = 0;
+      const abito = () => pg.evaluate(() => { const v = document.querySelector('.ga-voce:not(.on)'), b = document.querySelector('.ga-barra'), s = getComputedStyle(b), t = getComputedStyle(v), c = getComputedStyle(document.body); return JSON.stringify([s.backgroundColor, s.backgroundImage, s.borderRight, b.offsetWidth, t.fontFamily, t.color, v.offsetWidth, c.fontFamily, ...['--bg', '--surface', '--acc', '--testo'].map((k) => c.getPropertyValue(k).trim())]); });
+      await pg.evaluate(() => aspettoVestiApp(Object.values(SB_ASPETTO.MANOPOLE.studio)[1]));
+      for (const id of ['', ...temi]) {
+        if (id) await pg.evaluate((x) => aspettoVesti(x), id);
+        await pg.evaluate(() => window.SB_APP.vai('grafiche')); await pg.waitForTimeout(250); const prima = await abito();
+        await pg.evaluate(() => window.SB_APP.vai('studio')); await pg.waitForSelector('.obs-corpo', { timeout: 30000 }); await pg.waitForTimeout(250); const li = await abito();
+        const s = await scritte(pg); lette += s.quante;
+        if (s.deboli.length) male.push(`${id || 'disegnato'} nello Studio: ${s.deboli.slice(0, 6).join(', ')}`);
+        await pg.evaluate(() => window.SB_APP.vai('grafiche')); await pg.waitForTimeout(250);
+        if (li !== prima || await abito() !== prima) male.push(`${id || 'disegnato'}: ${prima} diventa ${li}`);
+      }
+      chiedi(male.length === 0 && lette > temi.length * 30, `sul sito ${ore[tema]} il tema e' uno: aprire lo Studio non lo cambia, menu' compreso, e si legge (${lette} scritte)${male.length ? ' — ' + male.slice(0, 40).join('; ') : ''}`);
+      await pg.context().close();
+    };
+    await Promise.all([pannello('light'), pannello('dark'), regia('light'), regia('dark'), giro('light'), giro('dark')]);
   };
   const larga = (pg) => pg.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
