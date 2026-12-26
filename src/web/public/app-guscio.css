@@ -204,7 +204,7 @@ body.sito-app:not(.app-sobria, .in-studio, .ga-icone) .ga-barra { padding-inline
 body.sito-app.ga-icone:not(.app-sobria, .in-studio) { --rail: 58px; }
 body.sito-app.ga-scorre:not(.in-studio) { --top-h: 50px; }
 body.sito-app:not(.app-sobria, .in-studio) .ga { font-size: 15px; }
-body.sito-app:not(.app-sobria, .in-studio) .ga-voce > span { font-size: 14px; }
+body.sito-app:not(.app-sobria, .in-studio) .ga-voce > span { font-size: 13px; }
 body.sito-app:not(.app-sobria, .in-studio) .ga-voce svg { stroke-width: 2.1; }
 body.sito-app:not(.app-sobria, .in-studio) .ga-barra { padding-inline: 6px; border-right: 3px solid var(--contorno); background: var(--tono-carta) 0 0 / var(--tono-passo), var(--bg); }
 body.sito-app.menu-destra:not(.app-sobria, .in-studio) .ga-barra { border-width: 0 0 0 3px; border-left: 3px solid var(--contorno); }
