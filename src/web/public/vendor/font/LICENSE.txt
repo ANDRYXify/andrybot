@@ -6,6 +6,10 @@ incorporata in un sito web.
 
 - Archivo — Copyright (c) Omnibus-Type
   https://fonts.google.com/specimen/Archivo
+- Anton — Copyright 2020 The Anton Project Authors
+  https://github.com/googlefonts/AntonFont
+- Archivo Black — Copyright 2017 The Archivo Black Project Authors
+  https://github.com/Omnibus-Type/ArchivoBlack
 - Instrument Serif — Copyright (c) Instrument
   https://fonts.google.com/specimen/Instrument+Serif
 - Zen Kaku Gothic New — Copyright (c) Yoshimichi Ohira

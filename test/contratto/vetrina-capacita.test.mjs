@@ -23,7 +23,7 @@ const RAD = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const APP = readFileSync(join(RAD, 'src/web/public/app.js'), 'utf8');
 
 const SCHEDE = [...new Set([...APP.matchAll(/pannello\('([a-z0-9-]+)'/g)].map((m) => m[1]))]
-  .filter((id) => !['admin', 'studio'].includes(id));
+  .filter((id) => !['admin', 'studio', 'tavolo'].includes(id)); // l'editor grafico sta solo nell'app: sul sito non si promette
 
 // Restano fuori solo le schede da admin, con un motivo: «Avatar 3D» e «Promo»
 // (le campagne e le loro grafiche) non sono cose che si comprano. Una scheda

@@ -55,6 +55,9 @@ comandi diversi da quelli della riga italiana.
 - Il pulsante tondo col controller non sta più sopra le pagine. La modalità gaming si apre da Personalizzazione, con Ctrl+G (⌘G su Mac) o dal tasto menu del controller. [vai: personalizza]
   en: The round controller button no longer sits on top of your pages. Open gaming mode from Personalization, with Ctrl+G (⌘G on Mac) or the controller’s menu button.
   es: El botón redondo del mando ya no tapa las páginas. El modo gaming se abre desde Personalización, con Ctrl+G (⌘G en Mac) o con el botón de menú del mando.
+- [App] C’è l’editor grafico, gratis: copertine, post, miniature e pannelli a livelli, con modelli già coi tuoi colori. Togli lo sfondo a una foto con un tasto e cambi formato senza rifare niente. [vai: studio]
+  en: [App] There’s a graphics editor, free: covers, posts, thumbnails and panels in layers, with templates in your colors. Remove a photo’s background in one press and change size without starting over.
+  es: [App] Hay un editor gráfico, gratis: portadas, posts, miniaturas y paneles por capas, con plantillas en tus colores. Quita el fondo a una foto con un botón y cambia de formato sin rehacer nada.
 
 ## 2026-12-25
 

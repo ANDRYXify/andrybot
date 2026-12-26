@@ -5053,6 +5053,8 @@ const GRUPPI = [
   ] },
 ];
 
+if (APP_PC) GRUPPI.find((g) => g.id === 'strumenti').schede.unshift(['tavolo', 'Editor grafico']);
+
 const GRUPPO_ADMIN = { id: 'admin', nome: 'Admin', momento: 'conto', schede: [
   ['admin', 'Gestione'],
   ['avatar', 'Avatar 3D'],
@@ -5069,7 +5071,7 @@ const SCHEDA_PERMESSO = {
   statistiche: ['numeri', 1], dirette: ['numeri', 1],
   pagina: ['vetrina', 2], settimana: ['vetrina', 2], grafiche: ['vetrina', 1], notifiche: ['vetrina', 1], donazioni: ['soldi', 2],
   telegram: ['community', 1], ruoli: ['community', 2], dcavvisi: ['community', 2], dcserver: ['community', 2], dcentra: ['community', 2], dcfiltro: ['community', 2],
-  qr: ['strumenti', 1], misure: ['strumenti', 1], kit: ['strumenti', 1], pannelli: ['strumenti', 1],
+  tavolo: ['strumenti', 1], qr: ['strumenti', 1], misure: ['strumenti', 1], kit: ['strumenti', 1], pannelli: ['strumenti', 1],
   sottoscrizione: ['streamer', 1],
 };
 const puoFare = (area, livello = 1) => !stato?.permessi || Number(stato.permessi[area] || 0) >= livello;
@@ -5145,6 +5147,7 @@ const T_SCHEDA = {
   pagina: ['Pagina link', 'Link page', 'Página de enlaces'],
   donazioni: ['Donazioni', 'Donations', 'Donaciones'],
   settimana: ['Settimana', 'Week', 'Semana'],
+  tavolo: ['Editor grafico', 'Graphics editor', 'Editor gráfico'],
   grafiche: ['Grafiche social', 'Social graphics', 'Gráficas sociales'],
   notifiche: ['Social', 'Socials', 'Redes'],
   telegram: ['Telegram', 'Telegram', 'Telegram'],
@@ -5376,6 +5379,7 @@ const ICONA = {
   notifiche:   _ico('<path d="M6 9a6 6 0 0 1 12 0c0 4 1.5 5 2 6H4c.5-1 2-2 2-6"/><path d="M10.3 20a1.9 1.9 0 0 0 3.4 0"/>'),
   telegram:    _ico('<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12Z"/><path d="M8.5 12h.01"/><path d="M12 12h.01"/><path d="M15.5 12h.01"/>'),
   ruoli:       _ico('<path d="M12 3 5 6v5c0 4.4 3 8.4 7 10 4-1.6 7-5.6 7-10V6l-7-3Z"/><circle cx="12" cy="10" r="2.2"/><path d="M8.6 16.2a3.6 3.6 0 0 1 6.8 0"/>'),
+  tavolo:      _ico('<path d="m14.5 4.5 5 5L9 20H4v-5z"/><path d="m12 7 5 5"/><path d="M4 4h6M4 8h3"/>'),
   grafiche:    _ico('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L4 22"/>'),
   dirette:     _ico('<path d="M3 13h3l3-7 4 14 3-9 2 4h3"/>'),
   calendario:  _ico('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/><path d="M8 14h3"/>'),
@@ -5427,6 +5431,7 @@ const DESC = {
   notifiche: ['Collega Instagram, TikTok e YouTube, e scegli cosa annunciare quando pubblichi.', 'Connect Instagram, TikTok and YouTube, and choose what to announce when you post.', 'Conecta Instagram, TikTok y YouTube, y elige qué anunciar cuando publicas.'],
   donazioni: ['Ricevi donazioni sul tuo conto, con l’avviso in diretta e il grazie in chat che partono da soli.', 'Receive donations on your own account, with the on-stream alert and the chat thanks firing on their own.', 'Recibe donaciones en tu propia cuenta, con el aviso en directo y el gracias en el chat que salen solos.'],
   grafiche: ['La locandina della diretta da postare sui social, coi tuoi colori e il tuo nome.', 'The stream poster to post on socials, with your colors and your name.', 'El cartel del directo para publicar en redes, con tus colores y tu nombre.'],
+  tavolo: ['Copertine, post, miniature e pannelli da zero: livelli, foto, testi e modelli già coi tuoi colori.', 'Covers, posts, thumbnails and panels from scratch: layers, photos, text and templates already in your colors.', 'Portadas, posts, miniaturas y paneles desde cero: capas, fotos, textos y plantillas ya con tus colores.'],
   qr: ['Un QR con le tue forme, i tuoi colori e il tuo logo, che si scarica solo se si legge.', 'A QR with your shapes, colors and logo, downloadable only if it scans.', 'Un QR con tus formas, tus colores y tu logo, que se descarga solo si se lee.'],
   misure: ['Emote e badge per Twitch, 7TV e Discord, ferme o animate, da un’immagine sola o da un video corto.', 'Emotes and badges for Twitch, 7TV and Discord, still or animated, from a single image or a short video.', 'Emotes y badges para Twitch, 7TV y Discord, fijos o animados, desde una sola imagen o un vídeo corto.'],
   pannelli: ['I pannelli sotto il tuo canale Twitch, nello stesso stile e già pieni.', 'The panels under your Twitch channel, in one style and already filled in.', 'Los paneles bajo tu canal de Twitch, con un mismo estilo y ya rellenos.'],
@@ -5648,6 +5653,8 @@ const GUIDE = {
     come: [['Scrivi dove porta, o scegli la tua pagina link.', 'Write where it leads, or pick your link page.', 'Escribe a dónde lleva, o elige tu página de enlaces.', '#qr-testo'], ['Scegli le forme, i colori e se vuoi un logo al centro: l’anteprima si rilegge da sola a ogni cambio.', 'Pick shapes, colors and whether you want a logo in the middle: the preview reads itself back at every change.', 'Elige las formas, los colores y si quieres un logo en el centro: la vista previa se relee sola a cada cambio.', '#qr-tela'], ['Scarica il PNG o l’SVG, e salva lo stile: lo usano anche le Grafiche social, e le storie che escono da sole si rifanno subito col QR nuovo. Sotto vedi come uscirà nelle Grafiche.', 'Download the PNG or the SVG, and save the style: Social graphics use it too, and the stories that go out by themselves are redone right away with the new QR. Below you see how it will come out in Graphics.', 'Descarga el PNG o el SVG, y guarda el estilo: también lo usan las Gráficas sociales, y las historias que salen solas se rehacen enseguida con el QR nuevo. Debajo ves cómo saldrá en las Gráficas.', '#qr-png']] },
   misure: { serve: ['Preparare emote e badge alle misure che chiedono Twitch, 7TV e Discord, ferme o animate, partendo da un’immagine sola o da un video corto.', 'Get emotes and badges ready at the sizes Twitch, 7TV and Discord ask for, still or animated, starting from a single image or a short video.', 'Preparar emotes y badges a los tamaños que piden Twitch, 7TV y Discord, fijos o animados, partiendo de una sola imagen o de un vídeo corto.'],
     come: [['Scegli un’immagine, anche animata, o un video, meglio se grande e quadrato.', 'Choose an image, animated too, or a video, better if big and square.', 'Elige una imagen, también animada, o un vídeo, mejor si es grande y cuadrado.', '#mis-scegli'], ['Scegli per cosa: emote o badge di Twitch, emote di 7TV, emoji di Discord.', 'Choose what it is for: Twitch emote or badge, 7TV emote, Discord emoji.', 'Elige para qué: emote o badge de Twitch, emote de 7TV, emoji de Discord.', '#mis-carta .gr-sfondo-scelte'], ['Se si muove, scegli il fotogramma fermo: l’animazione parte da lì.', 'If it moves, choose the still frame: the animation starts there.', 'Si se mueve, elige el fotograma fijo: la animación empieza ahí.'], ['Guarda come viene alle misure vere, sulla chat scura e su quella chiara.', 'See how it looks at real size, on the dark chat and the light one.', 'Mira cómo queda a tamaño real, en el chat oscuro y en el claro.', '#mis-anteprime'], ['Scaricale una per una o tutte in un file zip.', 'Download them one by one or all in a zip file.', 'Descárgalas una a una o todas en un archivo zip.', '#mis-zip']] },
+  tavolo: { serve: ['Fare da zero le grafiche del canale: copertine, post, miniature, pannelli, schermate.', 'Make your channel’s graphics from scratch: covers, posts, thumbnails, panels, screens.', 'Hacer desde cero las gráficas del canal: portadas, posts, miniaturas, paneles, pantallas.'],
+    come: [['Parti da un modello, che ha già i tuoi colori, il tuo nome e la tua foto, o da una tela vuota.', 'Start from a template, which already has your colors, name and picture, or from a blank canvas.', 'Empieza con una plantilla, que ya tiene tus colores, tu nombre y tu foto, o con un lienzo vacío.', '#tavolo-casa .tv-comincia'], ['Doppio clic su un testo per scriverlo, su una foto per inquadrarla. Le foto si trascinano dentro o si incollano.', 'Double-click a text to edit it, a photo to reframe it. Drag photos in or paste them.', 'Doble clic en un texto para escribirlo, en una foto para encuadrarla. Las fotos se arrastran o se pegan.', '#tavolo-casa .tv-scena'], ['Cambia formato quando vuoi: gli elementi si rimettono a posto da soli.', 'Change size whenever you like: everything rearranges itself.', 'Cambia de formato cuando quieras: todo se recoloca solo.'], ['Scarica l’immagine, o copiala e incollala dove ti serve. Il lavoro si salva da solo su questo computer.', 'Download the image, or copy it and paste it where you need it. Your work saves itself on this computer.', 'Descarga la imagen, o cópiala y pégala donde la necesites. El trabajo se guarda solo en este ordenador.']] },
   pannelli: { serve: ['Fare i pannelli sotto il tuo canale Twitch, tutti nello stesso stile, con link e descrizioni già scritti.', 'Make the panels under your Twitch channel, all in one style, with links and descriptions already written.', 'Hacer los paneles bajo tu canal de Twitch, todos con el mismo estilo, con enlaces y descripciones ya escritos.'],
     come: [['Scegli colori, forma, carattere e altezza: valgono per tutti i pannelli.', 'Pick colors, shape, font and height: they apply to all panels.', 'Elige colores, forma, letra y altura: valen para todos los paneles.', '#pan-carta .gr-sfondo-scelte'], ['Guarda i pannelli: ognuno ha già il suo link e la sua descrizione, e li cambi come vuoi.', 'Look at the panels: each one already has its link and description, and you change them as you like.', 'Mira los paneles: cada uno ya tiene su enlace y su descripción, y los cambias como quieras.', '#pan-voci'], ['Se un pannello ha più cose da dire, fallo aprire la sua pagina: la prepari con lo stesso editor della pagina link, e il programma e i comandi si aggiornano da soli.', 'If a panel has more to say, make it open its own page: you prepare it with the same editor as the link page, and the schedule and commands update by themselves.', 'Si un panel tiene más que decir, haz que abra su propia página: la preparas con el mismo editor de la página de enlaces, y el horario y los comandos se actualizan solos.'], ['Scarica tutti: immagini e testi in un file solo, da mettere su Twitch.', 'Download all: images and texts in one file, to put on Twitch.', 'Descarga todos: imágenes y textos en un solo archivo, para poner en Twitch.', '#pan-zip']] },
   kit: { serve: ['Preparare il media kit da mandare a un marchio, come un curriculum: chi sei, i tuoi numeri, i lavori fatti, cosa offri e come contattarti.', 'Prepare the media kit to send to a brand, like a résumé: who you are, your numbers, past work, what you offer and how to reach you.', 'Preparar el media kit para mandar a una marca, como un currículum: quién eres, tus números, tus trabajos, qué ofreces y cómo contactarte.'],
@@ -7441,6 +7448,7 @@ function vistaPiattaforma() {
     ${pannelloMisure()}
     ${pannelloKit()}
     ${pannelloPannelli()}
+    ${APP_PC ? pannelloTavolo() : ''}
     ${stato.isAdmin ? pannello('admin', vistaAdminContenuto()) : ''}`;
 }
 
@@ -12709,6 +12717,18 @@ const panTesti = () => ({
   dona: L('Se ti va di sostenere le dirette, passa da qui. Grazie!', 'If you would like to support the streams, this is the place. Thank you!', 'Si quieres apoyar los directos, pasa por aquí. ¡Gracias!'),
   regole: [L('Rispetto per tutti, sempre', 'Respect everyone, always', 'Respeto para todos, siempre'), L('Niente spam, link o pubblicità', 'No spam, links or ads', 'Nada de spam, enlaces ni publicidad'), L('Niente spoiler senza avvisare', 'No spoilers without a warning', 'Nada de spoilers sin avisar'), L('Le decisioni dei moderatori valgono', 'Moderators have the final say', 'Las decisiones de los moderadores cuentan')],
 });
+
+let TAVOLO = null;
+const pannelloTavolo = () => pannello('tavolo', '<div id="tavolo-casa"></div>');
+async function avviaTavolo() {
+  const casa = _g('tavolo-casa'); if (!casa) return;
+  if (!TAVOLO) {
+    const [{ creaTavolo }] = await Promise.all([import('/js/grafica.js'), stileDi('/grafica.css'), stileDi('/studio-obs.css')]);
+    TAVOLO ||= creaTavolo({ L, esc, toast, chi: studioChi, mela: _dispositivo.apple, scegli: chiediScelta, chiedi: chiediTesto, scarica: scaricaBlob, dona: () => window.open('/sostieni', '_blank', 'noopener'),
+      canale: () => { const u = stato?.user || {}, g = impostazioni().grafiche || {}; return { nome: u.display || u.login || '', accento: g.accento, secondo: g.accento2, faccia: `/u/${encodeURIComponent(String(u.login || '').toLowerCase())}/avatar` }; } });
+  }
+  TAVOLO.monta(_g('tavolo-casa'));
+}
 
 function pannelloPannelli() {
   const bottoni = (lista, attr) => lista.map(([id, n]) => `<button type="button" class="gr-tema" data-${attr}="${id}" aria-pressed="false">${esc(n)}</button>`).join('');
@@ -43408,6 +43428,7 @@ function caricaDatiScheda(id) {
   if (id === 'avatar') caricaMente3d();
   if (id === 'promo') { collegaPromo(); caricaPromo(); }
   if (id === 'qr') avviaQr();
+  if (id === 'tavolo') avviaTavolo();
   if (id === 'misure') avviaMisure();
   if (id === 'kit') avviaKit();
   if (id === 'pannelli') avviaPannelli();
@@ -49979,6 +50000,7 @@ function vaiAScheda(id) {
   schedaAttiva = id;
   disegnaFermi();
   GUSCIO?.cambia(id);
+  if (id !== 'tavolo') TAVOLO?.lascia();
   studioSegna(id); aspettoLuogo();
   renderStudioPillola();
   chiudiMenuMobile();

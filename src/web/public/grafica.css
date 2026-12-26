@@ -1,0 +1,134 @@
+/* © 2024–2026 Andrea Taliento (ANDRYXify) — Tutti i diritti riservati — socialbot.live */
+/* Proprieta intellettuale · ANDRYX-IP::a7f39c1e8b424d90-4f7b-taliento::socialbot.live */
+@font-face { font-family: 'Anton'; font-weight: 400; font-display: swap; src: url(/vendor/font/anton-normal-400.woff2) format('woff2'); }
+@font-face { font-family: 'Archivo Black'; font-weight: 400; font-display: swap; src: url(/vendor/font/archivo-black-400.woff2) format('woff2'); }
+body:has(#scheda-tavolo.visibile) #pagina-testata, body:has(#scheda-tavolo.visibile) .piede { display: none !important; }
+body.app-sezioni:not(.in-studio):has(#scheda-tavolo.visibile) .contenuto { max-width: none; flex: none; height: calc(100dvh - var(--top-h) - var(--stato-h) - var(--cornice)); margin: 0; padding: 0; overflow: clip; display: flex; flex-direction: column; }
+body.app-sezioni:not(.in-studio):has(#scheda-tavolo.visibile) :is(.guscio, .area-principale) { min-height: 0; }
+body.app-sezioni:has(#scheda-tavolo.visibile) #demo-barra { flex: none; margin: 0; }
+body.app-sezioni:has(#scheda-tavolo.visibile) #app { flex: 1; min-height: 0; margin: 0; padding: 0; display: flex; flex-direction: column; }
+#scheda-tavolo.visibile { flex: 1; min-height: 0; margin: 0; padding: 0; display: block; }
+#tavolo-casa, .tv { height: 100%; min-height: 0; }
+.tv { --tv-riga: 1px solid var(--border-2); color: var(--testo); font: 14px/1.35 var(--testo-font); background: var(--bg); }
+.tv h2, .tv h3 { margin: 0; font-family: inherit; color: var(--testo); text-shadow: none; }
+.tv svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.tv button { font: inherit; }
+.tv button:not(.btn, .tendina-btn, .tendina-voce) { border: 0; background: none; color: inherit; cursor: pointer; border-radius: 5px; }
+.tv button:not(.btn)::after { content: none; }
+.tv :focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.tv-link { padding: 0; color: var(--acc) !important; text-decoration: underline; text-underline-offset: 3px; }
+
+.tv-in-casa { overflow-y: auto; }
+.tv-casa { max-width: 1240px; margin: 0 auto; padding: 26px 28px 40px; }
+.tv-casa h2 { font-size: 20px; font-weight: 700; }
+.tv-riga { display: flex; align-items: center; gap: 8px; }
+.tv-riga h2 { flex: 1; }
+.tv-mie { margin-top: 34px; }
+.tv-modelli { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 20px 16px; margin-top: 16px; }
+.tv-modelli [data-tv="modello"], .tv-opera > :first-child { display: grid; width: 100%; padding: 0; text-align: left; }
+.tv-foto { height: 186px; margin-bottom: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--testo) 9%, var(--bg)); border-radius: 6px; overflow: hidden; }
+.tv-foto > * { max-width: calc(100% - 20px); max-height: 166px; box-shadow: 0 1px 2px #0005, 0 8px 18px -8px #0006; transition: transform .16s ease-out; }
+.tv-modelli strong { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-modelli small { color: var(--testo-2); font-size: 12.5px; }
+.tv-opera { position: relative; min-width: 0; }
+.tv-altro { position: absolute; right: 0; bottom: 0; width: 34px; height: 34px; font-size: 18px !important; line-height: 1; }
+.tv-dona { margin: 40px 0 0; color: var(--testo-2); }
+.tv-attrezzi, .tv-cassetto, .tv-lato, .tv-testa { background: var(--surface); }
+
+.tv-aperto { display: grid; grid-template-rows: 44px minmax(0, 1fr); }
+.tv-testa { display: flex; align-items: center; gap: 4px; padding: 0 10px 0 6px; border-bottom: var(--tv-riga); }
+.tv-testa .tv-vuoto { flex: 1; }
+.tv-tasto { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; white-space: nowrap; }
+.tv-tasto small { color: var(--testo-2); font-variant-numeric: tabular-nums; }
+.tv-tasto:disabled { opacity: .38; cursor: default; }
+.tv-zoom { min-width: 58px; justify-content: center; font-variant-numeric: tabular-nums; }
+.tv-testa .btn { margin-left: 6px; }
+.tv input[type="text"].tv-nome { flex: 0 1 240px; width: auto; min-width: 90px; height: 32px; min-height: 0; margin: 0; padding: 0 8px; border: 1px solid transparent; border-radius: 5px; background: none; box-shadow: none; color: var(--testo); font: 600 15px/1 var(--testo-font); }
+.tv input[type="text"].tv-nome:focus { border-color: var(--border-2); background: var(--bg); }
+.tv-corpo { display: grid; grid-template-columns: 72px auto minmax(0, 1fr) 272px; min-height: 0; }
+.tv-attrezzi { display: flex; flex-direction: column; gap: 2px; padding: 6px; border-right: var(--tv-riga); }
+.tv-attrezzi button { display: grid; justify-items: center; gap: 3px; padding: 8px 0 6px; font-size: 12px !important; color: var(--testo-2); }
+.tv-attrezzi svg { width: 21px; height: 21px; }
+.tv-attrezzi button[aria-pressed="true"] { background: var(--surface-3-tinta); color: var(--testo); }
+.tv-cassetto { width: 248px; padding: 14px 12px; overflow-y: auto; border-right: var(--tv-riga); }
+.tv-cassetto[hidden] { display: none; }
+.tv-cassetto h2, .tv-prop h2 { margin-bottom: 10px; font-size: 15px; font-weight: 700; }
+.tv-nota { margin: 0 0 12px; color: var(--testo-2); font-size: 13px; }
+.tv-cassetto .btn + .tv-nota { margin-top: 10px; }
+.tv-griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.tv-griglia button { display: grid; place-items: center; min-height: 100px; padding: 6px; background: var(--surface-3-tinta) !important; overflow: hidden; }
+.tv-griglia canvas { max-width: 100%; max-height: 132px; }
+.tv-scatti button, .tv-forme button { min-height: 0; aspect-ratio: 1; }
+.tv-scatti button { padding: 0; }
+.tv-scatti canvas { width: 100%; height: 100%; }
+.tv-stili { display: grid; gap: 8px; }
+.tv-stili button { min-height: 62px; padding: 8px 10px; background: var(--surface-3-tinta); font-size: 25px !important; line-height: 1.1 !important; overflow-wrap: anywhere; }
+.tv-stili button:last-child { font-size: 15px !important; }
+.tv-stili button:nth-child(2) { justify-self: start; min-height: 44px; font-size: 20px !important; border-radius: 0; }
+
+.tv-scena { position: relative; min-width: 0; overflow: hidden; outline: none !important; touch-action: none; user-select: none; cursor: default; background: color-mix(in srgb, var(--testo) 9%, var(--bg)); }
+.tv-scena.presa { cursor: grab; } .tv-scena.mano { cursor: grabbing; }
+.tv-foglio { position: absolute; left: 0; top: 0; background: #fff; box-shadow: 0 0 0 1px #0002, 0 10px 34px -10px #0007; }
+.tv-foglio.vuoto { background: repeating-conic-gradient(#d4d4d4 0 25%, #fff 0 50%) 0 0 / 18px 18px; }
+.tv-foglio canvas { display: block; width: 100%; height: 100%; }
+.tv-sopra { position: absolute; inset: 0; pointer-events: none; }
+.tv-scelta { position: absolute; box-shadow: 0 0 0 1.5px var(--acc), 0 0 0 2.5px #fffc; }
+.tv-scelta.uno { box-shadow: 0 0 0 1px var(--acc); opacity: .7; }
+.tv-scelta.fermo { box-shadow: 0 0 0 1.5px var(--testo-2); }
+.tv-scelta.inquadra { box-shadow: 0 0 0 2px var(--acc), 0 0 0 9999px #0008; pointer-events: auto; cursor: move; }
+.tv-scelta b { position: absolute; width: 11px; height: 11px; margin: -5.5px; border: 1.5px solid var(--acc); border-radius: 2px; background: #fff; pointer-events: auto; }
+.tv-scelta b::after { content: ''; position: absolute; inset: -7px; }
+.tv-scelta .tv-giro { left: 50%; top: -26px; border-radius: 50%; cursor: grab; }
+.tv-guida { position: absolute; background: var(--acc); }
+.tv-guida.x { top: 0; bottom: 0; width: 1px; } .tv-guida.y { left: 0; right: 0; height: 1px; }
+.tv-rete { position: absolute; border: 1px solid var(--acc); background: color-mix(in srgb, var(--acc) 12%, transparent); pointer-events: none; }
+.tv .tv-sopra textarea { position: absolute; box-sizing: border-box; min-height: 0; margin: 0; border: 0; border-radius: 0; outline: none; box-shadow: none; resize: none; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; pointer-events: auto; user-select: text; }
+
+.tv-lato { display: grid; grid-template-rows: minmax(0, 1fr) minmax(120px, 34%); min-height: 0; border-left: var(--tv-riga); }
+.tv-prop { padding: 14px 12px; overflow-y: auto; }
+.tv-pezzo { display: grid; gap: 9px; padding: 11px 0; border-top: 1px solid var(--border); }
+.tv-prop h2 + .tv-pezzo { padding-top: 0; border-top: 0; }
+.tv-prop h3, .tv-livelli h3 { font-size: 13px; font-weight: 650; }
+.tv-campo { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 400; }
+.tv-campo output { min-width: 34px; text-align: right; color: var(--testo-2); font-variant-numeric: tabular-nums; }
+.tv .tv-campo > :is(select, .tendina) { grid-column: 2 / -1; display: flex; width: 100%; margin: 0; }
+.tv .tv-campo .tendina-btn, .tv .tv-campo > select { flex: 1; min-width: 0; max-width: none; height: 30px; min-height: 0; padding: 0 26px 0 8px; font-size: 13px; }
+.tv .tv-campo input[type="range"] { width: 100%; min-width: 0; margin: 0; accent-color: var(--acc); }
+.tv-colore { grid-template-columns: 82px 30px minmax(0, 1fr); }
+.tv .tv-campo input[type="color"] { width: 30px; height: 26px; min-height: 0; margin: 0; padding: 2px; border: 1px solid var(--border-2); border-radius: 4px; background: var(--surface); cursor: pointer; }
+.tv-tinte { display: flex; gap: 5px; justify-content: flex-end; }
+.tv-tinte button { flex: none; width: 20px; height: 20px; padding: 0; border-radius: 50% !important; background: var(--c) !important; box-shadow: inset 0 0 0 1px #0004; --c: transparent; }
+.tv-tinte .on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--testo); }
+.tv-due { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+.tv-num { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; margin: 0; font-size: 13px; font-weight: 400; }
+.tv .tv-num input { width: 100%; height: 30px; min-height: 0; margin: 0; padding: 0 6px; font: inherit; font-variant-numeric: tabular-nums; }
+.tv .tv-num input { appearance: textfield; }
+.tv .tv-num input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+.tv-pezzo > .tv-link { justify-self: start; margin-left: 90px; font-size: 13px !important; }
+.tv-tasti { display: flex; gap: 2px; }
+.tv-tasti button { flex: 1; display: grid; place-items: center; height: 30px; padding: 0; }
+.tv-tasti button[aria-pressed="true"] { background: var(--surface-3-tinta); }
+.tv-fila { display: flex; flex-wrap: wrap; gap: 6px; }
+.tv-spunta { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tv .tv-spunta input { width: 16px; height: 16px; min-height: 0; margin: 0; accent-color: var(--acc); }
+.tv-livelli { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 10px 0 0; border-top: var(--tv-riga); min-height: 0; }
+.tv-livelli h3 { padding: 0 12px 6px; }
+.tv-livelli ol { margin: 0; padding: 0 6px 8px; list-style: none; overflow-y: auto; }
+.tv-livelli li { display: flex; align-items: center; border-radius: 5px; }
+.tv-livelli li.on { background: color-mix(in srgb, var(--acc) 15%, transparent); }
+.tv-livelli li.via .tv-liv { opacity: .45; }
+.tv-livelli li.va { background: var(--surface-3-tinta); }
+.tv-liv { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px; text-align: left; font-size: 13px !important; }
+.tv-liv svg { width: 15px; height: 15px; color: var(--testo-2); }
+.tv-liv span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tv-ic { display: grid; place-items: center; width: 28px; height: 32px; padding: 0; color: var(--testo-3) !important; opacity: 0; }
+.tv-ic svg { width: 15px; height: 15px; }
+.tv-ic.si, .tv-ic:focus-visible { opacity: 1; }
+@media (hover: hover) {
+  .tv-tasto:not(:disabled):hover, .tv-attrezzi button:hover, .tv-tasti button:hover, .tv-altro:hover { background: var(--surface-3-tinta); }
+  .tv-livelli li:hover .tv-ic { opacity: .75; } .tv-livelli li .tv-ic.si { opacity: 1; }
+  .tv-modelli button:hover .tv-foto > * { transform: translateY(-3px); }
+  .tv-griglia button:hover { box-shadow: 0 0 0 2px var(--acc); }
+}
+@media (max-width: 1080px) { .tv-corpo { grid-template-columns: 58px auto minmax(0, 1fr) 236px; } .tv-cassetto { width: 206px; } .tv-attrezzi { padding: 6px 3px; } .tv-campo { grid-template-columns: 68px minmax(0, 1fr) auto; } .tv-colore { grid-template-columns: 58px 30px minmax(0, 1fr); } .tv-tinte { gap: 3px; } .tv-tinte button { width: 18px; height: 18px; } .tv-pezzo > .tv-link { margin-left: 76px; } }
+@media (prefers-reduced-motion: reduce) { .tv-foto > * { transition: none; } }
