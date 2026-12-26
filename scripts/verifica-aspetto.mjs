@@ -241,15 +241,17 @@ async function giro(rottura, dice) {
     const giro = async (tema) => {
       const pg = await apri({ width: 1440, height: 900 }, { tema, indirizzo: '/?demo=1&studio=1&lang=it' }), male = []; let lette = 0;
       const abito = () => pg.evaluate(() => { const v = document.querySelector('.ga-voce:not(.on)'), b = document.querySelector('.ga-barra'), s = getComputedStyle(b), t = getComputedStyle(v), c = getComputedStyle(document.body); return JSON.stringify([s.backgroundColor, s.backgroundImage, s.borderRight, b.offsetWidth, t.fontFamily, t.color, v.offsetWidth, c.fontFamily, ...['--bg', '--surface', '--acc', '--testo'].map((k) => c.getPropertyValue(k).trim())]); });
+      // con la macchina carica l'impaginazione puo' arrivare dopo: si aspetta, e se resta diverso e' vero
+      const come = async (voluto) => { let ora; for (let i = 0; i < 16; i++) { await pg.waitForTimeout(250); ora = await abito(); if (ora === voluto) break; } return ora; };
       await pg.evaluate(() => aspettoVestiApp(Object.values(SB_ASPETTO.MANOPOLE.studio)[1]));
       for (const id of ['', ...temi]) {
         if (id) await pg.evaluate((x) => aspettoVesti(x), id);
         await pg.evaluate(() => window.SB_APP.vai('grafiche')); await pg.waitForTimeout(250); const prima = await abito();
-        await pg.evaluate(() => window.SB_APP.vai('studio')); await pg.waitForSelector('.obs-corpo', { timeout: 30000 }); await pg.waitForTimeout(250); const li = await abito();
+        await pg.evaluate(() => window.SB_APP.vai('studio')); await pg.waitForSelector('.obs-corpo', { timeout: 30000 }); const li = await come(prima);
         const s = await scritte(pg); lette += s.quante;
         if (s.deboli.length) male.push(`${id || 'disegnato'} nello Studio: ${s.deboli.slice(0, 6).join(', ')}`);
-        await pg.evaluate(() => window.SB_APP.vai('grafiche')); await pg.waitForTimeout(250);
-        if (li !== prima || await abito() !== prima) male.push(`${id || 'disegnato'}: ${prima} diventa ${li}`);
+        await pg.evaluate(() => window.SB_APP.vai('grafiche')); const poi = await come(prima);
+        if (li !== prima || poi !== prima) male.push(`${id || 'disegnato'}: ${prima} nello Studio diventa ${li}, tornando ${poi}`);
       }
       chiedi(male.length === 0 && lette > temi.length * 30, `sul sito ${ore[tema]} il tema e' uno: aprire lo Studio non lo cambia, menu' compreso, e si legge (${lette} scritte)${male.length ? ' — ' + male.slice(0, 40).join('; ') : ''}`);
       await pg.context().close();

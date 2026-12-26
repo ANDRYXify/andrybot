@@ -1532,6 +1532,7 @@ body:not(.studio-obs) .studio-dock-pan { display: none; }
 .tx-blocco :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tx-blocco b { font-size: .84rem; line-height: 1.3; }
 .tx-blocco small { font-size: .76rem; font-variant-numeric: tabular-nums; opacity: .85; }
+.tx-blocco.tappa { --fondo: var(--surface); --inchiostro: var(--testo); }
 .tx-blocco.tappa button { background: var(--fondo); color: var(--inchiostro); }
 .tx-blocco button[aria-pressed="true"] { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
 .tx-blocco i { position: absolute; top: 0; right: -4px; bottom: 0; width: 14px; cursor: ew-resize; touch-action: none; }
