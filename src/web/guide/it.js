@@ -555,7 +555,7 @@ export const GUIDE_IT = [
     schede: ['tavolo'],
     titolo: 'L\'editor grafico dell\'app: miniature, post, emote e disegni',
     h1: 'L\'editor grafico, dentro l\'app',
-    desc: 'Come fare miniature, post, storie, emote e pannelli con l\'editor grafico dell\'app di SocialBot: modelli, livelli, pennelli, ritocco delle foto e il tablet come tavoletta.',
+    desc: 'Come fare miniature, post, storie, emote e pannelli con l\'editor grafico dell\'app di SocialBot: modelli, livelli, pennelli, ritocco foto e tablet come tavoletta.',
     aggiornata: '2026-12-26',
     tipo: 'articolo',
     corpo: [
@@ -590,6 +590,7 @@ export const GUIDE_IT = [
       { d: 'Non trovo l\'editor grafico, dov\'è?', r: 'Nell\'app per il computer, non sul sito. Se non hai l\'app, la trovi nella scheda dello Studio.' },
       { d: 'Il tablet non trova il computer', r: 'Quasi sempre sono su due reti diverse. Metti tutti e due sulla stessa Wi-Fi, non sui dati del telefono e non sulla rete degli ospiti, e inquadra di nuovo il QR.' },
       { d: 'Posso spostare una grafica su un altro computer?', r: 'Sì: dall\'elenco delle grafiche salvi il file del lavoro, con dentro livelli e immagini, e sull\'altro computer lo riapri.' },
+      { d: 'Quanto costa?', r: 'Niente, e non c\'è una versione a pagamento con dentro il meglio. Se ti è utile e vuoi dare una mano c\'è il tasto per una donazione, ma le funzioni restano le stesse per tutti.' },
     ],
   },
 

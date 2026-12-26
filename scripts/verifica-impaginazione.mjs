@@ -91,8 +91,9 @@ for (const app of [false, true]) {
   if (!app) {
   const g = await p.evaluate(async () => {
     const d = document.querySelector('.pagina-testata > .guida-scheda'), prima = document.querySelector('.bacheca').getBoundingClientRect().top, chiusa = !d.open;
-    d.querySelector('summary').click(); await new Promise((si) => setTimeout(si, 120));
-    const r = d.querySelector('.guida-corpo').getBoundingClientRect(), sopra = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.guida-corpo');
+    d.querySelector('summary').click();
+    // Con la macchina carica l'animazione arriva quando puo': si guarda finche' c'e', non a orologio.
+    let r, sopra; for (let i = 0; i < 25 && !sopra; i++) { await new Promise((si) => setTimeout(si, 60)); r = d.querySelector('.guida-corpo').getBoundingClientRect(); sopra = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('.guida-corpo'); }
     const v = { chiusa, aperta: d.open && !!sopra && r.left >= 0 && r.right <= innerWidth, ferma: Math.abs(document.querySelector('.bacheca').getBoundingClientRect().top - prima) < 1 };
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return { ...v, esc: !d.open };
   });

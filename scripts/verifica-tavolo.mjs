@@ -18,7 +18,7 @@ const INTERO = 'sta tutto nella finestra, senza scorrere', SPOSTA = 'si trascina
 const TAGLIO = 'tirando il lato di una foto cambia il taglio, non le proporzioni', SCARICA = 'si scarica alla misura esatta, e l’emote esce trasparente', RITROVA = 'riaprendo l’app si ritrova il lavoro com’era', CASA = 'niente esce dal computer', FILE = 'un file .socialbot si riapre intero, e di uno storto non entra niente di strano';
 const DIPINGE = 'il pennello segue la mano, resta nella zona scelta, e un Annulla toglie un tratto', RIMETTE = 'la gomma sulla foto si disfa: «Rimetti» e l’originale tornano', RITAGLIO = 'ritagliare il foglio tiene tutto al suo posto', TIENE = 'il disegno si ritrova riaprendo', SOLO = 'quello che si aggiunge resta scelto da solo';
 const DIFETTI = [
-  ['/app.js', 'if (APP_PC) GRUPPI.find', 'if (true) GRUPPI.find', 'l’editor compare anche sul sito', /sul sito l’editor/],
+  ['/app.js', 'if (APP_PC) GRUPPI.splice', 'if (true) GRUPPI.splice', 'l’editor compare anche sul sito', /sul sito l’editor/],
   ['/js/grafica-modelli.js', 'nome: String(m.nome ||', 'nome: String("" ||', 'i modelli non sanno di chi sono', /nome e colori/],
   ['/grafica.css', 'max-width: none; flex: none; height', 'max-width: none; height', 'l’editor esce dalla finestra', /nella finestra/],
   ['/js/grafica-modello.js', "if (!chi || chi !== gesto)", 'if (true)', 'ogni pixel di trascinamento è un Annulla', /un solo Annulla/],
