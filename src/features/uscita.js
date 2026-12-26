@@ -9,7 +9,7 @@
 // pubblica ci scrive la data. Passata quella, e' di tutti senza toccare altro.
 import { normScelte } from './notifiche.js';
 
-export const VERSIONE = Object.freeze({ nome: '1.0', app: '1.0.0', esce: Date.UTC(2026, 11, 26, 11), raccontoFino: Date.UTC(2027, 1, 1) });
+export const VERSIONE = Object.freeze({ nome: '1.0', app: '1.0.0', esce: Date.UTC(2026, 11, 26, 8, 30), raccontoFino: Date.UTC(2027, 1, 1) });
 
 const numero = (v) => String(v).split('.').reduce((t, n) => t * 1000 + (Number(n) || 0), 0);
 
